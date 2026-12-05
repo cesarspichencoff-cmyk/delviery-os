@@ -1,0 +1,26 @@
+/* Revisão César 05/12 · sinais do turno, leitura anterior, assistente */
+body.ds>main.org .turno-alertas{padding:14px 14px 10px}
+body.ds>main.org .turno-alertas h2{font-size:20px;margin:0 0 10px}
+.turno-sinais{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 4px}
+.turno-sinal{flex:0 1 auto}
+.turno-sinal[open]{flex-basis:100%;order:0}
+.turno-sinal>summary{list-style:none;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:76px;max-width:104px;min-height:44px;padding:4px;text-align:center;font-size:12px;line-height:1.15;color:#d9dfd6}
+.turno-sinal>summary::-webkit-details-marker{display:none}
+.turno-sinal>summary b{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#1c2620;border:1px solid #3d4b40;color:#8d988c;font:700 19px/1 system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+.turno-sinal[data-ativo]>summary b{background:#eae5d9;border-color:#eae5d9;color:#14140f}
+.turno-sinal[data-sinal=pronto-parado][data-ativo]>summary b,.turno-sinal[data-sinal=preparo-longo][data-ativo]>summary b,.turno-sinal[data-sinal=motoboy-esperando][data-ativo]>summary b{background:#f0b44c;border-color:#f0b44c}
+.turno-sinal[open]>summary{flex-direction:row;max-width:none;gap:10px;font-size:14px}
+.turno-sinal__corpo{padding:6px 4px 10px;border-top:1px solid #303a32}
+.turno-sinal__corpo ul{margin:6px 0;padding-left:18px}.turno-sinal__corpo li{margin:4px 0;line-height:1.35}
+.turno-sinal__corpo small{display:block;color:#b8c1b6}
+.turno-alertas>small{display:block;margin-top:8px;color:#b8c1b6}
+body[data-leitura=anterior] #real-status{color:#f0b44c}
+body[data-leitura=anterior] #real-content{opacity:.82}
+body[data-leitura=anterior] #real-status::before{content:"LEITURA ANTERIOR · ";font-weight:700}
+#tata-assistente{position:fixed;z-index:60;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:min(360px,calc(100vw - 24px));display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:#eae5d9;color:#14140f;box-shadow:0 8px 28px rgba(0,0,0,.45);font:14px/1.35 system-ui}
+#tata-assistente[hidden]{display:none}
+#tata-assistente p{margin:2px 0 0;flex:1}
+#tata-assistente div{display:flex;flex-direction:column;gap:6px}
+#tata-assistente button{min-height:44px;min-width:56px;border:1px solid #14140f;border-radius:10px;background:transparent;color:#14140f;font:600 14px system-ui;cursor:pointer}
+#tata-assistente button[data-a=ver]{background:#14140f;color:#eae5d9}
+@media print{#tata-assistente,.turno-alertas{display:none!important}}
