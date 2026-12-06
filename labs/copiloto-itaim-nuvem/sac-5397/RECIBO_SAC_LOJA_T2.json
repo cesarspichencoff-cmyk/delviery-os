@@ -1,0 +1,33 @@
+{
+ "schema": "deliveryos-recibo@1",
+ "frente": "SAC da loja, transporte T2 (CONTRATO_SAC_CHAT_R11_4.md §2): leitura do Gestor -> /api/sac/chat da 5397 -> tela /sac com a sacListView da revisão i",
+ "data": "2026-12-06",
+ "estado": "PREPARADO_NO_CAIXA_NAO_INSTALADO",
+ "foxxy": {
+  "teste": "qa/sac-loja-5397.test.mjs 35/35 (rota, 405, 400, 503 com schema, cache e voo único, lista fechada de assets, Host recusado, CSP sem violação, toque 48 px e texto >= 14 px em 1024x768, tablet e celular)",
+  "mutantes": "qa/mutantes-sac-loja.cjs 9/9 mortos; originais intactos por SHA",
+  "guarda_revisao_i": "qa/alvos-planta.test.mjs: 32 mesas, sem falha"
+ },
+ "caixa": {
+  "pasta_preparada": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\sac-loja",
+  "manifesto": "12/12 arquivos com SHA-256 igual ao MANIFESTO.json (13:32:52Z)",
+  "instalador": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\instalar-sac-loja.cjs",
+  "gancho_em_memoria": "ok contra copiloto-real-5397.cjs sha256 d680400f39a4179e4747255e13647d78880258e8b0497be2dd005aeda56055bb (nada escrito)",
+  "robo_gestor_exporta": ["aviso", "mensagens", "pronto", "estado"],
+  "conferir_13_33_19Z": "gancho=false, pasta instalada ausente, pids 25772 e 4120, R84 CONNECTED/IDLE"
+ },
+ "por_que_nao_instalado": "A leitura real do chat (robo-gestor lerConversas) abre a gaveta de conversas do Gestor por clique quando ela está fechada, rola e fecha. É só leitura no iFood, mas mexe na tela que a equipe usa. Instalar e reiniciar a 5397 fica para a janela segura de loja fechada, como na Q-032 (05h20-05h35 SP), com R84 IDLE.",
+ "na_janela_segura": [
+  "node instalar-sac-loja.cjs conferir",
+  "node instalar-sac-loja.cjs instalar   (confere SHA da origem, backup com SHA em sac-loja-rollback, node --check, rename; não reinicia)",
+  "node instalar-sac-loja.cjs reiniciar  (recusa se a R84 não estiver CONNECTED/IDLE; o vigia-robo reabre a 5397)",
+  "GET http://127.0.0.1:5397/api/sac/chat?unit_id=ITAIM uma vez e abrir http://127.0.0.1:5397/sac",
+  "rollback: node instalar-sac-loja.cjs reverter e reiniciar"
+ ],
+ "nao_provado": [
+  "Rota viva na 5397 com o Gestor real (exige instalação + reinício).",
+  "Tela /sac renderizada no navegador do caixa; renderização provada só no Foxxy com Playwright.",
+  "Aceitação humana da tela no aparelho."
+ ],
+ "privacidade": "trecho sempre vazio; nenhum nome, telefone ou texto de conversa sai do caixa; nada vai ao Cloudflare."
+}

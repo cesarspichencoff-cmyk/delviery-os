@@ -1,0 +1,41 @@
+{
+ "pedidos": 244,
+ "com_bebida": 17,
+ "linhas_bebida": 11,
+ "bebidas": {
+  "Fanta Guaraná Zero 350ml [refrigerante]": 6,
+  "Coca Cola Zero Lata 350ml [refrigerante]": 5
+ },
+ "bebida_fora_do_catalogo": {
+  "AGUA MINERAL C/GAS - UN": 1,
+  "COCA COLA 350ML - UN": 4,
+  "AGUA MINERAL S/GAS - UN": 1
+ },
+ "d1_garrafa_grande_nao_720_com_outros": 0,
+ "d1_exemplos": {},
+ "d2_conferir_latas_possiveis": 0,
+ "d2_exemplos": {},
+ "d3_refri350_muda_numero": 0,
+ "d3_exemplos": {},
+ "d3_refri350_qualquer_qtd": 6,
+ "d4_lata_saque_180_6mais": 0,
+ "regra_720_dispara": 0,
+ "latas_certas_6mais": 0,
+ "max_bebidas_num_pedido": 3,
+ "d5_fora_do_catalogo_total_pedidos": 183,
+ "d5_sem_nome_sku": 103,
+ "d5_top": {
+  "CARPACCIO DE SALMAO": 22,
+  "COMB SUSHI ESPECIAL 1 P": 16,
+  "COMB SUSHI ESPECIAL 2 P": 15,
+  "Tuna Shisso": 14,
+  "TEMPURA DE MILHO": 13,
+  "COMB SUSHI TRAD 1 PESSOA": 13,
+  "YAKISOBA MISTO": 13,
+  "DYO DE SALMAO COM SHIMEJI": 12,
+  "COMB SUSHI + SASHIMI ESPECIAL 2 P": 10,
+  "DYO DE SALMAO COM GEMA DE CODORNA TRUFADO": 10,
+  "URAMAKI DE ATUM SPICY AVOCADO": 9,
+  "Hot Tatá": 9
+ }
+}

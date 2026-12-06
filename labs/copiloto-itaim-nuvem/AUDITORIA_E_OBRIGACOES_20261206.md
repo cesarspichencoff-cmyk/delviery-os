@@ -89,3 +89,26 @@ estavam; onde divergirem, vale esta.
 - **Não provado:** reinício da máquina, não feito por instrução (PDV em operação). A persistência depois do reboot é
   inferida do registro e do serviço Automático. Rollback pronto e não executado.
 - Recibo: `r84-0612/RECIBO_Q035_HORA.json`.
+
+## 6. Atualização das ~10h45 SP (13h45Z): retomada da missão definitiva
+
+Loja aberta para o almoço de domingo: nada foi instalado nem reiniciado no caixa nesta rodada. Tudo abaixo é leitura,
+teste no Foxxy ou preparação com SHA.
+
+| Frente | Agora | Prova |
+|---|---|---|
+| Q-035, relógio | **Fechada** (§5.1). Commits e STATE enviados; remoto = local = `64091daf` antes desta rodada. | `r84-0612/RECIBO_Q035_HORA.json` |
+| Sonda do turno | Viva (pid 29304, até 07/12 02h20Z). 506 amostras: Salão 494 OBSERVED, 12 UNKNOWN; idade do Salão quando observado p50 46 s, p90 69 s, máx. 83 s; leitura máx. 38 s; nenhuma lacuna da sonda. | `sonda-turno-20261206.jsonl` |
+| **Salão UNKNOWN intermitente: causa achada** | O histórico da ponte no caixa (`health-r90-2026-12-06.jsonl`, 1.587 ciclos) tem 37 ciclos com Salão UNKNOWN. **35 deles caem na mesma fase do minuto** (sequência em :01,1–:01,2 s): 35 de 190 ciclos dessa fase, contra 2 de ~1.390 nas outras. É o instante em que o produtor do Salão publica o recibo novo (`latest.json`) antes do feed (`latest-feed.json`). A leitura cai entre os dois, a conferência de alinhamento recusa, e o modelo agrupa o motivo como `SOURCE_UNAVAILABLE` (diagnóstico capturado às 13h37Z). **Não é envelhecimento nem queda do leitor:** a idade nunca passou de 83 s e o ciclo seguinte, ~23 s depois, volta a OBSERVED. É UNKNOWN honesto, não um número falso. | `claude-0612/salao-fase.cjs`, `salao-unknown-diag.jsonl` no caixa |
+| Correção do Salão | **Não aplicada.** Candidata: na ponte, uma releitura do Salão ~1,5 s depois quando o motivo for de alinhamento, no mesmo ciclo; ou tirar a fase da ponte de :01. Exige teste fora do ar e janela segura, porque a ponte é o publicador vivo. | — |
+| SAC T2 | **Preparado no caixa, não instalado.** 12/12 arquivos com SHA conferido; gancho ensaiado em memória contra a 5397 atual; Foxxy 35/35 e mutantes 9/9. A leitura real abre a gaveta de conversas do Gestor por clique, então a instalação e o reinício ficam para a janela de loja fechada. | `sac-5397/RECIBO_SAC_LOJA_T2.json` |
+| Sacolas com pedidos reais | Replay no Foxxy de 244 pedidos de 05/12: motor antigo = caixa em 43/43; motor novo = antigo em 61/61 mapeados. Dúvidas 1, 2 e 4 da Q-036 sem caso real; 3 sem mudar número; **5 domina: 183/244 pedidos com linha fora do catálogo, 103 linhas só "SKU"**. | `sacolas-q031/Q031_DECISAO_20261206.md` §3.6, `sacolas-q031/evidencias-reais/` |
+| R84 e automações iFood | CONNECTED/IDLE às 13h33Z e 13h36Z (pid 25772). Nenhum Pronto ou aviso acionado; automáticas seguem desligadas. Homologação real continua exigindo pedido vigente com confirmação física do usuário. | `R84_TRANSPORT_HEALTH.json` |
+| Ficha de Entregas | Viagem ainda ativa (`active: 1`) às 13h37Z pelo instalador oficial em modo conferência. O vigia parou às 09h45 SP por desenho, sem instalar. Nenhuma viagem encerrada. Quem fecha é a operação. | `aguardar-ficha.log` |
+| Revisões h e i | h no ar. i pronta e não publicada; guarda de alvos da planta verde (32 mesas). Publicação depois da sonda, pela linhagem, com h de rollback. | `toque-0612/RECIBO_REVISAO_I.json` |
+| Estação R7 | Sem o ZIP original, nada da R7 foi refeito. Etiquetas seguem como atalho de leitura da impressão do caixa, com impressão humana. Academia, escalas, comunicados e refeitório presos à Q-004. | `ESTACAO_R7_ESCOPO_20261206.md` |
+| Gerência | Sem superfície própria; o acesso de teste venceu em 02/12. Acesso novo é permissão do César. | idem |
+| Toque e tablet | Feito no código da revisão i (alvos 48 px, planta sem sobreposição); aceitação humana no aparelho não feita. | `toque-0612/` |
+
+**Na próxima janela segura (loja fechada, R84 IDLE):** instalar e reiniciar o SAC (comandos no recibo), ler
+`/api/sac/chat` uma vez e abrir `/sac`. Depois da sonda: publicar a revisão i pela linhagem.
