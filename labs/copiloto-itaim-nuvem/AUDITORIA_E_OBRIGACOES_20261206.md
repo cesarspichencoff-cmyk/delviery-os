@@ -76,17 +76,16 @@ estavam; onde divergirem, vale esta.
 | Entregas | Viagem ativa preservada (`active: 1`). A ficha segue adiada pelo vigia. | `aguardar-ficha.log` |
 | Revisão i | Ainda não publicada. A h segue no ar até a sonda do turno (07/12 02h20Z). | — |
 
-### 5.1 Relógio, Q-035 (checkpoint 09h12Z; recibo ainda não escrito)
+### 5.1 Relógio, Q-035 — respondida (fechada às 13h10Z)
 
 - Configurado às 07:59Z: fontes a.st1.ntp.br e time.cloudflare.com, consulta a cada 1 h, correção gradual até 10 s.
-  O serviço já estava em Automático (atrasado), então volta sozinho depois de reiniciar a máquina.
-- **Recuperação automática provada:** às 08:59:01Z houve sincronização sem intervenção (camada 2, a.st1.ntp.br).
-- **Achado:** a correção de fase era lenta demais (`UpdateInterval` 360000). O desvio cresceu ~0,1 s/h entre duas
-  sincronizações, de −0,20 s para −0,30 s. Às 09:11Z, `UpdateInterval` foi para 100 (correção ainda gradual) e o
-  rollback passou a devolver o 360000.
-- **Teste de persistência:** reinício do serviço às 09:11:42Z (`q035-persistencia.log`). O resultado do reinício e a
-  convergência depois do ajuste **ainda precisam ser lidos**.
-- R84 ficou CONNECTED o tempo todo. A tolerância de 15 s não mudou. **O reinício da máquina não foi feito:** é o
-  PDV em operação. A persistência se apoia no tipo de inicialização Automático e no reinício do serviço.
-- Para retomar: ler `q035-persistencia.log` e `q035-medidas.jsonl` (o vigia mede até ~14h Z), escrever
-  `r84-0612/RECIBO_Q035_HORA.json` e marcar a Q-035 como respondida, com `autorizado_por` cesar.
+  Às 09:11Z, `UpdateInterval` 360000 → 100: com 360000 o desvio crescia ~0,1 s/h e a correção não alcançava.
+- **Recuperação automática:** sincronizações de hora em hora sem intervenção (04:59, 05:59, 06:58, 07:58, 08:58, 09:58
+  locais; camada 2).
+- **Reinício do serviço:** voltou como Automático, ficou ~46 min em "Local CMOS Clock" e retornou **sozinho** ao NTP.
+- **UpdateInterval 100 é adequado:** depois de cada sincronização a correção é gradual (maior passo 0,077 s em 5 min,
+  nunca perto dos 250 ms que fazem os leitores recalibrarem). Em regime, o desvio fica entre −0,05 e −0,20 s; o pior
+  de 61 medidas em processos novos foi −0,45 s. A tolerância da R84 (15 s) não foi mexida; R84 CONNECTED/IDLE.
+- **Não provado:** reinício da máquina, não feito por instrução (PDV em operação). A persistência depois do reboot é
+  inferida do registro e do serviço Automático. Rollback pronto e não executado.
+- Recibo: `r84-0612/RECIBO_Q035_HORA.json`.

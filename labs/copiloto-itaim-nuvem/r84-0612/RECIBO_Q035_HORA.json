@@ -1,0 +1,54 @@
+{
+ "schema": "deliveryos-recibo-q035@1",
+ "pergunta": "Q-035",
+ "dispositivo": "CAIXA_MOOCA",
+ "autorizacao_ref": "mensagem do Cesar 2026-12-06T07:55Z: \"Q-035 — Autorizado. Configure a sincronizacao automatica e permanente do relogio do CAIXA_MOOCA ... Priorize ajustes graduais ... Valide a configuracao, a persistencia apos reinicializacao e a recuperacao automatica ... Preserve o rollback e nao aumente a tolerancia de seguranca da R84.\" Fechamento pedido em 2026-12-06T13:07Z, sem reiniciar o computador.",
+ "configuracao": {
+  "aplicada_em": "2026-12-06T07:59Z (fontes e intervalo) e 09:11:41Z (UpdateInterval)",
+  "NtpServer": "a.st1.ntp.br,0x9 time.cloudflare.com,0x9",
+  "SpecialPollInterval_s": 3600,
+  "MaxAllowedPhaseOffset_s": 10,
+  "PhaseCorrectRate": 1,
+  "UpdateInterval": {"antes": 360000, "depois": 100},
+  "servico_W32Time": "Running, Start=2 (Automatico), DelayedAutostart=1",
+  "lido_em": "2026-12-06T13:08:12Z"
+ },
+ "medidas": {
+  "metodo": "vigia q035-vigia.ps1 a cada 5 min; cada medida em processo Node NOVO contra o cabecalho Date da Cloudflare (30 amostras, meio do intervalo) e w32tm /stripchart contra time.cloudflare.com",
+  "arquivo": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\q035-medidas.jsonl",
+  "sha256_no_fecho": "DA96A0365B0C401DC0B5D7CFDD65A113880B9F0ABEC421A9AB7F30E2A22C30A6",
+  "n_vigia": 61,
+  "periodo": "2026-12-06T08:00:18Z a 13:06:33Z",
+  "fonte": {"a.st1.ntp.br,0x9": 52, "Local CMOS Clock": 9},
+  "stripchart_s": {"min": -0.4538, "max": -0.0468},
+  "sincronizacoes_observadas_local": ["04:59:01", "05:59:01", "06:58:20", "07:58:20", "08:58:20", "09:58:20"]
+ },
+ "recuperacao_automatica": "PROVADA: sincronizacoes de hora em hora sem intervencao (camada 2, 200.160.7.186); eventos Time-Service 35/37.",
+ "persistencia": {
+  "reinicio_do_servico": "PROVADO: parado 09:11:42Z, iniciado 09:12:02Z ja como Automatico; ficou em 'Local CMOS Clock' por ~46 min (9 medidas) e voltou SOZINHO ao NTP as 09:58:20Z (06:58:20 local). Configuracao no registro preservada (q035-persistencia.log, sha256 F79F3A39E1BC142473F24593828924BBD2C5F1159034A4B8A0E31140F26CE050).",
+  "reinicio_da_maquina": "NAO EXECUTADO, por instrucao (PDV em operacao). A persistencia apos reboot se apoia em: configuracao no registro HKLM (mesma lida apos o reinicio do servico) e servico Automatico com inicio atrasado. Inferencia, nao observacao."
+ },
+ "updateinterval_adequacao": {
+  "veredito": "100 adequado; manter.",
+  "evidencia_360000": "07:59Z-09:11Z: o desvio crescia ~0,1 s/h e a correcao entre sincronizacoes nao alcancava (de -0,20 para -0,30 s).",
+  "evidencia_100": "depois de cada sincronizacao a correcao e gradual: 09:56 -0,184 -> 10:01 -0,142 -> 10:06 -0,096 s (local); 09:00 -0,135 -> 09:05 -0,058 -> 09:10 -0,047 s. Maior correcao em 5 min: 0,077 s. Nenhum salto: o limite de recalibracao dos leitores (250 ms) nunca foi atingido.",
+  "serra_observada": "entre sincronizacoes o desvio volta a crescer ~0,18 s/h; o envelope ficou em -0,05 a -0,20 s com o servico em regime, e o pior valor de todo o periodo (incluindo os 46 min sem fonte) foi -0,45 s.",
+  "margem_r84": "tolerancia da ponte 15 s, inalterada; pior desvio observado 0,45 s (~33x de margem). Sem rede de hora, a deriva medida (~6,6 s/dia) leva ~2 dias para chegar a 15 s."
+ },
+ "preservado": {
+  "r84": "R84_TRANSPORT_HEALTH.json CONNECTED/IDLE em 2026-12-06T13:08:42Z, sem restart da R84",
+  "tolerancia_r84": "15 s, nao alterada",
+  "teknisa_e_leitores": "sem salto de hora (so slew); nenhum passo manual de relogio nesta questao"
+ },
+ "rollback": {
+  "script": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\q035-rollback.ps1",
+  "sha256": "661AFC19E532FB77C265184A8014727B6BDAFE9627E3C612C144045BA1740CDF",
+  "efeito": "devolve fontes/flags anteriores e UpdateInterval 360000; nao executado"
+ },
+ "nao_provado": [
+  "reinicio da maquina (nao autorizado nesta operacao)",
+  "comportamento com a internet do caixa fora do ar por mais de 1 dia (inferido pela deriva, nao medido)",
+  "a origem do piso de ~-0,05 s contra a Cloudflare (diferenca entre referencias ou correcao incompleta) — irrelevante diante da tolerancia de 15 s"
+ ],
+ "estado": "ANSWERED"
+}
