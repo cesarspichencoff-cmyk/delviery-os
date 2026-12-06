@@ -1,0 +1,73 @@
+{
+  "state": "PUBLISHED",
+  "rotulo": "revisao-0612-h",
+  "commit": "11ce3c7c",
+  "base": "d0d1e082-005c-4ac8-9a7f-c41ccdb406aa",
+  "inicio": "2026-12-06T05:18:16.487Z",
+  "checks": [
+    "trava da linhagem adquirida no D1",
+    "versão no ar = cabeça da linhagem (g)",
+    "servidor = recibo da f (= g); R6 idêntica",
+    "contrato v2 no lab (backup do v1 conferido)",
+    "assets = g (digest do recibo)",
+    "tokens do cofre batem com os hashes da configuração",
+    "testes obrigatórios verdes no lab e no pacote",
+    "bindings idênticos aos da g",
+    "cinco rotas originais preservadas",
+    "estação: anônimo 401, setor cruzado 403 (2x), Origin 403",
+    "estação com token válido autentica",
+    "linhagem: nova cabeça registrada"
+  ],
+  "contrato": {
+    "arquivo": "contrato-detalhado-embalagens-r2.candidate.mjs",
+    "v1": "e0de4c4753a672395aeac6a70919eb750f668d8e27cce629333cdb0456881de7",
+    "v2": "eae6f4a24962c14622bd28a812b8c688dc39aabacc60c81061803759746b9bae",
+    "backup": "contrato-detalhado-embalagens-r2.candidate.mjs.v1-antes-0612-h"
+  },
+  "assets_digest": "771c36bc557075cf712768202d00c06a8dd19d271970f4c9d2864ae8575815b3",
+  "pacote_sha256": "9850f2295dea12c78d0912619ca8925524db31cf8a461ad42d724350efeea761",
+  "testes": {
+    "releitura": "17/17",
+    "unificado": "15/15",
+    "cadeia": "29/29",
+    "vigente": "14/14",
+    "continuidade": "36/36",
+    "prazos": "14/14",
+    "guarda": "10/10"
+  },
+  "manifesto_sha256": "71b4e88464e3a5b7d9cf10fad1833ca6aabea461ea1a476a023df988b8e5a886",
+  "antes": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "version": "d7559efb-c79f-4f66-b94d-c2b06d4d9509",
+  "depois": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "estacao": {
+    "salao": {
+      "status": 200,
+      "erro": null,
+      "metricas": [
+        "mesas_observadas",
+        "linhas_observadas"
+      ]
+    },
+    "delivery": {
+      "status": 503,
+      "erro": "SOURCE_UNAVAILABLE",
+      "metricas": null
+    },
+    "hora_sp": 219,
+    "leitor_no_horario": false
+  },
+  "rollback": "d0d1e082-005c-4ac8-9a7f-c41ccdb406aa",
+  "fim": "2026-12-06T05:19:12.123Z"
+}

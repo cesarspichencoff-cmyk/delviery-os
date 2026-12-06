@@ -1,9 +1,10 @@
-# Copiloto Itaim — revisões 06/12-f e 06/12-g: uma linhagem só, cadeia de releitura e interface
+# Copiloto Itaim — revisões 06/12-f, g e h: uma linhagem só, cadeia de releitura, interface e regra dos 180 s
 
 | Revisão | Versão do Worker | Base / rollback | Publicada (BRT) | Recibo |
 |---|---|---|---|---|
 | f | `e582e19a-77af-4de4-b4bc-cc3b14005746` | `e8000da5` (e) | 06/12 ~01h19 | `labs/copiloto-itaim-nuvem/revisao-0612-f/RECIBO_REVISAO_0612_F.json` |
-| **g (no ar)** | **`d0d1e082-005c-4ac8-9a7f-c41ccdb406aa`** | `e582e19a` (f) | 06/12 01h43 | `labs/copiloto-itaim-nuvem/revisao-0612-g/RECIBO_REVISAO_0612_G.json` |
+| g | `d0d1e082-005c-4ac8-9a7f-c41ccdb406aa` | `e582e19a` (f) | 06/12 01h43 | `labs/copiloto-itaim-nuvem/revisao-0612-g/RECIBO_REVISAO_0612_G.json` |
+| **h (no ar)** | **`d7559efb-c79f-4f66-b94d-c2b06d4d9509`** | `d0d1e082` (g) | 06/12 02h19 | `labs/copiloto-itaim-nuvem/revisao-0612-h/RECIBO_REVISAO_0612_H.json` |
 
 Smoke `[200,303,401,405,403]` igual antes e depois, nas duas. A g não mexe no servidor: os módulos foram conferidos byte a byte
 contra o recibo da f, e os bindings são idênticos.
@@ -118,12 +119,47 @@ No Chromium: `qa/qa-tata.cjs` 20/20 (inclui o alvo de 48 px e o Reativar) e `qa-
 **Limite declarado.** Os 5 assets novos respondem 401 sem sessão, então a comparação byte a byte do que está servido não foi
 feita. O que subiu é o diretório com digest `771c36bc…`, conferido arquivo a arquivo antes do upload.
 
+## 5. Regra dos 180 s na ponte (h + caixa): última leitura ≠ última mudança
+
+**Causa, provada no caixa.** `deliveryModel` (consolidado r6) tomava `latest = max(observado_em)`, a última **mudança**, e
+marcava a lista HISTORICAL_PARTIAL depois de 180 s sem nenhum pedido mudar, embora o leitor relesse o checkpoint a cada
+ciclo (saúde HEALTHY, último sucesso ~15–60 s). O contrato assinado (`contrato-detalhado-embalagens-r2`) cortava pelo
+mesmo critério: no caixa, na ingestão do Worker e na leitura. Num turno calmo, a lista sumia sem defeito nenhum, e a cadeia da f só
+conseguia segurar uma lista que já tivesse chegado.
+
+**Correção (contrato v2).** A lista também vale pela **releitura provada**: a `delivery_health` assinada do mesmo pacote,
+com `recent_progress` (só existe com HEALTHY e as duas idades ≤ 180 s), no instante mais antigo entre o último sucesso e o
+checkpoint, a ≤ 180 s do relógio de quem valida e no mesmo dia da lista. `latest_observed_at` **continua** sendo a última
+mudança, e `observado_em` continua por pedido. Lista vazia continua inválida. Os 15 min seguem só como contingência.
+- **Worker (h):** só o contrato muda; a entrada, os módulos, os assets e os bindings são os da g. Publicado pela guarda da linhagem.
+- **Caixa:** `capture-gestor-integrado-r77c` + `consolidado-leitores-releitura-r7` ao lado dos originais; a ponte trocou
+  uma linha (r77b → r77c); a cópia local do contrato virou a v2, gerada da v1 local e conferida pelo sha da v2 do
+  repositório (`eae6f4a2…`). Na captura vale ≤ 150 s, folga para a nuvem, que exige ≤ 180 s. Recibo:
+  `labs/copiloto-itaim-nuvem/caixa-ponte-0612/RECIBO_CAIXA_RELEITURA_V2.json`. Desfazer: `ensaio-v2.cjs --desfazer`.
+
+**Testes.**
+
+| Teste | Resultado |
+|---|---|
+| `qa/releitura-contrato.test.mjs` (receptor + cadeia, SQLite, Ed25519, pacote real envelhecido) | 18/18, reproduz a recusa da v1 |
+| `qa/mutantes-releitura.cjs` | 10/10 + controle |
+| teste no caixa, módulos reais | 17/17, reproduz a r6 cortando |
+| regressão: cadeia, vigente-integracao, vigente, mutantes da cadeia | 29/29, 14/14, 36/36, 9/9 |
+| no pacote da h (recibo) | releitura 17/17, unificado 15/15, cadeia 29/29, vigente 14/14, continuidade 36/36, prazos 14/14, guarda 10/10 |
+
+**Achado no caminho.** No pacote real, `revision_observations.rows[].emitted_at` e `commercial_consultation.rows[].emitted_at`
+são o `observado_em` do pedido (49 + 49 linhas). Um pacote de teste que mexa na última mudança sem mexer nos dois é
+recusado por outro motivo. Por isso o teste os mantém juntos, e os mutantes provam que a recusa vem da regra certa.
+
 ## Não provado
+
+- **A lista mantida sem mudança durante o turno.** A instalação foi às 02h23, sem pedidos do dia. Depois dela, a nuvem
+  seguiu recebendo (leitura com 4 s e 20 s), e r77b e r77c capturaram igual. No turno, a sonda deve mostrar `direta` mesmo
+  com minutos sem mudança.
 
 - **A cadeia com o leitor aberto.** Conferir no turno de 06/12: `SELECT ultima_sequence,cadeia_ok,reobservado_ate FROM reader_delivery_cadeia`.
 - **A estação delivery com dado.** À 01h43, deu 503 `SOURCE_UNAVAILABLE`, porque o leitor fecha às 23h05 por desenho. O Salão deu 200 com métricas.
 - **Tudo que depende do caixa:**
-  - a regra dos 180 s na ponte;
   - a instabilidade do Salão;
   - o SAC 5397;
   - o heartbeat da R84 e as recusas;

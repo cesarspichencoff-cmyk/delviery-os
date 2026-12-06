@@ -1,0 +1,21 @@
+{
+ "estado": "INSTALADO",
+ "maquina": "CAIXA_MOOCA",
+ "lab": "C:\Users\Tata\DeliveryOS-V124-Integracao-Lab",
+ "instalado_em": "2026-12-06T05:23:08Z",
+ "par_no_worker": "revisao-0612-h d7559efb-c79f-4f66-b94d-c2b06d4d9509",
+ "transferidos_conferidos": {"gerar-contrato-v2.cjs":"00c033a0…","instalar-releitura-r7.cjs":"5896e6d4…","teste-releitura-r7.mjs":"5cc9f8d5…"},
+ "contrato": {"v1": "e0de4c4753a672395aeac6a70919eb750f668d8e27cce629333cdb0456881de7", "v2": "eae6f4a24962c14622bd28a812b8c688dc39aabacc60c81061803759746b9bae", "v2_igual_ao_repositorio": true, "backup_v1": "contrato-detalhado-embalagens-r2.candidate.mjs.v1-antes-releitura"},
+ "originais_intactos": {"consolidado-leitores-independent-hours-r6.candidate.mjs":"0505f72eb98cbebc5c61cf97903908f5ce8f88ea9b52ef29383098d5d089912e","capture-gestor-integrado-r77b.lab.mjs":"4f14838430aea8a80f570954b21924f6f1d91a7e1ef0a594831bf99b263f3b5b"},
+ "ponte": {"antes": "17fd099cd1253b8d3b9f3cdcb389f56d62a575c07d9addb0ae58847874e17baf", "depois": "0f2a3265bd0776f03e84538184fd669809e5ab58f38aa63276cb419102242722", "troca": "r77b → r77c (1 linha)"},
+ "novos": {"consolidado-leitores-releitura-r7.candidate.mjs":"104a62195c5e56abbe68f794a3c4a23b0f7458b1f7f768c694afb6969353067a","capture-gestor-integrado-r77c.lab.mjs":"2aba9867971544d092075d7d632e1e502a1b7db8390bc856367a7488f87ad325","confirmacao-leitura-r7.mjs":"12684f08ed3ddb076eaa574254fd444729f2c177f7cbd292e2097b807b5eede3"},
+ "backup": "backup-releitura-r7-20261206 (ponte, r6, r77b, contrato v1)",
+ "provas": {
+  "teste_no_caixa_modulos_reais": "17/17 (reproduz a r6 cortando a lista após 200 s sem mudança)",
+  "captura_real_r77b_x_r77c_antes": "iguais (02h22: 0 pedidos do dia, delivery UNKNOWN nas duas, salão OBSERVED_SHADOW)",
+  "captura_real_r77b_x_r77c_depois_com_v2": "iguais, sem erro",
+  "nuvem_depois": "amostras da sonda às 02h23 e 02h24: leitura com 4 s e 20 s (ingestão seguiu aceitando)"
+ },
+ "nao_provado": "lista mantida sem mudança durante o turno (o leitor só tem pedidos a partir das 10h30); a sonda passiva registra",
+ "desfazer": "node C:\Users\Tata\DeliveryOS-Ensaio\claude-0612\ensaio-v2.cjs --desfazer"
+}
