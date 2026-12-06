@@ -1,0 +1,74 @@
+{
+ "schema": "deliveryos-recibo-q031@1",
+ "at": "2026-12-06T07:50Z (aprox.)",
+ "dispositivo": "CAIXA_MOOCA (so leitura)",
+ "motor_academia": {
+  "arquivo": "DeliveryOS-ReaderV3-Preflight/Revisao-Copiloto-Relatorios-20261120/copiloto/dist/src/product/viewmodels/embalagem-academia.js",
+  "sha_fixado": "1e4cf2475edb586d5dae88388d2adc7cf02013b00ec93c0371e3edb80f81342e",
+  "catalogo_produtos": 193,
+  "cegueira": {
+   "latas": "/\blata\b|aluminum can/ no NOME normalizado",
+   "garrafa": "/\b(vinho|saque)\b/ e /\b720\\s*ml\b/ no NOME; nenhum dos 5 saques 720 ml do catalogo e nenhum vinho 750 ml casa"
+  }
+ },
+ "nomes_lab": {
+  "textos_coletados": 218,
+  "casam_exato": 46,
+  "casam_sem_sufixo_UN": [
+   "SPRITE 350ML - UN => Sprite 350ml (RECUSADA: bebida que o motor nao conta como lata)"
+  ],
+  "ponte_explicita": {
+   "COCA COLA ZERO 350ML - UN": "Coca Cola Zero Lata 350ml"
+  }
+ },
+ "replay_motor_real": {
+  "script": "DeliveryOS-Ensaio/claude-0612/ponte-q031-replay.mjs",
+  "pedidos": "sinteticos",
+  "A 6 Coca Zero + Kids": [
+   "a_conferir (fora do catalogo)",
+   "avaliado minimo 2 (6 ou mais latas)"
+  ],
+  "B 5 Coca Zero + Kids": [
+   "a_conferir",
+   "avaliado 1 exata"
+  ],
+  "C 3 Coca Zero + 3 Sprite + Kids": [
+   "a_conferir",
+   "a_conferir (Sprite fora do catalogo)"
+  ],
+  "D 6 Sprite + Kids": [
+   "a_conferir",
+   "a_conferir"
+  ],
+  "E Kizakura 720 + Kids": [
+   "avaliado 1 exata (contradiz regra 05/10)",
+   "a_conferir (q031_garrafa_nao_vista_pelo_motor)"
+  ],
+  "F Vinho 750 + Kids": [
+   "avaliado 1 exata",
+   "a_conferir (q031_garrafa_nao_vista_pelo_motor)"
+  ],
+  "G 2 Kids": [
+   "avaliado 1 exata",
+   "avaliado 1 exata"
+  ],
+  "nota": "o replay usou a versao da ponte que devolvia o nome sem sufixo em vez do nome do catalogo; nenhum caso do replay passa por esse caminho"
+ },
+ "decisoes_recuperadas": {
+  "1500": "CHECKPOINT_EMBALAGENS_MODELOS_CONFIRMADOS_20261126.md (SE23 quentes, CB13 sushi)",
+  "pares": "CHECKPOINT_EMBALAGENS_PARES_CONFIRMADOS_20261126.md",
+  "lata_sobre_450": "CHECKPOINT_EMBALAGENS_LATA_FRIA_CONFIRMADA_20261126.md",
+  "frios": "CHECKPOINT_EMBALAGENS_FRIOS_CONFIRMADOS_20261126.md",
+  "publicado": "CHECKPOINT_EMBALAGENS_R2_CP54_PUBLICADAS_20261126.md"
+ },
+ "provas_repo": {
+  "qa/q031-ponte.test.mjs": "22/22",
+  "qa/mutantes-q031.cjs": "9/9 + controle",
+  "qa/sacolas.test.mjs": "10/10 (bloco real PULADO: pacote do D1 ausente)",
+  "qa/mutantes-sacolas.cjs": "4/7 sem o pacote real; os 3 cegos dependem do bloco real (pre-existente)"
+ },
+ "nao_feito": [
+  "ponte e guarda nao ligadas ao leitor do caixa",
+  "tela corrigida so na revisao i"
+ ]
+}

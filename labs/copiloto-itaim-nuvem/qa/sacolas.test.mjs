@@ -35,6 +35,10 @@ t('sem lista do delivery: a tela diz que não há o que mostrar',/Nenhuma previs
 // 06/12: a explicação antiga dizia que quente e frio iam em sacolas separadas; a regra do César de 05/10/2026,
 // gravada no motor da Academia (commit 248923d4), é separação DENTRO da sacola. A frase 'latas e garrafas' saiu com ela.
 t('a explicação nomeia as causas conhecidas',['medidas de catálogo','1500','450 + 750','05/10/2026','6 ou mais latas','Q-031'].every(k=>sacolasResumoView(pk([]),C).includes(k)))
+// 06/12 (Q-031): a 1500 (SE23 quentes, CB13 sushi) e os pares 450+750, 240+450 e 450+650 foram CONFIRMADOS pelo César em
+// 26/11 (CHECKPOINT_EMBALAGENS_MODELOS_CONFIRMADOS e _PARES_CONFIRMADOS no laboratório do caixa). A tela dizia "ainda não
+// confirmado": era falso. A asserção antiga só exigia as palavras; esta exige que a tela não negue o que foi decidido.
+{const h=sacolasResumoView(pk([]),C);t('1500 e pares aparecem como confirmados, nunca como pendentes',/SE23 para os quentes e quadrada CB13 para o sushi/.test(h)&&/450 \+ 750 frios = 1 M/.test(h)&&!/ainda não foi confirmado|Ainda não há regra confirmada/.test(h))}
 {const h=sacolasResumoView(pk([ord('401','MEASURE_EXTERNAL_BAGS')]),C);t('quente/frio é separação dentro da sacola, nunca sacolas separadas',/separados dentro da sacola/.test(h)&&!/em sacolas separadas/.test(h))};
 fs.rmSync(tmp,{recursive:true,force:true});
 console.log(pass+'/'+(pass+fail)+(skip?' · '+skip+' bloco PULADO':''));process.exitCode=fail?1:0;
