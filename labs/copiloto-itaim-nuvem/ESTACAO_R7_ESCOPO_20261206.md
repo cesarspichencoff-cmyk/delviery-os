@@ -23,3 +23,34 @@ o que a constituição recusa.
 **O que destrava:** resposta explícita do César à Q-004. Se for "são módulos", cada área ainda precisa de uma fonte
 real (quem escreve a escala? onde vive o comunicado?) antes de virar tela, pelo mesmo ciclo
 bruto → inventário → parser → validação → relatório → aprovação.
+
+## Depois da Q-034 (06/12, ~05h, César)
+
+**Decisão:** integrar as funcionalidades que já existem nas duas estações, Salão e Delivery. Isso não autoriza criar
+módulos novos nem reimplementar o que existe. A Q-004 continua aberta, e esta resposta não a responde. A proveniência
+está em `docs/execution/PERGUNTAS.jsonl` (Q-034).
+
+| Área | Como entrou | Onde | Prova |
+|---|---|---|---|
+| Academia | passagem para `tata-academia-jogo.vercel.app` | hub Operação (Salão e Delivery) e Central de gestão, grupo "Casa Tatá" | `qa/casa-tata.test.mjs` 11/11 |
+| Escalas | passagem para o Portal Líderes (`rh/escalas.html`) | idem | idem |
+| Comunicados | passagem para o Portal Líderes (`rh/comunicacao.html`) | idem | idem |
+| Refeitório | passagem para o cardápio da Tatá House no Portal Líderes | idem | idem |
+
+Regras travadas por teste:
+
+- só esses quatro endereços;
+- abrem em aba nova, sem referrer nem opener;
+- nenhum parâmetro de sessão, pedido ou loja vai junto;
+- as TVs não recebem o grupo.
+
+Nenhum dado de escala ou de funcionário entra no DeliveryOS: cada sistema de origem pede o próprio acesso. O toque foi
+medido: os hubs de Operação e Gestão têm 347 alvos, nenhum abaixo de 48 px (`toque-0612/RECIBO_REVISAO_I.json`).
+
+**Não integrado, e por quê:**
+
+- **O cliente da Estação TATÁ** que consome `/api/estacao-tata/operacional` não está neste repositório nem no lab da
+  R6 (`cloudflare-access-d1-lab-20261124` só tem o Worker, o preflight e o diagnóstico). A R6 continua só com agregados
+  de Salão e Delivery. Pôr as quatro passagens na tela da própria estação exige o código desse cliente. Acrescentar um
+  campo que ninguém renderiza não seria integração.
+- **A publicação** sai com a revisão i, depois da sonda do turno. A revisão h segue no ar.

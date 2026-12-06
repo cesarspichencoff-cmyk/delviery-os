@@ -50,7 +50,39 @@
   "qa/mutantes-sac-chat.cjs": "19/19 mortos + controle (1 equivalente declarado no arquivo)"
  },
  "nao_feito": [
-  "robo-gestor.cjs do caixa ainda NAO chama EXPR_IDENTIDADE nem anexa robo.loja: instalacao no runtime da 5397 fica para janela segura com a revisao i",
+  "candidato do robo NAO instalado: a 5397 segue com o robo-gestor.cjs original; trocar exige reiniciar o servidor 5397 em janela segura e homologar /robo/mensagens com o campo loja",
+  "sac-chat-r115 ainda nao ligado a uma rota da 5397; publicacao na nuvem vai com a revisao i",
   "nada publicado na nuvem; h segue viva"
- ]
+ ],
+ "leitura_ao_vivo_com_a_expressao_versionada": {
+  "at": "2026-12-06T07:48:54Z",
+  "script": "DeliveryOS-Ensaio/claude-0612/q032-caixa.cjs (sha256 3ea8b4bbc1723fc0074e8aa14d31955e75ee7f51cde0bd3d7c04a38f4e465af3, transferido em base64 e conferido no caixa)",
+  "expressao": "EXPR_IDENTIDADE exata de sac-5397/identidade-loja-gestor.mjs, so leitura",
+  "resultado": {
+   "restaurant_ids_n": 1,
+   "short_id": "53069",
+   "rua": "Rua João Cachoeira",
+   "numero": "278",
+   "cep": "04535000",
+   "marca_sessao": "presente"
+  },
+  "conferirIdentidade": {
+   "ok": true,
+   "motivo": null,
+   "merchant_short_id": "53069"
+  },
+  "controle_negativo": "a mesma leitura com um segundo restaurantId devolve {ok:false, motivo:multiloja}"
+ },
+ "candidato_robo": {
+  "arquivo": "C:/Users/Tata/DeliveryOS-ReaderV3-Preflight/Ensaio-Copiloto-d5282034/robo-gestor-q032.candidate.cjs",
+  "sha256": "3011623dee6d583881f4f4161eadb7f08634434755e51ba49732ecb1485e6af5",
+  "origem": "robo-gestor.cjs instalado, sha256 380377ab365bdcb6de7c17c1d0db706df2d82bb86805b15d9e6b2b97f3d3cdab, intocado",
+  "mudanca": "uma linha que avalia EXPR_IDENTIDADE depois do retorno sem_login, e o campo loja nos 2 retornos de cobertura leitura (contagem de ancoras conferida = 2)",
+  "bytes": [
+   34620,
+   35412
+  ],
+  "node_check": "exit 0",
+  "instalado": false
+ }
 }

@@ -160,5 +160,24 @@
   },
   "texto_pequeno": "2 por tela, o selo da marca (por desenho)",
   "casa_tata": "4 links externos com alvo >= 48 px"
+ },
+ "prova_com_pacote_real": {
+  "at": "2026-12-06T07:50Z (aprox.)",
+  "pacote": "resposta real da API observada em 2026-12-06T00:06:18Z, 244 pedidos; fica fora do Git (scratchpad), nenhum dado de cliente copiado para recibo",
+  "qa/sacolas.test.mjs (bloco real)": "18/18",
+  "qa/mutantes-sacolas.cjs": "7/7 mortos",
+  "qa/qa-tempo.cjs": {
+   "rodadas": "26 (7 cenarios x telas: estavel, calmo, calmo_real, intermitente, leitor_parado, longo 30 min, sessao)",
+   "erros": 0,
+   "escritas": 0,
+   "atribuicoes_date_now": 0,
+   "heap_fim_max_mb": 4.2,
+   "alternancias": [
+    "leitor_parado/atrasos: 1 (cenario de falha do leitor: atual -> anterior -> sem, como desenhado)",
+    "sessao/agora: 1 (cenario de sessao vencida: Sessao indisponivel, como desenhado)"
+   ],
+   "quedas_de_conteudo_fora_dos_cenarios_de_falha": 0
+  },
+  "limite": "comparacao numero a numero com a QA temporal da h nao foi refeita nesta passada; a h nao guardou a mesma serie no recibo"
  }
 }
