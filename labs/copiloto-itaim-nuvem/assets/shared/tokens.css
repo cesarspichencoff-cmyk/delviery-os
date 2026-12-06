@@ -1,7 +1,7 @@
 /* ENTREGAS — tokens canônicos (Sprint Visual DeliveryOS V2)
    Ajuste cromático: verde profundo estrutura · branco quente trabalha · creme apoia
    app-v1 = historical_reference_only */
-@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap");
+@import url("../tokens/organismo-fonts.css"); /* 06/12-f: mesmas famílias, embutidas (Organismo V3.3); sem pedido a fonts.googleapis.com */
 
 :root {
   /* —— Semânticos (preferir) —— */

@@ -51,7 +51,11 @@ function fixture(now){
  await t('preparo longo mostra a comanda pela produção',(await page.locator('[data-sinal="preparo-longo"]').textContent()).includes('Comanda 247 · iFood 1234'));
  await page.locator('[data-sinal="so-quentes"] summary').click();
  await t('bolinha abre a lista inteira',(await page.locator('[data-sinal="so-quentes"] li').count())===1);
- await t('assistente avisou pronto parado',(await txt('#tata-assistente')).includes('iFood 4444 está pronto há 17 min'));
+ // Desde 05/12-d a Tatá ordena por risco: o crítico (motoboy esperando com pedido atrasado) vem antes do pronto parado,
+ // que fica na fila. Ok no crítico mostra o próximo.
+ await t('assistente mostra primeiro o crítico (Joel, 1234) com o pronto na fila',(await txt('#tata-assistente')).includes('iFood 1234: Joel na loja')&&(await txt('#tata-assistente')).includes('mais 1 na fila'));
+ await page.locator('#tata-assistente [data-a=ok]').click();await page.waitForTimeout(100);
+ await t('assistente avisou pronto parado',(await txt('#tata-assistente')).includes('iFood 4444: Pronto há 17 min'));
  await t('mascote Tatá no aviso',await page.locator('#tata-assistente img[src="icons/tata-simbolo.svg"]').count()===1);
  if(shots)await page.screenshot({path:shots+'/1-agora.png',fullPage:true});
  // Impressão: linha do motoboy herda a sequência que a produção emparelhou.
@@ -64,7 +68,11 @@ function fixture(now){
  await t('falha de rede: body marcado leitura anterior',await page.evaluate(()=>document.body.dataset.leitura)==='anterior');
  await t('assistente cala com leitura anterior',await page.locator('#tata-assistente:not([hidden])').count()===0);
  if(shots)await page.screenshot({path:shots+'/2-leitura-anterior.png'});
- mode='ok';lag=1000;await page.clock.runFor(24000);await page.waitForTimeout(300);
+ // Reconexão em passos de 1 s: um salto único de 24 s vence o timeout de 10 s da requisição enquanto a resposta
+ // simulada ainda espera a página (artefato do relógio falso; em produção a resposta chega em tempo real).
+ mode='ok';lag=1000;for(let i=0;i<24;i++){await page.clock.runFor(1000);await page.waitForTimeout(25)}await page.waitForTimeout(300);
+ // O relógio falso já passou do ciclo; espera só o processamento real da resposta (até 5 s), sem avançar o tempo.
+ await page.waitForFunction(()=>document.body.dataset.leitura==='atual',null,{timeout:5000}).catch(()=>{});
  await t('reconexão: volta a leitura atual',await page.evaluate(()=>document.body.dataset.leitura)==='atual'&&!(await txt('#real-status')).includes('Última leitura'));
  await t('assistente não repete o que já foi dispensado',!(await page.locator('#tata-assistente:not([hidden])').textContent().catch(()=>'')).includes('4444'));
  // Depois de 10 min sem leitura, larga.

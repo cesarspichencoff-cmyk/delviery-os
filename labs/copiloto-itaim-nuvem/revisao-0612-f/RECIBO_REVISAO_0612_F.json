@@ -1,0 +1,77 @@
+{
+  "state": "PUBLISHED",
+  "rotulo": "revisao-0612-f",
+  "commit": "23bd38ba",
+  "base": "e8000da5-0504-4a81-bc69-fde3c6e2166c",
+  "inicio": "2026-12-06T04:18:16.887Z",
+  "checks": [
+    "linhagem semeada com a e8000da5 (recibo da e)",
+    "trava da linhagem adquirida no D1",
+    "versão no ar = cabeça da linhagem",
+    "grafo do servidor: manifesto + e + R6 idênticos",
+    "módulos novos gerados = testados",
+    "assets = e + continuidade-lista.js",
+    "tokens da R6 no cofre batem com os hashes",
+    "testes obrigatórios verdes no pacote",
+    "tabela aditiva reader_delivery_cadeia",
+    "bindings: só os dois hashes da R6 a mais",
+    "cinco rotas originais preservadas",
+    "estação: anônimo 401, setor cruzado 403 (2x), Origin 403",
+    "estação com token válido autentica",
+    "linhagem: nova cabeça registrada"
+  ],
+  "servidor": {
+    "delivery-cadeia-20261206.mjs": "191b8932151a2c1666658c79265f430a89052b5811dcbaf1ff6198e1bb563606",
+    "worker-session-r101-cadeia.mjs": "b3655dda43a28ce92f94800868c5b66594a06c7fb7f92d41809d06584e68f35c",
+    "worker-revisao-0612-f.mjs": "669d6775fbb81acea0c77bd5e7acdb022019ab4229d13e176815c3c6acc6f15a"
+  },
+  "alterados": [
+    "surfaces/continuidade-lista.js"
+  ],
+  "assets_digest": "e657b0d1efbde18d3e4b5ed06ce5bb726dba14a2d80678f4e98fb99d26e4abf0",
+  "pacote_sha256": "294336a94c9021e5f9dbb2b0fdc3acc50d2b4dc117c9cf817aa03f1b4c674bce",
+  "testes": {
+    "unificado": "15/15",
+    "cadeia": "29/29",
+    "vigente": "14/14",
+    "continuidade": "36/36",
+    "prazos": "14/14",
+    "guarda": "10/10"
+  },
+  "manifesto_sha256": "d50b37872202744ac02d9005facc7082f13ae559ac3b253e1f692c45dce09a30",
+  "antes": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "version": "e582e19a-77af-4de4-b4bc-cc3b14005746",
+  "depois": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "estacao": {
+    "salao": {
+      "status": 200,
+      "erro": null,
+      "metricas": [
+        "mesas_observadas",
+        "linhas_observadas"
+      ]
+    },
+    "delivery": {
+      "status": 503,
+      "erro": "SOURCE_UNAVAILABLE",
+      "metricas": null
+    },
+    "hora_sp": 119,
+    "leitor_no_horario": false,
+    "nota": "fora do horário do leitor (fecha 23:05 por desenho): 503 SOURCE_UNAVAILABLE esperado, autenticação provada"
+  },
+  "rollback": "e8000da5-0504-4a81-bc69-fde3c6e2166c",
+  "fim": "2026-12-06T04:19:33.838Z"
+}
