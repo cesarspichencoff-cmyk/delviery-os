@@ -1,0 +1,770 @@
+{
+ "schema": "deliveryos-q036-pares-24@1",
+ "pacote_observado": "2026-12-06T00:07:18.714Z",
+ "pedidos": 244,
+ "motor": "Academia lib/packaging-current.js (mesmo do caixa, Q-031) + guardaQ031; nenhuma regra nova",
+ "cobertura": {
+  "antes_automatico": 158,
+  "com_24_candidatos": 244,
+  "sem_correspondencia": 0
+ },
+ "conferencia_humana": {
+  "total": 5,
+  "por_identidade_que_muda_sacola": 5,
+  "por_motor_conferir": 0,
+  "por_guarda": 0,
+  "sem_correspondencia": 0
+ },
+ "sacolas_automaticas": {
+  "pedidos": 239,
+  "distribuicao_minimo": {
+   "1": 239
+  }
+ },
+ "codigos_sem_correspondencia": {},
+ "validacao": [
+  {
+   "codigo": "9100500000",
+   "nome_teknisa": "CARPACCIO DE SALMAO",
+   "candidato": "Carpaccio de Salmão Trufado",
+   "familia": "entrada",
+   "motivo": "nome abreviado: o Teknisa não diz \"trufado\"",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Baterá de Salmão = 9500009000",
+    "Dyo de Salmão = 9250001000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Baterá de Salmão",
+     "familia": "enrolado",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Dyo de Salmão",
+     "familia": "dupla",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 22,
+    "avaliados": 22,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9150001000",
+   "nome_teknisa": "COMB SUSHI ESPECIAL 2 P",
+   "candidato": "Combinado Especial Sushi 2 pessoas",
+   "familia": "combinado",
+   "motivo": "a Academia tem dois nomes; ver composição",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Combinado Especial Sashimi + Sushi 2 pessoas = 9150003000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Combinado Sushi Especial 2 pessoas",
+     "familia": "combinado",
+     "mesma_composicao": true
+    },
+    {
+     "nome": "Combinado Especial Sashimi + Sushi 2 pessoas",
+     "familia": "combinado",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 15,
+    "avaliados": 15,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9200001000",
+   "nome_teknisa": "SUSHI DE BARRIGA",
+   "candidato": "Sushi de Barriga de Salmão",
+   "familia": "dupla",
+   "motivo": "nome abreviado",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Sushi de Atum = 9200002000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sushi de Atum",
+     "familia": "dupla",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Sushi de Beijupirá",
+     "familia": "dupla",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 8,
+    "avaliados": 8,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9400000000",
+   "nome_teknisa": "SUSHI DE SALMAO TRUFADO",
+   "candidato": "Sushi de Salmão Maçaricado Trufado",
+   "familia": "dupla",
+   "motivo": "\"maçaricado\" só no candidato",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Sushi de Salmão = 9200000000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sushi de Salmão",
+     "familia": "dupla",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Carpaccio de Salmão Trufado",
+     "familia": "entrada",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 7,
+    "avaliados": 7,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9150005000",
+   "nome_teknisa": "COMB TRADICIONAL 2 P",
+   "candidato": "Combinado Tradicional Sashimi + Sushi 2 pessoas",
+   "familia": "combinado",
+   "motivo": "regra provada do 1 P (código→iFood); alternativa com outro conteúdo",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Combinado Tradicional Sushi 2 pessoas = 9150008100",
+    "Combinado Salmão 2 pessoas = 9150007600"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Combinado Tradicional Sushi 2 pessoas",
+     "familia": "combinado",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Combinado Salmão 2 pessoas",
+     "familia": "combinado",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 6,
+    "avaliados": 6,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "8200006100",
+   "nome_teknisa": "MOCHI INDIVIDUAL",
+   "candidato": "Mochi",
+   "familia": "sobremesa",
+   "motivo": "\"individual\" só no Teknisa",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [],
+   "identidade": "PROVAVEL_SEM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 4,
+    "avaliados": 4,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "SEM_ALTERNATIVA"
+   }
+  },
+  {
+   "codigo": "9500013000",
+   "nome_teknisa": "URAMAKI SKIN",
+   "candidato": "Uramaki de Salmão Skin",
+   "familia": "enrolado_quente",
+   "motivo": "nome abreviado",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Uramaki Califórnia = 9500011000",
+    "Uramaki Ebiten = 9500005000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Uramaki Califórnia",
+     "familia": "enrolado",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Uramaki Ebiten",
+     "familia": "enrolado_quente",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 5,
+    "avaliados": 5,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "8000501000",
+   "nome_teknisa": "COCA COLA ZERO 350ML - UN",
+   "candidato": "Coca Cola Zero Lata 350ml",
+   "familia": "bebida",
+   "motivo": "\"lata\" não vem do Teknisa; ponte já aprovada (§1)",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Fanta Guaraná Zero 350ml = 8000503000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Coca-Cola Lata 350ml",
+     "familia": "bebida",
+     "mesma_composicao": true
+    },
+    {
+     "nome": "Fanta Guaraná Zero 350ml",
+     "familia": "bebida",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 5,
+    "avaliados": 5,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9150007000",
+   "nome_teknisa": "SALMAO/ATUM 2 PESSOAS",
+   "candidato": "Combinado Salmão/Atum 2 pessoas",
+   "familia": "combinado",
+   "motivo": "o Teknisa tem outro código com esse nome",
+   "codigo_duplicado_do_candidato": [
+    "9150007001"
+   ],
+   "alternativas_com_outro_codigo": [
+    "Combinado Salmão 2 pessoas = 9150007600",
+    "Combinado Salmão/Atum 1 pessoa = 9150006001"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Combinado Salmão 2 pessoas",
+     "familia": "combinado",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Combinado Salmão/Atum 1 pessoa",
+     "familia": "combinado",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 4,
+    "avaliados": 4,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9400001000",
+   "nome_teknisa": "SUSHI DE ATUM TRUFADO",
+   "candidato": "Sushi de Atum Maçaricado Trufado",
+   "familia": "dupla",
+   "motivo": "\"maçaricado\" só no candidato",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Sushi de Atum = 9200002000",
+    "Sushi de Atum Bluefin Akami = 9350001000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sushi de Atum",
+     "familia": "dupla",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Sushi de Atum Bluefin Akami",
+     "familia": "dupla",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 4,
+    "avaliados": 4,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "8000500000",
+   "nome_teknisa": "COCA COLA 350ML - UN",
+   "candidato": "Coca-Cola Lata 350ml",
+   "familia": "bebida",
+   "motivo": "\"lata\" inferida",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Coca Cola Zero Lata 350ml",
+     "familia": "bebida",
+     "mesma_composicao": true
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 4,
+    "avaliados": 4,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9990000700",
+   "nome_teknisa": "TATA CHOCOLATE",
+   "candidato": "Tatá chocolate com sorvete de caramelo salgado",
+   "familia": "sobremesa",
+   "motivo": "nome abreviado",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Sorvete de Chocolate = 9990005E00"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sorvete de Chocolate",
+     "familia": "sobremesa",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 2,
+    "avaliados": 2,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9600005000",
+   "nome_teknisa": "TEMAKI SKIN",
+   "candidato": "Temaki de Salmão Skin",
+   "familia": "enrolado_quente",
+   "motivo": "nome abreviado",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Temaki Ebiten = 9600004000",
+    "Temaki de Atum = 9600002000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Temaki Ebiten",
+     "familia": "enrolado_quente",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Temaki de Atum",
+     "familia": "enrolado",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 2,
+    "avaliados": 2,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9400006000",
+   "nome_teknisa": "SASHIMI DE SALMAO TRUFADO NA PEDRA DE SAL",
+   "candidato": "Sashimi de Salmão Trufado",
+   "familia": "dupla",
+   "motivo": "apresentação \"na pedra de sal\"",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Sashimi de Salmão = 9450000000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sashimi de Salmão",
+     "familia": "dupla",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Carpaccio de Salmão Trufado",
+     "familia": "entrada",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 2,
+    "avaliados": 2,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9450007000",
+   "nome_teknisa": "SASHIMI DE VIEIRA",
+   "candidato": "Sashimi de Vieira Canadense",
+   "familia": "dupla",
+   "motivo": "\"canadense\" só no candidato",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sashimi de Vieira Canadense Trufada",
+     "familia": "dupla",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Sashimi Tataki",
+     "familia": "dupla",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 2,
+    "avaliados": 2,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "8000001000",
+   "nome_teknisa": "AGUA MINERAL C/GAS - UN",
+   "candidato": "Água Mineral Com Gás 350ml",
+   "familia": "bebida",
+   "motivo": "o volume vem só da Academia",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Água Mineral Sem Gás 350ml",
+     "familia": "bebida",
+     "mesma_composicao": true
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "8000000000",
+   "nome_teknisa": "AGUA MINERAL S/GAS - UN",
+   "candidato": "Água Mineral Sem Gás 350ml",
+   "familia": "bebida",
+   "motivo": "o volume vem só da Academia",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Água Mineral Com Gás 350ml",
+     "familia": "bebida",
+     "mesma_composicao": true
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9150006000",
+   "nome_teknisa": "SALMAO/ATUM 1 PESSOA",
+   "candidato": "Combinado Salmão/Atum 1 pessoa",
+   "familia": "combinado",
+   "motivo": "o Teknisa tem outro código com esse nome",
+   "codigo_duplicado_do_candidato": [
+    "9150006001"
+   ],
+   "alternativas_com_outro_codigo": [
+    "Combinado Salmão 1 pessoa = 9150007500",
+    "Combinado Salmão/Atum 2 pessoas = 9150007001"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Combinado Salmão 1 pessoa",
+     "familia": "combinado",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Combinado Salmão/Atum 2 pessoas",
+     "familia": "combinado",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9300004000",
+   "nome_teknisa": "SUSHI DE HAMACHI - YELLOWTAIL JAPONES",
+   "candidato": "Sushi de Hamachi - Yellowtail",
+   "familia": "dupla",
+   "motivo": "\"japonês\" só no Teknisa",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sashimi de Hamachi - Yellowtail",
+     "familia": "dupla",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "8050002000",
+   "nome_teknisa": "BLUE MOON LONG NECK - UN",
+   "candidato": "Cerveja Blue Moon 355ml",
+   "familia": "bebida",
+   "motivo": "o volume vem só da Academia",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [],
+   "identidade": "PROVAVEL_SEM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "SEM_ALTERNATIVA"
+   }
+  },
+  {
+   "codigo": "9800000000",
+   "nome_teknisa": "FISHKATSU KIDS",
+   "candidato": "Fish Katsu",
+   "familia": "prato_quente",
+   "motivo": "grafia; o cardápio põe em Menu kids",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Combinado Kids = 9800001000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Combinado Kids",
+     "familia": "combinado",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 5,
+    "avaliados": 5,
+    "mudaria_com_alternativa": 4,
+    "por_alternativa": {
+     "Combinado Kids": 4
+    },
+    "veredito": "SENSIVEL_A_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9400007000",
+   "nome_teknisa": "SASHIMI DE VIEIRA TRUFADO NA PEDRA DE SAL",
+   "candidato": "Sashimi de Vieira Canadense Trufada",
+   "familia": "dupla",
+   "motivo": "apresentação e gênero",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Sashimi de Salmão Trufado",
+     "familia": "dupla",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Sashimi de Vieira Canadense",
+     "familia": "dupla",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9650015000",
+   "nome_teknisa": "TEMPURA DE VEGETAIS",
+   "candidato": "Tempurá de Legumes",
+   "familia": "prato_quente",
+   "motivo": "sinônimo; único par por exclusão entre os tempurás",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Tempurá Misto = 9650014000",
+    "Tempurá de Camarão = 9650013000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Tempurá Misto",
+     "familia": "prato_quente",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Tempurá de Camarão",
+     "familia": "prato_quente",
+     "mesma_composicao": false
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  },
+  {
+   "codigo": "9650008000",
+   "nome_teknisa": "YAKISOBA DE LEGUMES",
+   "candidato": "Yakissoba de Vegetais",
+   "familia": "prato_quente",
+   "motivo": "sinônimo; único par por exclusão entre os yakisobas",
+   "codigo_duplicado_do_candidato": [],
+   "alternativas_com_outro_codigo": [
+    "Yakissoba Misto = 9650007000"
+   ],
+   "nome_ifood": null,
+   "outros_codigos_teknisa_no_mesmo_produto": [],
+   "alternativas": [
+    {
+     "nome": "Tempurá de Legumes",
+     "familia": "prato_quente",
+     "mesma_composicao": false
+    },
+    {
+     "nome": "Yakissoba Misto",
+     "familia": "prato_quente",
+     "mesma_composicao": true
+    },
+    {
+     "nome": "Yakissoba de Carne",
+     "familia": "prato_quente",
+     "mesma_composicao": true
+    }
+   ],
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem": {
+    "pedidos_reais": 1,
+    "avaliados": 1,
+    "mudaria_com_alternativa": 0,
+    "por_alternativa": {},
+    "veredito": "INDEPENDENTE_DA_IDENTIDADE"
+   }
+  }
+ ]
+}

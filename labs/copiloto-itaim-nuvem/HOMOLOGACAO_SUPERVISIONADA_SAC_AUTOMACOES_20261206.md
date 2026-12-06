@@ -74,3 +74,72 @@ O Claude não:
 - repete INCERTO;
 - liga automático;
 - instala o SAC fora da janela segura.
+
+## D. SAC em 08/12: autorizado, com condições (rodada d, 06/12 noite)
+
+O César autorizou a instalação na janela proposta de 08/12. A autorização está condicionada à saúde dos sistemas, ao
+rollback e à homologação supervisionada. Os portões abaixo valem **todos**; qualquer um que falhe adia para outra
+janela, sem tentar de novo no mesmo dia.
+
+1. **Janela:** 08/12, entre 05h20 e 05h35 SP, com a loja fechada e a 5298 sem atendimento.
+2. **Salão resolvido antes:** a instalação do Salão de 07/12 está decidida, instalada e estável, ou desfeita e
+   confirmada como desfeita. O SAC não entra se o vigia do Salão ainda estiver medindo ou tiver desfeito por regressão
+   sem diagnóstico.
+3. **Saúde:**
+   - leitor do Delivery sem `WATCHER_FAILED` na última hora;
+   - ponte com ciclo nos últimos 5 min;
+   - 5397 respondendo;
+   - R84 CONNECTED/IDLE e sem pedido aberto.
+4. **Base igual:** `conferir` mostra os 12 SHA da pasta preparada e o SHA da 5397 (`d680400f…`) iguais ao recibo T2.
+   Se a 5397 mudou, não instala: o gancho é por âncora exata.
+5. **Rollback pronto:** backup em `sac-loja-rollback\` com SHA conferido. `reverter` e `reiniciar` ficam escritos no
+   recibo antes de instalar.
+6. **Depois:** A3, A4 (uma leitura) e o recibo. A5, a conferência do César, fica para o expediente, num momento calmo.
+   **Antes de A5 o SAC não é declarado aceito.**
+
+**O que falta:** o vigia que executa esses portões sozinho ainda **não** está no caixa. Durante esta rodada, o Desktop
+Commander passou a pedir nova autorização em `/mcp`, e o caixa ficou inacessível. O vigia do Salão (pid 25328) e o
+laboratório noturno do leitor (pid 31688) já estavam lá e seguem sozinhos, sem o canal.
+
+Sem o canal de volta antes de 08/12 05h20, **o SAC não é instalado em 08/12**. Nenhum caminho contorna o bloqueio.
+
+## E. Ler o SAC sem abrir a gaveta do Gestor
+
+**O problema:** o robô (`robo-gestor.cjs` → `mensagens()`) lê a lista de conversas abrindo a gaveta quando ela está
+fechada, rolando e fechando. Enquanto `/sac` está aberta, isso acontece até uma vez a cada 30 s (cache de 15 s, uma
+leitura por vez). No expediente, isso é interferência no atendimento.
+
+Alternativas, das que usam o que já existe para as mais novas:
+
+| # | Como | Já existe? | Abre a gaveta? | Risco | Situação |
+|---|---|---|---|---|---|
+| E1 | **Selo primeiro.** O contador de não lidas fica no botão da gaveta, visível com ela fechada. A 5397 lê só o selo, num `Runtime.evaluate` de leitura do mesmo tipo que o `gestor_mounted_demand_feed_v1.cjs` já roda a cada 10 s. A gaveta só abre quando o selo **muda**, ou quando a lista em cache passa de 10 min. Sem mudança, `/sac` devolve a última lista com a hora real da leitura (`lido_em`). | Sim: o robô, o padrão de evaluate só leitura e o campo `nao_lidas_lista` do contrato R11.4 | Só quando há conversa nova | Baixo. Uma resposta da loja não muda o selo, então "respondida" pode aparecer com até 10 min de atraso. A tela já mostra `lido_em` e não esconde isso. | **Recomendada.** Implementação pequena, no robô e na `sac-loja-5397.cjs` |
+| E2 | **Memória da página.** Ler a lista direto do estado do aplicativo do Gestor (props/store do React), como o sensor `scanMountedOrderProps` faz com os cartões de pedido. | O mecanismo, sim. O dado, **não se sabe**: com a gaveta fechada, a lista pode nem estar montada. | Não | Médio. Depende da estrutura interna do Gestor, que muda sem aviso. | Precisa de **uma** observação só de leitura (nomes de chaves e contagem, nenhum conteúdo), com o caixa de volta. |
+| E3 | **Rede passiva.** Pelo DevTools, ver as respostas da API de conversas que o Gestor já busca para atualizar o selo. | Não | Não | Alto: liga a captura de rede na página inteira, que vê dados de cliente, e passa a depender de API interna. | **Recusada** por privacidade e fragilidade |
+| E4 | API de chat do iFood para parceiros | Não: credencial e integração novas | Não | Custo, credencial, contrato | **Recusada** agora: não é recurso existente |
+
+**Direção:** E1 agora e E2 como investigação. E1 reduz a abertura da gaveta de "a cada 30 s com `/sac` aberta" para
+"quando chega mensagem nova". Isso não muda o contrato nem a tela. E1 **não está implementado**: o robô só existe no
+caixa, e o caixa está inacessível. A medida de aceite é a mesma de A5 e A6, mais o contador de aberturas da gaveta
+por hora.
+
+## F. Automações do iFood com o mínimo de intervenção humana
+
+O roteiro B fica como está, com todas as proteções:
+
+- um pedido por vez;
+- INCERTO não se repete;
+- o automático fica desligado até o portão do R55 e a decisão do César.
+
+O que dá para tirar das mãos humanas sem afrouxar nada:
+
+| Passo | Antes | Agora |
+|---|---|---|
+| B1 Pronto | humano | **Continua humano.** É a ação sob teste num pedido real, e só a equipe pode acioná-la. |
+| B2 conferir no Gestor | humano | **Automático.** O robô já lê o estado do pedido no Gestor. A prova que conta para o R55 é o evento nativo **depois** do clique, e a `conferir-acoes.cjs` já lê esse evento. O "sim/não" do humano vira conferência extra, não obrigatória. |
+| B3 recibo | Claude, na hora | **Automático e noturno.** Um vigia só de leitura roda `conferir-acoes.cjs` sobre o livro do dia, depois que a loja fecha. Ele grava um recibo com os Prontos e avisos provados, JA_PRONTO, FEITO_HUMANO e INCERTO, contra o portão do R55. Não aciona nada. |
+| B4 aviso de sacolas | humano, num pedido escolhido | **Humano, quando acontecer.** Não é preciso escolher pedido: qualquer pedido do turno com 2 ou mais sacolas conferidas e aviso acionado conta no recibo da noite. |
+| Anotar a hora do clique | humano | **Dispensado.** O livro tem a hora. |
+
+Resultado: a equipe só usa o app como no dia a dia. O resto é leitura automática à noite. O vigia noturno também
+precisa do caixa de volta para ser colocado lá.

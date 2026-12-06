@@ -145,3 +145,26 @@ Loja aberta (almoço). Nada foi instalado nem reiniciado no caixa. Onde divergir
 - a publicação da i+j;
 - a homologação humana do SAC e das automações;
 - a causa da diferença de data da viagem.
+
+## 9. Atualização da noite de 06/12: rodada d (estabilidade, sacolas, Entregas, SAC)
+
+| Frente | Estado | Evidência |
+|---|---|---|
+| **Estabilidade do Delivery** | **NÃO resolvida.** Os 79 % misturavam três coisas: 10h fora do horário do Delivery, 11h com 3 falhas e 12h com 54 `WATCHER_FAILED`. Causa isolada com medida: a consulta do leitor custa 17 ms, mas **pede 15,5 MB de memória e usa 0,84 MB**. Por isso entra na fila de memória do SQL (`RESOURCE_SEMAPHORE`, média de 4,75 s) junto com os PDVs, e no pico estoura o corte de 5 s do cliente. Uma consulta que falha derruba o lote de 60 s. Captura acima de 8 s não é o gargalo: `durationMs` é o ciclo inteiro, e houve 1 `SOURCE_TIMEOUT` em 3 h. Não há sobreposição de ciclos. Aumentar o timeout foi **recusado**. | `leitor-delivery-0612/ESTABILIDADE_DELIVERY_20261206.md` |
+| Laboratório do leitor | V0 (atual, extraída byte a byte), V1 (`MAX_GRANT_PERCENT`) e V2 (TOP estreito), 5 vezes cada, às 23h15, só com a 5298 fechada. Gatilho oculto no caixa, pid 31688. Aceite de uma variante: resultado idêntico a V0 por hash e pedido de memória abaixo de 5 MB. | `leitor-delivery-0612/lab-consulta-leitor.ps1` (sha `e28b4c04…`) |
+| Sacolas, 24 pares | Validados como candidatos. **Reexecução dos 244 pedidos reais:** 158 → **244** inteiros no catálogo; **239 com sacola automática**; **5 a conferir**, todos pelo FISHKATSU KIDS, o único dos 24 cuja sacola muda com a alternativa (Combinado Kids, 4 de 5 pedidos). Códigos duplicados (9150007000/7001, 9150006000/6001) e nomes duplicados na Academia (Especial Sushi 2 P, mesma composição) não mudam sacola. A composição do COMB TRADICIONAL 2 P difere da alternativa, mas a sacola não muda (0/6). Identidade dos outros 22: **provável**, não confirmada. Nenhuma regra nova. | `sacolas-q031/Q031_DECISAO_20261206.md` §3.9, `correspondencia/PARES_24_VALIDACAO_20261206.json` |
+| Entregas | Caminho exato, pelo código: console `127.0.0.1:5195/console/` → **Entrar** com o código pessoal do líder → "Viagens da casa" → viagem em foco → **"Encerrar viagem"**. Não há tela de confirmação, e o motivo gravado é fixo ("Encerramento pelo console"). A entrega fica no último estado. A ficha pode prosseguir quando a conferência do instalador ler `active: 0`. Isso **não foi verificado**: o caixa ficou inacessível. | `entregas-0612/VIAGEM_ABERTA_20261206.md` §6–7 |
+| SAC | Autorizado para 08/12, com 6 portões: Salão resolvido antes, saúde, base igual, rollback, A3/A4 e depois A5 com o César. Leitura sem gaveta: **E1 recomendada** (o selo de não lidas primeiro; a gaveta só abre quando ele muda). E2 é investigação; E3 e E4 foram recusadas. Nada implementado nem instalado. | `HOMOLOGACAO_…` §D–E |
+| Automações iFood | Proteções intactas. Humano só no Pronto e no aviso, que acontecem no uso normal. A conferência no Gestor e o recibo passam a ser leitura automática noturna contra o portão do R55. **Proposto**, não colocado no caixa. | `HOMOLOGACAO_…` §F |
+| **Canal para o caixa** | Durante esta rodada, o Desktop Commander passou a pedir nova autorização em `/mcp`. O caixa ficou **inacessível**. Nenhum bloqueio foi contornado. O vigia do Salão (pid 25328) e o laboratório do leitor (pid 31688) já estavam no caixa e seguem sozinhos. Os scripts de diagnóstico do caixa (`analisar-ciclos.cjs`, `falhas-leitor.cjs`, `sql-*.ps1`, `noite-leitor-0612.cjs`) ainda **não** foram copiados para o repositório. | — |
+| Revisão i+j | Sem mudança: ensaio verificado, publicação depois de 07/12 02h20Z, linhagem e rollback para a h preservados. A publicação não depende do caixa. | §8 |
+| Estação R7 | Pendência independente: falta o ZIP original. Não trava nenhuma outra frente. | §7 |
+
+**Não provado nesta rodada:**
+
+- qualquer correção do leitor, porque o laboratório é esta noite;
+- a estabilidade num almoço inteiro;
+- a identidade dos 22 pares prováveis e do FISHKATSU KIDS;
+- a tela da console no caixa, byte a byte;
+- se o instalador da ficha conta viagens ou entregas;
+- o SAC, o E1 e o recibo noturno das automações.
