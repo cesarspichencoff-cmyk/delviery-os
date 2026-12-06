@@ -1,0 +1,90 @@
+{
+  "state": "PUBLISHED",
+  "rotulo": "revisao-0612-g",
+  "commit": "39def30c",
+  "base": "e582e19a-77af-4de4-b4bc-cc3b14005746",
+  "inicio": "2026-12-06T04:42:43.116Z",
+  "checks": [
+    "trava da linhagem adquirida no D1",
+    "versão no ar = cabeça da linhagem (f)",
+    "servidor = recibo da f; R6 idêntica",
+    "assets = f + 5 arquivos testados",
+    "tokens do cofre batem com os hashes da configuração",
+    "testes obrigatórios verdes no pacote e nos assets copiados",
+    "bindings idênticos aos da f",
+    "cinco rotas originais preservadas",
+    "assets servidos: {\"operacao-real.css\":\"HTTP 401\",\"operacao-real.js\":\"HTTP 401\",\"shared/tokens.css\":\"HTTP 401\",\"surfaces/assistente-turno.js\":\"HTTP 401\",\"surfaces/sacolas-resumo.js\":\"HTTP 401\"}",
+    "estação: anônimo 401, setor cruzado 403 (2x), Origin 403",
+    "estação com token válido autentica",
+    "linhagem: nova cabeça registrada"
+  ],
+  "alterados": [
+    "operacao-real.css",
+    "operacao-real.js",
+    "shared/tokens.css",
+    "surfaces/assistente-turno.js",
+    "surfaces/sacolas-resumo.js"
+  ],
+  "alterados_sha256": {
+    "operacao-real.css": "29b54a3002185f18aef0db2eebc9dbb56771b74bf44057a1901807bdde471471",
+    "operacao-real.js": "3195174e770a050ac1c5c31c88904f6653cb474b1b12e5b19e6903143b4fddc0",
+    "shared/tokens.css": "5e8f58d0da929fe10a556fd9e3cbbb8b997efbf042508809b6a5c3acd222ac2e",
+    "surfaces/assistente-turno.js": "f9a6ade57e83c9d573cf02d3b1a2972dad16fd2dfde47776505b5323138db114",
+    "surfaces/sacolas-resumo.js": "bfb93bf782d1172150dabe6656ee32ff7842de85f99d60849ca762e839dfd1d5"
+  },
+  "assets_digest": "771c36bc557075cf712768202d00c06a8dd19d271970f4c9d2864ae8575815b3",
+  "pacote_sha256": "294336a94c9021e5f9dbb2b0fdc3acc50d2b4dc117c9cf817aa03f1b4c674bce",
+  "testes": {
+    "unificado": "15/15",
+    "cadeia": "29/29",
+    "vigente": "14/14",
+    "continuidade": "36/36",
+    "prazos": "14/14",
+    "guarda": "10/10",
+    "sacolas": "17/17",
+    "tata_revisao": "13/13",
+    "expedicao": "31/31"
+  },
+  "manifesto_sha256": "fde1afc871e326b88c13c928a9af7bb61e390c3d0dd676aa43ad830bbd69053c",
+  "antes": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "version": "d0d1e082-005c-4ac8-9a7f-c41ccdb406aa",
+  "depois": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "servidos": {
+    "operacao-real.css": "HTTP 401",
+    "operacao-real.js": "HTTP 401",
+    "shared/tokens.css": "HTTP 401",
+    "surfaces/assistente-turno.js": "HTTP 401",
+    "surfaces/sacolas-resumo.js": "HTTP 401"
+  },
+  "estacao": {
+    "salao": {
+      "status": 200,
+      "erro": null,
+      "metricas": [
+        "mesas_observadas",
+        "linhas_observadas"
+      ]
+    },
+    "delivery": {
+      "status": 503,
+      "erro": "SOURCE_UNAVAILABLE",
+      "metricas": null
+    },
+    "hora_sp": 143,
+    "leitor_no_horario": false
+  },
+  "rollback": "e582e19a-77af-4de4-b4bc-cc3b14005746",
+  "fim": "2026-12-06T04:43:49.633Z"
+}
