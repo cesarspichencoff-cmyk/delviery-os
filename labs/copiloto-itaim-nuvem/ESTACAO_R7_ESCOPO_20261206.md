@@ -4,6 +4,10 @@ No ar: **R6** (rota `/api/estacao-tata/operacional`, `station-operational-r6-202
 Só agregados: Salão (`mesas_observadas`, `linhas_observadas`) e Delivery (`em_preparo`, `prontos`, `em_rota`,
 unidades por praça). Delivery dá 503 `SOURCE_UNAVAILABLE` fora do turno porque o leitor fecha às 23h05 por desenho.
 
+> **Superado pela Q-034 (abaixo).** A tabela e o "por que parar" a seguir são o retrato das 03h, antes da
+> decisão do César. Academia, Escalas, Comunicados e Refeitório **não** dependem mais da Q-004: a Q-034 autorizou
+> integrar o que já existe. A Q-004 segue aberta só para *módulos novos do DeliveryOS*.
+
 | Área | Fonte real hoje | Situação | Pode seguir sem o César? |
 |---|---|---|---|
 | Salão | leitor Salão v120 (`OBSERVED_SHADOW`) | R6 no ar, 200 com métricas | sim, já está |

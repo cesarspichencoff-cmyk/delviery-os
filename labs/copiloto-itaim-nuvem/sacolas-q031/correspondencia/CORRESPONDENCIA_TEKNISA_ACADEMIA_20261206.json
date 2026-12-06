@@ -1,0 +1,2321 @@
+{
+ "schema": "deliveryos-correspondencia-catalogos@1",
+ "pacote_observado": "2026-12-06T00:07:18.714Z",
+ "pedidos": 244,
+ "fontes": {
+  "teknisa": "assets/surfaces/tata-cadastro-28nov.js (554 linhas, planilha TATA_CADASTRO_PRODUTOS_E_PRACAS_REVISADO)",
+  "cardapio": "assets/surfaces/pausa-catalogo-itaim.js",
+  "academia": "data/app-data.json (193 produtos)"
+ },
+ "linhas_so_sku": 103,
+ "linhas_so_sku_nomeadas_pelo_teknisa": 103,
+ "camadas": {
+  "EXATO": {
+   "codigos": 63,
+   "linhas": 588
+  },
+  "DUVIDOSO": {
+   "codigos": 24,
+   "linhas": 106
+  },
+  "FORMA": {
+   "codigos": 12,
+   "linhas": 67
+  },
+  "CODIGO_IFOOD": {
+   "codigos": 15,
+   "linhas": 115
+  }
+ },
+ "pedidos_inteiros_no_catalogo": {
+  "automatico": 158,
+  "se_aprovar_duvidosos_1o_candidato": 244
+ },
+ "regras_de_forma": [
+  "sufixo de unidade",
+  "COMB = COMBINADO",
+  "ESP = ESPECIAL",
+  "TRAD = TRADICIONAL",
+  "1 P = 1 PESSOA",
+  "PESSOAS = PESSOA",
+  "C/ = COM",
+  "S/ = SEM",
+  "hífen entre palavras",
+  "N ML = NML",
+  "ALUMINIUM = ALUMINUM",
+  "YAKISOBA = YAKISSOBA",
+  "SHISSO = SHISO"
+ ],
+ "tabela": [
+  {
+   "codigo": "9600000000",
+   "interno": "0000001639",
+   "nome_teknisa": "TEMAKI DE SALMAO",
+   "nome_v73": "TEMAKI DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Temaki de Salmão",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Temaki de Salmão",
+    "concorda": true
+   },
+   "linhas": 49,
+   "pedidos": 45,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9800001000",
+   "interno": "0000001705",
+   "nome_teknisa": "COMBINADO KIDS",
+   "nome_v73": "COMBINADO KIDS · ref. V73",
+   "camada": "EXATO",
+   "academia": "Combinado Kids",
+   "familia": "combinado",
+   "linhas": 42,
+   "pedidos": 41,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100003000",
+   "interno": "0000001420",
+   "nome_teknisa": "GUIOZA",
+   "nome_v73": "GUIOZA · ref. V73",
+   "camada": "EXATO",
+   "academia": "Guioza",
+   "familia": "entrada",
+   "conferencia_ifood": {
+    "nome_ifood": "Guioza",
+    "concorda": true
+   },
+   "linhas": 38,
+   "pedidos": 33,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500006000",
+   "interno": "0000001613",
+   "nome_teknisa": "HOT ROLL",
+   "nome_v73": "HOT ROLL · ref. V73",
+   "camada": "EXATO",
+   "academia": "Hot Roll",
+   "familia": "enrolado_quente",
+   "conferencia_ifood": {
+    "nome_ifood": "Hot Roll",
+    "concorda": true
+   },
+   "linhas": 32,
+   "pedidos": 32,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500009000",
+   "interno": "0000001619",
+   "nome_teknisa": "BATERA DE SALMAO",
+   "nome_v73": "BATERA DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Baterá de Salmão",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Baterá de Salmão",
+    "concorda": true
+   },
+   "linhas": 31,
+   "pedidos": 31,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500001000",
+   "interno": "0000001603",
+   "nome_teknisa": "URAMAKI DE SALMAO ESPECIAL",
+   "nome_v73": "URAMAKI DE SALMAO ESPECIAL · ref. V73",
+   "camada": "EXATO",
+   "academia": "Uramaki de Salmão Especial",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Uramaki de Salmão Especial",
+    "concorda": true
+   },
+   "linhas": 27,
+   "pedidos": 27,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9600001000",
+   "interno": "0000001641",
+   "nome_teknisa": "TEMAKI DE BARRIGA DE SALMAO",
+   "nome_v73": "TEMAKI DE BARRIGA DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Temaki de Barriga de Salmão",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Temaki de Barriga de Salmão",
+    "concorda": true
+   },
+   "linhas": 24,
+   "pedidos": 24,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9450000000",
+   "interno": "0000001571",
+   "nome_teknisa": "SASHIMI DE SALMAO",
+   "nome_v73": "SASHIMI DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Sashimi de Salmão",
+   "familia": "dupla",
+   "conferencia_ifood": {
+    "nome_ifood": "Sashimi de Salmão",
+    "concorda": true
+   },
+   "linhas": 22,
+   "pedidos": 22,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100500000",
+   "interno": "0000001437",
+   "nome_teknisa": "CARPACCIO DE SALMAO",
+   "nome_v73": "CARPACCIO DE SALMAO · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Carpaccio de Salmão Trufado",
+     "familia": "entrada",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "TRUFADO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Baterá de Salmão",
+     "familia": "enrolado",
+     "so_no_teknisa": [
+      "CARPACCIO"
+     ],
+     "so_na_academia": [
+      "BATERA"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9500009000"
+    },
+    {
+     "academia": "Dyo de Salmão",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "CARPACCIO"
+     ],
+     "so_na_academia": [
+      "DYO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9250001000"
+    }
+   ],
+   "linhas": 22,
+   "pedidos": 22,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9550000000",
+   "interno": "0000001631",
+   "nome_teknisa": "HOSSOMAKI DE SALMAO",
+   "nome_v73": "HOSSOMAKI DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Hossomaki de Salmão",
+   "familia": "enrolado",
+   "linhas": 20,
+   "pedidos": 19,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500004000",
+   "interno": "0000001609",
+   "nome_teknisa": "URAMAKI EBITEN ESPECIAL",
+   "nome_v73": "URAMAKI EBITEN ESPECIAL · ref. V73",
+   "camada": "EXATO",
+   "academia": "Uramaki Ebiten Especial",
+   "familia": "enrolado_quente",
+   "conferencia_ifood": {
+    "nome_ifood": "Uramaki Ebiten Especial",
+    "concorda": true
+   },
+   "linhas": 19,
+   "pedidos": 19,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9750002000",
+   "interno": "0000001699",
+   "nome_teknisa": "MISSOSHIRO",
+   "nome_v73": "MISSOSHIRO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Missoshiro",
+   "familia": "acompanhamento",
+   "linhas": 18,
+   "pedidos": 18,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150000000",
+   "interno": "0000001453",
+   "nome_teknisa": "COMB SUSHI ESPECIAL 1 P",
+   "nome_v73": "COMB SUSHI ESPECIAL 1 P · ref. V73",
+   "camada": "FORMA",
+   "academia": "Combinado Especial Sushi 1 Pessoa",
+   "familia": "combinado",
+   "regras": [
+    "COMB = COMBINADO",
+    "1 P = 1 PESSOA"
+   ],
+   "linhas": 16,
+   "pedidos": 16,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150001000",
+   "interno": "0000001455",
+   "nome_teknisa": "COMB SUSHI ESPECIAL 2 P",
+   "nome_v73": "COMB SUSHI ESPECIAL 2 P · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [
+    "COMB = COMBINADO",
+    "1 P = 1 PESSOA"
+   ],
+   "candidatos": [
+    {
+     "academia": "Combinado Especial Sushi 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [],
+     "alerta": null
+    },
+    {
+     "academia": "Combinado Sushi Especial 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [],
+     "alerta": null
+    },
+    {
+     "academia": "Combinado Especial Sashimi + Sushi 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "SASHIMI"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150003000"
+    }
+   ],
+   "linhas": 15,
+   "pedidos": 15,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100000000",
+   "interno": "0000001414",
+   "nome_teknisa": "EBI SPICY",
+   "nome_v73": "EBI SPICY · ref. V73",
+   "camada": "EXATO",
+   "academia": "Ebi Spicy",
+   "familia": "entrada",
+   "conferencia_ifood": {
+    "nome_ifood": "Ebi Spicy",
+    "concorda": true
+   },
+   "linhas": 15,
+   "pedidos": 15,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150007600",
+   "interno": "9150007600",
+   "nome_teknisa": "COMBINADO SALMAO 2 PESSOAS",
+   "nome_v73": "COMBINADO SALMAO 2 PESSOAS · ref. V73",
+   "camada": "EXATO",
+   "academia": "Combinado Salmão 2 pessoas",
+   "familia": "combinado",
+   "linhas": 14,
+   "pedidos": 14,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100001000",
+   "interno": "0000001416",
+   "nome_teknisa": "SHIMEJI",
+   "nome_v73": "SHIMEJI · ref. V73",
+   "camada": "EXATO",
+   "academia": "Shimeji",
+   "familia": "entrada",
+   "conferencia_ifood": {
+    "nome_ifood": "Shimeji",
+    "concorda": true
+   },
+   "linhas": 14,
+   "pedidos": 14,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100506000",
+   "interno": "0000001449",
+   "nome_teknisa": "TUNA SHISSO TARTAR",
+   "nome_v73": "TUNA SHISSO TARTAR · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Tuna Shisô Tartar",
+   "familia": "enrolado_quente",
+   "evidencia": "Gestor: externalCode 9100506000 = \"Tuna Shisô Tartar\"",
+   "so_pelo_nome": {
+    "camada": "FORMA",
+    "academia": "Tuna Shisô Tartar",
+    "acertaria": true
+   },
+   "linhas": 14,
+   "pedidos": 14,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200000000",
+   "interno": "0000001471",
+   "nome_teknisa": "SUSHI DE SALMAO",
+   "nome_v73": "SUSHI DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Sushi de Salmão",
+   "familia": "dupla",
+   "linhas": 13,
+   "pedidos": 12,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100010000",
+   "interno": "0000001434",
+   "nome_teknisa": "TEMPURA DE MILHO",
+   "nome_v73": "TEMPURA DE MILHO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Tempurá de milho doce",
+   "familia": "entrada",
+   "evidencia": "Gestor: externalCode 9100010000 = \"Tempurá de milho doce\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Tempurá de milho doce",
+    "acertaria": true
+   },
+   "linhas": 13,
+   "pedidos": 13,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100002000",
+   "interno": "0000001418",
+   "nome_teknisa": "NASU NO MISSO",
+   "nome_v73": "NASU NO MISSO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Nasu no Missô",
+   "familia": "entrada",
+   "conferencia_ifood": {
+    "nome_ifood": "Nasu no Missô",
+    "concorda": true
+   },
+   "linhas": 13,
+   "pedidos": 13,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150008000",
+   "interno": "9150008000",
+   "nome_teknisa": "COMB SUSHI TRAD 1 PESSOA",
+   "nome_v73": "COMB SUSHI TRAD 1 PESSOA · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Combinado Tradicional Sushi 1 pessoa",
+   "familia": "combinado",
+   "evidencia": "Gestor: externalCode 9150008000 = \"Combinado Tradicional Sushi 1 pessoa\"",
+   "so_pelo_nome": {
+    "camada": "FORMA",
+    "academia": "Combinado Tradicional Sushi 1 pessoa",
+    "acertaria": true
+   },
+   "linhas": 13,
+   "pedidos": 13,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9650007000",
+   "interno": "0000001671",
+   "nome_teknisa": "YAKISOBA MISTO",
+   "nome_v73": "YAKISOBA MISTO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Yakissoba Misto",
+   "familia": "prato_quente",
+   "evidencia": "Gestor: externalCode 9650007000 = \"Yakissoba Misto\"",
+   "so_pelo_nome": {
+    "camada": "FORMA",
+    "academia": "Yakissoba Misto",
+    "acertaria": true
+   },
+   "linhas": 13,
+   "pedidos": 11,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500000000",
+   "interno": "0000001601",
+   "nome_teknisa": "URAMAKI DE SALMAO",
+   "nome_v73": "URAMAKI DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Uramaki de Salmão",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Uramaki de Salmão",
+    "concorda": true
+   },
+   "linhas": 12,
+   "pedidos": 12,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9250002000",
+   "interno": "0000001507",
+   "nome_teknisa": "DYO DE SALMAO COM SHIMEJI",
+   "nome_v73": "DYO DE SALMAO COM SHIMEJI · ref. V73",
+   "camada": "FORMA",
+   "academia": "Dyo de Salmão Shimeji",
+   "familia": "dupla",
+   "regras": [],
+   "linhas": 12,
+   "pedidos": 12,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100008000",
+   "interno": "0000001430",
+   "nome_teknisa": "EDAMAME",
+   "nome_v73": "EDAMAME · ref. V73",
+   "camada": "EXATO",
+   "academia": "Edamame",
+   "familia": "entrada",
+   "conferencia_ifood": {
+    "nome_ifood": "Edamame",
+    "concorda": true
+   },
+   "linhas": 12,
+   "pedidos": 12,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150007500",
+   "interno": "9150007500",
+   "nome_teknisa": "COMBINADO SALMAO 1 PESSOA",
+   "nome_v73": "COMBINADO SALMAO 1 PESSOA · ref. V73",
+   "camada": "EXATO",
+   "academia": "Combinado Salmão 1 pessoa",
+   "familia": "combinado",
+   "linhas": 11,
+   "pedidos": 11,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150008100",
+   "interno": "9150008100",
+   "nome_teknisa": "COMB SUSHI TRAD 2 PESSOAS",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Combinado Tradicional Sushi 2 pessoas",
+   "familia": "combinado",
+   "regras": [
+    "COMB = COMBINADO",
+    "TRAD = TRADICIONAL",
+    "PESSOAS = PESSOA"
+   ],
+   "linhas": 10,
+   "pedidos": 10,
+   "chegou_so_sku": 10
+  },
+  {
+   "codigo": "9450002000",
+   "interno": "0000001575",
+   "nome_teknisa": "SASHIMI DE ATUM",
+   "nome_v73": "SASHIMI DE ATUM · ref. V73",
+   "camada": "EXATO",
+   "academia": "Sashimi de Atum",
+   "familia": "dupla",
+   "linhas": 10,
+   "pedidos": 10,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150003000",
+   "interno": "0000001459",
+   "nome_teknisa": "COMB SUSHI + SASHIMI ESPECIAL 2 P",
+   "nome_v73": "COMB SUSHI + SASHIMI ESPECIAL 2 P · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Combinado Especial Sashimi + Sushi 2 pessoas",
+   "familia": "combinado",
+   "evidencia": "Gestor: externalCode 9150003000 = \"Combinado Especial Sashimi + Sushi 2 pessoas\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Combinado Especial Sashimi + Sushi 2 pessoas",
+    "acertaria": true
+   },
+   "linhas": 10,
+   "pedidos": 10,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9250000000",
+   "interno": "0000001503",
+   "nome_teknisa": "DYO DE SALMAO COM GEMA DE CODORNA TRUFADO",
+   "nome_v73": "DYO DE SALMAO COM GEMA DE CODORNA TRUFADO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Dyo de Codorna Trufado",
+   "familia": "dupla",
+   "evidencia": "Gestor: externalCode 9250000000 = \"Dyo de Codorna Trufado\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Dyo de Codorna Trufado",
+    "acertaria": true
+   },
+   "linhas": 10,
+   "pedidos": 10,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9600003000",
+   "interno": "0000001645",
+   "nome_teknisa": "TEMAKI DE ATUM SPICY",
+   "nome_v73": "TEMAKI DE ATUM SPICY · ref. V73",
+   "camada": "EXATO",
+   "academia": "Temaki de Atum Spicy",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Temaki de Atum Spicy",
+    "concorda": true
+   },
+   "linhas": 9,
+   "pedidos": 8,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500003000",
+   "interno": "0000001607",
+   "nome_teknisa": "URAMAKI DE ATUM SPICY AVOCADO",
+   "nome_v73": "URAMAKI DE ATUM SPICY AVOCADO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Uramaki de Atum Avocado Spicy",
+   "familia": "enrolado",
+   "evidencia": "Gestor: externalCode 9500003000 = \"Uramaki de Atum Avocado Spicy\"",
+   "so_pelo_nome": {
+    "camada": "FORMA",
+    "academia": "Uramaki de Atum Avocado Spicy",
+    "acertaria": true
+   },
+   "linhas": 9,
+   "pedidos": 9,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9450001000",
+   "interno": "0000001573",
+   "nome_teknisa": "SASHIMI DE BARRIGA DE SALMAO",
+   "nome_v73": "SASHIMI DE BARRIGA DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Sashimi de Barriga de Salmão",
+   "familia": "dupla",
+   "conferencia_ifood": {
+    "nome_ifood": "Sashimi de Barriga de Salmão",
+    "concorda": true
+   },
+   "linhas": 9,
+   "pedidos": 9,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500008000",
+   "interno": "0000001617",
+   "nome_teknisa": "HOT ROLL TATA",
+   "nome_v73": "HOT ROLL TATA · ref. V73",
+   "camada": "EXATO",
+   "academia": "Hot Roll Tatá",
+   "familia": "enrolado_quente",
+   "linhas": 9,
+   "pedidos": 9,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150002000",
+   "interno": "0000001457",
+   "nome_teknisa": "COMB SUSHI + SASHIMI ESPECIAL 1 P",
+   "nome_v73": "COMB SUSHI + SASHIMI ESPECIAL 1 P · ref. V73",
+   "camada": "FORMA",
+   "academia": "Combinado Especial Sashimi + Sushi 1 pessoa",
+   "familia": "combinado",
+   "regras": [
+    "COMB = COMBINADO",
+    "1 P = 1 PESSOA"
+   ],
+   "linhas": 9,
+   "pedidos": 9,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9750000000",
+   "interno": "0000001695",
+   "nome_teknisa": "SUNOMONO",
+   "nome_v73": "SUNOMONO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Sunomono",
+   "familia": "acompanhamento",
+   "conferencia_ifood": {
+    "nome_ifood": "Sunomono",
+    "concorda": true
+   },
+   "linhas": 8,
+   "pedidos": 8,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9500011000",
+   "interno": "0000001623",
+   "nome_teknisa": "URAMAKI CALIFORNIA",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Uramaki Califórnia",
+   "familia": "enrolado",
+   "linhas": 8,
+   "pedidos": 8,
+   "chegou_so_sku": 8
+  },
+  {
+   "codigo": "9500002000",
+   "interno": "0000001605",
+   "nome_teknisa": "URAMAKI DE ATUM",
+   "nome_v73": "URAMAKI DE ATUM · ref. V73",
+   "camada": "EXATO",
+   "academia": "Uramaki de Atum",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Uramaki de Atum",
+    "concorda": true
+   },
+   "linhas": 8,
+   "pedidos": 8,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200001000",
+   "interno": "0000001473",
+   "nome_teknisa": "SUSHI DE BARRIGA",
+   "nome_v73": "SUSHI DE BARRIGA · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sushi de Barriga de Salmão",
+     "familia": "dupla",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "SALMAO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Sushi de Atum",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "BARRIGA"
+     ],
+     "so_na_academia": [
+      "ATUM"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9200002000"
+    },
+    {
+     "academia": "Sushi de Beijupirá",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "BARRIGA"
+     ],
+     "so_na_academia": [
+      "BEIJUPIRA"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 8,
+   "pedidos": 8,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100505000",
+   "interno": "0000001447",
+   "nome_teknisa": "TARTAR DE SALMAO",
+   "nome_v73": "TARTAR DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Tartar de Salmão",
+   "familia": "enrolado_quente",
+   "linhas": 7,
+   "pedidos": 7,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9400000000",
+   "interno": "0000001551",
+   "nome_teknisa": "SUSHI DE SALMAO TRUFADO",
+   "nome_v73": "SUSHI DE SALMAO TRUFADO · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sushi de Salmão Maçaricado Trufado",
+     "familia": "dupla",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "MACARICADO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Sushi de Salmão",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "TRUFADO"
+     ],
+     "so_na_academia": [],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9200000000"
+    },
+    {
+     "academia": "Carpaccio de Salmão Trufado",
+     "familia": "entrada",
+     "so_no_teknisa": [
+      "SUSHI"
+     ],
+     "so_na_academia": [
+      "CARPACCIO"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 7,
+   "pedidos": 7,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9550002000",
+   "interno": "0000001635",
+   "nome_teknisa": "HOSSOMAKI DE PEPINO",
+   "nome_v73": "HOSSOMAKI DE PEPINO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Hossomaki de Pepino",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Hossomaki de Pepino",
+    "concorda": true
+   },
+   "linhas": 7,
+   "pedidos": 7,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9650012000",
+   "interno": "0000001681",
+   "nome_teknisa": "FRANGO TERIYAKI",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Frango Teriyaki",
+   "familia": "prato_quente",
+   "conferencia_ifood": {
+    "nome_ifood": "Frango Teriyaki",
+    "concorda": true
+   },
+   "linhas": 7,
+   "pedidos": 7,
+   "chegou_so_sku": 7
+  },
+  {
+   "codigo": "9150005000",
+   "interno": "0000001463",
+   "nome_teknisa": "COMB TRADICIONAL 2 P",
+   "nome_v73": "COMB TRADICIONAL 2 P · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [
+    "COMB = COMBINADO",
+    "1 P = 1 PESSOA"
+   ],
+   "candidatos": [
+    {
+     "academia": "Combinado Tradicional Sushi 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "SUSHI"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150008100"
+    },
+    {
+     "academia": "Combinado Tradicional Sashimi + Sushi 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "SASHIMI",
+      "SUSHI"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Combinado Salmão 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [
+      "TRADICIONAL"
+     ],
+     "so_na_academia": [
+      "SALMAO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150007600"
+    }
+   ],
+   "linhas": 6,
+   "pedidos": 6,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100507200",
+   "interno": "0000001426",
+   "nome_teknisa": "SASHIMI TATAKI DE SALMAO",
+   "nome_v73": "SASHIMI TATAKI DE SALMAO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Sashimi Tataki",
+   "familia": "dupla",
+   "evidencia": "Gestor: externalCode 9100507200 = \"Sashimi Tataki\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Sashimi Tataki",
+    "acertaria": true
+   },
+   "linhas": 6,
+   "pedidos": 6,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9250006000",
+   "interno": "9250006000",
+   "nome_teknisa": "DYO ATUM COM FOIE GRAS",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Dyo de Atum com Foie Gras",
+   "familia": "dupla",
+   "regras": [],
+   "linhas": 6,
+   "pedidos": 6,
+   "chegou_so_sku": 6
+  },
+  {
+   "codigo": "8000503000",
+   "interno": "0000001197",
+   "nome_teknisa": "FANTA GUARANA ZERO 350ML - UN",
+   "nome_v73": "FANTA GUARANA ZERO 350ML - UN · ref. V73",
+   "camada": "FORMA",
+   "academia": "Fanta Guaraná Zero 350ml",
+   "familia": "bebida",
+   "regras": [
+    "sufixo de unidade"
+   ],
+   "linhas": 6,
+   "pedidos": 6,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9650000000",
+   "interno": "0000001657",
+   "nome_teknisa": "BEEF COM NIRA",
+   "nome_v73": "BEEF COM NIRA · ref. V73",
+   "camada": "EXATO",
+   "academia": "Beef com Nirá",
+   "familia": "prato_quente",
+   "linhas": 6,
+   "pedidos": 6,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100005000",
+   "interno": "0000001424",
+   "nome_teknisa": "SHIMEJI E SHITAKE",
+   "nome_v73": "SHIMEJI E SHITAKE · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Shitake e Shimeji",
+   "familia": "entrada",
+   "evidencia": "Gestor: externalCode 9100005000 = \"Shitake e Shimeji\"",
+   "so_pelo_nome": {
+    "camada": "FORMA",
+    "academia": "Shitake e Shimeji",
+    "acertaria": true
+   },
+   "linhas": 6,
+   "pedidos": 6,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9650005000",
+   "interno": "0000001667",
+   "nome_teknisa": "YAKISOBA DE MIGNON",
+   "nome_v73": "YAKISOBA DE MIGNON · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Yakissoba de Carne",
+   "familia": "prato_quente",
+   "evidencia": "Gestor: externalCode 9650005000 = \"Yakissoba de Carne\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Yakissoba Misto",
+    "acertaria": false
+   },
+   "linhas": 6,
+   "pedidos": 5,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "8200006100",
+   "interno": "8200006100",
+   "nome_teknisa": "MOCHI INDIVIDUAL",
+   "nome_v73": "MOCHI INDIVIDUAL · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Mochi",
+     "familia": "sobremesa",
+     "so_no_teknisa": [
+      "INDIVIDUAL"
+     ],
+     "so_na_academia": [],
+     "alerta": null
+    }
+   ],
+   "linhas": 5,
+   "pedidos": 4,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9750001000",
+   "interno": "0000001697",
+   "nome_teknisa": "GOHAN",
+   "nome_v73": "GOHAN · ref. V73",
+   "camada": "EXATO",
+   "academia": "Gohan",
+   "familia": "acompanhamento",
+   "linhas": 5,
+   "pedidos": 5,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200002000",
+   "interno": "0000001475",
+   "nome_teknisa": "SUSHI DE ATUM",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Atum",
+   "familia": "dupla",
+   "linhas": 5,
+   "pedidos": 5,
+   "chegou_so_sku": 5
+  },
+  {
+   "codigo": "9500013000",
+   "interno": "0000001627",
+   "nome_teknisa": "URAMAKI SKIN",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Uramaki de Salmão Skin",
+     "familia": "enrolado_quente",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "SALMAO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Uramaki Califórnia",
+     "familia": "enrolado",
+     "so_no_teknisa": [
+      "SKIN"
+     ],
+     "so_na_academia": [
+      "CALIFORNIA"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9500011000"
+    },
+    {
+     "academia": "Uramaki Ebiten",
+     "familia": "enrolado_quente",
+     "so_no_teknisa": [
+      "SKIN"
+     ],
+     "so_na_academia": [
+      "EBITEN"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9500005000"
+    }
+   ],
+   "linhas": 5,
+   "pedidos": 5,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9750003100",
+   "interno": "9750003100",
+   "nome_teknisa": "GENGIBRE PORÇÃO",
+   "nome_v73": "GENGIBRE PORÇÃO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Gengibre",
+   "familia": "acompanhamento",
+   "evidencia": "Gestor: externalCode 9750003100 = \"Gengibre\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Gengibre",
+    "acertaria": true
+   },
+   "linhas": 5,
+   "pedidos": 5,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "8000501000",
+   "interno": "0000001191",
+   "nome_teknisa": "COCA COLA ZERO 350ML - UN",
+   "nome_v73": "COCA COLA ZERO 350ML - UN · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [
+    "sufixo de unidade"
+   ],
+   "candidatos": [
+    {
+     "academia": "Coca Cola Zero Lata 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "LATA"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Coca-Cola Lata 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [
+      "ZERO"
+     ],
+     "so_na_academia": [
+      "LATA"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Fanta Guaraná Zero 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [
+      "COCA",
+      "COLA"
+     ],
+     "so_na_academia": [
+      "FANTA",
+      "GUARANA"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 8000503000"
+    }
+   ],
+   "linhas": 5,
+   "pedidos": 5,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9800000000",
+   "interno": "0000001703",
+   "nome_teknisa": "FISHKATSU KIDS",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Combinado Kids",
+     "familia": "combinado",
+     "so_no_teknisa": [
+      "FISHKATSU"
+     ],
+     "so_na_academia": [
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9800001000"
+    }
+   ],
+   "linhas": 5,
+   "pedidos": 5,
+   "chegou_so_sku": 5
+  },
+  {
+   "codigo": "9600002000",
+   "interno": "0000001643",
+   "nome_teknisa": "TEMAKI DE ATUM",
+   "nome_v73": "TEMAKI DE ATUM · ref. V73",
+   "camada": "EXATO",
+   "academia": "Temaki de Atum",
+   "familia": "enrolado",
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9550001000",
+   "interno": "0000001633",
+   "nome_teknisa": "HOSSOMAKI DE ATUM",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Hossomaki de Atum",
+   "familia": "enrolado",
+   "conferencia_ifood": {
+    "nome_ifood": "Hossomaki de Atum",
+    "concorda": true
+   },
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 4
+  },
+  {
+   "codigo": "9150007000",
+   "interno": "0000001467",
+   "nome_teknisa": "SALMAO/ATUM 2 PESSOAS",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [
+    "PESSOAS = PESSOA"
+   ],
+   "candidatos": [
+    {
+     "academia": "Combinado Salmão/Atum 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150007001"
+    },
+    {
+     "academia": "Combinado Salmão 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [
+      "ATUM"
+     ],
+     "so_na_academia": [
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150007600"
+    },
+    {
+     "academia": "Combinado Salmão/Atum 1 pessoa",
+     "familia": "combinado",
+     "so_no_teknisa": [
+      "2"
+     ],
+     "so_na_academia": [
+      "1",
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150006001"
+    }
+   ],
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 4
+  },
+  {
+   "codigo": "9500005000",
+   "interno": "0000001611",
+   "nome_teknisa": "URAMAKI EBITEN",
+   "nome_v73": "URAMAKI EBITEN · ref. V73",
+   "camada": "EXATO",
+   "academia": "Uramaki Ebiten",
+   "familia": "enrolado_quente",
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9400001000",
+   "interno": "0000001553",
+   "nome_teknisa": "SUSHI DE ATUM TRUFADO",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sushi de Atum Maçaricado Trufado",
+     "familia": "dupla",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "MACARICADO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Sushi de Atum",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "TRUFADO"
+     ],
+     "so_na_academia": [],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9200002000"
+    },
+    {
+     "academia": "Sushi de Atum Bluefin Akami",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "TRUFADO"
+     ],
+     "so_na_academia": [
+      "AKAMI",
+      "BLUEFIN"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9350001000"
+    }
+   ],
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 4
+  },
+  {
+   "codigo": "8000500000",
+   "interno": "0000001188",
+   "nome_teknisa": "COCA COLA 350ML - UN",
+   "nome_v73": "COCA COLA 350ML - UN · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [
+    "sufixo de unidade"
+   ],
+   "candidatos": [
+    {
+     "academia": "Coca-Cola Lata 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "LATA"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Coca Cola Zero Lata 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "LATA",
+      "ZERO"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100507000",
+   "interno": "9100507000",
+   "nome_teknisa": "CEVICHE",
+   "nome_v73": "CEVICHE · ref. V73",
+   "camada": "EXATO",
+   "academia": "Ceviche",
+   "familia": "enrolado_quente",
+   "linhas": 4,
+   "pedidos": 4,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9600004000",
+   "interno": "0000001647",
+   "nome_teknisa": "TEMAKI EBITEN",
+   "nome_v73": "TEMAKI EBITEN · ref. V73",
+   "camada": "EXATO",
+   "academia": "Temaki Ebiten",
+   "familia": "enrolado_quente",
+   "linhas": 3,
+   "pedidos": 3,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9990002B00",
+   "interno": "9990002B00",
+   "nome_teknisa": "CHOUX CREAM",
+   "nome_v73": "CHOUX CREAM · ref. V73",
+   "camada": "EXATO",
+   "academia": "Choux Cream",
+   "familia": "sobremesa",
+   "linhas": 3,
+   "pedidos": 3,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200008000",
+   "interno": "0000001487",
+   "nome_teknisa": "SUSHI DE CAMARAO",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Camarão",
+   "familia": "dupla",
+   "linhas": 3,
+   "pedidos": 3,
+   "chegou_so_sku": 3
+  },
+  {
+   "codigo": "9750003200",
+   "interno": "9750003200",
+   "nome_teknisa": "TARE",
+   "nome_v73": "TARE · ref. V73",
+   "camada": "EXATO",
+   "academia": "Tarê",
+   "familia": "acompanhamento",
+   "linhas": 3,
+   "pedidos": 3,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9150004000",
+   "interno": "0000001461",
+   "nome_teknisa": "COMB TRADICIONAL 1 P",
+   "nome_v73": null,
+   "camada": "CODIGO_IFOOD",
+   "academia": "Combinado Tradicional Sashimi + Sushi 1 pessoa",
+   "familia": "combinado",
+   "evidencia": "Gestor: externalCode 9150004000 = \"Combinado Tradicional Sashimi + Sushi 1 pessoa\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Combinado Tradicional Sushi 1 pessoa",
+    "acertaria": false
+   },
+   "linhas": 3,
+   "pedidos": 3,
+   "chegou_so_sku": 3
+  },
+  {
+   "codigo": "9400002000",
+   "interno": "0000001555",
+   "nome_teknisa": "SUSHI DE VIEIRA TRUFADO",
+   "nome_v73": null,
+   "camada": "CODIGO_IFOOD",
+   "academia": "Sushi de Vieira Canadense Trufada",
+   "familia": "dupla",
+   "evidencia": "Gestor: externalCode 9400002000 = \"Sushi de Vieira Canadense Trufada\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Sushi de Vieira",
+    "acertaria": false
+   },
+   "linhas": 3,
+   "pedidos": 3,
+   "chegou_so_sku": 3
+  },
+  {
+   "codigo": "9650009000",
+   "interno": "0000001675",
+   "nome_teknisa": "YAKISOBA DE FRUTOS DO MAR",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Yakissoba de Frutos do Mar",
+   "familia": "prato_quente",
+   "regras": [
+    "YAKISOBA = YAKISSOBA"
+   ],
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9990000700",
+   "interno": "9990000700",
+   "nome_teknisa": "TATA CHOCOLATE",
+   "nome_v73": "TATA CHOCOLATE · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sorvete de Chocolate",
+     "familia": "sobremesa",
+     "so_no_teknisa": [
+      "TATA"
+     ],
+     "so_na_academia": [
+      "SORVETE"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9990005E00"
+    },
+    {
+     "academia": "Tatá chocolate com sorvete de caramelo salgado",
+     "familia": "sobremesa",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "CARAMELO",
+      "SALGADO",
+      "SORVETE"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "8201100000",
+   "interno": "8201100000",
+   "nome_teknisa": "COOKIE TRES CHOCOLATES",
+   "nome_v73": "COOKIE TRES CHOCOLATES · ref. V73",
+   "camada": "EXATO",
+   "academia": "Cookie Três Chocolates",
+   "familia": "sobremesa",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9650004000",
+   "interno": "0000001665",
+   "nome_teknisa": "KATSUDON",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Katsudon",
+   "familia": "prato_quente",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9450005000",
+   "interno": "0000001581",
+   "nome_teknisa": "SASHIMI DE BURI",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sashimi de Buri",
+   "familia": "dupla",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9600005000",
+   "interno": "0000001649",
+   "nome_teknisa": "TEMAKI SKIN",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Temaki de Salmão Skin",
+     "familia": "enrolado_quente",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "SALMAO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Temaki Ebiten",
+     "familia": "enrolado_quente",
+     "so_no_teknisa": [
+      "SKIN"
+     ],
+     "so_na_academia": [
+      "EBITEN"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9600004000"
+    },
+    {
+     "academia": "Temaki de Atum",
+     "familia": "enrolado",
+     "so_no_teknisa": [
+      "SKIN"
+     ],
+     "so_na_academia": [
+      "ATUM"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9600002000"
+    }
+   ],
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "8000502000",
+   "interno": "0000001194",
+   "nome_teknisa": "FANTA GUARANA 350ML - UN",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Fanta Guaraná 350ml",
+   "familia": "bebida",
+   "regras": [
+    "sufixo de unidade"
+   ],
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9400006000",
+   "interno": "0000001563",
+   "nome_teknisa": "SASHIMI DE SALMAO TRUFADO NA PEDRA DE SAL",
+   "nome_v73": "SASHIMI DE SALMAO TRUFADO NA PEDRA DE SAL · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sashimi de Salmão Trufado",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "NA",
+      "PEDRA",
+      "SAL"
+     ],
+     "so_na_academia": [],
+     "alerta": null
+    },
+    {
+     "academia": "Sashimi de Salmão",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "NA",
+      "PEDRA",
+      "SAL",
+      "TRUFADO"
+     ],
+     "so_na_academia": [],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9450000000"
+    },
+    {
+     "academia": "Carpaccio de Salmão Trufado",
+     "familia": "entrada",
+     "so_no_teknisa": [
+      "NA",
+      "PEDRA",
+      "SAL",
+      "SASHIMI"
+     ],
+     "so_na_academia": [
+      "CARPACCIO"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200011000",
+   "interno": "0000001493",
+   "nome_teknisa": "SUSHI DE CARAPAU",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Carapau",
+   "familia": "dupla",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9250006100",
+   "interno": "9250006100",
+   "nome_teknisa": "DYO VIEIRA TRUFADA",
+   "nome_v73": null,
+   "camada": "CODIGO_IFOOD",
+   "academia": "Dyo de Salmão com Vieira Trufada",
+   "familia": "dupla",
+   "evidencia": "Gestor: externalCode 9250006100 = \"Dyo de Salmão com Vieira Trufada\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Dyo de Salmão com Vieira Trufada",
+    "acertaria": true
+   },
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9100504000",
+   "interno": "0000001445",
+   "nome_teknisa": "TARTAR DE ATUM SPICY",
+   "nome_v73": "TARTAR DE ATUM SPICY · ref. V73",
+   "camada": "EXATO",
+   "academia": "Tartar de Atum Spicy",
+   "familia": "entrada",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9450007000",
+   "interno": "0000001585",
+   "nome_teknisa": "SASHIMI DE VIEIRA",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sashimi de Vieira Canadense",
+     "familia": "dupla",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "CANADENSE"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Sashimi de Vieira Canadense Trufada",
+     "familia": "dupla",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "CANADENSE",
+      "TRUFADA"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Sashimi Tataki",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "VIEIRA"
+     ],
+     "so_na_academia": [
+      "TATAKI"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9450004000",
+   "interno": "0000001579",
+   "nome_teknisa": "SASHIMI DE ROBALO",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sashimi de Robalo",
+   "familia": "dupla",
+   "conferencia_ifood": {
+    "nome_ifood": "Sashimi de Robalo",
+    "concorda": true
+   },
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9250001000",
+   "interno": "0000001505",
+   "nome_teknisa": "DYO DE SALMAO",
+   "nome_v73": "DYO DE SALMAO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Dyo de Salmão",
+   "familia": "dupla",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9750003000",
+   "interno": "9750003000",
+   "nome_teknisa": "WASABI",
+   "nome_v73": "WASABI · ref. V73",
+   "camada": "EXATO",
+   "academia": "Wasabi",
+   "familia": "acompanhamento",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100501000",
+   "interno": "0000001439",
+   "nome_teknisa": "CARPACCIO DE POLVO",
+   "nome_v73": "CARPACCIO DE POLVO · ref. V73",
+   "camada": "CODIGO_IFOOD",
+   "academia": "Carpaccio de Polvo Espanhol",
+   "familia": "entrada",
+   "evidencia": "Gestor: externalCode 9100501000 = \"Carpaccio de Polvo Espanhol\"",
+   "so_pelo_nome": {
+    "camada": "DUVIDOSO",
+    "academia": "Carpaccio de Polvo Espanhol",
+    "acertaria": true
+   },
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200012000",
+   "interno": "0000001495",
+   "nome_teknisa": "SUSHI DE TOBIKO",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Tobiko",
+   "familia": "dupla",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9200013000",
+   "interno": "0000001497",
+   "nome_teknisa": "SUSHI DE MASSAGO",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Massagô",
+   "familia": "dupla",
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9650002000",
+   "interno": "0000001661",
+   "nome_teknisa": "SALMAO GRELHADO",
+   "nome_v73": "SALMAO GRELHADO · ref. V73",
+   "camada": "EXATO",
+   "academia": "Salmão Grelhado",
+   "familia": "prato_quente",
+   "conferencia_ifood": {
+    "nome_ifood": "Salmão Grelhado",
+    "concorda": true
+   },
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9200007000",
+   "interno": "0000001485",
+   "nome_teknisa": "SUSHI DE POLVO",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Polvo",
+   "familia": "dupla",
+   "conferencia_ifood": {
+    "nome_ifood": "Sushi de Polvo",
+    "concorda": true
+   },
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 2
+  },
+  {
+   "codigo": "9500007000",
+   "interno": "0000001615",
+   "nome_teknisa": "HOT ROLL COM SHIMEJI",
+   "nome_v73": "HOT ROLL COM SHIMEJI · ref. V73",
+   "camada": "EXATO",
+   "academia": "Hot Roll com Shimeji",
+   "familia": "enrolado_quente",
+   "conferencia_ifood": {
+    "nome_ifood": "Hot Roll com Shimeji",
+    "concorda": true
+   },
+   "linhas": 2,
+   "pedidos": 2,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9650006000",
+   "interno": "0000001669",
+   "nome_teknisa": "YAKISOBA DE FRANGO",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Yakissoba de Frango",
+   "familia": "prato_quente",
+   "regras": [
+    "YAKISOBA = YAKISSOBA"
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9200006000",
+   "interno": "0000001483",
+   "nome_teknisa": "SUSHI DE VIEIRA",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Vieira",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "8000001000",
+   "interno": "0000001181",
+   "nome_teknisa": "AGUA MINERAL C/GAS - UN",
+   "nome_v73": "AGUA MINERAL C/GAS - UN · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [
+    "sufixo de unidade",
+    "C/ = COM"
+   ],
+   "candidatos": [
+    {
+     "academia": "Água Mineral Com Gás 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "350ML"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Água Mineral Sem Gás 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "350ML",
+      "SEM"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "8201100200",
+   "interno": "8201100200",
+   "nome_teknisa": "COOKIE PISTACHE",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Cookie de Pistache",
+   "familia": "sobremesa",
+   "regras": [],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9150006000",
+   "interno": "0000001465",
+   "nome_teknisa": "SALMAO/ATUM 1 PESSOA",
+   "nome_v73": "SALMAO/ATUM 1 PESSOA · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Combinado Salmão/Atum 1 pessoa",
+     "familia": "combinado",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150006001"
+    },
+    {
+     "academia": "Combinado Salmão 1 pessoa",
+     "familia": "combinado",
+     "so_no_teknisa": [
+      "ATUM"
+     ],
+     "so_na_academia": [
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150007500"
+    },
+    {
+     "academia": "Combinado Salmão/Atum 2 pessoas",
+     "familia": "combinado",
+     "so_no_teknisa": [
+      "1"
+     ],
+     "so_na_academia": [
+      "2",
+      "COMBINADO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9150007001"
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9300004000",
+   "interno": "0000001525",
+   "nome_teknisa": "SUSHI DE HAMACHI - YELLOWTAIL JAPONES",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sushi de Hamachi - Yellowtail",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "JAPONES"
+     ],
+     "so_na_academia": [],
+     "alerta": null
+    },
+    {
+     "academia": "Sashimi de Hamachi - Yellowtail",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "JAPONES",
+      "SUSHI"
+     ],
+     "so_na_academia": [
+      "SASHIMI"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9400007000",
+   "interno": "0000001565",
+   "nome_teknisa": "SASHIMI DE VIEIRA TRUFADO NA PEDRA DE SAL",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Sashimi de Salmão Trufado",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "NA",
+      "PEDRA",
+      "SAL",
+      "VIEIRA"
+     ],
+     "so_na_academia": [
+      "SALMAO"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Sashimi de Vieira Canadense",
+     "familia": "dupla",
+     "so_no_teknisa": [
+      "NA",
+      "PEDRA",
+      "SAL",
+      "TRUFADO"
+     ],
+     "so_na_academia": [
+      "CANADENSE"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "8150009000",
+   "interno": "0000001349",
+   "nome_teknisa": "HAKUSHIKA ALUMINIUM CAN 180ML",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Hakushika aluminum can - 180 ml",
+   "familia": "bebida",
+   "regras": [
+    "ALUMINIUM = ALUMINUM"
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "8050002000",
+   "interno": "0000001250",
+   "nome_teknisa": "BLUE MOON LONG NECK - UN",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [
+    "sufixo de unidade"
+   ],
+   "candidatos": [
+    {
+     "academia": "Cerveja Blue Moon 355ml",
+     "familia": "bebida",
+     "so_no_teknisa": [
+      "LONG",
+      "NECK"
+     ],
+     "so_na_academia": [
+      "355ML",
+      "CERVEJA"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "8000000000",
+   "interno": "0000001178",
+   "nome_teknisa": "AGUA MINERAL S/GAS - UN",
+   "nome_v73": "AGUA MINERAL S/GAS - UN · ref. V73",
+   "camada": "DUVIDOSO",
+   "regras": [
+    "sufixo de unidade",
+    "S/ = SEM"
+   ],
+   "candidatos": [
+    {
+     "academia": "Água Mineral Sem Gás 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [],
+     "so_na_academia": [
+      "350ML"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Água Mineral Com Gás 350ml",
+     "familia": "bebida",
+     "so_no_teknisa": [
+      "SEM"
+     ],
+     "so_na_academia": [
+      "350ML"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 0
+  },
+  {
+   "codigo": "9100004000",
+   "interno": "0000001422",
+   "nome_teknisa": "SHITAKE",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Shitake",
+   "familia": "entrada",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9300001000",
+   "interno": "0000001519",
+   "nome_teknisa": "SUSHI DE POLVO TERIYAKI",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Polvo Teriyaki",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9200004000",
+   "interno": "0000001479",
+   "nome_teknisa": "SUSHI DE BURI",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Buri",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9200010000",
+   "interno": "0000001491",
+   "nome_teknisa": "SUSHI DE SERRA",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Serra",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9300009000",
+   "interno": "0000001535",
+   "nome_teknisa": "SUSHI DE UNAGUI",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Unagui",
+   "familia": "dupla",
+   "conferencia_ifood": {
+    "nome_ifood": "Sushi de Unagui",
+    "concorda": true
+   },
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9450010000",
+   "interno": "0000001591",
+   "nome_teknisa": "SASHIMI DE CARAPAU",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sashimi de Carapau",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9300012000",
+   "interno": "9300012000",
+   "nome_teknisa": "SUSHI DE UNI",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Sushi de Uni",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9650015000",
+   "interno": "0000001687",
+   "nome_teknisa": "TEMPURA DE VEGETAIS",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [],
+   "candidatos": [
+    {
+     "academia": "Tempurá Misto",
+     "familia": "prato_quente",
+     "so_no_teknisa": [
+      "VEGETAIS"
+     ],
+     "so_na_academia": [
+      "MISTO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9650014000"
+    },
+    {
+     "academia": "Tempurá de Camarão",
+     "familia": "prato_quente",
+     "so_no_teknisa": [
+      "VEGETAIS"
+     ],
+     "so_na_academia": [
+      "CAMARAO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9650013000"
+    },
+    {
+     "academia": "Tempurá de Legumes",
+     "familia": "prato_quente",
+     "so_no_teknisa": [
+      "VEGETAIS"
+     ],
+     "so_na_academia": [
+      "LEGUMES"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9250005000",
+   "interno": "0000001513",
+   "nome_teknisa": "DYO DE ATUM",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Dyo de Atum",
+   "familia": "dupla",
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9650013000",
+   "interno": "0000001683",
+   "nome_teknisa": "TEMPURA DE CAMARAO",
+   "nome_v73": null,
+   "camada": "EXATO",
+   "academia": "Tempurá de Camarão",
+   "familia": "prato_quente",
+   "conferencia_ifood": {
+    "nome_ifood": "Tempurá de Camarão",
+    "concorda": true
+   },
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "9650008000",
+   "interno": "0000001673",
+   "nome_teknisa": "YAKISOBA DE LEGUMES",
+   "nome_v73": null,
+   "camada": "DUVIDOSO",
+   "regras": [
+    "YAKISOBA = YAKISSOBA"
+   ],
+   "candidatos": [
+    {
+     "academia": "Tempurá de Legumes",
+     "familia": "prato_quente",
+     "so_no_teknisa": [
+      "YAKISSOBA"
+     ],
+     "so_na_academia": [
+      "TEMPURA"
+     ],
+     "alerta": null
+    },
+    {
+     "academia": "Yakissoba Misto",
+     "familia": "prato_quente",
+     "so_no_teknisa": [
+      "LEGUMES"
+     ],
+     "so_na_academia": [
+      "MISTO"
+     ],
+     "alerta": "o Teknisa tem outro código com o nome deste candidato: 9650007000"
+    },
+    {
+     "academia": "Yakissoba de Carne",
+     "familia": "prato_quente",
+     "so_no_teknisa": [
+      "LEGUMES"
+     ],
+     "so_na_academia": [
+      "CARNE"
+     ],
+     "alerta": null
+    }
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  },
+  {
+   "codigo": "8000504000",
+   "interno": "0000001200",
+   "nome_teknisa": "SPRITE 350ML - UN",
+   "nome_v73": null,
+   "camada": "FORMA",
+   "academia": "Sprite 350ml",
+   "familia": "bebida",
+   "regras": [
+    "sufixo de unidade"
+   ],
+   "linhas": 1,
+   "pedidos": 1,
+   "chegou_so_sku": 1
+  }
+ ]
+}

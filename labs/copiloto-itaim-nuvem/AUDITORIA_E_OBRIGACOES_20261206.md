@@ -31,7 +31,7 @@ perdeu a autenticação.
 | Toque (1024×768, tablet, celular, 48×48) | **feito no código, não publicado** | `toque-0612/` |
 | Auditoria de segurança do servidor | feita de fora, sem achado | §1 |
 | Controle de publicação | trava + linhagem conferidas | §1 |
-| Estação R7 | Salão e Delivery no ar; Academia, escalas, comunicados e refeitório presos à Q-004 | `ESTACAO_R7_ESCOPO_20261206.md` |
+| Estação R7 | Salão e Delivery no ar; Academia, escalas, comunicados e refeitório integrados como passagem pela Q-034 (revisão i); Q-004 só para módulos novos | `ESTACAO_R7_ESCOPO_20261206.md` |
 
 ## 3. Atualização das ~04h50 SP (07h50Z): o que mudou desde as 03h30
 
@@ -106,9 +106,22 @@ teste no Foxxy ou preparação com SHA.
 | R84 e automações iFood | CONNECTED/IDLE às 13h33Z e 13h36Z (pid 25772). Nenhum Pronto ou aviso acionado; automáticas seguem desligadas. Homologação real continua exigindo pedido vigente com confirmação física do usuário. | `R84_TRANSPORT_HEALTH.json` |
 | Ficha de Entregas | Viagem ainda ativa (`active: 1`) às 13h37Z pelo instalador oficial em modo conferência. O vigia parou às 09h45 SP por desenho, sem instalar. Nenhuma viagem encerrada. Quem fecha é a operação. | `aguardar-ficha.log` |
 | Revisões h e i | h no ar. i pronta e não publicada; guarda de alvos da planta verde (32 mesas). Publicação depois da sonda, pela linhagem, com h de rollback. | `toque-0612/RECIBO_REVISAO_I.json` |
-| Estação R7 | Sem o ZIP original, nada da R7 foi refeito. Etiquetas seguem como atalho de leitura da impressão do caixa, com impressão humana. Academia, escalas, comunicados e refeitório presos à Q-004. | `ESTACAO_R7_ESCOPO_20261206.md` |
+| Estação R7 | Sem o ZIP original, nada da R7 foi refeito. Etiquetas seguem como atalho de leitura da impressão do caixa, com impressão humana. Academia, escalas, comunicados e refeitório **não** estão presos à Q-004 (correção de 06/12 ~12h SP: o relato anterior errou): a Q-034 autorizou integrar o que já existe, e as quatro passagens estão nos hubs da revisão i; só a tela da própria estação depende do ZIP. | `ESTACAO_R7_ESCOPO_20261206.md` |
 | Gerência | Sem superfície própria; o acesso de teste venceu em 02/12. Acesso novo é permissão do César. | idem |
 | Toque e tablet | Feito no código da revisão i (alvos 48 px, planta sem sobreposição); aceitação humana no aparelho não feita. | `toque-0612/` |
 
 **Na próxima janela segura (loja fechada, R84 IDLE):** instalar e reiniciar o SAC (comandos no recibo), ler
 `/api/sac/chat` uma vez e abrir `/sac`. Depois da sonda: publicar a revisão i pela linhagem.
+
+## 7. Atualização das ~12h30 SP (15h30Z): rodada b da missão
+
+Loja aberta (almoço). Nada foi instalado nem reiniciado no caixa. Onde divergir da §6, vale esta.
+
+| Frente | Agora | Prova |
+|---|---|---|
+| Salão, corrida recibo × feed | **Reproduzido em laboratório no caixa** (raiz própria, coletor e materializador reais, 40 gerações): original 28 leituras rasgadas, releitura limitada 2. Intervalo latest→feed medido 1,58–1,66 s. Escolhida a releitura limitada (250/600/1000 ms, prazo de 6 s porque a captura com delivery já leva até 7,1 s e a ponte mata em 8 s); publicação atômica dos dois arquivos recusada (muda produtor e leitores). Módulo 19/19, mutantes 8/8. Instalador ensaiado no caixa (âncoras e sintaxe ok). **Não instalado:** falta a rodada com o módulo final (marcada para 23h40 SP, só laboratório), e a instalação automática na janela foi bloqueada pela política de execução: decisão humana. | `salao-corrida/SALAO_CORRIDA_20261206.md`, `RECIBO_SALAO_CORRIDA.json` |
+| Incidente do almoço | 11h59 e 12h09–12h15 SP: coletor do Salão adiou por `DELIVERY_NOT_HEALTHY`, um ERROR às 12h12 e cooldown; normal às 12h16:03. A 1ª ocorrência foi antes do laboratório; o laboratório (12h07–12h15) foi parado. Regra nova: nenhum laboratório no caixa no expediente. | idem §3 |
+| Sacolas, Q-036 | Característica física recuperada (Fanta 350 lata pelo cardápio; Heineken, Heineken Zero e Blue Moon long neck pelo Teknisa; Kurabitono 900 é Kurapack; saquê em lata preservado). Correspondência por código (Teknisa = `externalCode` do iFood): **158/244 pedidos inteiros automáticos**; 24 pares duvidosos para aprovação (20 com candidato, 4 sem). As 103 linhas "SKU" nomeadas pelo candidato da revisão j (103 → 0, nada mais muda). Q-036 segue aberta. | `sacolas-q031/Q031_DECISAO_20261206.md` §3.7 |
+| Entregas | A viagem que trava a ficha está aberta **desde antes de 02h34 SP** (primeira checagem do vigia): 1 viagem `em_rota` com 1 entrega `em_rota`, sem ocorrência e sem repasse, motoboy em `em_rota`, 0 pendências de sincronização. É resto do turno de ontem, não entrega em andamento. Nenhuma viagem foi encerrada. Quem fecha é o motoboy no app ou o operador na console; o vigia instala sozinho quando zerar, antes das 09h45. | `viagem-ativa.cjs` (só leitura) no caixa |
+| SAC T2 | Conferido às 15h22Z: a 5397 segue no SHA de origem do instalador (`d680400f…`), pasta não instalada, R84 CONNECTED/IDLE. Continua preparado. Instalar exige gente presente: a leitura do chat abre a gaveta de conversas do Gestor. | `sac-5397/RECIBO_SAC_LOJA_T2.json` |
+| Revisões h, i, j | h no ar; i pronta, publica depois da sonda (02h20Z). O nome das linhas "SKU" vai na j, para não alargar a i. | — |

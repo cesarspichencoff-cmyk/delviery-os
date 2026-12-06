@@ -1,0 +1,233 @@
+{
+ "schema": "deliveryos-pares-ifood-teknisa@1",
+ "lido_em": "2026-12-06T15:01:28.673Z",
+ "fonte": "CAIXA_MOOCA, Local Storage do Gestor de Pedidos pelo leitor pedidos-do-gestor-local da 5298 (o mesmo que a Home usa), so leitura; script claude-0612/pares-ifood-teknisa.cjs",
+ "regra": "externalCode do item no iFood = CDARVPROD (codigo de arvore) da Teknisa, medido em 15/11 contra 22 pedidos reais (pedidos-reais-do-reader.ts)",
+ "privacidade": "so codigo e nome de PRODUTO; nenhum pedido, cliente, entregador ou valor",
+ "pedidos_lidos": 10,
+ "itens": 52,
+ "itens_sem_codigo": 0,
+ "opcoes_ignoradas": "3 pares de opcao (codigos 01|xx: Frito, Massa cozida, Vapor) ficam fora: sao modificadores, nao produtos",
+ "pares": [
+  {
+   "codigo": "9100000000",
+   "nome_ifood": "Ebi Spicy",
+   "vezes": 2
+  },
+  {
+   "codigo": "9100001000",
+   "nome_ifood": "Shimeji",
+   "vezes": 1
+  },
+  {
+   "codigo": "9100002000",
+   "nome_ifood": "Nasu no Missô",
+   "vezes": 2
+  },
+  {
+   "codigo": "9100003000",
+   "nome_ifood": "Guioza",
+   "vezes": 2
+  },
+  {
+   "codigo": "9100005000",
+   "nome_ifood": "Shitake e Shimeji",
+   "vezes": 1
+  },
+  {
+   "codigo": "9100008000",
+   "nome_ifood": "Edamame",
+   "vezes": 1
+  },
+  {
+   "codigo": "9100010000",
+   "nome_ifood": "Tempurá de milho doce",
+   "vezes": 1
+  },
+  {
+   "codigo": "9100501000",
+   "nome_ifood": "Carpaccio de Polvo Espanhol",
+   "vezes": 1
+  },
+  {
+   "codigo": "9100506000",
+   "nome_ifood": "Tuna Shisô Tartar",
+   "vezes": 1
+  },
+  {
+   "codigo": "9100507200",
+   "nome_ifood": "Sashimi Tataki",
+   "vezes": 1
+  },
+  {
+   "codigo": "9150003000",
+   "nome_ifood": "Combinado Especial Sashimi + Sushi 2 pessoas",
+   "vezes": 1
+  },
+  {
+   "codigo": "9150004000",
+   "nome_ifood": "Combinado Tradicional Sashimi + Sushi 1 pessoa",
+   "vezes": 1
+  },
+  {
+   "codigo": "9150008000",
+   "nome_ifood": "Combinado Tradicional Sushi 1 pessoa",
+   "vezes": 1
+  },
+  {
+   "codigo": "9200007000",
+   "nome_ifood": "Sushi de Polvo",
+   "vezes": 1
+  },
+  {
+   "codigo": "9250000000",
+   "nome_ifood": "Dyo de Codorna Trufado",
+   "vezes": 1
+  },
+  {
+   "codigo": "9250006100",
+   "nome_ifood": "Dyo de Salmão com Vieira Trufada",
+   "vezes": 2
+  },
+  {
+   "codigo": "9300002000",
+   "nome_ifood": "Ebi Nikkei",
+   "vezes": 1
+  },
+  {
+   "codigo": "9300009000",
+   "nome_ifood": "Sushi de Unagui",
+   "vezes": 1
+  },
+  {
+   "codigo": "9400002000",
+   "nome_ifood": "Sushi de Vieira Canadense Trufada",
+   "vezes": 1
+  },
+  {
+   "codigo": "9400003000",
+   "nome_ifood": "Sushi de Polvo Espanhol Trufado",
+   "vezes": 1
+  },
+  {
+   "codigo": "9450000000",
+   "nome_ifood": "Sashimi de Salmão",
+   "vezes": 1
+  },
+  {
+   "codigo": "9450001000",
+   "nome_ifood": "Sashimi de Barriga de Salmão",
+   "vezes": 1
+  },
+  {
+   "codigo": "9450004000",
+   "nome_ifood": "Sashimi de Robalo",
+   "vezes": 1
+  },
+  {
+   "codigo": "9500000000",
+   "nome_ifood": "Uramaki de Salmão",
+   "vezes": 2
+  },
+  {
+   "codigo": "9500001000",
+   "nome_ifood": "Uramaki de Salmão Especial",
+   "vezes": 1
+  },
+  {
+   "codigo": "9500002000",
+   "nome_ifood": "Uramaki de Atum",
+   "vezes": 1
+  },
+  {
+   "codigo": "9500003000",
+   "nome_ifood": "Uramaki de Atum Avocado Spicy",
+   "vezes": 1
+  },
+  {
+   "codigo": "9500004000",
+   "nome_ifood": "Uramaki Ebiten Especial",
+   "vezes": 2
+  },
+  {
+   "codigo": "9500006000",
+   "nome_ifood": "Hot Roll",
+   "vezes": 1
+  },
+  {
+   "codigo": "9500007000",
+   "nome_ifood": "Hot Roll com Shimeji",
+   "vezes": 1
+  },
+  {
+   "codigo": "9500009000",
+   "nome_ifood": "Baterá de Salmão",
+   "vezes": 1
+  },
+  {
+   "codigo": "9550001000",
+   "nome_ifood": "Hossomaki de Atum",
+   "vezes": 1
+  },
+  {
+   "codigo": "9550002000",
+   "nome_ifood": "Hossomaki de Pepino",
+   "vezes": 1
+  },
+  {
+   "codigo": "9600000000",
+   "nome_ifood": "Temaki de Salmão",
+   "vezes": 1
+  },
+  {
+   "codigo": "9600001000",
+   "nome_ifood": "Temaki de Barriga de Salmão",
+   "vezes": 1
+  },
+  {
+   "codigo": "9600003000",
+   "nome_ifood": "Temaki de Atum Spicy",
+   "vezes": 1
+  },
+  {
+   "codigo": "9650002000",
+   "nome_ifood": "Salmão Grelhado",
+   "vezes": 1
+  },
+  {
+   "codigo": "9650005000",
+   "nome_ifood": "Yakissoba de Carne",
+   "vezes": 1
+  },
+  {
+   "codigo": "9650007000",
+   "nome_ifood": "Yakissoba Misto",
+   "vezes": 3
+  },
+  {
+   "codigo": "9650012000",
+   "nome_ifood": "Frango Teriyaki",
+   "vezes": 1
+  },
+  {
+   "codigo": "9650013000",
+   "nome_ifood": "Tempurá de Camarão",
+   "vezes": 1
+  },
+  {
+   "codigo": "9650014000",
+   "nome_ifood": "Tempurá Misto",
+   "vezes": 1
+  },
+  {
+   "codigo": "9750000000",
+   "nome_ifood": "Sunomono",
+   "vezes": 1
+  },
+  {
+   "codigo": "9750003100",
+   "nome_ifood": "Gengibre",
+   "vezes": 1
+  }
+ ]
+}

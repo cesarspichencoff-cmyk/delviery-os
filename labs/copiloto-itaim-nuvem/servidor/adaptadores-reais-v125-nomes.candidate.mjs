@@ -1,0 +1,21 @@
+// Read-only V124 adapters. No fixture fallback; physical production states never synthesized.
+import {referenceProductName} from './nomes-referencia-v73.mjs';import {nomeTeknisa} from './nomes-teknisa-28nov.mjs';
+const known=new Map([['9500006000','Hot Roll'],['9500008000','Hot Tatá'],['9500005000','Uramaki Ebiten'],['9600004000','Temaki Ebiten'],['9500013000','Uramaki Skin'],['9600005000','Temaki Skin'],['9100506000','Tuna Shisso']]);
+// Candidato (revisão j): fora do V73, o nome vem do cadastro Teknisa de 28/11 pelo par (árvore, interno) antes de cair em "SKU".
+const label=(x,interno=null)=>known.get(x?.replaceAll('.',''))??referenceProductName(x)??nomeTeknisa(x,interno)??(x?'SKU '+x:'Produto não identificado');
+const turn=t=>{if(!Number.isFinite(t))return 'desconhecido';const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(x=>[x.type,x.value])),n=Number(p.hour)*60+Number(p.minute);return n>=660&&n<(['Sat','Sun'].includes(p.weekday)?990:900)?'almoco':n>=1080&&n<1380?'jantar':'fora'};
+export function salaoV120(v,now=Date.now()){
+ const s=v?.salao,live=v?.unit==='ITAIM'&&v?.operational_authority===false&&s?.status==='OBSERVED_SHADOW'&&Number.isFinite(s.observed_at)&&s.observed_at<=now&&now-s.observed_at<=180000;
+ const base={schema:'deliveryos-salao-observacao@1',unit:'ITAIM',status:live?'OBSERVED_SHADOW':'UNKNOWN',reason:live?null:s?.status==='UNKNOWN'&&['DEFERRED_PROTECT_OPERATION','SOURCE_ERROR','FEED_ERROR','FEED_CATCHING_UP','NO_CAPTURE_YET','STALE_OR_UNAVAILABLE','SOURCE_CHANGED','SOURCE_UNAVAILABLE'].includes(s.reason)?s.reason:'SOURCE_UNAVAILABLE',observed_at:live?s.observed_at:null,history:null,estudo:null,gerencial:'RESTRICTED',garcons:'RESTRICTED_OR_NOT_IN_FEED',complete:false,total_conjunto:null,autoriza_producao:false,mesas:null,linhas:null,pracas:null};
+ if(!live)return base;
+ const linhas=s.linhas.map(i=>({mesa:i.mesa,comanda_ref:i.comanda_ref,...(i.item_ref?{item_ref:i.item_ref,sessao_ref:i.sessao_ref,observacao_rev:i.observacao_rev}:{}),sku:i.sku,produto:label(i.sku),quantidade:i.quantidade,lancado:i.lancado,turno:turn(i.lancado),praca:i.praca_referencia==='sushi_quentes'?'Sushi Quentes · referência':'Não mapeada'})),groups=new Map();
+ for(const i of linhas){const k=i.turno+'|'+i.praca;if(!groups.has(k))groups.set(k,{turno:i.turno,praca:i.praca,unidades:0,linhas:0});const g=groups.get(k);g.unidades+=i.quantidade;g.linhas++}
+ return {...base,source_sha256:s.source_sha256,feed_sha256:s.feed_sha256,mesas:s.mesas.map(m=>({mesa:m.mesa,ref:m.ref,pessoas:m.pessoas,abertura:m.abertura,comandas:new Set(linhas.filter(i=>i.mesa===m.mesa).map(i=>i.comanda_ref)).size})),linhas,pracas:[...groups.values()],pending:s.pending,conflicts:s.conflicts,excluded:null,pessoas:s.mesas.length&&s.mesas.every(m=>m.pessoas!==null)?s.mesas.reduce((a,b)=>a+b.pessoas,0):null,unidades:linhas.reduce((a,b)=>a+b.quantidade,0)};
+}
+export function deliveryObserved(v,now=Date.now()){
+ const d=v?.delivery,live=v?.unit==='ITAIM'&&v?.operational_authority===false&&d?.status==='OBSERVED_PARTIAL'&&Number.isFinite(d.latest_observed_at)&&d.latest_observed_at<=now&&now-d.latest_observed_at<=180000;
+ if(!live)return {status:'UNKNOWN',orders:null,stations:null,retained:null,dailyTotal:null,pending:null,actions:false};
+ const orders=d.orders.map(o=>({...o,itens:o.itens.map(i=>({...i,produto:label(i.codigo_arvore??i.sku,i.codigo_arvore?i.sku:null)})),physicalState:null,gestor:o.gestor??{estado:'UNKNOWN',evento:null,em:null,classe:null},composicao:null,sacolas:null,atraso:null}));
+ const groups=new Map();for(const o of orders.filter(x=>x.gestor.estado!=='TERMINAL_RECORDED'))for(const i of o.itens){const k=i.praca_referencia??'nao_mapeada';if(!groups.has(k))groups.set(k,{station:k,lines:0,knownUnits:0,unknownQuantities:0});const g=groups.get(k);g.lines++;if(i.quantidade===null)g.unknownQuantities++;else g.knownUnits+=i.quantidade}
+ return {status:'OBSERVED_PARTIAL',orders,stations:[...groups.values()],retained:d.retained,terminalRecorded:orders.filter(x=>x.gestor.estado==='TERMINAL_RECORDED').length,unconfirmedLifecycle:orders.filter(x=>x.gestor.estado!=='TERMINAL_RECORDED').length,latest_observed_at:d.latest_observed_at,dailyTotal:null,pending:null,actions:false};
+}
