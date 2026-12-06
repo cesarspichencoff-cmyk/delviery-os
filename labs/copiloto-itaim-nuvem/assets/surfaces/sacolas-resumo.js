@@ -1,0 +1,57 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
+// Sacolas, revisão 05/12-d: um resumo que separa PREVISÃO de CONFIRMADO, antes das listas que já existiam.
+// Hoje o sistema tem duas previsões independentes e nenhuma contagem confirmada:
+//  - regra de montagem (`regraDeVolumes`: documento da revisão + regra Academia de latas/garrafas);
+//  - encaixe simulado (`packaging_advice`: caixas de catálogo em sacolas de catálogo, folga nominal, kits não
+//    confirmados).
+// Todo contrato de leitura exige `physical_count === null`: a montagem real não chega ao sistema. Por isso o
+// confirmado é sempre "sem registro". Nunca vira zero, nunca vira a previsão.
+// Divergência = as duas previsões, para o mesmo pedido, dão número de sacolas diferente. Isso mostra o quanto a
+// previsão é instável, mas não diz qual está certa.
+import {regraDeVolumes} from './volumes-academia-v124.js';
+import {adviceByRevision} from './embalagem-advice-ui.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+/** Contagens das duas previsões e onde divergem. Exportado para teste. */
+export function resumoSacolas(v,now=__agoraLeitura()){
+ const orders=v?.delivery?.status==='OBSERVED_PARTIAL'&&Array.isArray(v.delivery.orders)?v.delivery.orders:null;
+ if(!orders)return null;
+ const ativos=orders.filter(o=>o.gestor?.estado!=='TERMINAL_RECORDED'),advice=adviceByRevision(v,now);
+ const regra={uma:0,duas_ou_mais:0,separacao:0,divergentes:0,sem_regra:0},encaixe={consistente:0,referencia:0,conferir:0,incompleto:0,sem_simulacao:0};
+ let comparaveis=0,divergem=0,separacaoSimula2=0;const exemplos=[];
+ for(const o of ativos){
+  const r=regraDeVolumes(o);
+  if(r.group==='ONE_BAG_RULE')regra.uma++;else if(r.group==='MULTIPLE_RULE')regra.duas_ou_mais++;else if(r.group==='MEASURE_EXTERNAL_BAGS')regra.separacao++;else if(r.group==='RULE_CONFLICT')regra.divergentes++;else regra.sem_regra++;
+  const a=advice.get(o.ref+'|'+o.revisao);
+  if(!a)encaixe.sem_simulacao++;else if(a.state==='CONSISTENT_SIMULATION')encaixe.consistente++;else if(a.state==='HUMAN_RULE_REFERENCE')encaixe.referencia++;else if(a.state==='REVIEW')encaixe.conferir++;else encaixe.incompleto++;
+  if(r.group==='MEASURE_EXTERNAL_BAGS'&&a&&['CONSISTENT_SIMULATION','HUMAN_RULE_REFERENCE'].includes(a.state)&&a.sizes.length>=2)separacaoSimula2++;
+  const nRegra=r.group==='ONE_BAG_RULE'?1:r.group==='MULTIPLE_RULE'?r.minimum:null;
+  const nEncaixe=a&&['CONSISTENT_SIMULATION','HUMAN_RULE_REFERENCE'].includes(a.state)?a.sizes.length:null;
+  if(nRegra!==null&&nEncaixe!==null){comparaveis++;
+   // MULTIPLE_RULE é mínimo: só diverge se o encaixe der menos que o mínimo.
+   const diverge=r.group==='MULTIPLE_RULE'?nEncaixe<nRegra:nEncaixe!==nRegra;
+   if(diverge){divergem++;if(exemplos.length<5)exemplos.push({codigo:o.codigo_curto??null,regra:r.group==='MULTIPLE_RULE'?'mínimo '+nRegra:String(nRegra),encaixe:a.sizes.join(' + ')})}}
+ }
+ return {ativos:ativos.length,regra,encaixe,comparaveis,divergem,exemplos,separacao_simula_2_ou_mais:separacaoSimula2,confirmados:null};
+}
+
+const linha=(rotulo,n)=>n?'<li>'+esc(rotulo)+': <strong>'+esc(n)+'</strong></li>':'';
+export function sacolasResumoView(v,now=__agoraLeitura()){
+ const x=resumoSacolas(v,now);
+ if(!x)return '<section class="real-card" data-sacolas-resumo><h2>Sacolas</h2><p>Sem lista de pedidos nesta leitura. Nenhuma previsão nem confirmação a mostrar.</p></section>';
+ const r=x.regra,e=x.encaixe;
+ return '<section class="real-card" data-sacolas-resumo><h2>Sacolas · só previsão</h2>'
+  +'<p data-sacolas-confirmado><strong>Confirmado na montagem: sem registro.</strong> A contagem física das sacolas não chega ao sistema; tudo abaixo é previsão para conferir na bancada.</p>'
+  +'<h3>Previsão pela regra de montagem · '+esc(x.ativos)+' pedidos ativos</h3><ul>'
+  +linha('1 sacola',r.uma)+linha('2 ou mais sacolas (latas ou garrafas)',r.duas_ou_mais)+(r.separacao?'<li>Separação quente/frio, sem número na regra: <strong>'+esc(r.separacao)+'</strong>'+(x.separacao_simula_2_ou_mais?' · o encaixe simula 2 ou mais sacolas em '+esc(x.separacao_simula_2_ou_mais):'')+'</li>':'')+linha('Regras divergentes',r.divergentes)+linha('Sem regra aplicável',r.sem_regra)+'</ul>'
+  +'<h3>Encaixe simulado das caixas</h3><ul>'
+  +linha('Simulação consistente',e.consistente)+linha('Regra de referência confirmada pelo César',e.referencia)+linha('Encaixe a conferir',e.conferir)+linha('Dados incompletos',e.incompleto)+linha('Sem simulação',e.sem_simulacao)+'</ul>'
+  +(x.comparaveis?'<p data-sacolas-divergencia>As duas previsões discordam em <strong>'+esc(x.divergem)+' de '+esc(x.comparaveis)+'</strong> pedidos comparáveis'+(x.exemplos.length?' (ex.: '+x.exemplos.map(y=>'comanda '+esc(y.codigo??'sem código')+': regra '+esc(y.regra)+' × encaixe '+esc(y.encaixe)).join('; ')+')':'')+'.</p>':'')
+  +'<details><summary>Por que a previsão erra</summary><ul>'
+  +'<li>A regra de 2 ou mais sacolas só conta latas e garrafas. Pedido com quente e frio em sacolas separadas fica sem número na regra, e a lista «Duas ou mais sacolas» da assistente não o mostra.</li>'
+  +'<li>O encaixe usa medidas de catálogo, sem folga nem flexibilidade da sacola: não houve medição física.</li>'
+  +'<li>O modelo da caixa 1500 ainda não foi confirmado (SE23 19×15×5 cm ou CB13 17×18,5×4,5 cm), e só ele decide 37 dos 231 pedidos do histórico de 26/11.</li>'
+  +'<li>Ainda não há regra confirmada para 450 + 750 frios, 240 + 450 frios e 450 frio + 650 quente.</li>'
+  +'<li>Kits e combinados entram pela regra do documento; a quantidade de kits não está confirmada.</li>'
+  +'</ul></details></section>';
+}
