@@ -79,7 +79,7 @@ export async function darVisto(livro, o, chave, { pedidoAtual, adaptador, agora 
   if (operador && !e.operadores.includes(operador)) e.operadores.push(operador);
   mudar(e, "enviando", agora);
   let r;
-  try { r = await adaptador.enviar({ acao: a.acao, chave, revisao: a.revisao, idempotencia: a.chave_idem }); }
+  try { r = await adaptador.enviar({ acao: a.acao, chave, revisao: a.revisao, idempotencia: a.chave_idem, codigo: a.codigo }); }
   catch (err) {
     if (e.estado === "enviando") mudar(e, "incerto", agora, "Resposta perdida (" + (err?.message ?? "erro") + "): consulte antes de reenviar.");
     return e;
@@ -224,10 +224,10 @@ export async function enviarAvisos(livro, chave, { adaptador = null, config = nu
       } catch { a.estado = "incerto"; continue; } // sem resposta da consulta: não reenvia
     }
     try {
-      const r = await adaptador.enviarMensagem({ idempotencia: a.id, destinatario: config.destinatario, canal: config.canal, texto: a.texto });
+      const r = await adaptador.enviarMensagem({ idempotencia: a.id, destinatario: config.destinatario, canal: config.canal, texto: a.texto, codigo: e.codigo, n: a.n, correcao: a.correcao });
       if (r.status >= 200 && r.status < 300) { a.estado = "enviado"; a.enviado_em = agora; }
       else if (r.status >= 500) a.estado = "incerto";
-      else { a.estado = "falhou"; a.erro = "HTTP " + r.status; }
+      else { a.estado = "falhou"; a.erro = "HTTP " + r.status + (r.motivo ? ": " + r.motivo : ""); }
     } catch { a.estado = "incerto"; }
   }
   const ultimo = e.avisos.at(-1);

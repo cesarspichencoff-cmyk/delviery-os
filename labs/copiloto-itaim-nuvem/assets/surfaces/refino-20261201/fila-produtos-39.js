@@ -2,7 +2,7 @@ import {agora as __agoraLeitura} from '../relogio-leitura.js';
 import {orderIdentity} from '../order-identity-r60.js';
 import {nativeVM} from './tv-suite.js';
 import {esc} from './original/components/ui.js';
-const modes={'sushi-combinados':['combinados','duplas'],'sushi-enrolados':['enrolados'],cozinha:['cozinha_quentes'],'boqueta-quentes':['cozinha_quentes','enrolados_quentes'],boqueta:['montagem_outros'],bar:['bar_bebidas']};
+const modes={'sushi-combinados':['combinados','duplas'],'sushi-enrolados':['enrolados'],cozinha:['cozinha_quentes'],'boqueta-quentes':['cozinha_quentes','enrolados_quentes'],'sushi-quentes':['enrolados_quentes'],boqueta:['montagem_outros'],bar:['bar_bebidas']};
 const stationNames={combinados:'Combinados',duplas:'Duplas',enrolados:'Enrolados',cozinha_quentes:'Cozinha',enrolados_quentes:'Sushi Quentes',montagem_outros:'Montagem',bar_bebidas:'Bar'};
 export const LIMITE_PRODUTOS=39;
 export function criarFila39(){return {day:null,revision:null,rows:new Map()}}

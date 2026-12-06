@@ -1,7 +1,7 @@
 import {agora as __agoraLeitura} from '../relogio-leitura.js';
 import {nativeVM} from './tv-suite.js';
 import {validMotoboys} from './motoboys/motoboys-tv-contract.js';
-const stations={'sushi-combinados':['combinados','duplas'],'sushi-enrolados':['enrolados'],cozinha:['cozinha_quentes'],'boqueta-quentes':['cozinha_quentes','enrolados_quentes'],boqueta:['montagem_outros'],bar:['bar_bebidas']};
+const stations={'sushi-combinados':['combinados','duplas'],'sushi-enrolados':['enrolados'],cozinha:['cozinha_quentes'],'boqueta-quentes':['cozinha_quentes','enrolados_quentes'],'sushi-quentes':['enrolados_quentes'],boqueta:['montagem_outros'],bar:['bar_bebidas']};
 export function prioridadeMotoboy(v,mode,now=__agoraLeitura()){
  const o=nativeVM(v,now),m=v?.motoboys_tv,keys=stations[mode]??(['combinados','duplas','enrolados','cozinha_quentes','enrolados_quentes','bar_bebidas','montagem_outros'].includes(mode)?[mode]:null);if(!o||!keys||!validMotoboys(m,v.observed_at,now)||m.source_at!==v.production_tv.source_at)return {state:'UNAVAILABLE',priority:null};
  const visible=new Set(o.coordenacao_kds.janela.filter(s=>!s.ausente).map(s=>s.chave)),counts=new Map(),byCode=new Map(m.rows.map(r=>[r.codigo,r])),items=new Map();
