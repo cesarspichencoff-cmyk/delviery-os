@@ -1,0 +1,22 @@
+{
+ "schema": "deliveryos-manifesto-scripts-caixa@1",
+ "onde": "C:\Users\Tata\DeliveryOS-Ensaio\claude-0612 (noite-leitor-0612.cjs em leitor-lab)",
+ "nota": "Scripts de diagnóstico SÓ LEITURA rodados no caixa em 06/12. Os marcados 'no_repo' estão versionados nesta pasta ou em sac-5397/sonda-memoria com o mesmo sha256; os demais ficam no caixa e são identificados pelo sha256.",
+ "arquivos": {
+  "sql-fila-monitor.ps1": {"sha256": "f652c23337493c7ccc2d4c9c67b99cf92017690f077ef7464dec8dc896cde6cb", "no_repo": "leitor-delivery-0612/caixa/sql-fila-monitor.ps1"},
+  "memoria-contadores.ps1": {"sha256": "9a5315dd7d4957aa4afd5445b968d69a5e61bf8cafc103ba43e5187c4a4d4672", "no_repo": "leitor-delivery-0612/caixa/memoria-contadores.ps1"},
+  "sac-memoria-sonda.cjs": {"sha256": "3626648363eeb1d6cf79ca1590ff9f4965f2e8cdc7384b0172652b723708096a", "no_repo": "sac-5397/sonda-memoria/sac-memoria-sonda.cjs"},
+  "sac-memoria-amostra.cjs": {"sha256": "2771f3946a60c9975371d8607057186127758851137ece2a58499c5b4950e561", "no_repo": "sac-5397/sonda-memoria/sac-memoria-amostra.cjs"},
+  "memoria-so.ps1": {"sha256": "bef4c55d26136f6998e3a3164e8476ccb532c6e5f1c368d976e29f3c7738db0f"},
+  "fila-resumo.cjs": {"sha256": "cd263e2a15c684ec81c2e6dd7a2da86d3ee3d6c0095b151e192c759ad379ba50"},
+  "fila-instante.cjs": {"sha256": "bcd687153013d3aa1d52cb65190f5584c056bd74d18bb0eb6c17a050992ddff5"},
+  "ficha-ativa.cjs": {"sha256": "c673d52ba42828ab0ba91c08d0888a4f4ef0bde8f2a845ef1fd7a323604d7a55"},
+  "robo-log-resumo.cjs": {"sha256": "bc8166878310a9dc3a0c7c309d4d87a0e23dde3d4d41d17a1c403c76d82adf24"},
+  "nucleo-estado.cjs": {"sha256": "5bf159e594daa9e3dd6fc7c7ffb1ccaac7020b756e9bd1d9af8aa0aec1b922a3"},
+  "analisar-ciclos.cjs": {"sha256": "2101da112ce853449777ebab0cf3e649802a9d6ce4719f352e227f2a07813a4e"},
+  "falhas-leitor.cjs": {"sha256": "2b02e98a98ddcf30feb45ffcec647916845b47b8cf16bbe8bbf183de9ff442e5"},
+  "sql-diagnostico.ps1": {"sha256": "6ca049fb4ba93035a5ae1c31ae2f1debbb0addd9991e3d2bf9bf7f09ad3e01e5"},
+  "sql-memoria.ps1": {"sha256": "8a698aab23fa640938b650d5a993909176df8f95061277ee58c72c3a5851d402"},
+  "noite-leitor-0612.cjs": {"sha256": "efb5af76fa955bbab5ae327664a276f4322d15bb6f661151936debb43ecb2a5e"}
+ }
+}

@@ -7,7 +7,7 @@
 //               pedido real com o candidato e com cada alternativa. Se nada muda, a embalagem não depende da dúvida.
 // Nenhuma regra de montagem nova: o motor e a guarda pós-motor são os que já existem (Q-031). Só leitura, no Foxxy.
 // Saída: códigos e nomes de PRODUTO, contagens. Nunca cliente, endereço ou código de pedido.
-// node validar-pares-24.mjs <copiloto-itaim-nuvem> <academia-checkout> <api-body.json> [saida.json]
+// node validar-pares-24.mjs <copiloto-itaim-nuvem> <academia-checkout> <api-body.json | HISTORICO_ITENS.json> [saida.json]
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const [rep, acad, pacote, saida] = process.argv.slice(2);
 if (!rep || !acad || !pacote) throw Error('uso: node validar-pares-24.mjs <copiloto> <academia> <api-body.json> [saida]');
@@ -51,7 +51,15 @@ const CANDIDATOS = [
   ['9650008000', 'Yakissoba de Vegetais', 'sinônimo; único par por exclusão entre os yakisobas', ['Yakissoba Misto']],
 ];
 
-const v = JSON.parse(fs.readFileSync(pacote, 'utf8')), pedidos = v.delivery.orders;
+// Pacote: o corpo da API (delivery.orders, um dia) ou o histórico do leitor (historico-itens-noite.cjs, vários dias).
+const bruto = JSON.parse(fs.readFileSync(pacote, 'utf8').replace(/^﻿/, ''));
+const HIST = bruto.schema === 'deliveryos-historico-itens@1';
+const pedidos = HIST ? Object.entries(bruto.dias).flatMap(([dia, ps]) => ps.map(p => ({ dia, itens: p.itens.map(([a, s, q]) => ({ codigo_arvore: a, sku: s, quantidade: Number(String(q).replace(',', '.')) })) })))
+  : bruto.delivery.orders;
+const v = HIST ? { observed_at: Date.parse(bruto.gerado_em) } : bruto;
+// Fonte oficial das correspondências (Q-036): quem o César confirmou não depende mais da prova de embalagem.
+const oficial = JSON.parse(fs.readFileSync(path.join(rep, 'sacolas-q031/correspondencia/CORRESPONDENCIAS_OFICIAIS_Q036.json'), 'utf8'));
+const confirmados = new Map(oficial.pares.filter(x => x.estado === 'CONFIRMADO_HUMANO_DEFINITIVO').map(x => [x.codigo_teknisa, x.produto_academia]));
 const internoDe = new Map(); for (const o of pedidos) for (const i of o.itens) if (!internoDe.has(i.codigo_arvore)) internoDe.set(i.codigo_arvore, i.sku);
 const AUTO = new Set(['EXATO', 'CODIGO_IFOOD', 'CODIGO', 'FORMA']);
 const cacheCorr = new Map(), corr = (c, s) => { const k = c + '|' + s; if (!cacheCorr.has(k)) cacheCorr.set(k, C.corresponder(c, s)); return cacheCorr.get(k); };
@@ -95,7 +103,8 @@ for (const [codigo, nome, motivo, extras = []] of CANDIDATOS) {
     if (mudou) mudaria++;
   }
   const familiaIgual = alternativas.every(a => FA(a) === FA(cand));
-  const identidade = fi ? (C.norm(fi) === C.norm(nome) ? 'CONFIRMADA_IFOOD' : 'CONTRADITA_IFOOD')
+  if (confirmados.has(codigo) && C.norm(confirmados.get(codigo)) !== C.norm(nome)) throw Error('FONTE_OFICIAL_DIVERGE ' + codigo);
+  const identidade = confirmados.has(codigo) ? 'CONFIRMADA_HUMANO' : fi ? (C.norm(fi) === C.norm(nome) ? 'CONFIRMADA_IFOOD' : 'CONTRADITA_IFOOD')
     : mesmaComposicao.length && mesmaComposicao.length === alternativas.length ? 'MESMO_PRODUTO_DUPLICADO_NA_ACADEMIA'
     : alternativas.length ? 'PROVAVEL_COM_ALTERNATIVA' : 'PROVAVEL_SEM_ALTERNATIVA';
   const al = alertasDe.get(codigo) ?? [];
@@ -110,22 +119,32 @@ for (const [codigo, nome, motivo, extras = []] of CANDIDATOS) {
 }
 
 // Replay dos 244: cobertura antes (só camadas automáticas) e com os 24 candidatos; quem ainda precisa de gente.
-const conferenciaPorPar = new Map(validacao.map(x => [x.codigo, x.identidade !== 'CONFIRMADA_IFOOD' && x.identidade !== 'MESMO_PRODUTO_DUPLICADO_NA_ACADEMIA' && x.embalagem.veredito === 'SENSIVEL_A_IDENTIDADE']));
-const r = { schema: 'deliveryos-q036-pares-24@1', pacote_observado: new Date(v.observed_at).toISOString(), pedidos: pedidos.length,
+const conferenciaPorPar = new Map(validacao.map(x => [x.codigo, x.identidade !== 'CONFIRMADA_IFOOD' && x.identidade !== 'CONFIRMADA_HUMANO' && x.identidade !== 'MESMO_PRODUTO_DUPLICADO_NA_ACADEMIA' && x.embalagem.veredito === 'SENSIVEL_A_IDENTIDADE']));
+const r = { schema: 'deliveryos-q036-pares-24@2', pacote: HIST ? 'historico-do-leitor' : 'corpo-da-api', pacote_observado: new Date(v.observed_at).toISOString(), pedidos: pedidos.length,
+  fonte_oficial: { arquivo: 'CORRESPONDENCIAS_OFICIAIS_Q036.json', confirmados: [...confirmados.keys()] },
   motor: 'Academia lib/packaging-current.js (mesmo do caixa, Q-031) + guardaQ031; nenhuma regra nova',
   cobertura: { antes_automatico: 0, com_24_candidatos: 0, sem_correspondencia: 0 },
   conferencia_humana: { total: 0, por_identidade_que_muda_sacola: 0, por_motor_conferir: 0, por_guarda: 0, sem_correspondencia: 0 },
-  sacolas_automaticas: { pedidos: 0, distribuicao_minimo: {} }, codigos_sem_correspondencia: {}, validacao };
+  sacolas_automaticas: { pedidos: 0, distribuicao_minimo: {}, exatas: 0, so_minimo: 0 }, codigos_sem_correspondencia: {}, por_dia: {}, validacao };
+// Três medidas que não se confundem: catálogo (todo item tem produto), previsão (o motor dá sacola sem pedir gente) e
+// contagem física (só a equipe confirma; neste pacote é contada à parte e nunca inferida).
+const fisicas = HIST ? null : pedidos.filter(o => o.physicalState != null || o.sacolas?.physical_count != null).length;
+const dia = o => o.dia ?? 'pacote', D = o => (r.por_dia[dia(o)] ??= { pedidos: 0, catalogo: 0, previsao_automatica: 0, conferencia_humana: 0 });
 for (const o of pedidos) {
   if (!o.itens.length) continue;
+  D(o).pedidos++;
   if (o.itens.every(i => AUTO.has(corr(i.codigo_arvore, i.sku).camada))) r.cobertura.antes_automatico++;
   const linhas = o.itens.map(i => ({ p: produtoDaLinha(i), q: i.quantidade, c: i.codigo_arvore }));
   const falta = linhas.filter(l => !l.p);
   if (falta.length) { r.cobertura.sem_correspondencia++; r.conferencia_humana.total++; r.conferencia_humana.sem_correspondencia++;
     for (const l of falta) { const n = corr(l.c, o.itens.find(i => i.codigo_arvore === l.c).sku).nome_teknisa ?? l.c; r.codigos_sem_correspondencia[l.c + ' ' + n] = (r.codigos_sem_correspondencia[l.c + ' ' + n] ?? 0) + 1; } continue; }
-  r.cobertura.com_24_candidatos++;
+  r.cobertura.com_24_candidatos++; D(o).catalogo++;
   const s = sacola(linhas), porId = linhas.some(l => conferenciaPorPar.get(l.c));
-  if (porId || s.conferir || s.guarda) { r.conferencia_humana.total++; if (porId) r.conferencia_humana.por_identidade_que_muda_sacola++; if (s.conferir) r.conferencia_humana.por_motor_conferir++; if (s.guarda) r.conferencia_humana.por_guarda++; continue; }
-  r.sacolas_automaticas.pedidos++; r.sacolas_automaticas.distribuicao_minimo[s.min] = (r.sacolas_automaticas.distribuicao_minimo[s.min] ?? 0) + 1;
+  if (porId || s.conferir || s.guarda) { D(o).conferencia_humana++; r.conferencia_humana.total++; if (porId) r.conferencia_humana.por_identidade_que_muda_sacola++; if (s.conferir) r.conferencia_humana.por_motor_conferir++; if (s.guarda) r.conferencia_humana.por_guarda++; continue; }
+  r.sacolas_automaticas.pedidos++; D(o).previsao_automatica++; r.sacolas_automaticas.distribuicao_minimo[s.min] = (r.sacolas_automaticas.distribuicao_minimo[s.min] ?? 0) + 1;
+  if (s.ex != null) r.sacolas_automaticas.exatas++; else r.sacolas_automaticas.so_minimo++;
 }
+for (const o of pedidos) if (!o.itens.length) D(o).pedidos++;
+r.medidas = { cobertura_de_catalogo: r.cobertura.com_24_candidatos, previsao_automatica_de_sacolas: r.sacolas_automaticas.pedidos,
+  quantidade_fisicamente_confirmada: fisicas == null ? 'NAO_DISPONIVEL_NO_HISTORICO' : fisicas, sem_itens: pedidos.filter(o => !o.itens.length).length };
 const txt = JSON.stringify(r, null, 1) + '\n'; if (saida) fs.writeFileSync(saida, txt); else process.stdout.write(txt);

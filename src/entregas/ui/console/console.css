@@ -446,3 +446,36 @@ body {
   .dispatch-heading nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
   .dispatch-heading a {padding:8px;font-size:12px;border-radius:10px;text-align:center;display:flex;align-items:center;justify-content:center}
 }
+
+/* Encerramento administrativo: painel de duas etapas, nunca um clique só. Âmbar = atenção, não CTA. */
+.close-panel {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--attention);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  display: grid;
+  gap: 0.45rem;
+}
+.close-panel h3 { margin: 0; font-size: 0.95rem; }
+.close-panel p { margin: 0; font-size: 0.85rem; }
+.close-panel textarea {
+  width: 100%;
+  min-height: 3.2rem;
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--line-work);
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.close-panel .ack { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; }
+.close-panel .ack input { width: 22px; height: 22px; flex: none; }
+.close-panel .actions button { min-height: 44px; }
+.close-panel button.danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+.close-panel button.danger:disabled { opacity: 0.45; cursor: not-allowed; }
+.close-admin { border-left: 3px solid var(--attention); padding-left: 0.4rem; }

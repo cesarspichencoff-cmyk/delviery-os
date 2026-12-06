@@ -1,0 +1,402 @@
+{
+ "schema": "deliveryos-correspondencias-oficiais-teknisa-academia@1",
+ "fonte_unica_de": "correspondência código Teknisa → produto da Academia para os códigos que as camadas automáticas (EXATO, CODIGO_IFOOD, CODIGO, FORMA) não resolvem",
+ "regras_de_embalagem": "SEMPRE do catálogo e do motor da Academia (lib/packaging-current.js) mais a guarda Q-031; este arquivo não contém regra de montagem",
+ "estados": {
+  "CONFIRMADO_HUMANO_DEFINITIVO": "identidade confirmada pelo César; entra na previsão automática",
+  "CANDIDATO_AUTORIZADO": "autorizado pelo César como candidato; entra na previsão só onde a sacola não depende da dúvida de identidade (validado em PARES_24_VALIDACAO); identidade não confirmada"
+ },
+ "atualizado_em": "2026-12-06",
+ "pares": [
+  {
+   "codigo_teknisa": "9100500000",
+   "nome_teknisa": "CARPACCIO DE SALMAO",
+   "produto_academia": "Carpaccio de Salmão Trufado",
+   "familia_academia": "entrada",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9150001000",
+   "nome_teknisa": "COMB SUSHI ESPECIAL 2 P",
+   "produto_academia": "Combinado Especial Sushi 2 pessoas",
+   "familia_academia": "combinado",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9200001000",
+   "nome_teknisa": "SUSHI DE BARRIGA",
+   "produto_academia": "Sushi de Barriga de Salmão",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9400000000",
+   "nome_teknisa": "SUSHI DE SALMAO TRUFADO",
+   "produto_academia": "Sushi de Salmão Maçaricado Trufado",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9150005000",
+   "nome_teknisa": "COMB TRADICIONAL 2 P",
+   "produto_academia": "Combinado Tradicional Sashimi + Sushi 2 pessoas",
+   "familia_academia": "combinado",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "8200006100",
+   "nome_teknisa": "MOCHI INDIVIDUAL",
+   "produto_academia": "Mochi",
+   "familia_academia": "sobremesa",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_SEM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "SEM_ALTERNATIVA",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9500013000",
+   "nome_teknisa": "URAMAKI SKIN",
+   "produto_academia": "Uramaki de Salmão Skin",
+   "familia_academia": "enrolado_quente",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "8000501000",
+   "nome_teknisa": "COCA COLA ZERO 350ML - UN",
+   "produto_academia": "Coca Cola Zero Lata 350ml",
+   "familia_academia": "bebida",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9150007000",
+   "nome_teknisa": "SALMAO/ATUM 2 PESSOAS",
+   "produto_academia": "Combinado Salmão/Atum 2 pessoas",
+   "familia_academia": "combinado",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": [
+    "9150007001"
+   ]
+  },
+  {
+   "codigo_teknisa": "9400001000",
+   "nome_teknisa": "SUSHI DE ATUM TRUFADO",
+   "produto_academia": "Sushi de Atum Maçaricado Trufado",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "8000500000",
+   "nome_teknisa": "COCA COLA 350ML - UN",
+   "produto_academia": "Coca-Cola Lata 350ml",
+   "familia_academia": "bebida",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9990000700",
+   "nome_teknisa": "TATA CHOCOLATE",
+   "produto_academia": "Tatá chocolate com sorvete de caramelo salgado",
+   "familia_academia": "sobremesa",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9600005000",
+   "nome_teknisa": "TEMAKI SKIN",
+   "produto_academia": "Temaki de Salmão Skin",
+   "familia_academia": "enrolado_quente",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9400006000",
+   "nome_teknisa": "SASHIMI DE SALMAO TRUFADO NA PEDRA DE SAL",
+   "produto_academia": "Sashimi de Salmão Trufado",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9450007000",
+   "nome_teknisa": "SASHIMI DE VIEIRA",
+   "produto_academia": "Sashimi de Vieira Canadense",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "8000001000",
+   "nome_teknisa": "AGUA MINERAL C/GAS - UN",
+   "produto_academia": "Água Mineral Com Gás 350ml",
+   "familia_academia": "bebida",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "8000000000",
+   "nome_teknisa": "AGUA MINERAL S/GAS - UN",
+   "produto_academia": "Água Mineral Sem Gás 350ml",
+   "familia_academia": "bebida",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9150006000",
+   "nome_teknisa": "SALMAO/ATUM 1 PESSOA",
+   "produto_academia": "Combinado Salmão/Atum 1 pessoa",
+   "familia_academia": "combinado",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": [
+    "9150006001"
+   ]
+  },
+  {
+   "codigo_teknisa": "9300004000",
+   "nome_teknisa": "SUSHI DE HAMACHI - YELLOWTAIL JAPONES",
+   "produto_academia": "Sushi de Hamachi - Yellowtail",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "8050002000",
+   "nome_teknisa": "BLUE MOON LONG NECK - UN",
+   "produto_academia": "Cerveja Blue Moon 355ml",
+   "familia_academia": "bebida",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_SEM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "SEM_ALTERNATIVA",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9800000000",
+   "nome_teknisa": "FISHKATSU KIDS",
+   "produto_academia": "Fish Katsu",
+   "familia_academia": "prato_quente",
+   "estado": "CONFIRMADO_HUMANO_DEFINITIVO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "FISHKATSU KIDS, código 9800000000 do Teknisa, corresponde ao Fish Katsu do Menu Kids da Academia, e não ao Combinado Kids."
+   },
+   "identidade": "CONFIRMADA_HUMANO",
+   "embalagem_vs_alternativas": "SENSIVEL_A_IDENTIDADE",
+   "alternativas_descartadas": [
+    "Combinado Kids"
+   ],
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9400007000",
+   "nome_teknisa": "SASHIMI DE VIEIRA TRUFADO NA PEDRA DE SAL",
+   "produto_academia": "Sashimi de Vieira Canadense Trufada",
+   "familia_academia": "dupla",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9650015000",
+   "nome_teknisa": "TEMPURA DE VEGETAIS",
+   "produto_academia": "Tempurá de Legumes",
+   "familia_academia": "prato_quente",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  },
+  {
+   "codigo_teknisa": "9650008000",
+   "nome_teknisa": "YAKISOBA DE LEGUMES",
+   "produto_academia": "Yakissoba de Vegetais",
+   "familia_academia": "prato_quente",
+   "estado": "CANDIDATO_AUTORIZADO",
+   "decisao": {
+    "quem": "César",
+    "quando": "2026-12-06",
+    "texto": "Autorizo a utilização dos 24 pares como correspondências candidatas."
+   },
+   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "embalagem_vs_alternativas": "INDEPENDENTE_DA_IDENTIDADE",
+   "alternativas_descartadas": null,
+   "codigo_duplicado_do_mesmo_produto": []
+  }
+ ]
+}

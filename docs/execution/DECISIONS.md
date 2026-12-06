@@ -2274,3 +2274,31 @@ desligado.
 
 **Limites declarados:** janela movel de ~25 pedidos, nao o total do dia; ausencia na Teknisa nao prova falha da integracao; a
 documentacao oficial do iFood recusou leitura automatizada (403) — etapas vem dos eventos que o proprio Gestor grava.
+
+
+### D105 — Decisões do César em 06/12/2026 (missão Ecossistema Operacional Tatá Itaim, rodada e)
+
+**1. Sacolas — confirmação humana definitiva.** "O FISHKATSU KIDS, código 9800000000 do Teknisa, corresponde ao Fish Katsu
+do Menu Kids da Academia, e não ao Combinado Kids." Registrada como `CONFIRMADO_HUMANO_DEFINITIVO` na fonte oficial
+`labs/copiloto-itaim-nuvem/sacolas-q031/correspondencia/CORRESPONDENCIAS_OFICIAIS_Q036.json` (os outros 23 pares seguem
+`CANDIDATO_AUTORIZADO`). Regra de embalagem continua vindo só do catálogo da Academia (motor + guarda Q-031). A Q-036 segue
+aberta nas 5 dúvidas de regra física.
+**Alternativa recusada:** gravar a correspondência dentro do validador ou do adaptador da nuvem — duas fontes que poderiam
+divergir. O validador lê a fonte oficial e falha (`FONTE_OFICIAL_DIVERGE`) se ela não bater.
+
+**2. Q-004 — escopo, não resposta.** "A integração da Academia, escalas, comunicados, refeitório e etiquetas já está
+autorizada. Não volte a bloquear essas funcionalidades pela Q-004." A Q-004 continua **aberta** para a pergunta dela (CRM,
+Evolução, Treinamento, RH e Gestão são módulos do DeliveryOS?, `default_behavior: PAUSE`). Estas cinco funcionalidades da
+Estação TATÁ **não** ficam travadas por ela. Continuam valendo: sem duplicar banco, leitor, motor ou regra; R7 independente.
+**Alternativa recusada:** marcar a Q-004 como respondida — a autorização é de funcionalidades da Estação, não diz se aqueles
+cinco placeholders são módulos.
+
+**3. Monitoramento passivo do SQL no atendimento.** "Autorizo o monitoramento passivo e leve das filas de memória do SQL
+durante o atendimento, desde que não prejudique o Teknisa." Exercido por `sql-fila-monitor.ps1` (uma consulta de DMVs a cada
+10 s, CommandTimeout 2 s) e `memoria-contadores.ps1` (contadores CIM, sem conexão ao SQL). Nenhuma configuração global do SQL
+Express foi alterada.
+
+**4. Encerramento de viagem pelo console.** Exigências: confirmação explícita, motivo obrigatório, responsável identificado,
+auditoria, proteção contra acidente, distinção entre encerramento administrativo e entrega confirmada — "sem encerrar
+nenhuma viagem por conta própria". Implementado no console (`src/entregas/ui/console/`) sem mudar o domínio; prova
+`src/entregas/ui/run-console-close-tests.ts` 12/12 e controle vermelho no console anterior. Não instalado na 5195.

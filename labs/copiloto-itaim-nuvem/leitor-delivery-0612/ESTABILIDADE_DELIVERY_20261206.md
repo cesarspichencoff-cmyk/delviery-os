@@ -99,8 +99,9 @@ instalação do Salão, como deve ser.
 ## 6. O que roda esta noite (loja fechada, só leitura)
 
 `leitor-lab/noite-leitor-0612.cjs` roda às 23h15, uma vez, só se a 5298 estiver fechada. Ele executa
-`lab-consulta-leitor.ps1` (SHA `e28b4c04…`), que roda V0 (a consulta atual, extraída byte a byte do watcher), V1 e
-V2, 5 vezes cada. O resultado vai para `leitor-lab\RESULTADO_LAB_LEITOR.json`.
+`lab-consulta-leitor.ps1` (SHA `e71ea866…`, reescrito na rodada d+; o `e28b4c04…` anterior foi substituído no caixa
+antes de rodar), que roda V0 (a consulta atual, extraída byte a byte do watcher), V1, V2 e V2s (V2 com a ordem final),
+5 vezes cada, e conta operadores `Sort`, concessão pedida/usada e derramamento em disco. O resultado vai para `leitor-lab\RESULTADO_LAB_LEITOR.json`.
 
 Ele mede:
 
@@ -119,3 +120,50 @@ Aceite de uma variante: resultado igual ao de V0 **e** pedido de memória abaixo
    observado em pelo menos 99 % dos ciclos do horário de Delivery.
 
 Até lá, a estabilidade **não** está resolvida.
+
+## 8. Rodada e (06/12, atendimento da tarde): a causa medida no instante da falha
+
+Com a autorização do César para monitorar a fila de memória no atendimento, dois amostradores passivos rodam até 23h00:
+`caixa/sql-fila-monitor.ps1` (DMVs a cada 10 s, 6–40 ms por amostra, pior 595 ms) e `caixa/memoria-contadores.ps1`
+(contadores CIM do Windows e do gerenciador de memória do SQL a cada 5 s, sem conexão ao SQL). SHA no
+`caixa/MANIFESTO_SCRIPTS_CAIXA_20261206.json`; cópias no repositório byte a byte iguais às do caixa.
+
+**O que aconteceu na única falha medida até agora** (14h44–15h09: 26 lotes, 25 OK, 1 `WATCHER_FAILED/WATCHER_EXIT_1`,
+lote 1172, 14:57:38):
+
+| instante | semáforo 0 livre | semáforo 1 livre | fila | quem esperava |
+|---|---|---|---|---|
+| 14:57:26 | 3.708 MB | 193 MB | 0 | — |
+| 14:57:31 | **10 MB** | **0 MB** | 0 | (concedido quase nada: 3 MB) — a amostra levou 595 ms |
+| 14:57:36 | 3.737 MB | 195 MB | **5** | `Agent2b` (Teknisa) ×4, pedindo 1–2 MB cada, esperando até 3,6 s; o leitor pedindo 15,5 MB, `suspended` em `RESOURCE_SEMAPHORE` há 4,4 s |
+| 14:57:41 | 3.792 MB | 198 MB | 0 | — (lote 1172 já falhou) |
+
+Leitura (**fato**, desta amostra): o espaço de concessões do SQL **encolheu quase a zero por alguns segundos** sem que
+ninguém estivesse usando a memória; todas as consultas que pediram memória nesse intervalo — as do próprio Teknisa
+também — ficaram na fila. A do leitor, com `CommandTimeout` de 5 s, estourou. **Não** foi CPU, disco nem trava:
+`LCK_M_S` 0, `PAGEIOLATCH_SH` sem espera do leitor, a única espera do leitor foi `RESOURCE_SEMAPHORE`.
+
+**Hipótese** (forte, não provada): pressão de memória do **Windows**. Os contadores mostram que a memória-alvo do SQL
+acompanha a memória livre do sistema quase exatamente (alvo 5.392 MB com 5.382 MB disponíveis; teto de workspace
+≈ 4 GB derivado dela) e que o `sqlservr` está com só ~400 MB de conjunto de trabalho, com 1,2 GB em "Memory
+Compression" e o Gestor de Pedidos com 1,1 GB. Uma queda súbita da memória livre (o caixa tem 16 GB, Gestor, Edge,
+WebView2, WhatsApp) derruba o alvo do SQL e esvazia o espaço de concessões. O amostrador de contadores existe para
+confirmar ou derrubar isso na próxima falha.
+
+**O que isto muda nas alternativas:**
+- Aumentar o `CommandTimeout` esconderia o sintoma e prenderia o lote. Continua recusado.
+- Reduzir a concessão do leitor (V1) **não basta sozinho**: pedidos de 1 MB do Teknisa também esperaram. Ajuda, mas não
+  tira o leitor da fila.
+- **A segunda tentativa do v3 é a proteção certa para este evento**: ele durou ~5 s; 750 ms depois do estouro a memória
+  já tinha voltado (14:57:41). O v3 não muda tempo-limite, não esconde erro real (sintaxe continua falhando) e mantém
+  atual / anterior / indisponível na ponte.
+- **Candidata definitiva a medir:** consulta **sem concessão de memória** (sem operador de ordenação ou hash no plano),
+  que nunca entra na fila de `RESOURCE_SEMAPHORE`. O laboratório desta noite já conta operadores `Sort` e mede
+  `grant` por variante; se V2s ainda pedir concessão, a próxima variante é a ordenação inteira no PowerShell sobre um
+  recorte por data, com prova de equivalência ao TOP 50.
+- Nada aqui pede mudar configuração global do SQL Express (e não foi mudada). Reduzir a pressão de memória do Windows
+  no caixa (o que mais consome é o Gestor de Pedidos) é assunto de operação, não de código: fica registrado como
+  hipótese a confirmar, sem ação.
+
+**Ordem de instalação proposta** (uma mudança por janela): Salão 07/12 → SAC 08/12 → leitor v3 numa janela própria
+(09/12 05h20–05h35 é a primeira livre), se `RESULTADO_V3.json` vier `V3_PROVADO_EM_LABORATORIO`. Decisão do César.

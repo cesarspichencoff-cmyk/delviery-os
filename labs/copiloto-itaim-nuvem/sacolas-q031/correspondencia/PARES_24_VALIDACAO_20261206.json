@@ -1,7 +1,14 @@
 {
- "schema": "deliveryos-q036-pares-24@1",
+ "schema": "deliveryos-q036-pares-24@2",
+ "pacote": "corpo-da-api",
  "pacote_observado": "2026-12-06T00:07:18.714Z",
  "pedidos": 244,
+ "fonte_oficial": {
+  "arquivo": "CORRESPONDENCIAS_OFICIAIS_Q036.json",
+  "confirmados": [
+   "9800000000"
+  ]
+ },
  "motor": "Academia lib/packaging-current.js (mesmo do caixa, Q-031) + guardaQ031; nenhuma regra nova",
  "cobertura": {
   "antes_automatico": 158,
@@ -9,19 +16,29 @@
   "sem_correspondencia": 0
  },
  "conferencia_humana": {
-  "total": 5,
-  "por_identidade_que_muda_sacola": 5,
+  "total": 0,
+  "por_identidade_que_muda_sacola": 0,
   "por_motor_conferir": 0,
   "por_guarda": 0,
   "sem_correspondencia": 0
  },
  "sacolas_automaticas": {
-  "pedidos": 239,
+  "pedidos": 244,
   "distribuicao_minimo": {
-   "1": 239
-  }
+   "1": 244
+  },
+  "exatas": 149,
+  "so_minimo": 95
  },
  "codigos_sem_correspondencia": {},
+ "por_dia": {
+  "pacote": {
+   "pedidos": 244,
+   "catalogo": 244,
+   "previsao_automatica": 244,
+   "conferencia_humana": 0
+  }
+ },
  "validacao": [
   {
    "codigo": "9100500000",
@@ -652,7 +669,7 @@
      "mesma_composicao": false
     }
    ],
-   "identidade": "PROVAVEL_COM_ALTERNATIVA",
+   "identidade": "CONFIRMADA_HUMANO",
    "embalagem": {
     "pedidos_reais": 5,
     "avaliados": 5,
@@ -766,5 +783,11 @@
     "veredito": "INDEPENDENTE_DA_IDENTIDADE"
    }
   }
- ]
+ ],
+ "medidas": {
+  "cobertura_de_catalogo": 244,
+  "previsao_automatica_de_sacolas": 244,
+  "quantidade_fisicamente_confirmada": 0,
+  "sem_itens": 0
+ }
 }

@@ -168,3 +168,30 @@ Loja aberta (almoço). Nada foi instalado nem reiniciado no caixa. Onde divergir
 - a tela da console no caixa, byte a byte;
 - se o instalador da ficha conta viagens ou entregas;
 - o SAC, o E1 e o recibo noturno das automações.
+
+## 10. Rodada e (06/12, ~15h20 SP): obrigações da MISSÃO DEFINITIVA, uma a uma
+
+Legenda: **D** desenvolvido · **T** testado · **I** integrado · **P** publicado · **Ins** instalado · **R** provado em operação real.
+
+| # | Obrigação | Estado | Evidência |
+|---|---|---|---|
+| 1 | FISHKATSU KIDS confirmado e fonte oficial atualizada | **D T** | D105; `CORRESPONDENCIAS_OFICIAIS_Q036.json`; validador @2 |
+| 1 | 244 pedidos reexecutados; 5 pendentes automáticos? | **T** (simulação) | 244/244 catálogo; 244 previsão (149 exatas, 95 mínimo); 0 conferência; **0 físico** |
+| 1 | Cobertura em outros dias | **não medido** | extração noturna agendada 07/12 01h30 (pid 29612) |
+| 1 | Integrar ao leitor e à nuvem com rollback | **não feito** | depende de homologação; nada integrado |
+| 2 | Monitoramento passivo da fila de memória no atendimento | **D Ins** (diagnóstico) | `sql-fila-monitor.ps1` + `memoria-contadores.ps1` até 23h; nada global mudado |
+| 2 | Causa do `WATCHER_FAILED` | **medida em 1 falha** | 14:57:31: espaço de concessões ~0 por ~5 s; Teknisa e leitor na fila; hipótese de pressão de memória do Windows em teste |
+| 2 | V1/V2 no laboratório noturno; proteção contra perda do lote (v3) | **D T** (geração) | lab 23h15; prova v3 00h40; instalador v3 com portões e auto-reversão — **não instalado** |
+| 3 | Salão: instalação condicional preservada | **aguardando janela** | vigia pid 25328: lab 23h40, janela 07/12 05h20 |
+| 4 | Regra exata de viagem ativa da ficha | **verificada** | `state !== "encerrada"` no snapshot de `users[0]` (operador) + `pending_sync === 0`; hoje: 1 `em_rota` |
+| 4 | Encerramento seguro no console | **D T** | 12/12 Chromium + piloto real; controle vermelho no console antigo; suítes existentes verdes — **não instalado** na 5195 |
+| 4 | Regularização pela equipe | **bloqueada por configuração** | a 5195 não tem usuário líder/gerente: ninguém lá encerra administrativamente; criar credencial é do César |
+| 5 | SAC sem gaveta | **investigado e medido** | E2: `allChannels` na memória com gaveta fechada (11 canais, 1 ms); amostrador até 23h; selo≠memória já observado |
+| 5 | Robô ↔ 5397 ↔ nuvem ↔ UI; janela 08/12 | **não instalado** | portões da §D mantidos |
+| 6 | Automações | **estado medido** | desligadas nos 3 portões; 0/3 Prontos e 0/1 aviso de evidência; caminho supervisionado descrito em §G.2 |
+| 7 | Estação TATÁ: Q-004 não bloqueia Academia/escalas/comunicados/refeitório/etiquetas | **registrado** | D105 §2; Q-004 segue aberta para a pergunta dela. Interface (Surface Truth, Visual/Motion Director, toque) **não avançou nesta rodada** |
+| 8 | Linhagem h/i/j, publicação, rollback | **sem mudança** | nenhuma publicação nesta rodada; nada sobrescrito |
+
+Nenhuma viagem encerrada, nenhuma mensagem enviada, nenhum pedido alterado, nenhuma configuração do SQL ou do Teknisa
+mudada, nenhum custo. Processos passivos novos no caixa (todos ocultos, terminam sozinhos às 23h): amostrador do SAC
+(pid 32620) e contadores de memória (pid 33136).

@@ -101,3 +101,55 @@ produto e espera decisão do César.
   A instalação não deve cair no mesmo horário do Salão (07/12, 05h20–05h35) nem do SAC (08/12, 05h20), para que uma
   regressão tenha uma só causa. Ela pode vir depois do monitoramento do Salão, ou numa janela própria, com a decisão do
   César.
+
+## 8. Rodada e (2026-12-06, noite) — regra exata do instalador, por que a equipe não consegue regularizar, e o encerramento seguro
+
+### 8.1 O que o instalador da ficha considera viagem ativa (lido no caixa, só leitura)
+`itaim-dispatch-service-20261204\install-order-brief-20261205.cjs`, função `idle()`:
+`GET http://127.0.0.1:5195/api/snapshot` com o token de `config.users[0]` de `console-operacional.json`, e
+`active = trips.filter(t => t.state !== "encerrada").length`, `pending = snapshot.pending_sync`.
+Instala só com `active === 0 && pending === 0`, conferido duas vezes (antes do estágio e de novo logo antes de parar o
+serviço: "Trip became active during preflight"). Qualquer estado diferente de `encerrada` bloqueia — inclusive
+`preparando_saida`, `retornando` e `sem_atualizacao`. `users[0]` é `operador_expedicao` ("atendimento"), que vê a casa
+inteira (o snapshot de motoboy seria filtrado; não é o caso).
+
+Medido agora com o mesmo usuário (`claude-0612\ficha-ativa.cjs`, só contagens e estados, nunca token):
+`trips_por_estado = { em_rota: 1 }`, `ativas_regra_instalador = 1`, `pending_sync = 0`. A viagem é
+`TR-9f4bb7b8…`, em `em_rota`, com 1 entrega em `em_rota` (não confirmada).
+
+### 8.2 Achado: na 5195 ninguém pode encerrar administrativamente
+`console-operacional.json` tem **dois** usuários: `operador_expedicao` (atendimento) e `motoboy_interno`
+(itaim-motoboy-filho). `CloseTripManually` exige `lider_delivery` ou `gerente` (`auth.ts MANUAL_CLOSE`). Portanto o
+caminho do §6 ("Entrar com o código do líder") **não existe neste caixa**: o operador recebe recusa do servidor.
+Caminhos legítimos que restam:
+1. **O próprio motoboy, no app dele:** confirmar a entrega (se de fato entregou) → iniciar retorno → retorno detectado.
+   O fechamento automático exige evidência de retorno (`DetectReturn`: dwell e velocidade), ou seja, GPS ligado.
+2. **Encerramento administrativo:** exige criar um usuário líder/gerente na 5195 — é **criar credencial**, decisão do
+   César; não foi feito.
+Nenhuma viagem foi encerrada. Nenhum arquivo da 5195 foi alterado.
+
+### 8.3 Encerramento seguro pelo console — desenvolvido e testado no repositório (não instalado)
+`src/entregas/ui/console/console.js` (+ `console.css`), `src/entregas/foundation/close-view.ts`, e o snapshot dos dois
+facades (`pilot-facade.ts`, `UiApplicationFacade.ts`) ganhando `close` só em viagem encerrada.
+- **Confirmação explícita:** o primeiro toque só abre um painel; nada é enviado.
+- **Motivo obrigatório:** texto livre, mínimo 10 caracteres (aparado), máximo 280; o motivo fixo antigo acabou.
+- **Responsável identificado:** o painel mostra papel e id da sessão; o servidor já gravava o ator **da sessão** no
+  evento `trip_closed_manual` (o ator que a página manda é ignorado no piloto) — provado: gravou `ger-1`.
+- **Auditoria:** o evento existente (`trip_closed_manual`, `payload {reason, actorRole, close_mode:"manual"}`,
+  `manual_close_actor`, `manual_close_reason`) — sem tabela, evento ou migration novos.
+- **Proteção contra acidente:** confirmar fica desabilitado sem motivo válido **e** sem marcar "Entendo que isto não
+  confirma nenhuma entrega"; Cancelar e Esc descartam; o botão só aparece onde o domínio aceita
+  (`em_rota`, `retornando`, `sem_atualizacao`) — antes aparecia em `preparando_saida` e falhava.
+- **Administrativo ≠ entregue:** o painel lista os pedidos que ficam como estão; na lista, viagem encerrada à mão
+  mostra "Encerramento administrativo · não confirma entrega · N pedido(s) sem confirmação · Motivo · por <ator>",
+  com o motivo escapado; o fim natural mostra "Encerrada no fluxo normal".
+- **Servidor:** regra do domínio inalterada (motivo não vazio, papéis líder/gerente). O mínimo de 10 caracteres é da
+  interface; subir o mínimo no domínio mudaria contrato de testes existentes ("quero fechar") e fica para o César.
+
+Prova: `src/entregas/ui/run-console-close-tests.ts` (piloto real + Chromium, sintético) **12/12**; **controle**: a mesma
+suíte contra o `console.js` anterior reprova (E1: o primeiro toque já encerrava). Suítes existentes verdes:
+`run-ui-tests` 24, `run-acceptance-a01-a39`, `run-session-isolation-tests` 20, `foundation/run-tests` 14,
+`run-real-trip-ui-tests` (todas exit 0); `tsc --noEmit` limpo.
+Execução: `npx tsx src/entregas/ui/run-console-close-tests.ts` (sem script npm: o manifesto é compartilhado, Q-004).
+**Não instalado:** a 5195 roda o build `dispatch-intake-candidate-20261203`; levar isto ao caixa é uma publicação com
+janela e rollback, junto da ficha, depois da regularização.

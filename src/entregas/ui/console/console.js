@@ -25,6 +25,24 @@ const cid = (p) => newCommandId(p);
 // Toque repetido depois de queda de rede reenvia a MESMA ação (shared/client.js).
 const pending = createPendingCommands();
 
+/* Encerramento ADMINISTRATIVO pelo console. Nunca é um clique só: o botão abre um painel que
+   exige motivo escrito (mínimo CLOSE_REASON_MIN caracteres) e a declaração de que nada é
+   confirmado como entregue. O responsável é quem entrou com o código: o servidor grava o ator
+   da sessão no evento trip_closed_manual, com o motivo — o painel só mostra quem será. */
+const CLOSE_REASON_MIN = 10;
+const CLOSABLE_STATES = ["em_rota", "retornando", "sem_atualizacao"];
+let closeDraft = null; // { tripId, reason, ack }
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function closeReasonOk(reason) {
+  return String(reason ?? "").trim().length >= CLOSE_REASON_MIN;
+}
+const ROLE_LABEL = {
+  operador_expedicao: "Operador",
+  lider_delivery: "Líder",
+  gerente: "Gerente",
+  motoboy_interno: "Motoboy",
+};
+
 /** Rótulos de endereço só a partir de dados conhecidos (order label) — sem coordenadas inventadas */
 function addressLabel(orderRef) {
   const o = (snap?.ready_orders || []).find((x) => x.order_ref === orderRef);
@@ -78,12 +96,7 @@ async function refresh() {
     $("conn").className =
       "chip " +
       (cs.mode === "offline" ? "warn" : cs.mode === "pending_sync" ? "warn" : "neutral");
-    const roleLabel = {
-      operador_expedicao: "Operador",
-      lider_delivery: "Líder",
-      gerente: "Gerente",
-      motoboy_interno: "Motoboy",
-    }[snap.actor.role] || snap.actor.role;
+    const roleLabel = ROLE_LABEL[snap.actor.role] || snap.actor.role;
     // Status de linha: nunca "sem rede" se online
     $("statusLine").textContent =
       cs.mode === "offline"
@@ -158,6 +171,17 @@ function tripMatches(t) {
   return t.state === filter;
 }
 
+/** Viagem encerrada: diz COMO. Administrativo nunca se parece com entrega confirmada. */
+function closeLine(t) {
+  if (t.state !== "encerrada" || !t.close) return "";
+  if (t.close.mode !== "manual") return `<div class="meta">Encerrada no fluxo normal</div>`;
+  const semConf = t.deliveries.filter((d) => d.active && d.state !== "entregue_confirmado").length;
+  return `<div class="meta close-admin" data-close="manual">
+    <strong>Encerramento administrativo</strong> · não confirma entrega${semConf ? ` · ${semConf} pedido(s) sem confirmação` : ""}
+    <br>Motivo: ${esc(t.close.reason)}${t.close.actor_id ? ` · por ${esc(t.close.actor_id)}` : ""}
+  </div>`;
+}
+
 function renderTrips() {
   const list = (snap.trips || []).filter(tripMatches);
   $("emptyTrips").hidden = list.length > 0;
@@ -176,6 +200,7 @@ function renderTrips() {
         <div style="width:100%;cursor:pointer">
           <div><strong>Viagem</strong> ${chip(t.state)} <span class="trip-id">${t.trip_id}</span></div>
           <div class="meta">Motoboy: ${riderName(t.courier_actor_id)}</div>
+          ${closeLine(t)}
           ${dels}
         </div>
       </div>`;
@@ -330,18 +355,62 @@ function renderFocus() {
       `<button type="button" class="primary" data-act="return" data-trip="${active.trip_id}">Iniciar retorno</button>`,
     );
   }
-  if (["em_rota", "retornando", "preparando_saida"].includes(active.state)) {
+  // Só onde o domínio aceita encerramento manual (antes o botão aparecia na montagem e falhava).
+  if (CLOSABLE_STATES.includes(active.state) && closeDraft?.tripId !== active.trip_id) {
     btns.push(
-      `<button type="button" data-act="close" data-trip="${active.trip_id}">Encerrar viagem</button>`,
+      `<button type="button" data-act="close" data-trip="${active.trip_id}">Encerrar viagem…</button>`,
     );
+  }
+  if (["em_rota", "retornando", "preparando_saida"].includes(active.state)) {
     btns.push(
       `<button type="button" class="ghost" data-act="remove" data-trip="${active.trip_id}">Tirar um pedido</button>`,
     );
   }
-  actions.innerHTML = btns.join("");
+  if (closeDraft && closeDraft.tripId !== active.trip_id) closeDraft = null;
+  if (closeDraft && !CLOSABLE_STATES.includes(active.state)) closeDraft = null;
+  actions.innerHTML = btns.join("") + (closeDraft ? closePanelHtml(active) : "");
   actions.querySelectorAll("button[data-act]").forEach((btn) => {
     btn.addEventListener("click", () => onTripAct(btn.dataset.act, btn.dataset.trip));
   });
+  if (closeDraft) wireClosePanel();
+}
+
+function closePanelHtml(trip) {
+  const abertas = trip.deliveries.filter((d) => d.active && d.state !== "entregue_confirmado");
+  const who = snap?.actor
+    ? `${esc(ROLE_LABEL[snap.actor.role] || snap.actor.role)} · ${esc(snap.actor.actor_id)}`
+    : "quem entrou com o código";
+  return `<section class="close-panel" id="closePanel" role="dialog" aria-labelledby="closePanelTitle">
+    <h3 id="closePanelTitle">Encerramento administrativo</h3>
+    <p>Encerra a viagem no sistema. <strong>Não confirma entrega.</strong>
+      ${abertas.length ? `${abertas.length} pedido(s) ficam como estão: ${abertas.map((d) => esc(d.order_ref)).join(", ")}.` : "Nenhum pedido aberto."}</p>
+    <p class="meta">Responsável registrado: <strong id="closeWho">${who}</strong></p>
+    <label for="closeReason">Motivo (obrigatório, mínimo ${CLOSE_REASON_MIN} caracteres)</label>
+    <textarea id="closeReason" maxlength="280" rows="2" placeholder="Ex.: motoboy voltou e a viagem ficou aberta no aparelho">${esc(closeDraft.reason)}</textarea>
+    <label class="ack"><input type="checkbox" id="closeAck" ${closeDraft.ack ? "checked" : ""}>
+      Entendo que isto não confirma nenhuma entrega</label>
+    <div class="actions">
+      <button type="button" class="ghost" id="closeCancel">Cancelar</button>
+      <button type="button" class="danger" id="closeConfirm" data-trip="${trip.trip_id}" disabled>Encerrar administrativamente</button>
+    </div>
+  </section>`;
+}
+
+function wireClosePanel() {
+  const reason = $("closeReason"), ack = $("closeAck"), ok = $("closeConfirm");
+  const sync = () => {
+    closeDraft.reason = reason.value;
+    closeDraft.ack = ack.checked;
+    ok.disabled = !(closeReasonOk(reason.value) && ack.checked);
+  };
+  reason.addEventListener("input", sync);
+  ack.addEventListener("change", sync);
+  $("closeCancel").addEventListener("click", () => { closeDraft = null; renderFocus(); });
+  $("closePanel").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeDraft = null; renderFocus(); }
+  });
+  ok.addEventListener("click", () => onTripAct("close-confirm", ok.dataset.trip));
+  sync();
 }
 
 async function onTripAct(act, tripId) {
@@ -366,15 +435,28 @@ async function onTripAct(act, tripId) {
         actor: { actor_id: "rid-demo", role: "motoboy_interno" },
       }));
     } else if (act === "close") {
+      // Primeiro toque só abre o painel: nada é enviado.
+      closeDraft = { tripId, reason: "", ack: false };
+      renderFocus();
+      $("closeReason")?.focus();
+      return;
+    } else if (act === "close-confirm") {
+      const draft = closeDraft;
+      if (!draft || draft.tripId !== tripId || !draft.ack || !closeReasonOk(draft.reason)) {
+        throw new Error("Encerramento exige motivo e confirmação");
+      }
+      const reason = draft.reason.trim();
       await pending.run(`cls:${tripId}`, () => ({
         type: "CloseTripManually",
         command_id: cid("cls"),
         occurred_at: now(),
         unit_id: "demo-unit",
         trip_id: tripId,
-        reason: "Encerramento pelo console",
+        reason,
+        // Na demonstração vale este ator; no piloto o servidor troca pelo da sessão.
         actor: { actor_id: "lid-demo", role: "lider_delivery" },
       }));
+      closeDraft = null;
     } else if (act === "remove") {
       const t = snap.trips.find((x) => x.trip_id === tripId);
       const d = t?.deliveries.find((x) => x.active);

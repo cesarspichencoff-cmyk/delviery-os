@@ -143,3 +143,59 @@ O que dá para tirar das mãos humanas sem afrouxar nada:
 
 Resultado: a equipe só usa o app como no dia a dia. O resto é leitura automática à noite. O vigia noturno também
 precisa do caixa de volta para ser colocado lá.
+
+## G. Rodada e (06/12, tarde) — SAC sem gaveta medido; automações: o estado real
+
+### G.1 O selo sozinho não basta — e a memória da página tem a lista com a gaveta fechada
+O César apontou o defeito da E1: se uma conversa é lida e outra chega, o total fica igual e o selo não muda; resposta da
+loja também não muda o selo. Por isso a E2 (memória da página) foi investigada **antes** de implementar a E1.
+
+Sonda estrutural, um `Runtime.evaluate` só de leitura no Edge do robô (9333), gaveta **fechada**, sem clique, tecla,
+emulação ou rede (`sac-5397/sonda-memoria/sac-memoria-sonda.cjs`; saída só com nomes de chave e contagens):
+- 3.624 nós React percorridos em **11 ms**;
+- um provedor de contexto guarda **`allChannels`** (11 canais do chat do Sendbird que o Gestor usa), cada um com
+  `unreadMessageCount`, `lastMessage` (`createdAt`, `messageId`, `messageType`…), `customType`, `data`, `members`;
+- cada pedido do quadro tem **`hasPendingMessage`**;
+- o armazenamento local não guarda a lista (só duas chaves de modelos do Sendbird).
+
+**Primeira divergência medida:** às 15h07 o botão de Conversas dizia **0** não lidas e a memória dizia **1** não lida,
+num canal cuja última mensagem é do tipo `admin` (mensagem de sistema). Ou seja: selo e memória já não contam a mesma
+coisa. Qual é a "verdade" para o SAC (mensagem de sistema conta?) fica para a leitura comparada — não se decide por
+palpite.
+
+Amostrador passivo rodando até 23h00 (`sac-memoria-amostra.cjs`, 1 leitura por minuto, ~1 ms): canais, soma e
+quantidade de canais com não lidas, maior hora de última mensagem, pedidos com mensagem pendente, o selo, e uma
+**assinatura** (hash de canal + id da última mensagem + não lidas) que muda quando **qualquer** conversa muda — inclusive
+resposta da loja com o total igual. Nada de texto, nome, código ou url sai. Às 15h12, 5 amostras estáveis (tarde parada).
+
+**Direção que sobrevive:** E2 como fonte primária da `/sac` — a lista vem da memória, sem abrir a gaveta; a gaveta só
+abre para o que a memória não dá (o *trecho* já sai vazio por contrato, R11.5), e nunca em laço. A E1 vira só um
+alarme redundante. **Falta, antes de implementar:** (1) a leitura desta noite mostrar a assinatura mudando junto com o
+selo e também sem ele; (2) uma sonda de **correspondência** canal↔pedido (se o id do pedido aparece em `data`/`customType`/url
+do canal — resposta booleana e contagem, nunca o valor); (3) comparar, numa leitura da gaveta já existente, que os 11
+canais da memória são as mesmas conversas da lista. Identidade da loja Itaim (Q-032) e privacidade: preservadas — nada
+disso sai do caixa.
+
+### G.2 Automações do iFood: estado exato hoje (lido da 5397, só GET)
+`GET /nucleo/estado` (`nucleo-estado.cjs`, sem código de pedido na saída):
+
+| portão | estado |
+|---|---|
+| vínculo da loja verificado (`vinculoVerificado`) | **falso** |
+| pedido do gerente: Pronto automático / aviso automático | **desligado / desligado** (`habilitadoEm` vazio) |
+| evidência real no livro | **0 de 3** Prontos confirmados, **0 de 1** aviso comprovado |
+| efetivo para a tela | Pronto automático **falso**, aviso automático **falso** |
+
+O livro só tem ações de **botão** humano (últimas em 02–03/12: 2 `JA_PRONTO`, 1 aviso `FEITO_HUMANO` com robô `incerto`,
+2 avisos `FALHOU` com `sem_detalhe`). O `robo-gestor.log` não muda desde 03/12 01h28Z e tem 15 linhas na vida toda;
+**nenhum Pronto bem-sucedido do robô**. Confirma a frase do César: a R84 recuperada **não** significa automação funcionando —
+hoje ela está desligada nos três portões, por desenho.
+
+**Caminho com o mínimo de intervenção humana, usando só o que existe:** o próprio núcleo já tem a
+`supervisaoIndividual` (teste autorizado de um código, com validade) e a regra "automático efetivo = gerente liga **e**
+há evidência real". Sequência: (1) verificar o vínculo da loja com a identidade Itaim já provada (Q-032) e gravar
+`vinculoVerificado`; (2) numa sessão **supervisionada** (pessoa ao lado, pedido real escolhido pela equipe), 3 Prontos e
+1 aviso individuais, cada um com prova no livro; (3) só então o gerente liga os interruptores. Preservados: código
+inequívoco, anti-duplicidade do livro, conferência física para o aviso de 2+ sacolas, liga/desliga, nada contra pedido
+real sem supervisão. **Nada foi ligado, enviado ou alterado nesta rodada.** Os dois avisos `FALHOU/sem_detalhe` de 02–03/12
+pedem leitura do motivo antes da sessão supervisionada (próxima sessão).

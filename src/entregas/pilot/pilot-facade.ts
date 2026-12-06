@@ -34,6 +34,7 @@ import type { ActorContext, OperationalRole } from "../operational/auth";
 import type { Command } from "../operational/commands";
 import type { TripAggregate } from "../foundation/trip-machine";
 import type { Handoff } from "../foundation/types";
+import { closeView } from "../foundation/close-view";
 import type { Occurrence } from "../operational/occurrence";
 import type { RiderOperationalState } from "../operational/rider-state";
 import type { PilotConfig } from "./pilot-config";
@@ -56,6 +57,8 @@ export interface PilotSnapshot {
     trip_id: string;
     state: string;
     courier_actor_id: string;
+    /** Só em viagem encerrada: como foi encerrada. "manual" é ato administrativo e NÃO confirma entrega. */
+    close?: { mode: string; closed_at?: string; reason?: string; actor_id?: string };
     deliveries: Array<{
       delivery_id: string;
       order_ref: string;
@@ -711,6 +714,7 @@ export class PilotApplicationFacade {
       trip_id: rec.trip.trip_id,
       state: rec.trip.state,
       courier_actor_id: String(rec.trip.courier_actor_id),
+      ...closeView(rec.trip),
       deliveries: [...rec.deliveries]
         .sort((a, b) => a.planned_stop_order - b.planned_stop_order)
         .map((d) => ({
