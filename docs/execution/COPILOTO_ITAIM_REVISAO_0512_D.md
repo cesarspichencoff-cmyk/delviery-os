@@ -37,7 +37,7 @@ Com a lista `UNKNOWN`, a tela trocava Prazos por "Sem pedidos recentes".
 
 Evidência:
 - Bancada da base: Prazos ausente 271 de 360 s no cenário calmo, e 418 de 480 s no `calmo_real`.
-- Sonda ao vivo, 05/12, 32 amostras: 2 `UNKNOWN`, ambos com leitor saudável; última mudança de até 160 s.
+- Sonda ao vivo, 05/12, 40 amostras em 40 min: 2 `UNKNOWN`, ambos com leitor saudável; última mudança de até 160 s.
 
 **Correção.** `surfaces/continuidade-lista.js`, no cliente, sem mexer no servidor. A última lista válida continua na
 tela só se três condições valerem juntas:
@@ -138,7 +138,7 @@ Testes: `qa/sacolas.test.mjs` 16/16, `qa/mutantes-sacolas.cjs` 7/7.
 
 **Cadeia observada:**
 - **Cliente:** já consome `v.atendimento` (`aguardando`, `nao_lidas`, `mais_antiga_min`, `lido_em`, até 90 s).
-- **Servidor:** não produz o campo. A sonda de 40 min deu `atendimento` ausente em 32 de 32 amostras.
+- **Servidor:** não produz o campo. A sonda de 40 min deu `atendimento` ausente em 40 de 40 amostras.
 - **Tela da nuvem:** honesta. Mostra "Aguardando resposta: —" e manda consultar o Gestor.
 - **Caixa:** a leitura do chat do Gestor 5397 (lista, sem abrir conversa) existe no caixa da Mooca (R14, R45).
 
