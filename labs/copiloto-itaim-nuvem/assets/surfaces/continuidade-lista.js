@@ -13,6 +13,8 @@
 //     daquela lista; depois disso, ou com o leitor fora de HEALTHY, a lista cai como antes.
 //  2b. Lista que o servidor já carregou (`vigencia_servidor`, 06/12-e): a tela mostra o aviso com a hora da captura
 //     dela e não reinicia a janela de 15 min.
+//  2c. 06/12-f: a lista carregada pelo servidor diz a base: 'cadeia' (releitura contínua comprovada) ou
+//      'contingencia' (até 15 min). O aviso nomeia a contingência.
 //  3. Nunca rejuvenesce pedido: `observado_em` de cada pedido, prazos e eventos do Gestor ficam como a fonte mandou.
 const MAX_CARREGAR_MS = 15 * 60_000;
 const CHAVE = 'tata.itaim.lista-delivery.v1';
@@ -47,7 +49,7 @@ export function criarContinuidade({ memoria = true } = {}) {
         const srv = d.vigencia_servidor?.carregada === true && Number.isSafeInteger(d.vigencia_servidor.lista_capturada_em) && d.vigencia_servidor.lista_capturada_em <= v.observed_at ? d.vigencia_servidor.lista_capturada_em : null;
         const mudou = d.latest_observed_at, vig = Math.max(mudou, reob ?? mudou), capt = srv ?? v.observed_at;
         if (!g0(guardada, capt)) { guardada = { delivery: d, capturado_em: capt, dia: dia(capt) }; if (memoria) gravarGuardada(guardada); }
-        return { ...v, delivery: { ...d, latest_observed_at: vig, ultima_mudanca_em: mudou, vigencia: { mudou_em: mudou, reobservado_em: reob, lista_capturada_em: capt, carregada: srv !== null } } };
+        return { ...v, delivery: { ...d, latest_observed_at: vig, ultima_mudanca_em: mudou, vigencia: { mudou_em: mudou, reobservado_em: reob, lista_capturada_em: capt, carregada: srv !== null, base: srv !== null ? (d.vigencia_servidor.base ?? null) : null } } };
       }
       const g = guardada;
       if (g && reob !== null && (!d || d.status === 'UNKNOWN') && g.dia === dia(v.observed_at)
@@ -67,5 +69,5 @@ export function avisoVigencia(d, relogio) {
   const x = d?.vigencia;
   if (!x?.carregada) return '';
   const r = relogio, e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return '<p class="real-notice" data-lista-carregada>Lista de pedidos das ' + e(r(x.lista_capturada_em)) + ' · nenhum pedido mudou desde ' + e(r(x.mudou_em)) + ' · leitor saudável (último lote às ' + e(r(x.reobservado_em)) + ').</p>';
+  return '<p class="real-notice" data-lista-carregada>Lista de pedidos das ' + e(r(x.lista_capturada_em)) + ' · nenhum pedido mudou desde ' + e(r(x.mudou_em)) + ' · leitor saudável (último lote às ' + e(r(x.reobservado_em)) + ')' + (x.base === 'contingencia' ? ' · leitura contínua não comprovada: contingência de até 15 min' : '') + '.</p>';
 }

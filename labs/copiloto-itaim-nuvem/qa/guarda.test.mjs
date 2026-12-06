@@ -1,0 +1,20 @@
+// Guarda de publicação (06/12-f) sobre SQLite real, mesmo SQL que vai ao D1. node qa/guarda.test.mjs <linhagem>
+import {pathToFileURL} from 'node:url';import path from 'node:path';import {DatabaseSync} from 'node:sqlite';
+const {criarGuarda}=await import(pathToFileURL(path.join(path.resolve(process.argv[2]),'guarda-publicacao.mjs')).href);
+let pass=0,fail=0;const t=(n,c)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n)}};
+const db=new DatabaseSync(':memory:');const sql=async c=>{const st=db.prepare(c);return /^\s*SELECT/i.test(c)?st.all():(st.run(),[])};
+let T=1_800_000_000_000;const agora=()=>T;const A='aaaaaaaa-0000-4000-8000-000000000001',B='bbbbbbbb-0000-4000-8000-000000000002',C='cccccccc-0000-4000-8000-000000000003';
+const g1=criarGuarda({sql,alvo:'tata-delivery-os',dono:'foxxy:claude-f',agora}),g2=criarGuarda({sql,alvo:'tata-delivery-os',dono:'foxxy:outra-frente',agora});
+await g1.preparar();
+await g1.semear({version:A,base:B,commit:'e552c991',manifesto:'15028dc0',rotulo:'revisao-e',publicado_em:T});
+t('cabeça semeada',(await g1.cabeca()).version_id===A);
+let e=null;try{await g1.semear({version:B,base:A,commit:'e552c991',manifesto:'15028dc0',rotulo:'x',publicado_em:T})}catch(x){e=x.message}t('não semeia duas vezes',/JA_SEMEADA/.test(e));
+await g1.adquirir(A);t('primeiro publicador pega a trava',await g1.aindaMinha());
+e=null;try{await g2.adquirir(A)}catch(x){e=x.message}t('segundo publicador é recusado (outra máquina, mesmo D1)',/TRAVA_OCUPADA/.test(e));
+T+=21*60_000;t('trava vence',!(await g1.aindaMinha()));await g2.adquirir(A);t('trava vencida pode ser retomada',await g2.aindaMinha());await g2.liberar();
+await g1.adquirir(A);await g1.registrar({version:C,base:A,commit:'abc1234',manifesto:'deadbeef',rotulo:'revisao-f'});
+t('nova cabeça e base substituída',(await g1.cabeca()).version_id===C&&db.prepare("SELECT estado FROM publicacao_linhagem WHERE version_id=?").get(A).estado==='SUBSTITUIDA');
+await g1.reverter({version:C,base:A});t('rollback devolve a cabeça à base',(await g1.cabeca()).version_id===A&&db.prepare("SELECT estado FROM publicacao_linhagem WHERE version_id=?").get(C).estado==='REVERTIDA');
+await g1.liberar();t('liberar apaga só a própria trava',db.prepare('SELECT count(*) n FROM publicacao_trava').get().n===0);
+e=null;try{await g1.adquirir("x');DROP TABLE publicacao_linhagem;--")}catch(x){e=x.message}t('valor hostil recusado antes do SQL',/recusado/.test(e)&&(await g1.cabeca())!==null);
+console.log(pass+'/'+(pass+fail));process.exitCode=fail?1:0;

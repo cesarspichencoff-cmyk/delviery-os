@@ -3,7 +3,7 @@
 'use strict';const fs=require('fs'),path=require('path'),os=require('os'),{spawnSync}=require('child_process');
 const src=path.resolve(process.argv[2]||'assets');
 const M=[
- ["surfaces/continuidade-lista.js","carregada: srv !== null } } };","carregada: false } } };","lista do servidor sem marca de carregada"],
+ ["surfaces/continuidade-lista.js","carregada: srv !== null, base:","carregada: false, base:","lista do servidor sem marca de carregada"],
  ["surfaces/continuidade-lista.js","capt = srv ?? v.observed_at;","capt = v.observed_at;","lista do servidor reinicia a janela"],
  ["surfaces/continuidade-lista.js","if (!g0(guardada, capt)) {","if (true) {","carregada velha substitui a guardada nova"],
  ["surfaces/continuidade-lista.js","&& d.vigencia_servidor.lista_capturada_em <= v.observed_at ?","?","aceita captura do futuro"],
