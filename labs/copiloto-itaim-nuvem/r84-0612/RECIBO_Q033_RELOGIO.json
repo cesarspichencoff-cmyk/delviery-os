@@ -1,0 +1,55 @@
+{
+ "schema": "deliveryos-recibo-q033@1",
+ "pergunta": "Q-033",
+ "dispositivo": "CAIXA_MOOCA",
+ "causa_provada": "relogio do Windows 16,8 s adiantado (fonte w32time 'Local CMOS Clock', nunca sincronizado); a R84 assina com Date.now cru e a ponte recusa |issued-now|>15 s antes do nonce (BRIDGE_HTTP_400). Leitores imunes: clock-bridge calibra pelo cabecalho Date do servidor.",
+ "impacto_conferido_antes": {
+  "teknisa": "C:\\Teknisa sem escrita nos 30 min anteriores; demais pastas Teknisa/ODHEN ausentes",
+  "leitores": "clock-bridge recalibra quando o relogio salta >250 ms (CLOCK_CALIBRATION_EXPIRED) e nunca altera a hora do Windows; receptor recusa issued_at>now e a sequencia e monotonica — salto para TRAS de ~17 s nao gera sequencia repetida porque a sequencia e captured_at e o reader so emite apos recalibrar",
+  "assinaturas_e_sessoes": "R84 sem restart; nonces guardados 120 s na ponte; Gestor/Edge com sessao por cookie, sem dependencia de relogio local",
+  "registros": "tarefas agendadas checadas; ajuste feito fora dos minutos :00 :17 :21 :38",
+  "janela": "loja fechada (04h SP)"
+ },
+ "execucao": [
+  {
+   "recibo": "RECIBO_Q033_RELOGIO.json",
+   "passo_ms": -16805,
+   "nota": "aplicado via Set-Date, mas o mesmo processo Node (V8) seguiu vendo a hora antiga: a medida 'depois' saiu errada"
+  },
+  {
+   "recibo": "RECIBO_Q033_RELOGIO_B.txt",
+   "passo_ms": -16825,
+   "salto_ms": -16822,
+   "nota": "SEGUNDO passo indevido, causado pela medida errada acima (erro meu): relogio ficou ~16,8 s ATRASADO"
+  },
+  {
+   "recibo": "RECIBO_Q033_RELOGIO_C.txt",
+   "passo_ms": 16842,
+   "salto_ms": 16843,
+   "nota": "medido com processo NOVO (-16842 ms) e corrigido com um passo unico"
+  }
+ ],
+ "licao": "medir sempre com processo novo: o Node em execucao no Windows nao ve a mudanca da hora do sistema de imediato",
+ "medidas": [
+  {
+   "em": "2026-12-06T07:11:43Z",
+   "desvio_ms": -16842,
+   "largura_ms": 95
+  },
+  {
+   "em": "2026-12-06T07:13:16Z",
+   "desvio_ms": -10,
+   "largura_ms": 91
+  },
+  {
+   "em": "2026-12-06T07:23:48Z",
+   "desvio_ms": 36,
+   "largura_ms": 66
+  }
+ ],
+ "resultado": {
+  "r84": "CONNECTED/IDLE desde 07:14:05Z (pid 30048, sem restart); 07:23:46Z CONNECTED/IDLE",
+  "tolerancia_15s": "inalterada (proibido aumentar)"
+ },
+ "risco_aberto": "deriva ~ +46 ms em 10 min (~6,6 s/dia): sem fonte NTP persistente a R84 volta a cair em ~2,2 dias (por volta de 2026-12-08 noite). Fonte persistente = Q-035 (mudanca de configuracao permanente do Windows, nao autorizada pela Q-033)."
+}

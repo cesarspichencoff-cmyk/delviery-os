@@ -18,11 +18,21 @@ const management = [
  ['Planejamento e resultados', [['Previsão do turno',href('previsao')],['Resultados do salão',href('salao')+'&salao_view=resultados'],['Relatórios',href('relatorios')],['Histórico','/historico?refino=periodo'],['Impressão',href('imprimir')]]],
  ['Configurações', [['Usuários','/usuarios'],['Conexões e diagnóstico',href('fontes')],['Eventos e reservas','/eventos']]]
 ];
+// Casa Tatá (R7, Q-034 de 06/12): as funcionalidades que JÁ existem, no sistema de origem e com o acesso de cada um.
+// Nada é copiado, lido ou reimplementado aqui; só a passagem. Não é módulo do DeliveryOS (Q-004 segue aberta).
+export const CASA_TATA=Object.freeze([
+ ['Academia','https://tata-academia-jogo.vercel.app/','TATÁ Academia'],
+ ['Escalas','https://lideres.tatasushi.tech/compliance/kpis/rh/escalas.html','Portal Líderes'],
+ ['Comunicados','https://lideres.tatasushi.tech/compliance/kpis/rh/comunicacao.html','Portal Líderes'],
+ ['Refeitório · cardápio da semana','https://lideres.tatasushi.tech/compliance/kpis/tatahouse/cardapio.html','Portal Líderes · Tatá House']
+]);
+const casa=['Casa Tatá',CASA_TATA.map(([l,u,o])=>[l,u,o])];
 function section([title,links]){
- return '<section class="management-group"><h3>'+title+'</h3><div class="management-links">'+links.map(([label,url])=>'<a href="'+url.replaceAll('&','&amp;')+'"><strong>'+label+'</strong></a>').join('')+'</div></section>';
+ const ext=links.some(([,url])=>url.startsWith('https://'));
+ return '<section class="management-group"'+(ext?' data-casa-tata':'')+'><h3>'+title+'</h3>'+(ext?'<p>Abre no sistema de origem, com o seu próprio acesso.</p>':'')+'<div class="management-links">'+links.map(([label,url,origem])=>url.startsWith('https://')?'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer"><strong>'+label+'</strong><small>'+origem+'</small></a>':'<a href="'+url.replaceAll('&','&amp;')+'"><strong>'+label+'</strong></a>').join('')+'</div></section>';
 }
 export function managementHub(v=null,area='gestao'){
- const groups=area==='operacao'?operation:area==='tvs'?tv:management;
+ const groups=area==='operacao'?[...operation,casa]:area==='tvs'?tv:[...management,casa];
  const title=area==='operacao'?'Operação':area==='tvs'?'TVs do restaurante':'Central de gestão';
  return '<section class="real-card management-hub" data-management-hub><h2>'+title+'</h2>'+(area==='gestao'?automationDetails(v):'')+groups.map(section).join('')+(area==='tvs'?'<details id="tvs-originais"><summary>Consultas completas e modo original</summary><div class="management-links">'+[['Combinados e Duplas','sushi-combinados'],['Enrolados','sushi-enrolados'],['Boqueta Quentes','boqueta-quentes'],['Cozinha','cozinha-v112']].map(([n,t])=>'<a href="#/copiloto?unidade=ITAIM&amp;tela='+t+'&amp;modo=original">'+n+'</a>').join('')+'</div></details>':'')+'</section>';
 }

@@ -1,14 +1,18 @@
 // SAC da loja (5397): monta `deliveryos-sac-chat@1` (CONTRATO_SAC_CHAT_R11_4.md, tela R11.5 sac-list-r114.js) a partir
 // da leitura do robô do Gestor (`robo-gestor.cjs` → mensagens()). Só leitura; nada sai do caixa.
 //
-// AUTORIDADE DA LOJA (Q-032, aberta, default PAUSE): a tela exige `versao: 'sac-authority-r1'` e proveniência conferida
-// pelo servidor, e proíbe deduzir a loja pelo código curto. O leitor do caixa declara merchantVerified=false. Sem um
-// ATESTADO humano válido (registrado pelo César em resposta à Q-032), a saída é SEMPRE:
-//   estado_leitura 'indisponivel', motivo 'loja_nao_comprovada'  → tela: "Identidade da loja não comprovada".
+// AUTORIDADE DA LOJA (Q-032): a tela exige `versao: 'sac-authority-r1'` e proveniência conferida pelo servidor, e proíbe
+// deduzir a loja pelo código curto. Duas fontes valem, nesta ordem:
+//   1. `robo.loja`: identidade lida do PRÓPRIO Gestor na mesma passada (identidade-loja-gestor.mjs), conferida contra o
+//      pino do Itaim. Revalida a cada leitura: login novo ou troca de loja mudam o que o Gestor guarda, e a leitura cai.
+//   2. ATESTADO humano do César (deliveryos-sac-atestado@1), quando a identidade não foi lida.
+// Identidade LIDA e CONTRÁRIA (outra loja, multiloja) bloqueia mesmo com atestado: o fato ao vivo vence o papel.
+// Sem nenhuma das duas: estado_leitura 'indisponivel', motivo 'loja_nao_comprovada' → "Identidade da loja não comprovada".
 // Este módulo nunca cria o atestado; só o lê.
 //
 // Privacidade: o `trecho` (última linha da conversa) é usado SÓ aqui, para o assunto, quando o autor é o cliente; sai
 // sempre `""`. Nome, telefone, endereço e texto nunca saem.
+import { conferirIdentidade } from './identidade-loja-gestor.mjs';
 const SCHEMA = 'deliveryos-sac-chat@1', VERSAO = 'sac-authority-r1';
 // Mesmas regras de assuntoDaMensagem (assets/surfaces/acoes-itaim.js); paridade conferida em qa/sac-chat-r115.test.mjs.
 const ASSUNTOS = [
@@ -47,7 +51,11 @@ export function montarSacChat(robo, { now = Date.now(), atestado = null } = {}) 
     return indisponivel(MOTIVOS[robo?.cobertura] ?? motivoCurto(robo?.motivo) ?? 'robo_parado');
   const lido = Date.parse(robo.lido_em);
   if (!Number.isSafeInteger(lido) || lido > now + 60_000) return indisponivel('erro_leitura');
-  if (!atestadoValido(atestado, now)) return indisponivel('loja_nao_comprovada', lido);
+  const idt = robo.loja == null ? null : conferirIdentidade(robo.loja);
+  // A tela só conhece 'loja_nao_comprovada' para identidade (estado 'unverified'); o porquê vai em detalhe_identidade.
+  if (idt && !idt.ok) return { ...indisponivel('loja_nao_comprovada', lido), detalhe_identidade: idt.motivo };
+  const fonte = idt?.ok ? 'sessao_gestor' : atestadoValido(atestado, now) ? 'atestado_humano' : null;
+  if (!fonte) return indisponivel('loja_nao_comprovada', lido);
   const previas = robo.lista.map(c => {
     const autor = ['loja', 'cliente', 'ifood'].includes(c?.autor) ? c.autor : 'desconhecido', nl = inteiro(c?.nao_lidas) ? c.nao_lidas : 0, antiga = c?.antiga === true;
     const estado = nl > 0 ? 'nao_lida' : autor === 'cliente' ? 'aguardando_resposta' : autor === 'loja' ? 'respondida' : 'recebida';
@@ -57,7 +65,7 @@ export function montarSacChat(robo, { now = Date.now(), atestado = null } = {}) 
   });
   const conta = e => previas.filter(p => p.estado === e).length, completa = robo.completa === true;
   return { schema: SCHEMA, unit_id: 'ITAIM', versao: VERSAO, cobertura: 'previa', nivel: 'lista', estado_leitura: completa ? 'ok' : 'parcial', motivo: completa ? null : 'lista_incompleta',
-    lido_em: lido, integral: completa, proveniencia: { unit_id: 'ITAIM', verificada_servidor: true, vinculo: 'chave+revisao' },
+    lido_em: lido, integral: completa, proveniencia: { unit_id: 'ITAIM', verificada_servidor: true, vinculo: 'chave+revisao', fonte, merchant_short_id: fonte === 'sessao_gestor' ? idt.merchant_short_id : null },
     nao_lidas_lista: inteiro(robo.nao_lidas?.clientes) ? robo.nao_lidas.clientes : null,
     contagens: { total: previas.length, nao_lida: conta('nao_lida'), aguardando_resposta: conta('aguardando_resposta'), respondida: conta('respondida'), recebida: conta('recebida'),
       vinculadas: 0, sem_vinculo: previas.length, antigas: previas.filter(p => p.antiga).length },

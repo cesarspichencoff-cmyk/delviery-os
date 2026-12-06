@@ -1,0 +1,56 @@
+{
+ "schema": "deliveryos-recibo-q032@1",
+ "at": "2026-12-06T07:20Z (aprox., relogio do caixa ja corrigido pela Q-033)",
+ "dispositivo": "CAIXA_MOOCA (Edge dedicado do Gestor, CDP 127.0.0.1:9333)",
+ "metodo": "Runtime.evaluate somente leitura na aba do Gestor (sem clique, tecla ou navegacao); scripts locais no caixa: DeliveryOS-Ensaio/claude-0612/sonda-loja-gestor.cjs e sonda-loja-gestor-b.cjs",
+ "observado": {
+  "abas_gestor": 2,
+  "restaurantIds_n": 1,
+  "restaurantId_sha256_12": "9246953ee52f",
+  "registro": {
+   "shortId": "53069",
+   "name": "Tatá Sushi",
+   "status": "A",
+   "address.streetName": "Rua João Cachoeira",
+   "address.streetNumber": "278",
+   "address.postalCode": "04535000",
+   "address.neighborhood": "VILA NOVA CONCEICAO",
+   "address.city": "SAO PAULO",
+   "address.state": "SP"
+  },
+  "cabecalho_visivel": "Tatá Sushi · Loja fechada (cerca de 04h20 SP)",
+  "marca_sessao_merchantDataTimestamps": "presente (muda ao recarregar dados da loja)",
+  "chaves_de_usuario_lidas": "apenas NOMES (username, auth.*): nenhum valor de usuario ou token foi lido para fora do caixa"
+ },
+ "pino_itaim": {
+  "merchant_id": "039ed60c-0ea5-4660-900a-265a720d7869",
+  "short_id": "53069",
+  "rua": "Rua João Cachoeira",
+  "numero": "278",
+  "cep": "04535000",
+  "fontes_independentes": [
+   "docs/Inventario_Dados_Primarios.md:21 — exportacoes do painel iFood, FRN 53069 + este merchant_id (ja no Git antes desta missao)",
+   "PROJECT_STATE.json — seletor de loja autenticado: 1 loja, Rua Joao Cachoeira; correlacionado ao Teknisa 0001/01 com iFood habilitado no Itaim",
+   "docs/entregas/pilot/PILOT_DEVICE_RUNBOOK_ANDROID.md:71 — Rua Joao Cachoeira, 278 — Itaim Bibi"
+  ],
+  "nao_usado": [
+   "codigo curto de pedido (proibido pela Q-032)",
+   "nome 'Tatá Sushi' (e o nome da marca, igual em toda loja)",
+   "nome do computador CAIXA_MOOCA"
+  ],
+  "divergencia_declarada": "o cadastro iFood rotula o bairro como VILA NOVA CONCEICAO; o runbook diz Itaim Bibi. Mesma rua, numero e CEP; o bairro NAO entra no pino."
+ },
+ "revalidacao": "a cada leitura do SAC: a expressao EXPR_IDENTIDADE roda na mesma passada; login novo ou troca de loja mudam restaurantIds/registro e a leitura cai para 'Identidade da loja nao comprovada'. Multiloja nunca vale.",
+ "codigo": {
+  "sac-5397/identidade-loja-gestor.mjs": "82d9920d74589048408b3393485934393307ac8ab160455215803145cd85e333",
+  "sac-5397/sac-chat-r115.mjs": "e67679d7f2aa4d08f45bf89bd98cec7816ec8431e55620c9e09e3796774fec31"
+ },
+ "provas": {
+  "qa/sac-chat-r115.test.mjs": "43/43",
+  "qa/mutantes-sac-chat.cjs": "19/19 mortos + controle (1 equivalente declarado no arquivo)"
+ },
+ "nao_feito": [
+  "robo-gestor.cjs do caixa ainda NAO chama EXPR_IDENTIDADE nem anexa robo.loja: instalacao no runtime da 5397 fica para janela segura com a revisao i",
+  "nada publicado na nuvem; h segue viva"
+ ]
+}

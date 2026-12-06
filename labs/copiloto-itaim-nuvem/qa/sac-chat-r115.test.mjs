@@ -41,6 +41,35 @@ t('motivo do robô curto e bem formado passa',montarSacChat({cobertura:'nova',mo
 t('código repetido: a tela marca a leitura a conferir',sacListModel(montarSacChat(robo([L[0],{...L[1],codigo:'1234'}]),{now:N,atestado:AT}),N).state==='invalid');
 t('lido_em no futuro: recusado',montarSacChat(robo(L,{lido_em:new Date(N+120_000).toISOString()}),{now:N,atestado:AT}).motivo==='erro_leitura');
 t('lista vazia completa: zero legítimo',(()=>{const x=sacListModel(montarSacChat(robo([]),{now:N,atestado:AT}),N);return x.state==='current'&&x.counts.total===0})());
+// 5. Q-032: identidade da loja lida do próprio Gestor, na mesma passada (sem atestado humano).
+const {PINO_ITAIM,EXPR_IDENTIDADE,conferirIdentidade}=await import('../sac-5397/identidade-loja-gestor.mjs');
+const REG={id:PINO_ITAIM.merchant_id,short_id:'53069',rua:'Rua João Cachoeira',numero:'278',cep:'04535000'};
+const LJ={schema:'deliveryos-gestor-loja@1',restaurant_ids:[PINO_ITAIM.merchant_id],registros:[REG],marca_sessao:'1796537048632'};
+{const x=montarSacChat(robo(L,{loja:LJ}),{now:N}),mm=sacListModel(x,N);
+ t('sessão do Gestor = Itaim, sem atestado: a tela lê como atual ('+mm.state+')',mm.state==='current'&&x.proveniencia.fonte==='sessao_gestor'&&x.proveniencia.merchant_short_id==='53069')}
+t('sem sessão lida e com atestado: fonte atestado_humano',montarSacChat(robo(L),{now:N,atestado:AT}).proveniencia.fonte==='atestado_humano');
+const OUTRA='00000000-0000-4000-8000-000000000000';
+for(const [nome,loja,det] of [
+ ['outra loja na sessão',{...LJ,restaurant_ids:[OUTRA],registros:[{...REG,id:OUTRA}]},'loja_diferente'],
+ ['duas lojas na sessão',{...LJ,restaurant_ids:[PINO_ITAIM.merchant_id,OUTRA],registros:[REG,{...REG,id:OUTRA}]},'multiloja'],
+ ['shortId diferente',{...LJ,registros:[{...REG,short_id:'53070'}]},'loja_diferente'],
+ ['rua diferente',{...LJ,registros:[{...REG,rua:'Rua da Mooca'}]},'loja_diferente'],
+ ['número diferente',{...LJ,registros:[{...REG,numero:'279'}]},'loja_diferente'],
+ ['CEP diferente',{...LJ,registros:[{...REG,cep:'03104000'}]},'loja_diferente'],
+ ['registro da loja ausente',{...LJ,registros:[null]},'loja_nao_comprovada'],
+ ['registro com outro id',{...LJ,registros:[{...REG,id:OUTRA}]},'loja_nao_comprovada'],
+ ['sessão sem loja',{...LJ,restaurant_ids:[],registros:[]},'loja_nao_comprovada'],
+ ['schema desconhecido',{...LJ,schema:'outro'},'loja_nao_comprovada']]){
+ const x=montarSacChat(robo(L,{loja}),{now:N,atestado:AT});
+ t(nome+': bloqueia MESMO com atestado ('+x.detalhe_identidade+')',x.estado_leitura==='indisponivel'&&x.motivo==='loja_nao_comprovada'&&x.detalhe_identidade===det&&sacListModel(x,N).state==='unverified'&&!JSON.stringify(x).includes('1234'))}
+t('acentos e caixa da rua não importam; CEP com hífen vale',conferirIdentidade({...LJ,registros:[{...REG,rua:'RUA JOAO CACHOEIRA',cep:'04535-000'}]}).ok===true);
+// A expressão que roda no Gestor, contra um localStorage falso com usuário e token: só sai a loja.
+{const mem={restaurantIds:JSON.stringify([PINO_ITAIM.merchant_id]),['restaurant/'+PINO_ITAIM.merchant_id]:JSON.stringify({id:PINO_ITAIM.merchant_id,shortId:53069,name:'Tatá Sushi',address:{streetName:'Rua João Cachoeira',streetNumber:'278',postalCode:'04535000',neighborhood:'VILA NOVA CONCEICAO'},configurations:{CALL_CENTER_PHONE:'11999990000'}}),
+ 'user/singleton':JSON.stringify({username:'gerente@exemplo',auth:{access_token:'TOKEN-SECRETO'}}),merchantDataTimestamps:'1796537048632'};
+ const localStorage={getItem:k=>k in mem?mem[k]:null};const v=new Function('localStorage','return '+EXPR_IDENTIDADE)(localStorage),js=JSON.stringify(v);
+ t('expressão do Gestor: lê a loja e o pino confere',conferirIdentidade(v).ok===true&&v.marca_sessao==='1796537048632');
+ t('expressão do Gestor: nada de usuário, token ou telefone da loja',!/TOKEN|gerente|99999|singleton/.test(js));
+ mem.restaurantIds=JSON.stringify([PINO_ITAIM.merchant_id,OUTRA]);t('expressão do Gestor: troca para multiloja é vista na leitura seguinte',conferirIdentidade(new Function('localStorage','return '+EXPR_IDENTIDADE)(localStorage)).motivo==='multiloja');}
 // 4. Paridade do classificador com a tela.
 const corpus=['tenho alergia a camarão','qual o número do apto?','faltou o hot','quero trocar o arroz','vai chegar quando?','obrigado!','não acho a portaria','sem cebolinha por favor','CEP 01234','já saiu?','sou alérgico','intolerante','sou celíaca','tá atrasado','cadê o pedido','esqueceram o molho','bloco B','acrescentar shoyu'];
 t('assunto idêntico ao assuntoDaMensagem oficial em '+corpus.length+' frases',corpus.every(s=>JSON.stringify(assunto(s))===JSON.stringify(assuntoDaMensagem(s))));
