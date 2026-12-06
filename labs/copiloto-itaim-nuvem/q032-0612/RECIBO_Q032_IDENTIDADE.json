@@ -84,5 +84,71 @@
   ],
   "node_check": "exit 0",
   "instalado": false
+ },
+ "instalacao_robo_2026_12_06": {
+  "autorizacao": "Cesar 2026-12-06 rodada c: endereco corresponde ao Itaim; divergencia do bairro (VILA NOVA CONCEICAO) nao impede se os demais identificadores forem consistentes; instalar em janela segura",
+  "janela": "2026-12-06T08:29Z (05h29 SP, loja fechada)",
+  "script": "DeliveryOS-Ensaio/claude-0612/q032-instalar.cjs (backup com SHA em claude-0612/q032-rollback; reverter: node q032-instalar.cjs reverter)",
+  "troca": {
+   "de": "380377ab365bdcb6de7c17c1d0db706df2d82bb86805b15d9e6b2b97f3d3cdab",
+   "para": "3011623dee6d583881f4f4161eadb7f08634434755e51ba49732ecb1485e6af5"
+  },
+  "reinicio_5397": "pid 30048 encerrado 08:29:41Z; o vigia-robo reabriu pelo caminho normal (vbs oculto) 08:30:10Z, pid 25772",
+  "robo_mensagens_depois": {
+   "status": 200,
+   "campo_loja": "presente",
+   "restaurant_ids_n": 1,
+   "short_id": "53069",
+   "rua_numero_cep": "Rua Joao Cachoeira 278 04535000",
+   "conteudo_de_conversa": "nao registrado"
+  },
+  "conferirIdentidade_no_foxxy": {
+   "resultado": {
+    "ok": true,
+    "motivo": null,
+    "merchant_short_id": "53069"
+   },
+   "controle_cep_trocado": {
+    "ok": false,
+    "motivo": "loja_diferente"
+   }
+  },
+  "r84": {
+   "antes": "CONNECTED/IDLE pid 30048 08:29:33Z",
+   "depois": "CONNECTED/IDLE pid 25772 08:30:57Z"
+  },
+  "nao_feito": [
+   "sac-chat-r115 ainda nao exposta por rota da 5397 (homologada por script no caixa, nao por rota)",
+   "leitura ate a interface na nuvem depende da revisao i, que so sai depois da sonda do turno (07/12 02:20Z); h segue no ar",
+   "HUMAN_DEVICE_ACCEPTANCE nao feito"
+  ],
+  "homologacao_leitura_real_sac_chat": {
+   "em": "2026-12-06T08:33:49Z",
+   "script": "DeliveryOS-Ensaio/claude-0612/sac/homologar-sac.mjs (so leitura; grava so o agregado)",
+   "modulos_no_caixa_sha256": {
+    "identidade-loja-gestor.mjs": "82d9920d74589048408b3393485934393307ac8ab160455215803145cd85e333",
+    "sac-chat-r115.mjs": "e67679d7f2aa4d08f45bf89bd98cec7816ec8431e55620c9e09e3796774fec31"
+   },
+   "resultado": {
+    "schema": "deliveryos-sac-chat@1",
+    "versao": "sac-authority-r1",
+    "estado_leitura": "ok",
+    "integral": true,
+    "proveniencia": {
+     "fonte": "sessao_gestor",
+     "verificada_servidor": true,
+     "merchant_short_id": "53069"
+    },
+    "contagens": {
+     "total": 4,
+     "nao_lida": 0,
+     "aguardando_resposta": 0,
+     "respondida": 4,
+     "recebida": 0
+    },
+    "previas_com_trecho": 0
+   },
+   "alcance": "robo real -> 5397 -> montarSacChat no caixa; NAO inclui rota da 5397 nem nuvem"
+  }
  }
 }
