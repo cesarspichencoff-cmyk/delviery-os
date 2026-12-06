@@ -1,32 +1,98 @@
-// Vigia da noite 06→07/12 no caixa (oculto, trava por pid, log em janela-salao.log):
-//   1) 23h40 SP de 06/12 (loja fechada; depois do fim da sonda às 23h20): laboratório da corrida com o módulo final.
-//      Nunca durante o expediente: a 1ª rodada, 12h07–12h15, coincidiu com o adiamento de proteção do Salão no almoço.
-//   2) Só se o veredito for PASSOU: 05h20–05h35 SP de 07/12, instalar-salao-estavel.cjs --instalar (confere, troca uma
-//      linha da ponte, roda as capturas novas e desfaz sozinho se falharem). Fora disso, não instala nada.
-'use strict'; const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const A = __dirname, LAB = path.join(A, 'salao-lab'), V = 'C:\\Users\\Tata\\DeliveryOS-V124-Integracao-Lab';
-const LOG = path.join(A, 'janela-salao.log'), TRAVA = path.join(A, 'janela-salao.lock'), RES = path.join(LAB, 'RESULTADO_LAB_ESTAVEL.json');
+// Vigia da noite 06→07/12 no caixa (oculto, trava por pid, log em janela-salao.log). Autorização do César (06/12):
+// instalar a correção do Salão em 07/12, 05h20–05h35, EXCLUSIVAMENTE se todas as condições abaixo valerem.
+//   1) 23h40 SP de 06/12: laboratório com o módulo final (loja fechada, sonda já encerrada às 23h20).
+//   2) 05h20–05h35 SP de 07/12, portões, todos obrigatórios:
+//      a. veredito do laboratório = PASSOU;
+//      b. loja fechada: dentro da janela e a 5298 sem escutar (ela fecha às 23h05 por desenho);
+//      c. base compatível: SHA dos três originais e dos três gerados iguais aos fixados abaixo (--ensaio);
+//      d. Delivery e Salão saudáveis: heartbeat do leitor RUNNING, 0 falhas, último lote OK, fresco; latest.json do
+//         Salão fresco e não ERROR/adiado; últimos 10 ciclos da ponte aceitos e sem erro;
+//      e. backup e rollback: o instalador grava e confere o backup; aqui se confere de novo, por SHA.
+//   3) Depois: espera a ponte relançar com o código novo e mede ciclos novos contra os 2 h anteriores (ingestão
+//      aceita na nuvem, Delivery e Salão, duração). Se a ponte tiver SOURCE_TIMEOUT/SOURCE_READ_FAILED/LOCAL_FAILURE,
+//      ou se a aceitação ou o Delivery caírem, desfaz sozinho (--desfazer). O Salão nunca vale mais que o Delivery.
+// --so-laboratorio: só o passo 1.
+'use strict'; const fs = require('fs'), path = require('path'), net = require('net'), { spawnSync, execFileSync } = require('child_process'), { createHash } = require('crypto');
+const A = __dirname, LAB = path.join(A, 'salao-lab'), V = 'C:\\Users\\Tata\\DeliveryOS-V124-Integracao-Lab', MOD = path.join(LAB, 'ler-salao-estavel.mjs');
+const LOG = path.join(A, 'janela-salao.log'), TRAVA = path.join(A, 'janela-salao.lock'), RES = path.join(LAB, 'RESULTADO_LAB_ESTAVEL.json'), FIM = path.join(A, 'RESULTADO_JANELA_SALAO.json');
+const FIXO = { originais: { 'capture-salao-only-r76.candidate.mjs': '24f8e5c76051077838526bb5a722fa9419b25875bc91b3a529b51b48db1315b9', 'capture-gestor-integrado-r77c.lab.mjs': '2aba9867971544d092075d7d632e1e502a1b7db8390bc856367a7488f87ad325', 'bridge-consolidado-window-v124.mjs': '0f2a3265bd0776f03e84538184fd669809e5ab58f38aa63276cb419102242722' },
+  novos: { 'capture-salao-only-r76e.candidate.mjs': 'f1384be348ef382f2e220b609ef27b4b99a770f5660eaf28eec6c6b8f942bc97', 'capture-gestor-integrado-r77d.lab.mjs': 'b6babe9b3e5027fac4c8064a078f3070d17b74361bab3a8fcd40360d4dd28ff9', 'ler-salao-estavel.mjs': '6b3ae6e0dc62690e2f14006a97c28a36cf099d3b3a464be0d4cad6539b5bd9db' } };
 const log = x => fs.appendFileSync(LOG, new Date().toISOString() + ' ' + x + '\n');
-try { const p = Number(fs.readFileSync(TRAVA, 'utf8')); if (p) { process.kill(p, 0); log('JA_RODANDO ' + p); process.exit(0); } } catch {}
-fs.writeFileSync(TRAVA, String(process.pid));
+const DIAG = process.argv.includes('--diagnostico');
+if (!DIAG) { try { const p = Number(fs.readFileSync(TRAVA, 'utf8')); if (p) { process.kill(p, 0); log('JA_RODANDO ' + p); process.exit(0); } } catch {}
+  fs.writeFileSync(TRAVA, String(process.pid)); }
 const sp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(Date.now()); const g = t => f.find(x => x.type === t).value; return { dia: g('year') + '-' + g('month') + '-' + g('day'), hm: Number(g('hour') + g('minute')) }; };
-const ate = async ok => { while (!ok(sp())) await new Promise(r => setTimeout(r, 30000)); };
-const roda = (cmd, args, ms) => { const r = spawnSync(cmd, args, { cwd: A, windowsHide: true, encoding: 'utf8', timeout: ms }); return { code: r.status, out: ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop()?.slice(0, 600) }; };
+const dorme = ms => new Promise(r => setTimeout(r, ms)), ate = async ok => { while (!ok(sp())) await dorme(30000); };
+const roda = (cmd, args, ms) => { const r = spawnSync(cmd, args, { cwd: A, windowsHide: true, encoding: 'utf8', timeout: ms }); return { code: r.status, out: ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop()?.slice(0, 3000) ?? '' }; };
+const h = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const escuta = porta => new Promise(r => { const s = net.connect({ host: '127.0.0.1', port: porta }); s.setTimeout(1500); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); s.on('timeout', () => { s.destroy(); r(false); }); });
+const ciclos = (desde = 0) => { const f = path.join(V, 'health-r90-' + new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + '.jsonl');
+  try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).slice(-3000).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x && x.at >= desde); } catch { return []; } };
+const medir = c => { const n = c.length || 1, d = c.map(x => x.durationMs).filter(Number.isFinite).sort((a, b) => a - b);
+  return { n: c.length, aceitos: +(c.filter(x => x.accepted).length / n).toFixed(3), delivery_ok: +(c.filter(x => /^OBSERVED/.test(x.delivery)).length / n).toFixed(3), salao_ok: +(c.filter(x => /^OBSERVED/.test(x.salon)).length / n).toFixed(3),
+    erros: c.filter(x => x.error).reduce((m, x) => (m[x.error] = (m[x.error] || 0) + 1, m), {}), salao_motivos: c.filter(x => x.sourceSalonReason).reduce((m, x) => (m[x.sourceSalonReason] = (m[x.sourceSalonReason] || 0) + 1, m), {}),
+    dur_p95: d.length ? d[Math.floor(d.length * 0.95)] : null, dur_max: d.length ? d[d.length - 1] : null }; };
+// A ponte não é processo longo: a tarefa DeliveryOS-Itaim-Bridge a lança a cada 2 min (medido em 06/12). Uma execução
+// iniciada depois da instalação já lê a linha nova; a tarefa não sobrepõe instâncias.
+const ponteDesde = () => { try { const o = execFileSync('powershell.exe', ['-NoProfile', '-Command', "(Get-ScheduledTaskInfo -TaskName 'DeliveryOS-Itaim-Bridge').LastRunTime.ToUniversalTime().ToString('o')"], { windowsHide: true, encoding: 'utf8', timeout: 20000 }); return o.split('\n').map(s => Date.parse(s.trim())).filter(Number.isFinite); } catch { return []; } };
+const saude = () => { const r = {};
+  try { const hb = JSON.parse(fs.readFileSync('C:\\ProgramData\\TataComandaReader\\state\\reader-heartbeat-v1.json', 'utf8')); const idade = (Date.now() - Date.parse(hb.written_at)) / 1000;
+    r.delivery = { idade_s: Math.round(idade), state: hb.state, falhas: hb.consecutive_failures, lote: hb.last_batch?.outcome, poll_errors: hb.last_batch?.poll_errors };
+    r.delivery.ok = idade <= 20 && hb.state === 'RUNNING' && hb.consecutive_failures === 0 && hb.last_batch?.outcome === 'OK' && hb.last_batch?.poll_errors === 0; } catch (e) { r.delivery = { ok: false, erro: e.message }; }
+  try { const l = JSON.parse(fs.readFileSync('C:\\Users\\Tata\\TATA-ITAIM-SALAO-ANALISE\\salao-live-v113-shadow\\latest.json', 'utf8')); const idade = (Date.now() - Date.parse(l.observed_at)) / 1000;
+    r.salao = { idade_s: Math.round(idade), state: l.state ?? l.status ?? null, reason: l.reason ?? null }; r.salao.ok = idade <= 120 && !/ERROR|DEFERRED/.test(String(r.salao.state)); } catch (e) { r.salao = { ok: false, erro: e.message }; }
+  const c = ciclos(Date.now() - 15 * 60000).slice(-10); r.ponte = { ultimos: c.length, aceitos: c.filter(x => x.accepted).length, erros: c.filter(x => x.error).length };
+  r.ponte.ok = c.length >= 5 && r.ponte.aceitos === c.length && r.ponte.erros === 0; return r; };
+const resultado = o => { fs.writeFileSync(FIM, JSON.stringify(o, null, 1)); log('RESULTADO ' + JSON.stringify(o).slice(0, 1500)); };
 (async () => {
+  const R = { autorizacao: 'César, 06/12: instalar 07/12 05h20–05h35 só com todas as condições', portoes: {} };
   try {
-    log('inicio pid ' + process.pid + ' ' + JSON.stringify(sp()));
-    await ate(s => (s.dia === '2026-12-06' && s.hm >= 2340) || s.dia >= '2026-12-07');
-    if (sp().dia !== '2026-12-06') { log('passou da hora do laboratório: nada feito'); return; }
-    const l = roda('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(LAB, 'rodar-lab.ps1')], 15 * 60000); log('lab ' + JSON.stringify(l));
-    const v = roda(process.execPath, [path.join(LAB, 'lab-avaliar.mjs'), path.join(LAB, 'raiz'), RES], 30000); log('veredito ' + v.out);
-    let r = null; try { r = JSON.parse(fs.readFileSync(RES, 'utf8')); } catch {}
-    if (r?.veredito !== 'PASSOU') { log('sem instalação: veredito ' + (r?.veredito ?? 'ausente')); return; }
-    if (process.argv.includes('--so-laboratorio')) { log('só laboratório: instalação fica para decisão humana'); return; }
+    if (DIAG) { // só leitura: avalia os portões agora, sem laboratório e sem instalar
+      const e = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, MOD, '--ensaio'], 60000); let ens = null; try { ens = JSON.parse(e.out); } catch {}
+      const iguais = (a, b) => !!a && Object.entries(b).every(([k, x]) => a[k] === x);
+      console.log(JSON.stringify({ hora: sp(), porta_5298_escutando: await escuta(5298), base_ok: e.code === 0 && iguais(ens?.originais, FIXO.originais) && iguais(ens?.novos, FIXO.novos), saude: saude(), ultimas_2h: medir(ciclos(Date.now() - 2 * 3600000)), ponte_desde: ponteDesde().map(x => new Date(x).toISOString()) }));
+      return;
+    }
+    log('inicio v2 pid ' + process.pid + ' ' + JSON.stringify(sp()));
+    {
+      await ate(s => (s.dia === '2026-12-06' && s.hm >= 2340) || s.dia >= '2026-12-07');
+      if (sp().dia !== '2026-12-06') { log('passou da hora do laboratório: nada feito'); return; }
+      const l = roda('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(LAB, 'rodar-lab.ps1')], 15 * 60000); log('lab ' + JSON.stringify(l));
+      log('veredito ' + roda(process.execPath, [path.join(LAB, 'lab-avaliar.mjs'), path.join(LAB, 'raiz'), RES], 30000).out);
+    }
+    let v = null; try { v = JSON.parse(fs.readFileSync(RES, 'utf8')); } catch {}
+    R.portoes.laboratorio = v?.veredito ?? 'AUSENTE'; R.laboratorio = v;
+    if (v?.veredito !== 'PASSOU') return resultado({ ...R, estado: 'NAO_INSTALADO', motivo: 'laboratório não passou' });
+    if (process.argv.includes('--so-laboratorio')) return resultado({ ...R, estado: 'SO_LABORATORIO' });
     await ate(s => s.dia === '2026-12-07' && s.hm >= 520);
-    const s = sp(); if (s.dia !== '2026-12-07' || s.hm > 535) { log('janela perdida ' + JSON.stringify(s) + ': nada feito'); return; }
-    const e = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, path.join(LAB, 'ler-salao-estavel.mjs'), '--ensaio'], 30000); log('ensaio ' + e.code + ' ' + e.out);
-    if (e.code !== 0) { log('ensaio falhou: nada feito'); return; }
-    const i = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, path.join(LAB, 'ler-salao-estavel.mjs'), '--instalar'], 120000); log('INSTALACAO ' + i.code + ' ' + i.out);
-  } catch (x) { log('ERRO ' + x.message); }
-  finally { log('fim'); try { fs.rmSync(TRAVA); } catch {} }
+    let s = sp(); R.portoes.janela = { ...s, ok: s.dia === '2026-12-07' && s.hm >= 520 && s.hm <= 535 };
+    R.portoes.loja_fechada = { porta_5298_escutando: await escuta(5298) }; R.portoes.loja_fechada.ok = R.portoes.janela.ok && !R.portoes.loja_fechada.porta_5298_escutando;
+    const e = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, MOD, '--ensaio'], 60000); let ens = null; try { ens = JSON.parse(e.out); } catch {}
+    const iguais = (a, b) => !!a && Object.entries(b).every(([k, x]) => a[k] === x);
+    R.portoes.base = { ok: e.code === 0 && ens?.estado_antes === 'ORIGINAL' && iguais(ens?.originais, FIXO.originais) && iguais(ens?.novos, FIXO.novos) && Object.values(ens?.sintaxe ?? {}).every(Boolean), estado: ens?.estado_antes ?? null, code: e.code };
+    R.portoes.saude = saude(); R.portoes.saude.ok = R.portoes.saude.delivery.ok && R.portoes.saude.salao.ok && R.portoes.saude.ponte.ok;
+    const falhou = Object.entries(R.portoes).filter(([k, x]) => k !== 'laboratorio' && !x.ok).map(([k]) => k);
+    if (falhou.length) return resultado({ ...R, estado: 'NAO_INSTALADO', motivo: 'portões: ' + falhou.join(', ') });
+    s = sp(); if (s.hm > 535) return resultado({ ...R, estado: 'NAO_INSTALADO', motivo: 'janela acabou durante os portões' });
+    const antes = Date.now(); R.linha_de_base = medir(ciclos(antes - 2 * 3600000));
+    const i = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, MOD, '--instalar'], 120000); let ins = null; try { ins = JSON.parse(i.out); } catch {}
+    R.instalacao = { code: i.code, estado: ins?.estado_depois ?? null, antes: ins?.antes ?? null, depois: ins?.depois ?? null, ponte_depois: ins?.ponte_depois ?? null };
+    const bk = path.join(V, 'backup-salao-estavel-20261207');
+    R.backup = { ok: Object.entries(FIXO.originais).every(([n, x]) => fs.existsSync(path.join(bk, n)) && h(path.join(bk, n)) === x), pasta: bk };
+    if (i.code !== 0 || ins?.estado_depois !== 'INSTALADO') return resultado({ ...R, estado: 'NAO_INSTALADO_OU_DESFEITO', motivo: 'instalador' });
+    if (!R.backup.ok) { R.desfeito = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, MOD, '--desfazer'], 60000); return resultado({ ...R, estado: 'DESFEITO', motivo: 'backup não confere' }); }
+    log('instalado; aguardando a ponte relançar');
+    let efetivo = null; while (!efetivo && sp().hm < 945) { const t = ponteDesde().filter(x => x > antes); if (t.length) efetivo = Math.min(...t); else await dorme(30000); }
+    if (!efetivo) return resultado({ ...R, estado: 'INSTALADO_SEM_EFEITO_MEDIDO', motivo: 'a ponte não relançou até 09h45; a sonda e a próxima sessão medem' });
+    R.efetivo_desde = new Date(efetivo).toISOString();
+    for (;;) {
+      const c = ciclos(efetivo), m = medir(c), b = R.linha_de_base; R.depois = m;
+      const graves = ['SOURCE_TIMEOUT', 'SOURCE_READ_FAILED', 'LOCAL_FAILURE'].reduce((n, k) => n + (m.erros[k] || 0), 0);
+      const piorou = c.length >= 10 && (graves > 0 || m.aceitos < b.aceitos - 0.05 || m.delivery_ok < b.delivery_ok - 0.10);
+      if (piorou) { R.desfeito = roda(process.execPath, [path.join(A, 'instalar-salao-estavel.cjs'), V, MOD, '--desfazer'], 60000); return resultado({ ...R, estado: 'DESFEITO_POR_REGRESSAO', graves }); }
+      if (c.length >= 120 || sp().hm >= 945) return resultado({ ...R, estado: 'INSTALADO_E_MEDIDO' });
+      await dorme(120000);
+    }
+  } catch (x) { log('ERRO ' + x.message); try { resultado({ ...R, estado: 'ERRO', erro: x.message }); } catch {} }
+  finally { if (!DIAG) { log('fim'); try { fs.rmSync(TRAVA); } catch {} } }
 })();

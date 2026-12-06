@@ -2,22 +2,97 @@
  "schema": "deliveryos-recibo@1",
  "frente": "Salão: corrida entre latest.json (coletor v113) e latest-feed.json (materializador v119)",
  "data": "2026-12-06",
- "estado": "PREPARADO_NAO_INSTALADO",
+ "estado": "PREPARADO_INSTALACAO_CONDICIONAL_AGENDADA",
  "doc": "labs/copiloto-itaim-nuvem/salao-corrida/SALAO_CORRIDA_20261206.md",
  "escolha": "releitura limitada (250/600/1000 ms, prazo performance.timeOrigin+6000) só em SOURCE_CHANGED|CURSOR|RECEIPT|FILE|READ_OR_PARSE_FAILED; a lerSalao segue decidindo a geração",
- "modulo": {"arquivo": "ler-salao-estavel.mjs", "sha256": "6b3ae6e0dc62690e2f14006a97c28a36cf099d3b3a464be0d4cad6539b5bd9db", "testes": "19/19", "mutantes": "8/8 mortos"},
- "laboratorio": {
-  "rodada_1": {"quando": "2026-12-06T15:07Z-15:11Z", "esperas_ms": [250, 600], "geracoes": 40, "original": {"amostras": 1852, "rasgadas": 28}, "estavel": {"amostras": 1823, "rasgadas": 2}, "intervalo_latest_feed_ms": [1583, 1662], "copia": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\salao-lab\\rodada-1-espera-850ms"},
-  "rodada_2": "abortada às 15:15Z; coincidiu com DELIVERY_NOT_HEALTHY/cooldown do coletor no almoço (11:59 SP já tinha um sem laboratório); produção normal às 12:16:03 SP",
-  "rodada_3": "agendada 23h40 SP de 06/12, vigia janela-salao-0712.cjs --so-laboratorio (pid 25868), veredito em salao-lab\\RESULTADO_LAB_ESTAVEL.json"
+ "modulo": {
+  "arquivo": "ler-salao-estavel.mjs",
+  "sha256": "6b3ae6e0dc62690e2f14006a97c28a36cf099d3b3a464be0d4cad6539b5bd9db",
+  "testes": "19/19",
+  "mutantes": "8/8 mortos"
  },
- "captura_ms_medida": {"r76_so_salao": [160, 182], "r77c_com_delivery": [2219, 7080], "timeout_da_ponte": 8000},
+ "laboratorio": {
+  "rodada_1": {
+   "quando": "2026-12-06T15:07Z-15:11Z",
+   "esperas_ms": [
+    250,
+    600
+   ],
+   "geracoes": 40,
+   "original": {
+    "amostras": 1852,
+    "rasgadas": 28
+   },
+   "estavel": {
+    "amostras": 1823,
+    "rasgadas": 2
+   },
+   "intervalo_latest_feed_ms": [
+    1583,
+    1662
+   ],
+   "copia": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\salao-lab\\rodada-1-espera-850ms"
+  },
+  "rodada_2": "abortada às 15:15Z; coincidiu com DELIVERY_NOT_HEALTHY/cooldown do coletor no almoço (11:59 SP já tinha um sem laboratório); produção normal às 12:16:03 SP",
+  "rodada_3": "agendada 23h40 SP de 06/12 pelo vigia v2 (janela-salao-0712.cjs sha 572b6511…, pid 25328, modo completo); veredito em salao-lab\\RESULTADO_LAB_ESTAVEL.json"
+ },
+ "captura_ms_medida": {
+  "r76_so_salao": [
+   160,
+   182
+  ],
+  "r77c_com_delivery": [
+   2219,
+   7080
+  ],
+  "timeout_da_ponte": 8000
+ },
  "caixa": {
   "instalador": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\instalar-salao-estavel.cjs",
   "instalador_sha256": "53bc7434cd6d573e57c5acfe78812574406228975889dc1f1c4aa01f8f5c908e",
-  "ensaio": {"quando": "2026-12-06T15:21Z", "estado": "ORIGINAL", "ponte": "0f2a3265bd0776f03e84538184fd669809e5ab58f38aa63276cb419102242722", "gerados": {"capture-salao-only-r76e.candidate.mjs": "f1384be348ef382f2e220b609ef27b4b99a770f5660eaf28eec6c6b8f942bc97", "capture-gestor-integrado-r77d.lab.mjs": "b6babe9b3e5027fac4c8064a078f3070d17b74361bab3a8fcd40360d4dd28ff9"}, "sintaxe": "3/3"}
+  "ensaio": {
+   "quando": "2026-12-06T15:21Z",
+   "estado": "ORIGINAL",
+   "ponte": "0f2a3265bd0776f03e84538184fd669809e5ab58f38aa63276cb419102242722",
+   "gerados": {
+    "capture-salao-only-r76e.candidate.mjs": "f1384be348ef382f2e220b609ef27b4b99a770f5660eaf28eec6c6b8f942bc97",
+    "capture-gestor-integrado-r77d.lab.mjs": "b6babe9b3e5027fac4c8064a078f3070d17b74361bab3a8fcd40360d4dd28ff9"
+   },
+   "sintaxe": "3/3"
+  }
  },
- "por_que_nao_instalado": "falta a rodada 3 com o módulo final; e a instalação automática na janela foi bloqueada pela política de execução desta sessão: decisão humana",
+ "por_que_nao_instalado": "aguarda o laboratório das 23h40 e os portões da janela de 07/12",
  "na_janela_segura": "depois de veredito PASSOU, 05h20-05h35 SP: node instalar-salao-estavel.cjs <V124-lab> <salao-lab\\ler-salao-estavel.mjs> --instalar (desfaz sozinho se a captura nova falhar); rollback: --desfazer",
- "privacidade": "laboratório só com recibos/estados do Salão (mesas e linhas, sem cliente); nada sai do caixa"
+ "privacidade": "laboratório só com recibos/estados do Salão (mesas e linhas, sem cliente); nada sai do caixa",
+ "autorizacao": "César, 06/12: instalar 07/12 05h20-05h35 só se: laboratório com o módulo final passar; loja fechada; versão e hashes da base compatíveis; Delivery e Salão saudáveis antes; backup e rollback disponíveis; execução permitida pelo Desktop Commander",
+ "vigia_v2": {
+  "arquivo_caixa": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\janela-salao-0712.v2.cjs",
+  "sha256": "572b6511a97f1ca72c7068b713c93a48c04209d270536d9647082b1f0e78940d",
+  "iniciado": "2026-12-06T16:24:52Z, oculto, pelo Desktop Commander (aceito; antes, o vigia v1 só-laboratório, pid 25868, foi encerrado)",
+  "portoes": [
+   "veredito PASSOU",
+   "janela 05h20-05h35 e 5298 sem escutar",
+   "SHA dos 3 originais e dos 3 gerados = fixados, estado ORIGINAL, sintaxe",
+   "heartbeat do leitor RUNNING, 0 falhas, OK, <=20 s; latest.json do Salão <=120 s e não ERROR/DEFERRED; últimos 10 ciclos da ponte aceitos e sem erro",
+   "backup reconferido por SHA depois do instalador"
+  ],
+  "depois": "espera a tarefa DeliveryOS-Itaim-Bridge relançar (LastRunTime posterior à instalação; ela roda a cada 2 min sem sobrepor instâncias) e mede os ciclos novos do health-r90 contra as 2 h anteriores: aceitação na nuvem, Delivery, Salão, duração p95/máx",
+  "desfaz_sozinho": "com >=10 ciclos: qualquer SOURCE_TIMEOUT/SOURCE_READ_FAILED/LOCAL_FAILURE, aceitação < base-0,05 ou Delivery < base-0,10; termina em 120 ciclos ou às 09h45",
+  "diagnostico_13h22_sp": {
+   "porta_5298_escutando": true,
+   "base_ok": true,
+   "delivery_ok": true,
+   "salao_ok": true,
+   "ponte_ok": true,
+   "ultimas_2h": {
+    "ciclos": 300,
+    "aceitos": 0.99,
+    "delivery_ok": 0.793,
+    "salao_ok": 0.74,
+    "dur_p95_ms": 6764,
+    "dur_max_ms": 10003
+   }
+  },
+  "resultado": "C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\RESULTADO_JANELA_SALAO.json"
+ }
 }

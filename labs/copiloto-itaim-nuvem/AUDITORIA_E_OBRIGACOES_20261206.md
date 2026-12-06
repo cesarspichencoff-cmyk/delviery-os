@@ -125,3 +125,23 @@ Loja aberta (almoço). Nada foi instalado nem reiniciado no caixa. Onde divergir
 | Entregas | A viagem que trava a ficha está aberta **desde antes de 02h34 SP** (primeira checagem do vigia): 1 viagem `em_rota` com 1 entrega `em_rota`, sem ocorrência e sem repasse, motoboy em `em_rota`, 0 pendências de sincronização. É resto do turno de ontem, não entrega em andamento. Nenhuma viagem foi encerrada. Quem fecha é o motoboy no app ou o operador na console; o vigia instala sozinho quando zerar, antes das 09h45. | `viagem-ativa.cjs` (só leitura) no caixa |
 | SAC T2 | Conferido às 15h22Z: a 5397 segue no SHA de origem do instalador (`d680400f…`), pasta não instalada, R84 CONNECTED/IDLE. Continua preparado. Instalar exige gente presente: a leitura do chat abre a gaveta de conversas do Gestor. | `sac-5397/RECIBO_SAC_LOJA_T2.json` |
 | Revisões h, i, j | h no ar; i pronta, publica depois da sonda (02h20Z). O nome das linhas "SKU" vai na j, para não alargar a i. | — |
+
+## 8. Atualização das ~13h40 SP (16h40Z): rodada c (autorização condicional do Salão)
+
+| Frente | Estado | Evidência |
+|---|---|---|
+| Salão, instalação condicional | **Vigia v2 no caixa, modo completo**, oculto, pid 25328, iniciado às 13h24 SP pelo Desktop Commander (aceito). O v1 só-laboratório foi encerrado antes. 23h40: laboratório com o módulo final. 07/12 05h20–05h35: instala só se todos os portões da autorização passarem. Depois mede aceitação na nuvem, Delivery, Salão e duração, e desfaz sozinho se piorar. Diagnóstico só de leitura às 13h22: base ok, Delivery, Salão e ponte saudáveis, 5298 aberta (loja aberta, esperado). | `salao-corrida/RECIBO_SALAO_CORRIDA.json` (`vigia_v2`), `janela-salao-0712.cjs` |
+| Regra permanente | Sem laboratório pesado no caixa no expediente. Nesta rodada, só leituras únicas. | memória do Claude |
+| Entregas | **Não é entrega em andamento: é pendência esquecida.** Saída em 04/12 23h41Z, sem nenhum evento ou ponto de GPS depois. A data diverge 1 dia do leitor Teknisa (hipótese: relógio do aparelho; não provado). Regularização: o motoboy confirma no app, se entregou; senão, líder ou gerente fecha manualmente com motivo. | `entregas-0612/VIAGEM_ABERTA_20261206.md` |
+| Sacolas, 4 pratos | Os 4 têm produto na Academia: Fish Katsu, Sashimi de Vieira Canadense Trufada, Tempurá de Legumes e Yakissoba de Vegetais. **Nenhum cadastro manual é necessário**; entram na tabela de aprovação. Nenhuma regra física mudou. | `sacolas-q031/Q031_DECISAO_20261206.md` §3.8 |
+| Revisão i+j | **Uma publicação só**, sobre a h. Assets da i (7 arquivos sobre os da g/h) + adaptador v125 da j + `nomes-teknisa-28nov.mjs`. Ensaio completo sem envio: `ENSAIO_VERIFICADO`, pacote `19072d57…`, 11 suítes verdes, lab devolvido à h (v124 conferido por SHA). O publicador recusa rodar antes do fim da sonda (07/12 02h20Z). Rollback para a h embutido e manual. | `revisao-0612-i/publicar.mjs`, `revisao-0612-i/ENSAIO_REVISAO_0612_I.json` |
+| SAC e automações | Roteiro de homologação supervisionada: o que o César faz, o que o Claude faz e a evidência de cada passo. SAC proposto para 08/12, 05h20, fora da janela do Salão. | `HOMOLOGACAO_SUPERVISIONADA_SAC_AUTOMACOES_20261206.md` |
+| Leitor do Delivery no almoço | A ponte teve WATCHER_FAILED na maioria dos ciclos a partir de 11h55. Nas últimas 2 h: Delivery observado em 79,3 % dos ciclos, 1 SOURCE_TIMEOUT, 1 LOCAL_FAILURE, captura com p95 de 6,8 s e máximo de 10 s (o limite é 8 s). **A investigação fica para a noite**, pela regra permanente. | `health-r90-2026-12-06.jsonl` no caixa |
+| Estação R7 | Sem mudança nesta rodada. Continua dependente do ZIP original para o que não é passagem pela Q-034. | §7 |
+
+**Não provado nesta rodada:**
+
+- o laboratório e a instalação do Salão, que rodam esta noite;
+- a publicação da i+j;
+- a homologação humana do SAC e das automações;
+- a causa da diferença de data da viagem.

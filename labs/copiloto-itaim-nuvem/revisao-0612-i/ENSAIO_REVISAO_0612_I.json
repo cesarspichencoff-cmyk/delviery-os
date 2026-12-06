@@ -1,0 +1,60 @@
+{
+  "state": "ENSAIO_VERIFICADO",
+  "rotulo": "revisao-0612-i",
+  "consolida": [
+    "i (assets)",
+    "j (nomes no servidor)"
+  ],
+  "ensaio": true,
+  "commit": "a6f9fa9f",
+  "base": "d7559efb-c79f-4f66-b94d-c2b06d4d9509",
+  "inicio": "2026-12-06T16:29:51.723Z",
+  "checks": [
+    "versão no ar = cabeça da linhagem (h)",
+    "servidor = recibo da f + contrato da h; R6 idêntica",
+    "assets = h + 7 arquivos da i",
+    "adaptador v125 e nomes no lab (backup do v124 conferido)",
+    "tokens do cofre batem com os hashes da configuração",
+    "testes obrigatórios verdes no pacote e nos assets copiados"
+  ],
+  "adaptador": {
+    "arquivo": "adaptadores-reais-v124.mjs",
+    "v124": "35a547ba0d8a9c6b181951c6ccf318bb6d2db09c11ab288fcfd6fe59709d0061",
+    "v125": "38f47b7a41408989f0c8b7232e604d633c1134f7a4af92fddf53256b7ccc79ed",
+    "nomes": "d6d5422dbc2dc9b362951fee0b6fe9b8b40373f915a97e5398ebf1a1f5cdc1cf",
+    "backup": "adaptadores-reais-v124.mjs.v124-antes-0612-i",
+    "lab_restaurado": true
+  },
+  "alterados": [
+    "operacao-real.css",
+    "surfaces/bancada-itaim.css",
+    "surfaces/management-hub-r19.js",
+    "surfaces/sacolas-resumo.js",
+    "surfaces/salao-insight-r93.js",
+    "surfaces/salao-mapa-v117.js",
+    "surfaces/salao-organizado-r1.js"
+  ],
+  "assets_digest": "5812020e453f5f57fadcfbd6716cea0f59add3de2c239264485f47d844b6bd71",
+  "pacote_sha256": "19072d57fe882fd5e36cbd0ee5a18f69fe39e33abd06171a46358c7f81f5eaa1",
+  "testes": {
+    "releitura": "17/17",
+    "unificado": "15/15",
+    "cadeia": "29/29",
+    "vigente": "14/14",
+    "continuidade": "36/36",
+    "prazos": "14/14",
+    "guarda": "10/10",
+    "sacolas": "18/18",
+    "tata_revisao": "13/13",
+    "expedicao": "31/31",
+    "nomes": "{\"ok\":6,\"pulados\":0}"
+  },
+  "manifesto_sha256": "41649de7bd94defd37dd7365d1a71344e07ef3398cca6185e7ed9c8023eeb33b",
+  "antes": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ]
+}
