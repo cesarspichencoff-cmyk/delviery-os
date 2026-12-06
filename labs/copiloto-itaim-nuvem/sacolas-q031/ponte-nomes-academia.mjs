@@ -22,13 +22,16 @@ export const MOTIVO_LATAS = '6 ou mais latas em sacola separada', MOTIVO_GARRAFA
 const lataNoNome = n => /\blata\b|aluminum can/i.test(n);
 
 /** Nome a entregar ao motor. `produto(nome)` = registro do catálogo da Academia ({nome, family, subfamily}) ou null. */
-export function nomeParaAcademia(nome, produto, ponte = PONTE_EVIDENCIADA) {
+export function nomeParaAcademia(nome, produto, ponte = PONTE_EVIDENCIADA, { motorClassificaBebidas = false } = {}) {
+  // Com o motor novo da Academia (Q-031, lata/garrafa pela classificação), a bebida pode atravessar: o motor a julga
+  // pela subfamília e pelo volume, e o que ele não prova vira "a conferir". Com o motor antigo, a restrição fica.
+  const bebidaOk = q => q.family !== 'bebida' || motorClassificaBebidas || lataNoNome(q.nome);
   if (typeof nome !== 'string' || !nome.trim() || typeof produto !== 'function') return nome;
   if (produto(nome)) return nome;
   const explicito = ponte[nome.trim().replace(/\s+/g, ' ').toUpperCase()];
-  if (explicito) { const p = produto(explicito); return p && (p.family !== 'bebida' || lataNoNome(p.nome)) ? explicito : nome; }
+  if (explicito) { const p = produto(explicito); return p && bebidaOk(p) ? explicito : nome; }
   const sem = nome.replace(SUFIXO_UNIDADE, '');
-  if (sem !== nome && sem.trim()) { const p = produto(sem); if (p && p.family !== 'bebida') return p.nome; }
+  if (sem !== nome && sem.trim()) { const p = produto(sem); if (p && bebidaOk(p)) return p.nome; }
   return nome;
 }
 

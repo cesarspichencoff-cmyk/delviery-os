@@ -1,0 +1,45 @@
+From d0f031cdfcf4a67052180991769a53e19433fd2c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 05:08:54 -0300
+Subject: [PATCH 2/3] Q-031: export drinkPackaging so consumers split bags with
+ the engine's own classification
+
+The DeliveryOS adapter splits the external bags (cans, 720 ml bottles) for the team; it must use the same
+recognition the engine uses, not a second copy of the old name regex. q031 18/18, embalagem 124/124.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lib/packaging-current.js             | 1 +
+ tests/q031_bebidas_classificacao.mjs | 4 ++++
+ 2 files changed, 5 insertions(+)
+
+diff --git a/lib/packaging-current.js b/lib/packaging-current.js
+index f8ecb51..7034609 100644
+--- a/lib/packaging-current.js
++++ b/lib/packaging-current.js
+@@ -1656,6 +1656,7 @@
+     QUENTE_1500: QUENTE_1500,
+     DIVERGENCIAS: DIVERGENCIAS,
+     categoryOf: categoryOf,
++    drinkPackaging: drinkPackaging,
+     isComboName: isComboName,
+     comboPeopleDeclared: comboPeopleDeclared,
+     tempOf: tempOf,
+diff --git a/tests/q031_bebidas_classificacao.mjs b/tests/q031_bebidas_classificacao.mjs
+index 1ae8efb..43e58af 100644
+--- a/tests/q031_bebidas_classificacao.mjs
++++ b/tests/q031_bebidas_classificacao.mjs
+@@ -50,6 +50,10 @@ b = pack(novo, [["sake_kurabitono_homare_tanreikarakuchi_900ml", 1], [KIDS, 1]])
+ t("Saquê 900 + Kids: conferir", b.exact_bag_count === null && b.conferir.length === 1);
+ b = pack(novo, [["saque_yauemon_junmai_karakuti_300ml", 1], [KIDS, 1]]);
+ t("Saquê 300 + Kids: garrafa pequena, 1 sacola exata", b.exact_bag_count === 1 && !b.conferir.length);
++// A divisão de sacolas de quem consome o motor usa a MESMA classificação, exportada pela API.
++const pk = novo.drinkPackaging;
++t("API expõe drinkPackaging", typeof pk === "function");
++t("drinkPackaging: Sprite 350 é lata certa; Kizakura 720 é 720; Carmenere 750 é garrafa grande", pk({ name: "Sprite 350ml", subfamily: "refrigerante" }).can === "certa" && pk({ name: "Kizakura karakuchi seco 720ml", subfamily: "sake" }).large720 === true && pk({ name: "Vinho Tinto Chileno Leyda Carmenere 750ml", subfamily: "vinho" }).largeOther === true);
+ b = pack(novo, [[KIDS, 2]]);
+ t("2 Kids: 1 sacola exata, igual ao anterior", b.exact_bag_count === 1 && JSON.stringify(b) === JSON.stringify({ ...pack(antigo, [[KIDS, 2]]), conferir: [] }));
+ 
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,90 @@
+{
+ "schema": "recibo-q031-instalacao-caixa-v1",
+ "data": "2026-12-06",
+ "autorizacao": "Cesar 2026-12-06: melhorar o reconhecimento de embalagens e bebidas pela identidade e classificacao do catalogo; preservar regras operacionais",
+ "dispositivo": "CAIXA_MOOCA",
+ "janela": "2026-12-06T08:20Z (05h20 SP, loja fechada)",
+ "instalador": {
+  "arquivo": "sacolas-q031/instalar-q031-caixa.cjs",
+  "sha256": "10747ff318889ceedfe13c4f45a6ede62ffbb798a5e765df051b90983afbe669",
+  "transporte": "gzip+base64, SHA conferido no caixa apos decodificar"
+ },
+ "academia": {
+  "branch_local": "work/q031-classificacao-embalagem-20261206",
+  "base": "6396427220b5eb2e2d1a570ef58437a4d302ff49",
+  "head": "c296666b517a2943d616cb281de29b2f6a26aa34",
+  "motor_sha256": "e496ea2b1c4cc1d93ee65d6ccf6dc58002ac25fa7bd41d0655179c2218b78ce6",
+  "remoto": "NAO enviado (sem autorizacao)"
+ },
+ "sha_instalado": {
+  "json": "4f759bbf740b9ec12705b45528fc51a8d574dbb8644523873d85ee83fe39a8a3",
+  "adaptador": "0055ed37b72387273873466ede504225fca4f6124a8ea32035d589408c703309",
+  "leitor": "877ba1aa8cb80ecca535cd18e1d3eb0f4744748900d9765d517ef330d4ae01c0"
+ },
+ "sha_anterior_no_backup": {
+  "json": "97519a8964b46b9521a142f35f8b79f981c53f1ff8202605ad1830a67512ae5a",
+  "adaptador": "c83b486f95b055e0cf5314100a58028b1c3ca476262bc0d275080d425782ec39",
+  "leitor": "988a66ea1e84a9909b252c6b59bbe075b48e94097683e84bbf8f288949dc2b1f",
+  "ponte": "nao existia"
+ },
+ "rollback": "C:/Users/Tata/DeliveryOS-Ensaio/claude-0612/q031-rollback (manifesto com SHA-256); node instalar-q031-caixa.cjs reverter",
+ "smoke_sintetico_no_leitor_real": {
+  "antes": {
+   "sprite6": null,
+   "coca6": null,
+   "kizakura": {
+    "minimum": 1,
+    "exact": 1,
+    "cans": false,
+    "bottles": false
+   },
+   "vinho750": {
+    "minimum": 1,
+    "exact": 1,
+    "cans": false,
+    "bottles": false
+   },
+   "agua6": {
+    "minimum": 1,
+    "exact": 1,
+    "cans": false,
+    "bottles": false
+   },
+   "kids2": {
+    "minimum": 1,
+    "exact": 1
+   }
+  },
+  "depois": {
+   "sprite6": {
+    "minimum": 2,
+    "exact": null,
+    "cans": true
+   },
+   "coca6": {
+    "minimum": 2,
+    "exact": null,
+    "cans": true
+   },
+   "kizakura": {
+    "minimum": 2,
+    "exact": 2,
+    "bottles": true
+   },
+   "vinho750": null,
+   "agua6": null,
+   "kids2": {
+    "minimum": 1,
+    "exact": 1
+   }
+  },
+  "divergencias": []
+ },
+ "ponte_apos_instalar": "4 amostras do bridge --scheduled 200/aceitas apos a troca (loja fechada: nenhum par delivery)",
+ "nao_provado": [
+  "nenhum pedido real passou pelo motor novo (loja fechada)",
+  "efeito na nuvem depende da publicacao da revisao i (h no ar)",
+  "HUMAN_DEVICE_ACCEPTANCE nao feito"
+ ],
+ "pedidos_reais_lidos_ou_alterados": 0
+}

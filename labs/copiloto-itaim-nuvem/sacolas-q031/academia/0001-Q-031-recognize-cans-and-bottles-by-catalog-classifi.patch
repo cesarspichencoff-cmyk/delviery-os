@@ -1,0 +1,231 @@
+From 6ce72276e0edd6dfa3b24b2796e0055479e9ff86 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 05:07:34 -0300
+Subject: [PATCH 1/3] Q-031: recognize cans and bottles by catalog
+ classification, not only by name
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+César authorized on 2026-12-06 (DeliveryOS Q-031) recognizing packaging and beverages by the product's identity and
+catalog classification. The operational rules of 2026-10-05 are unchanged (6+ cans -> separate external group;
+wine/sake 720 ml -> bag G, separate when with other items).
+
+- the beverage's catalog subfamily now travels with it to bagVerdict;
+- certain can: the name says lata/aluminum can, or a 350 ml soft drink (the catalog itself names the 350 ml line "Lata");
+- 720 ml rule: sake/wine subfamily (or the name) with 720 ml, so "Kizakura karakuchi seco 720ml" now triggers it;
+- what the classification does not prove (water/beer/tea that may be cans; bottles of 700 ml or more other than 720;
+  wine without a volume) removes certainty through a new `conferir` list and never creates a bag.
+
+tests/q031_bebidas_classificacao.mjs: 16/16, including a differential where 314 orders without beverages are
+identical to the previous engine; 6/6 mutants killed plus control. tests/embalagem.mjs 124/124.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lib/packaging-current.js             | 55 ++++++++++++++++++++---
+ package.json                         |  2 +-
+ tests/q031_bebidas_classificacao.mjs | 66 ++++++++++++++++++++++++++++
+ 3 files changed, 116 insertions(+), 7 deletions(-)
+ create mode 100644 tests/q031_bebidas_classificacao.mjs
+
+diff --git a/lib/packaging-current.js b/lib/packaging-current.js
+index 3167c30..f8ecb51 100644
+--- a/lib/packaging-current.js
++++ b/lib/packaging-current.js
+@@ -557,23 +557,59 @@
+     return null;
+   }
+ 
++  // ── LATA E GARRAFA PELA IDENTIDADE DO PRODUTO ────────────────────────────
++  // Fonte humana: César · 06/12/2026 (Q-031) — reconhecer embalagem e bebida pela classificação do catálogo, e não
++  // só pelo nome; as regras operacionais de 05/10 (6+ latas; vinho/saquê 720 ml) ficam exatamente as mesmas.
++  // Antes, "Kizakura karakuchi seco 720ml" (sake, 720 ml) não disparava a regra de 720 ml porque o nome não diz
++  // "saquê", e "Sprite 350ml" não contava como lata porque o nome não diz "lata".
++  //   lata certa ......... nome diz lata/aluminum can; ou refrigerante de 350 ml (o próprio catálogo registra a
++  //                        linha de 350 ml como "Lata": Coca-Cola Lata 350ml, Coca Cola Zero Lata 350ml)
++  //   lata possível ...... água, cerveja, chá ou refrigerante sem volume de lata: a forma não está provada (pergunta
++  //                        ao César) — conta para TIRAR a certeza, nunca para criar sacola
++  //   garrafa 720 ml ..... subfamília sake/vinho (ou o nome diz vinho/saquê) com 720 ml: a regra de 05/10, como era
++  //   garrafa grande ..... sake/vinho com 700 ml ou mais e diferente de 720, ou vinho sem volume no nome: a regra de
++  //                        05/10 fala em 720 ml; a extensão é pergunta ao César — tira a certeza, não cria sacola
++  function drinkVolumeMl(n) {
++    var m = String(n || "").match(/(\d{3,4})\s*ml\b/);
++    return m ? Number(m[1]) : null;
++  }
++  function drinkPackaging(p) {
++    var n = normalize(p.name || "");
++    var sub = normalize(p.subfamily || "");
++    var ml = drinkVolumeMl(n);
++    var nameCan = /\blata\b|aluminum can/.test(n);
++    var bottleFamily = sub === "sake" || sub === "vinho" || /\b(?:vinho|saque)\b/.test(n);
++    var can = nameCan || (sub === "refrigerante" && ml === 350) ? "certa"
++      : (["refrigerante", "agua", "cerveja", "cha"].indexOf(sub) >= 0 ? "possivel" : "nao");
++    var large720 = !nameCan && bottleFamily && ml === 720;
++    var largeOther = !nameCan && bottleFamily && !large720
++      && (ml === null ? (sub === "vinho" || /\bvinho\b/.test(n)) : ml >= 700);
++    return { can: can, large720: large720, largeOther: largeOther };
++  }
++
+   function bagVerdict(groups) {
+     var quente = groups.some(function (g) { return g.temp === "quente"; });
+     var frio = groups.some(function (g) { return g.temp === "frio"; });
+     var cannedDrinks = 0;
++    var possibleCans = 0;
+     var large720 = 0;
++    var largeOther = 0;
+     var drinkQty = 0;
+     var hasNonDrink = groups.some(function (g) { return g.category !== "bebida"; });
+     (groups || []).forEach(function (g) {
+       if (g.category !== "bebida") return;
+       (g.products || []).forEach(function (p) {
+-        var n = normalize(p.name || "");
+         var q = Math.max(1, Number(p.quantity || 1));
++        var pk = drinkPackaging(p);
+         drinkQty += q;
+-        if (/\blata\b|aluminum can/.test(n)) cannedDrinks += q;
+-        if (/\b(?:vinho|saque)\b/.test(n) && /\b720\s*ml\b/.test(n)) large720 += q;
++        if (pk.can === "certa") cannedDrinks += q;
++        else if (pk.can === "possivel") possibleCans += q;
++        if (pk.large720) large720 += q;
++        if (pk.largeOther) largeOther += q;
+       });
+     });
++    var cansUnproven = cannedDrinks < 6 && cannedDrinks + possibleCans >= 6;
++    var largeOtherWithOthers = largeOther > 0 && (hasNonDrink || drinkQty > largeOther);
+ 
+     // Temperatura define segregacao interna, nao quantidade automatica de sacolas externas.
+     // A quantidade externa depende do encaixe/capacidade/estabilidade medidos.
+@@ -595,6 +631,10 @@
+     if (quente && frio) causes.push("segregacao interna quente/frio");
+     if (separatesCans) causes.push("6 ou mais latas em grupo externo separado");
+     if (separatesLarge720) causes.push("vinho/saque 720 ml em grupo externo separado");
++    // Q-031: o que a identidade do produto ainda não prova vira conferência, nunca sacola inventada.
++    var conferir = [];
++    if (cansUnproven) conferir.push("6 ou mais bebidas que podem ser lata: a forma nao esta provada no catalogo");
++    if (largeOtherWithOthers) conferir.push("garrafa grande (700 ml ou mais, fora de 720 ml) junto de outros itens: a regra de 720 ml nao a cobre");
+ 
+     var tamanho = exactHumanBag || bagSizeVerdict(groups);
+     var claimIds = quente && frio ? ["BAG-003"] : ["BAG-001", "BAG-002"];
+@@ -629,12 +669,13 @@
+     }
+ 
+     var genericHotColdNeedsMeasurement = quente && frio && !exactHumanBag;
+-    var exactUnknown = cannedDrinks >= 6 || large720 > 1 || genericHotColdNeedsMeasurement;
++    var exactUnknown = cannedDrinks >= 6 || large720 > 1 || genericHotColdNeedsMeasurement || conferir.length > 0;
+     var explanation = exactHumanBag
+       ? exactHumanBag.why
+       : (quente && frio
+           ? "Quente e frio precisam ficar segregados internamente. A temperatura, sozinha, nao cria outra sacola externa; medir encaixe e estabilidade para decidir 1 ou mais sacolas."
+           : (causes.length ? "Aplicar os grupos externos especificos: " + causes.join(" + ") + "." : "Sem gatilho de separacao externa provado so pela comanda."));
++    if (conferir.length) explanation += " Conferir: " + conferir.join(" + ") + ".";
+ 
+     return {
+       minimum: minimum,
+@@ -652,7 +693,8 @@
+       internal_separation_status: quente && frio ? FACT : null,
+       measurement_required_for_external_count: Boolean(genericHotColdNeedsMeasurement),
+       why: explanation,
+-      causes: causes
++      causes: causes,
++      conferir: conferir
+     };
+   }
+ 
+@@ -1140,7 +1182,8 @@
+           kind: "sem_caixa", category: cat.category,
+           label: (CATEGORIES[cat.category] || {}).label || cat.category,
+           station: station,
+-          products: [{ name: name, quantity: qty }],
++          // Q-031: a subfamília do catálogo acompanha a bebida até a regra de sacolas.
++          products: [{ name: name, quantity: qty, subfamily: (product.classification && product.classification.subfamily) || null }],
+           count: qty, boxes: 0, box: null, temp: tempOf(product),
+           status: "PROVEN_OPERATIONAL_DOCUMENT",
+           source: "CLASSIFICATION_CURRENT",
+diff --git a/package.json b/package.json
+index 80a4020..f2a388f 100644
+--- a/package.json
++++ b/package.json
+@@ -12,7 +12,7 @@
+     "test": "node tests/kits_logic_v2.mjs && node tests/final_10x10_content_truth.mjs && node tests/human_catalog_correction_contract.mjs && node tests/final_10x10_mobile_surface.mjs && node tests/post_round_learning_contract.mjs && node tests/cultural_discovery_rotation_contract.mjs && node tests/curiosidades_corpus_contract.mjs && node tests/pedagogy_culture_contract.mjs && node tests/cultural_relevance_contract.mjs && node tests/cultural_runtime_composition.mjs && node tests/photo_debt_contract.mjs && node tests/final_10x10_world_map_contract.mjs && node tests/final_10x10_magic_depth.mjs && node tests/boot_resume_recovery_contract.mjs && node tests/runtime_final_artifact_contract.mjs && node tests/audio_resume_contract.mjs && node tests/learning_insights_v2.mjs && node tests/mode_identity_contract.mjs && node tests/music_v2_contract.mjs && node tests/gameplay_v2_contract.mjs && node --check tata-musica.js && node --check lib/learning-insights.js && node --check kit-assignment-ui.js && node --check lib/gameplay-item-curiosity-patch.js && python tests/test_candidate.py && node tests/test_server.mjs && node tests/supabase_backend.mjs && node tests/supabase_oidc_bridge.mjs && node tests/management_supabase_wiring.mjs && node --check management-ui.js && node tests/management_ui_contract.mjs && node tests/spaced_review_sync_contract.mjs && node tests/prompt3_contract.mjs && node tests/prompt3_server.mjs && node tests/prompt4_contract.mjs && node tests/mistura_sem_repetir.mjs && node tests/prompt3_repair_integrity.mjs && node --check cloudflare/prompt3-progress.js && node --check cloudflare/pilot-experiments.js && node --check cloudflare/worker.mjs && node tests/cloudflare_backend.mjs && node tests/vercel_single_function_contract.mjs && node --check tata-flow.js && node --check delivery-studio.js && node --check salao-studio.js && node --check bar-studio.js && node --check caixa-studio.js && node --check studio-training.js && node --check lib/curriculum-excellence-v2.js && node --check tests/premium_adversarial.mjs && node tests/flow_motion_contract.mjs && node tests/human_experience_contract.mjs && node tests/surface_integrity_contract.mjs && node tests/browser_asset_integrity.mjs && node tests/css_bundle_integrity.mjs && node tests/performance_budget_contract.mjs && node tests/runtime_asset_integrity.mjs && node tests/gameplay_runtime_composition.mjs && node tests/xp_level_ranking_contract.mjs && node tests/study_xp_official_contract.mjs && node tests/canonical_study_runtime_contract.mjs && node --check lib/progress-merge.js && node tests/multidevice_progress_contract.mjs && node tests/exam_variability_contract.mjs && node tests/contrato_fases.mjs && node tests/decision_options_contract.mjs && node tests/request_rate_limit_contract.mjs && node tests/photo_training_safety_contract.mjs && node tests/session_revalidation_contract.mjs && node tests/request_body_limit_contract.mjs && node tests/portoes_harness_contract.mjs",
+     "test:cloud": "node tests/cloud_smoke.mjs",
+     "preview": "node scripts/preview.mjs",
+-    "test:pontos": "node tests/embalagem.mjs && node tests/qualidade_perguntas.mjs && node tests/kits_fonte.mjs && node tests/boss_integridade.mjs && node tests/salao_embalagem.mjs && node tests/estudo.mjs && node tests/toque_iphone.mjs",
++    "test:pontos": "node tests/embalagem.mjs && node tests/q031_bebidas_classificacao.mjs && node tests/qualidade_perguntas.mjs && node tests/kits_fonte.mjs && node tests/boss_integridade.mjs && node tests/salao_embalagem.mjs && node tests/estudo.mjs && node tests/toque_iphone.mjs",
+     "test:jornada": "node tests/perfil_nuvem.mjs && node tests/contrato_salao.mjs && node tests/jornada_humana_current.mjs && node tests/prompt3_contract.mjs && node tests/prompt3_server.mjs && node tests/prompt4_contract.mjs",
+     "test:browser:install:ci": "npm install --no-save --package-lock=false playwright@1.63.0 && npx playwright install --with-deps chromium",
+     "test:browser:install:serverless": "npm install --no-save --package-lock=false playwright-core@1.63.0 @sparticuz/chromium@149.0.0 pixelmatch@5.3.0 pngjs@7.0.0",
+diff --git a/tests/q031_bebidas_classificacao.mjs b/tests/q031_bebidas_classificacao.mjs
+new file mode 100644
+index 0000000..1ae8efb
+--- /dev/null
++++ b/tests/q031_bebidas_classificacao.mjs
+@@ -0,0 +1,66 @@
++// Q-031 · César 06/12/2026: lata e garrafa reconhecidas pela identidade/classificação do produto no catálogo.
++// Regras operacionais de 05/10 inalteradas: 6+ latas -> grupo externo separado; vinho/saquê 720 ml -> Sacola G
++// separada. O que a classificação não prova tira a certeza (conferir), nunca cria sacola.
++// Prova diferencial: todo pedido SEM bebida sai idêntico ao motor anterior (git HEAD).
++import { readFile } from "node:fs/promises";
++import { execFileSync } from "node:child_process";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
++const fresh = src => { const prev = globalThis.TATAPackaging; new Function(src).call(globalThis); const api = globalThis.TATAPackaging; globalThis.TATAPackaging = prev; return api; };
++const novo = fresh(await readFile(path.join(root, "lib", "packaging-current.js"), "utf8"));
++const antigoSrc = execFileSync("git", ["show", "HEAD:lib/packaging-current.js"], { cwd: root, encoding: "utf8" });
++const antigo = fresh(antigoSrc);
++const raw = JSON.parse(await readFile(path.join(root, "data", "app-data.json"), "utf8"));
++const data = novo.patchAppData(structuredClone(raw));
++const byId = Object.fromEntries(data.products.map(p => [p.id, p]));
++
++let pass = 0, fail = 0;
++const t = (n, c, d = "") => { if (c) { pass++; console.log("  ok " + n); } else { fail++; console.log("  FALHA " + n + (d ? " — " + d : "")); } };
++const pack = (P, items) => P.packComanda(items.map(([id, q]) => { if (!byId[id]) throw new Error("PRODUTO_" + id); return { product: byId[id], quantity: q }; })).bags;
++const LATAS = "6 ou mais latas em grupo externo separado", G720 = "vinho/saque 720 ml em grupo externo separado";
++
++const KIDS = "combinado_kids";
++let b = pack(novo, [["sprite_350ml", 6], [KIDS, 1]]);
++t("6 Sprite 350 + Kids: refrigerante de 350 ml é lata -> regra das 6 latas", b.causes.includes(LATAS) && b.minimum === 2, JSON.stringify(b.causes));
++b = pack(antigo, [["sprite_350ml", 6], [KIDS, 1]]);
++t("(antes: o motor não via a Sprite como lata)", !b.causes.includes(LATAS));
++b = pack(novo, [["sprite_350ml", 5], [KIDS, 1]]);
++t("5 Sprite + Kids: abaixo do limite, 1 sacola exata", b.minimum === 1 && b.exact_bag_count === 1 && !b.conferir.length);
++b = pack(novo, [["coca_cola_lata_350ml", 6], [KIDS, 1]]);
++t("6 Coca-Cola Lata + Kids: igual ao motor anterior", b.causes.includes(LATAS) && b.minimum === pack(antigo, [["coca_cola_lata_350ml", 6], [KIDS, 1]]).minimum);
++b = pack(novo, [["hakushika_aluminum_can_180_ml", 6], [KIDS, 1]]);
++t("6 saquês em lata 180 ml + Kids: o nome diz lata, como antes", b.causes.includes(LATAS));
++b = pack(novo, [["agua_mineral_sem_gas_350ml", 6], [KIDS, 1]]);
++t("6 águas 350 + Kids: forma não provada -> conferir, sem sacola inventada", b.exact_bag_count === null && b.minimum === 1 && !b.causes.includes(LATAS) && b.conferir.length === 1);
++b = pack(novo, [["heineken_zero_330ml", 3], ["sprite_350ml", 3], [KIDS, 1]]);
++t("3 Heineken Zero + 3 Sprite + Kids: 3 certas + 3 possíveis -> conferir", b.exact_bag_count === null && b.minimum === 1 && b.conferir.length === 1);
++b = pack(novo, [["kizakura_karakuchi_seco_720ml", 1], [KIDS, 1]]);
++t("Kizakura 720 (sake) + Kids: regra de 720 ml agora dispara", b.causes.includes(G720) && b.minimum === 2, JSON.stringify(b.causes));
++b = pack(antigo, [["kizakura_karakuchi_seco_720ml", 1], [KIDS, 1]]);
++t("(antes: 1 sacola exata, contradizendo a regra de 05/10)", !b.causes.includes(G720) && b.exact_bag_count === 1);
++b = pack(novo, [["kizakura_karakuchi_seco_720ml", 1]]);
++t("Kizakura 720 sozinho: sem separação (a regra é 'junto de outros itens')", !b.causes.includes(G720) && b.minimum === 1);
++b = pack(novo, [["vinho_tinto_chileno_leyda_carmenere_750ml", 1], [KIDS, 1]]);
++t("Vinho 750 + Kids: fora da regra de 720 -> conferir, sem sacola inventada", b.exact_bag_count === null && b.minimum === 1 && !b.causes.includes(G720) && b.conferir.length === 1);
++b = pack(novo, [["leyda_pinot_noir", 1], [KIDS, 1]]);
++t("Vinho sem volume no nome + Kids: conferir", b.exact_bag_count === null && b.conferir.length === 1);
++b = pack(novo, [["sake_kurabitono_homare_tanreikarakuchi_900ml", 1], [KIDS, 1]]);
++t("Saquê 900 + Kids: conferir", b.exact_bag_count === null && b.conferir.length === 1);
++b = pack(novo, [["saque_yauemon_junmai_karakuti_300ml", 1], [KIDS, 1]]);
++t("Saquê 300 + Kids: garrafa pequena, 1 sacola exata", b.exact_bag_count === 1 && !b.conferir.length);
++b = pack(novo, [[KIDS, 2]]);
++t("2 Kids: 1 sacola exata, igual ao anterior", b.exact_bag_count === 1 && JSON.stringify(b) === JSON.stringify({ ...pack(antigo, [[KIDS, 2]]), conferir: [] }));
++
++// Diferencial: nenhum pedido sem bebida muda (todos os produtos, sozinhos e com um Kids).
++const semBebida = data.products.filter(p => p.classification?.family !== "bebida");
++let iguais = 0, difs = [];
++for (const p of semBebida) for (const extra of [[], [[KIDS, 1]]]) {
++  const itens = [[p.id, 1], ...extra];
++  const a = JSON.stringify({ ...pack(antigo, itens), conferir: [] }), n = JSON.stringify(pack(novo, itens));
++  if (a === n) iguais++; else difs.push(p.id);
++}
++t("diferencial: " + iguais + " pedidos sem bebida, todos idênticos ao motor anterior", difs.length === 0 && iguais === semBebida.length * 2, difs.slice(0, 5).join(","));
++console.log(pass + "/" + (pass + fail));
++process.exitCode = fail ? 1 : 0;
+-- 
+2.51.0.windows.1
+
