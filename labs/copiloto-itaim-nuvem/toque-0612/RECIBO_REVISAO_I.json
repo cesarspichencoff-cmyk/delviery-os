@@ -1,0 +1,164 @@
+{
+ "schema": "deliveryos-toque-recibo@1",
+ "revisao": "i (em preparo, NAO publicada)",
+ "data": "2026-12-06",
+ "instrumento": "qa/qa-toque.cjs (fixture sintetica de qa-tata, rede isolada, POST abortado); agora mede a planta do salao e a origem do texto pequeno",
+ "antes": {
+  "caixa-1024x768": {
+   "alvos": 267,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "343/735",
+   "planta": {
+    "largura": 300,
+    "mesas": 32,
+    "lado_min": 17,
+    "lado_mediano": 38,
+    "abaixo_48": 32,
+    "vizinho_min": 27,
+    "vizinho_mediano": 51
+   },
+   "erros": 0
+  },
+  "tablet-768x1024": {
+   "alvos": 267,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "337/735",
+   "planta": {
+    "largura": 279,
+    "mesas": 32,
+    "lado_min": 16,
+    "lado_mediano": 35,
+    "abaixo_48": 32,
+    "vizinho_min": 25,
+    "vizinho_mediano": 47
+   },
+   "erros": 0
+  },
+  "celular-375x812": {
+   "alvos": 267,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "301/735",
+   "planta": {
+    "largura": 281,
+    "mesas": 32,
+    "lado_min": 16,
+    "lado_mediano": 36,
+    "abaixo_48": 32,
+    "vizinho_min": 25,
+    "vizinho_mediano": 48
+   },
+   "erros": 0
+  }
+ },
+ "depois": {
+  "caixa-1024x768": {
+   "alvos": 299,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_excecao": 10,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "95/773",
+   "planta": {
+    "largura": 389,
+    "mesas": 32,
+    "lado_min": 38,
+    "lado_mediano": 49,
+    "abaixo_48": 10,
+    "vizinho_min": 35,
+    "vizinho_mediano": 66
+   },
+   "erros": 0
+  },
+  "tablet-768x1024": {
+   "alvos": 299,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "89/773",
+   "planta": {
+    "largura": 279,
+    "mesas": 32,
+    "lado_min": 27,
+    "lado_mediano": 35,
+    "abaixo_48": 32,
+    "vizinho_min": 25,
+    "vizinho_mediano": 47
+   },
+   "erros": 0
+  },
+  "celular-375x812": {
+   "alvos": 299,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "105/773",
+   "planta": {
+    "largura": 281,
+    "mesas": 32,
+    "lado_min": 28,
+    "lado_mediano": 36,
+    "abaixo_48": 32,
+    "vizinho_min": 25,
+    "vizinho_mediano": 48
+   },
+   "erros": 0
+  }
+ },
+ "mudancas": {
+  "piso_de_leitura": "operacao-real.css: 14 px em small/summary/notas/legendas/rotulos operacionais; controles de formulario herdam a fonte (13,33 px do navegador -> 15 px). Fora por desenho: selo da marca, previa da comanda impressa (.pm-*), rotulos internos do diagrama de fluxo (.fluxo__*), texto do SVG da planta.",
+  "seletor_de_mesas": "salao-organizado-r1.js tablePicker: 32 mesas por praca, 48 px, mesmo destino e estado da planta, ANTES da planta; WCAG 2.5.8 excecao \"equivalente\" para as mesas do SVG.",
+  "area_de_toque_na_planta": "salao-insight-r93.js: retangulo transparente com o campo alvo ja existente em MAPA_SALAO (projeto anterior, sem sobreposicao); a geometria visivel nao muda.",
+  "motion": "nenhuma animacao nova"
+ },
+ "regressao": {
+  "qa-tata.cjs": "20/20",
+  "casa-tata": "11/11",
+  "sacolas": "10/10 (bloco real PULADO)",
+  "continuidade": "36/36",
+  "tata-revisao": "13/13",
+  "prazos-vigencia": "14/14",
+  "expedicao": "15/15 (bloco real PULADO)",
+  "suites de servidor (guarda, vigente, unificado, releitura, sonda-turno)": "NAO re-rodadas: exigem pasta do servidor/pacote real e nenhum arquivo de servidor mudou"
+ },
+ "nao_feito": [
+  "texto restante < 14 px (selo, comanda impressa, fluxo, planta) por desenho",
+  "mesas na planta seguem < 48 px no tablet e no celular (planta de 280 px); o seletor e o caminho de toque",
+  "publicacao: so depois da sonda do turno (h segue no ar)"
+ ],
+ "hubs_operacao_gestao": {
+  "menus_novos_na_auditoria": [
+   "operacao",
+   "gestao"
+  ],
+  "total_15_menus": {
+   "alvos": 347,
+   "abaixo_48": 0,
+   "texto_menor_14px": {
+    "caixa": "99/853",
+    "tablet": "93/853",
+    "celular": "109/853"
+   }
+  },
+  "operacao": {
+   "alvos": 25,
+   "abaixo_48": 0
+  },
+  "gestao": {
+   "alvos": 23,
+   "abaixo_48": 0
+  },
+  "texto_pequeno": "2 por tela, o selo da marca (por desenho)",
+  "casa_tata": "4 links externos com alvo >= 48 px"
+ }
+}

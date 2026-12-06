@@ -487,3 +487,20 @@ body.ds a[href*="&filter="],body.ds a[data-no]{display:inline-flex;align-items:c
 body.ds small>a:only-child,body.ds a[href$="menu=salao"],body.ds a[href*="consulta=composicao-detalhada"]{display:inline-flex;align-items:center;min-height:48px}
 body.ds .selective-choice,body.ds label:has(>input[name="selective-width"]),body.ds .impressao__opcao{display:flex;align-items:center;gap:12px;min-height:48px}
 body.ds .selective-choice input,body.ds label:has(>input[name="selective-width"]) input,body.ds .impressao__opcao input{width:24px;height:24px;flex:0 0 auto}
+/* Piso de leitura 14 px (06/12, revisao i; autorizado pelo Cesar em 06/12: "melhorar a legibilidade dos textos menores
+   que 14 px quando isso beneficiar a operacao, preservando a identidade visual Tata"). So tamanho: cor, peso, familia,
+   espacamento e hierarquia ficam como estavam. Ficam de fora por desenho: o selo da marca no cabecalho
+   (.real-header small, caixa alta espacada), a previa da comanda impressa (.pm-*, imita o papel), os rotulos internos
+   do diagrama de fluxo (.fluxo__*, celula de largura fixa) e o texto dentro da planta do salao (SVG, geometria). */
+body.ds>main.org :is(button,input,select,textarea){font:inherit}
+body.ds>main.org :is(small,summary,.real-notice,#real-status,.real-session,.turn-muted,.turn-diagnostico,.turn-journey>small,.agora-diag,.real-diagnostico p,.sac-regra,.sac-limite,.salon-map-note,.salon-legend,.salon-table-top span,.salon-attention p,.salon-attention li span,.salon-actor-info p,.salon-team li p,.hot-observation p,.hot-grid table,.management-links a span,.agora-praca-note,.real-nav a,.real-more-nav nav a,.focus-actions>a,.focus-actions>details,.real-focus p,.agora-3__rotulo,.real-agora>small):not(.real-header small,.pm-recibo *,[class^="pm-"],[class*=" pm-"],[class^="fluxo__"],[class*=" fluxo__"],svg *){font-size:14px!important}
+/* Seletor de mesas por numero (06/12, revisao i): 48 px, por praca, mesmas cores de estado da planta (verde = atendimento
+   registrado; areia = sem confirmacao) e a cor da praca na borda, como no mapa de pracas. Sem animacao. */
+body.ds>main.org .salon-picker{margin:12px 0 4px}
+body.ds>main.org .salon-picker h4{margin:0 0 8px;font-size:15px;font-weight:650;color:#f3eee4}
+body.ds>main.org .salon-picker-praca{border-left:4px solid var(--praca,#9b917f);padding:0 0 0 9px;margin:0 0 10px}
+body.ds>main.org .salon-picker-praca>small{display:block;color:#d4d0c5;margin:0 0 5px}
+body.ds>main.org .salon-picker-praca>div{display:flex;flex-wrap:wrap;gap:6px}
+body.ds>main.org a.salon-pick{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;box-sizing:border-box;border-radius:10px;border:2px solid #9b917f;background:#e3dbcc;color:#413d35;font-size:17px;font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums}
+body.ds>main.org a.salon-pick[data-estado="abertura_candidata"]{background:#39745d;border-color:#d1e4d7;color:#fffaf0}
+body.ds>main.org a.salon-pick:focus-visible{outline:3px solid #f2c06d;outline-offset:2px}
