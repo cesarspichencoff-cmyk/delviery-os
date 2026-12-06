@@ -1,0 +1,17 @@
+#!/bin/sh
+# Guarda de publicação (06/12, missão final): nenhum push com a governança vermelha.
+# Em 06/12 um push saiu com G6b vermelho porque `npm ... | tail -1 && git push` olhava só o código de saída do tail.
+# Aqui o veredito é a própria linha GOVERNANCE_GATE_GREEN da suíte, e o código de saída da suíte também conta.
+# Instalação (por worktree): git config extensions.worktreeConfig true && git config --worktree core.hooksPath tools/git-hooks
+# Nunca contornar com --no-verify.
+raiz=$(git rev-parse --show-toplevel) || exit 1
+cd "$raiz" || exit 1
+saida=$(npm run -s test:platform:governanca 2>&1)
+codigo=$?
+if [ "$codigo" -ne 0 ] || ! printf '%s\n' "$saida" | grep -q '^GOVERNANCE_GATE_GREEN'; then
+  printf '%s\n' "$saida" | tail -25 >&2
+  echo "PUSH RECUSADO pela guarda: governança não está verde (GOVERNANCE_GATE_GREEN ausente ou suíte com código $codigo)." >&2
+  exit 1
+fi
+echo "guarda de push: GOVERNANCE_GATE_GREEN" >&2
+exit 0
