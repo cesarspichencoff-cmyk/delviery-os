@@ -2369,3 +2369,32 @@ Chrome no caixa, e a pressão de memória do Windows é a causa medida das falha
 instalação do leitor V3 e o laboratório do Salão (leem o SQL do Teknisa sob carga). O orquestrador `--sem-p1` instala cada
 um assim que a sua prova passar. **Alternativa recusada:** rodar esses laboratórios agora — é exatamente o que derrubaria
 o Delivery que eles existem para proteger.
+
+### D109 — Ponte da ficha para o núcleo pela R84, telas informativas e guarda de publicação (06/12/2026, 20h30 SP)
+
+**Causa medida dos zero disparos:** a equipe marca "pronto no iFood" e as sacolas na **ficha da nuvem**, que não tinha
+adaptador de ações — o canal R84 publicado nunca recebia comando. **Fechado no fluxo real, sem segunda tela e sem motor
+novo:** `assets/acoes-r84-navegador.js` liga a ficha ao broker R84 já publicado (preparar → status PREPARED → confirmar
+com a frase do servidor → FINAL); o executor do caixa passa a ter o modo **AUTOMATICO** (vínculo verificado + evidência
+suficiente do próprio núcleo; sem grant) e manda o pedido ao `/nucleo/intencao` + `/nucleo/confirmar` com o código de 4
+dígitos e, no aviso, a contagem de sacolas (2 a 9; frase `MONTAGEM_<n>_SACOLAS_CONFIRMADA`). Identificação da loja e do
+pedido, confirmação, autenticação, idempotência (uma ação ativa no D1 + livro do núcleo) e verificação do resultado
+preservadas. Pronto só pelo gesto da equipe, nunca por tempo ou previsão. Recusa do núcleo no confirmar vira `BLOCKED`
+(nada feito), nunca `UNCERTAIN`. Entrega própria não ganha ação. Prova: `qa/acoes-r84.test.mjs` **24/24** (broker real
++ caixa simulado); no caixa, PRONTO `0000` → `BLOCKED nao_encontrado`, `actionAttempted:false`.
+**Limite declarado:** um `UNCERTAIN` (resultado sem prova) congela o canal até revisão humana da linha no D1 — preferido a
+repetir uma ação que pode já ter acontecido.
+
+**Telas informativas** (`/tv`, `/tv/a/*`, `/api/tv/quadro`): Sushi 1/2/3, Cozinha 1 e Motoboys, cada uma com código
+próprio de 80 bits (só o SHA-256 na configuração; códigos no cofre DPAPI do Foxxy), sem sessão, sem escrita, sem função
+administrativa; projeção **sem cliente** (lista fechada de campos; salão sem garçons, pessoas ou atores). Mesma TV passiva
+da operação: `qa/tv-quadro.test.mjs` **36/36**, inclusive "TV com a projeção = TV com a leitura completa" nas cinco telas
+sobre a leitura real. Reconexão 5→60 s, faixa "Sem conexão há N min", wake lock, recarga a cada 6 h.
+
+**Publicação:** revisão 07/12-k, versão `407aec84` (rollback `20b50fd5`), 13 checagens no recibo, linhagem registrada.
+Caixa: executor/binding/cliente/transporte instalados às 20h32 (backups `*.antes-0712-k`); o executor vale na hora, o
+resto entra no reinício único da 5397 agendado para a loja fechada (`r84-k/reiniciar-5397-k.cjs`, portão R84 IDLE). Até
+lá, aviso com 3+ sacolas falha sem agir (o transporte antigo recusa o preparo).
+
+**Guarda de publicação:** `tools/git-hooks/pre-push` recusa o push sem `GOVERNANCE_GATE_GREEN` (o push de `e02693dd`
+saiu com a governança vermelha por um `| tail -1 && git push`). **Alternativa recusada:** confiar na disciplina do comando.
