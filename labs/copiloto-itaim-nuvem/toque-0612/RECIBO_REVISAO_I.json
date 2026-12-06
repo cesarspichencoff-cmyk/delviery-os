@@ -179,5 +179,15 @@
    "quedas_de_conteudo_fora_dos_cenarios_de_falha": 0
   },
   "limite": "comparacao numero a numero com a QA temporal da h nao foi refeita nesta passada; a h nao guardou a mesma serie no recibo"
+ },
+ "correcao_surface_truth_2026_12_06": {
+  "achado": "o campo mudancas.area_de_toque_na_planta dizia \"sem sobreposicao\": falso. 8 pares de alvos vizinhos se sobrepunham (bar 41-45: 6 a 10 unidades da planta; banquetas 51-55: 14 a 18), ~3 a 9 px a 1024x768. Nenhum alvo cobria o DESENHO de outra mesa, mas no trecho sobreposto o toque ia para a mesa desenhada por ultimo, nao para a mais proxima.",
+  "correcao": "assets/surfaces/salao-mapa-v117.js: alvo de 41-43 [56,78], 44-45 [58,78], 51-52 [77,58], 53-55 [77,62]; cada alvo dentro da metade do caminho ate o vizinho e ainda >= o desenho. Geometria visivel inalterada.",
+  "guarda": "qa/alvos-planta.test.mjs: vermelho no mapa anterior (8 sobreposicoes), verde no corrigido",
+  "regressao": {
+   "qa-tata.cjs": "20/20",
+   "qa-toque.cjs": "alvos 347, <48 = 0, erros 0 nos tres viewports"
+  },
+  "prova": "AUTOMATED_PASS; HUMAN_DEVICE_ACCEPTANCE nao feito"
  }
 }
