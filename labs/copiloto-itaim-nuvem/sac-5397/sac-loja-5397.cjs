@@ -19,15 +19,25 @@ const JSON_T = 'application/json; charset=utf-8';
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const indisponivel = motivo => ({ schema: SCHEMA, unit_id: 'ITAIM', estado_leitura: 'indisponivel', ...(motivo ? { motivo } : {}) });
 
-function criar({ mensagens, dir = __dirname, agora = Date.now, cacheMs = 15000 } = {}) {
+// 06/12 (missão final): `memoria` (sac-memoria-5397.cjs) é a fonte PRIMÁRIA — a lista sai da memória da página, gaveta
+// fechada. A leitura do robô pela gaveta (`mensagens`) só entra se a memória falhar, e no máximo uma vez a cada
+// `gavetaMinMs`: nunca em laço. Sem `memoria`, o comportamento é o de antes (só `mensagens`).
+function criar({ mensagens, memoria = null, dir = __dirname, agora = Date.now, cacheMs = 15000, gavetaMinMs = 5 * 60_000 } = {}) {
   if (typeof mensagens !== 'function') throw new TypeError('mensagens obrigatorio');
-  let montador = null, ultimo = null, emVoo = null;
+  let montador = null, ultimo = null, emVoo = null, ultimaGaveta = -Infinity;
   const carregar = () => montador ??= import(pathToFileURL(path.join(dir, 'sac-chat-r115.mjs')).href).then(m => m.montarSacChat);
+  async function fonte() {
+    if (typeof memoria !== 'function') return mensagens();
+    let m = null; try { m = await memoria(); } catch {}
+    if (m && m.cobertura === 'leitura') return m;
+    if (agora() - ultimaGaveta >= gavetaMinMs) { ultimaGaveta = agora(); return mensagens(); }
+    return m || { cobertura: 'indisponivel', motivo: 'memoria_indisponivel' };
+  }
   async function ler() {
     if (ultimo && agora() - ultimo.em >= 0 && agora() - ultimo.em < cacheMs) return ultimo.v;
     if (emVoo) return emVoo;
     emVoo = (async () => {
-      try { const [montar, robo] = await Promise.all([carregar(), mensagens()]); const v = montar(robo, { now: agora() }); ultimo = { em: agora(), v }; return v; }
+      try { const [montar, robo] = await Promise.all([carregar(), fonte()]); const v = montar(robo, { now: agora() }); ultimo = { em: agora(), v }; return v; }
       finally { emVoo = null; }
     })();
     return emVoo;

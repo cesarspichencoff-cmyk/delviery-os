@@ -75,8 +75,17 @@ if (modo === 'conferir') {
   const novo = { ...antes.j, users: [...antes.j.users, { actor_id: id, role: papel, label: rotulo.trim(), token }] };
   escrever(antes, novo, 'emitir', { actor_id: id, papel, rotulo: rotulo.trim(), token_sha256_12: sha(token).slice(0, 12) });
   console.log('Perfil ' + id + ' (' + papel + ') acrescentado. Vale depois do reinício do piloto da 5195.');
-  console.log('TOKEN — entregue só a ' + rotulo.trim() + ', pessoalmente; não fica gravado em log:');
-  console.log(token);
+  const arqTok = arg('arquivo-token');
+  if (arqTok) {
+    // Emissão sem ninguém na tela (orquestrador): o código vai para UM arquivo local do caixa, fora de log e do repositório,
+    // para o César entregar; nunca para a saída padrão.
+    fs.mkdirSync(path.dirname(arqTok), { recursive: true });
+    fs.appendFileSync(arqTok, rotulo.trim() + ' (' + papel + ', ' + id + '): ' + token + '\n');
+    console.log('TOKEN gravado em ' + arqTok + ' (não exibido).');
+  } else {
+    console.log('TOKEN — entregue só a ' + rotulo.trim() + ', pessoalmente; não fica gravado em log:');
+    console.log(token);
+  }
 } else if (modo === 'revogar') {
   const id = arg('id');
   if (!arg('decisao-cesar')) falha('revogar exige --decisao-cesar');

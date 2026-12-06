@@ -11,7 +11,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const ARQS = [ // [origem relativa ao lab, destino relativo à pasta sac-loja]
-  ['sac-5397/sac-loja-5397.cjs', 'sac-loja-5397.cjs'], ['sac-5397/sac-chat-r115.mjs', 'sac-chat-r115.mjs'],
+  ['sac-5397/sac-loja-5397.cjs', 'sac-loja-5397.cjs'], ['sac-5397/sac-memoria-5397.cjs', 'sac-memoria-5397.cjs'], ['sac-5397/sac-chat-r115.mjs', 'sac-chat-r115.mjs'],
   ['sac-5397/identidade-loja-gestor.mjs', 'identidade-loja-gestor.mjs'], ['sac-5397/sac-loja.html', 'sac-loja.html'],
   ['sac-5397/assets/sac-loja-tela.js', 'assets/sac-loja-tela.js'], ['sac-5397/assets/sac-loja.css', 'assets/sac-loja.css'],
   ...['sac-list-r114.js', 'relogio-leitura.js', 'order-identity-r60.js', 'commercial-consultation-contract.js', 'native-sequence-proof-r70.js', 'revision-observation-r4.js']
@@ -28,8 +28,8 @@ function montarPasta(lab, destino) {
 
 // ---- gancho na 5397 (texto exato, conferido por âncora única) ----
 const ANCORA_DEF = "let nucleoHttp = null; try { nucleoHttp = require('./nucleo-http-itaim.cjs'); } catch (e) { console.error('NUCLEO_INDISPONIVEL', e && e.message); }\n";
-const DEF = "// 06/12 (Claude, SAC T2): chat do Gestor só na loja, rota /api/sac/chat e tela /sac. Falha ao carregar = 5397 como antes.\n" +
-  "let sacLoja = null; try { sacLoja = require('./sac-loja/sac-loja-5397.cjs').criar({ mensagens: () => require('./robo-gestor.cjs').mensagens() }); } catch (e) { console.error('SAC_LOJA_INDISPONIVEL', e && e.message); }\n";
+const DEF = "// 06/12 (Claude, SAC T2): chat do Gestor só na loja, rota /api/sac/chat e tela /sac; lista pela memória da página (gaveta só de reserva). Falha ao carregar = 5397 como antes.\n" +
+  "let sacLoja = null; try { sacLoja = require('./sac-loja/sac-loja-5397.cjs').criar({ memoria: (() => { try { return require('./sac-loja/sac-memoria-5397.cjs').criarLeitorMemoria(); } catch (e) { console.error('SAC_MEMORIA_INDISPONIVEL', e && e.message); return null; } })(), mensagens: () => require('./robo-gestor.cjs').mensagens() }); } catch (e) { console.error('SAC_LOJA_INDISPONIVEL', e && e.message); }\n";
 const ANCORA_ROTA = "  if (u.pathname === '/robo-pronto-tela.js') return";
 const ROTA = "  try { if (sacLoja && sacLoja.tratar(req, res, u)) return; } catch (e) { console.error('SAC_LOJA_ERRO', e && e.message); }\n";
 function aplicarGancho(texto) {

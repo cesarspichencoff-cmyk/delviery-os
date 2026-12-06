@@ -2323,3 +2323,37 @@ permissão do operador, vetado.
 
 **4. Vínculo loja↔pedido provado em cada ação, não ligado por chave.** Medido: os pedidos lidos não carregam a loja.
 **Alternativa recusada:** gravar `vinculoVerificado: true` — seria afirmar um vínculo que o caminho do Pronto não confere.
+
+### D107 — Missão final (06/12/2026): ativação sem homologação supervisionada, suspensão por tipo, SAC pela memória
+
+Autorização do César em 06/12: integrar, instalar, publicar e ativar o escopo da missão definitiva na infraestrutura
+existente, sem as homologações supervisionadas repetidas e sem esperas arbitrárias; proteção essencial fica.
+
+**1. Pronto automático e aviso de sacolas ativados por dispensa explícita, não por evidência inventada.** O núcleo da
+5397 passa a aceitar `dispensaEvidenciaSupervisionada` (gravada pela autorização acima) no lugar dos três Prontos
+supervisionados; identidade da loja, recibo validado, anti-duplicidade pelo livro, janela de cancelamento e chave de
+desligar continuam obrigatórios. Aviso só com montagem conferida e ≥ 2 sacolas. Prova: cópia corrigida da 5397,
+`automacoes-0612/testar-auto.cjs` 19/19 (fixture, nada de produção). **Alternativa recusada:** escrever no livro três
+Prontos "supervisionados" que ninguém supervisionou — maquiagem de evidência.
+
+**2. `vinculoVerificado` passa a ser verdadeiro porque o vínculo é provado em cada ação.** O robô confere a identidade da
+loja na sessão do Gestor imediatamente antes do clique; divergência vira `identidade_divergente` → FALHOU. Isso responde
+à recusa de D106.4: a chave não afirma mais um vínculo que o caminho não confere.
+
+**3. Erro suspende só a automação afetada.** FALHOU ou INCERTO suspende o tipo (PRONTO ou AVISO), não o conjunto; o botão
+humano segue disponível; a liberação é pela revisão humana existente (`revisar`). **Alternativa recusada:** desligar
+tudo no primeiro erro — trocaria uma falha localizada por perda total da função.
+
+**4. SAC lê a memória da página, gaveta só como reserva.** A lista de conversas sai do provedor React do chat (gaveta
+fechada), o pedido sai do id na URL do canal pelo leitor local do Gestor (só código único, nunca aproximação), a loja pelo
+mesmo pino. A gaveta só entra se a memória falhar, no máximo uma vez a cada 5 min. Sem prova de fim da lista, o estado é
+`parcial`, nunca `ok`. Medido ao vivo no caixa (leitura, sem instalar): 20 conversas em 243 ms, gaveta fechada, loja pela
+sessão, 20/20 com código, trecho vazio na saída. Prova: `qa/sac-memoria-5397.test.mjs` 18/18.
+
+**5. Instalação pelo orquestrador noturno, com reversão por parte.** `automacoes-0612/ativacao-noite.cjs` instala SAC e
+automações depois do fechamento, confere saúde (núcleo com vínculo e dispensa; `/sac` 200) e desfaz só a parte que falhar;
+segue com encerramento da 5195, perfis, leitor V3 (só se a prova do laboratório for fresca) e a ficha (só com zero viagens
+ativas). **Alternativa recusada:** instalar durante o atendimento — reiniciar a 5397 com pedidos correndo.
+
+**6. Perfis gerente/líder emitidos** (`entregas-0612/perfil-entregas.cjs --arquivo-token`), um token por perfil, sem nome
+pessoal, gravados só no caixa; nunca impressos nem versionados.
