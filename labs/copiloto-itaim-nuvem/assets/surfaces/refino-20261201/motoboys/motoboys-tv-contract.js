@@ -1,0 +1,13 @@
+// Minimal signed projection for the original TV. No customer data, addresses, native identities or actions.
+const obj=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
+const ts=n=>Number.isSafeInteger(n)&&n>0;
+const minute=n=>n===null||Number.isSafeInteger(n)&&n>=0&&n<=1440;
+const name=n=>n===null||typeof n==='string'&&n.length<=40&&/^[\p{L}][\p{L}'’-]{0,29}(?: [\p{L}]\.)?$/u.test(n);
+const time=n=>n===null||typeof n==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(n);
+const code=n=>typeof n==='string'&&/^[0-9A-Za-z]{1,12}$/.test(n);
+export function validMotoboys(x,captured,now){
+ if(!obj(x,'authority,coverage,rows,schema,signals,source,source_at,unit')||x.schema!=='deliveryos-motoboys-tv@1'||x.unit!=='ITAIM'||x.source!=='LOCAL_5397_GESTOR_VM'||x.authority!==false||x.coverage!=='PARTIAL'||!ts(x.source_at)||!ts(captured)||x.source_at>captured||captured-x.source_at>90000||now<x.source_at||now-x.source_at>90000||!Array.isArray(x.rows)||x.rows.length>250||!Array.isArray(x.signals)||x.signals.length>250)return false;
+ const seen=new Set();for(const r of x.rows){if(!obj(r,'codigo,entrega_ate,etapa,ha_min,nome')||!code(r.codigo)||seen.has(r.codigo)||!['em preparo','pronto · entregador na loja'].includes(r.etapa)||!minute(r.ha_min)||!name(r.nome)||!time(r.entrega_ate))return false;seen.add(r.codigo)}
+ const signals=new Set(),byCode=new Map(x.rows.map(r=>[r.codigo,r]));for(const s of x.signals){if(!obj(s,'codigo,etapa,minutos,passou_min,pronto_ha_min')||!code(s.codigo)||signals.has(s.codigo)||!['em preparo','pronto'].includes(s.etapa)||!minute(s.minutos)||!minute(s.passou_min)||!minute(s.pronto_ha_min))return false;const p=byCode.get(s.codigo);if(p&&(p.etapa==='em preparo')!==(s.etapa==='em preparo'))return false;if(s.etapa==='pronto'?(s.pronto_ha_min===null||s.pronto_ha_min<10):!((s.passou_min!==null&&s.passou_min>=10)||(s.minutos!==null&&s.minutos>=35)))return false;signals.add(s.codigo)}return true;
+}
+export function toMotoboysVM(x,captured,now){if(!validMotoboys(x,captured,now))return null;const byCode=new Map(x.rows.map(r=>[r.codigo,{ativo:true,codigo:r.codigo,etapa:r.etapa,entrega_ate:r.entrega_ate,entregador:{situacao:'na loja',nome:r.nome,ha_min:r.ha_min}}]));for(const s of x.signals){const p=byCode.get(s.codigo)??{ativo:true,codigo:s.codigo,etapa:s.etapa};byCode.set(s.codigo,{...p,pronto_ha_min:s.pronto_ha_min,minutos:s.minutos,preparo:{passou_min:s.passou_min}})}return {disponivel:true,leitura_velha:false,gravado_em:new Date(x.source_at).toISOString(),pedidos:[...byCode.values()]}}

@@ -1,0 +1,3095 @@
+/* DeliveryOS — HOME · O ORGANISMO OPERACIONAL
+   ===========================================================================
+   AUTORIDADE: Sprint Visual DeliveryOS V2 (Nivel 1) e Organismo Operacional
+   V3.3 (Nivel 2). Ver docs/design/VISUAL_REFERENCE_HIERARCHY.md, PB9 e D52.
+
+   Esta folha nao declara token proprio: todo valor de marca vem de
+   /tokens/organismo-tokens.css, que carrega os valores literais do canone.
+
+   AS QUATRO LEIS QUE ESTE CSS PRECISA OBEDECER (V3.3, prancha 13):
+     1. o tamanho da area vem de `data-degrau`, e so dele — a pressao em % nunca
+        vira largura, altura ou barra;
+     2. `.org-fio[data-intensidade="inerte"]` e quase invisivel: a ligacao so
+        aparece com dependencia ativa;
+     3. cor nunca e o unico sinal — cada degrau muda escala, brilho e texto;
+     4. falha tecnica fala em cinza-ardosia, nao cresce e nunca vira ambar.
+
+   A tipografia usa Spectral, Hanken Grotesk e IBM Plex Mono, servidas pelo
+   proprio caixa. Os tokens preservam a hierarquia editorial, de interface e
+   tecnica mesmo antes de as fontes carregarem.
+   =========================================================================== */
+
+@import url("/tokens/organismo-fonts.css");
+
+/* ------------------------------------------------------------------ *
+ * O shell RECUA quando a home esta na tela.
+ * ------------------------------------------------------------------ *
+ * O canone e explicito: "a operacao inteira, viva, em UMA so superficie". Um
+ * organismo escuro dentro de um aplicativo claro nao e uma superficie — sao
+ * duas, e a de fora ganha. Entao, e so na home, a moldura escurece e some como
+ * assunto: ela continua inteira, navegavel e focavel, mas para de competir.
+ *
+ * O escopo e `:has(.org)`. As superficies TECNICAS continuam no Design System
+ * da Unidade 6, que e o nivel certo para elas — nenhuma regra daqui as alcanca.
+ */
+body:has(.org) {
+  background: var(--org-fundo);
+}
+
+body:has(.org) .shell__topo,
+body:has(.org) .shell__nav,
+body:has(.org) .shell__nav-mobile,
+body:has(.org) .faixa-ambiente {
+  background: var(--org-palco-fundo);
+  border-color: var(--org-linha-fraca);
+  color: var(--org-verde-texto-3);
+}
+
+body:has(.org) .shell__conteudo,
+body:has(.org) .shell__corpo,
+body:has(.org) .shell {
+  background: var(--org-fundo);
+}
+
+body:has(.org) .nav-item,
+body:has(.org) .nav-grupo__titulo,
+body:has(.org) .nav-grupo__descricao,
+body:has(.org) .shell__marca,
+body:has(.org) .shell__unidade-ativa,
+body:has(.org) .contexto {
+  color: var(--org-verde-texto-3);
+}
+
+body:has(.org) .nav-item__nome,
+body:has(.org) .shell__marca strong {
+  color: var(--org-creme-3);
+}
+
+body:has(.org) .nav-item[aria-current="page"] {
+  border-color: var(--org-vivo-borda);
+  background: rgba(140, 198, 63, 0.06);
+}
+
+/*
+ * A barra de BAIXO do celular ficou de fora do recuo acima: o fundo escurecia
+ * e os itens mantinham a tinta do Design System — 2,13:1 no item atual e
+ * 2,55:1 nos outros (axe-core 4.10.2 e o N7c do navegador, 2026-10-09;
+ * identico na base 2782b31). Os mesmos tokens da barra lateral: uso local
+ * corrigido, nenhum valor de marca muda.
+ */
+body:has(.org) .nav-mobile__item {
+  color: var(--org-verde-texto-3);
+}
+body:has(.org) .nav-mobile__item[aria-current="page"] {
+  color: var(--org-creme-3);
+  border-top-color: var(--org-vivo-borda);
+  background: rgba(140, 198, 63, 0.06);
+}
+
+/* ------------------------------------------------------------------ *
+ * O QUE AINDA VAZAVA DO NIVEL 4 (M1B-R2, §D — B1 nao estava fechado)
+ * ------------------------------------------------------------------ *
+ * B1 tratou os quatro acordeoes e parou ali. A medicao de contraste, feita
+ * agora com composicao alfa correta e nas QUATRO cenas, mostrou que o
+ * vazamento continuava em outros componentes do Design System — e em dois
+ * deles o texto estava simplesmente INVISIVEL:
+ *
+ *   h2.secao__titulo      #1c1915 sobre #06120d  ->  1.09
+ *   p.bloco-limitacao__titulo  #efe6d3 sobre #f3f0ea  ->  1.09
+ *
+ * O primeiro herda a tinta escura do Design System dentro da superficie
+ * escura. O segundo e o oposto e pior: `.bloco-limitacao` pinta
+ * `--surface-muted` (#f3f0ea, quase branco) DENTRO do organismo, e o creme por
+ * cima some. Uma laje clara sobrou de pe — o mesmo defeito de B1, noutro
+ * componente. Contraste de 1.09 nao e "contraste baixo": e texto que ninguem
+ * le, e vinha aparecendo nas quatro cenas desde antes desta missao.
+ *
+ * A CORRECAO NAO TOCA EM VALOR DE MARCA. Nenhum token canonico muda: o que
+ * muda e QUEM se aplica dentro de `.org`, exatamente como esta folha ja fazia
+ * com a moldura do shell. Isto e uso local corrigido, nao redefinicao de
+ * paleta — e por isso nao precisa do Cesar.
+ */
+
+.org .secao__titulo {
+  color: var(--org-creme-2);
+}
+
+.org .secao__sub {
+  color: var(--org-verde-texto-3);
+}
+
+.org .bloco-limitacao {
+  background: var(--org-palco-fundo);
+  border-color: var(--org-linha);
+  border-left-color: var(--org-neutro-traco);
+}
+
+.org .bloco-limitacao__titulo {
+  color: var(--org-creme-3);
+}
+
+.org .bloco-limitacao__texto {
+  color: var(--org-verde-texto-2);
+}
+
+/*
+  Os selos de estado do Design System carregam SIGNIFICADO — "saudavel",
+  "planejado", "somente demonstracao", "desatualizado" — e as tintas deles
+  foram escolhidas para superficie clara. Sobre o organismo elas caem para
+  2,43-3,37. Aqui cada uma recebe a tinta equivalente DESTA familia, com a
+  mesma leitura: vivo para saudavel, ambar para desatualizado, neutro para o
+  resto. A forma (borda, glifo, padrao) nao muda — so a tinta.
+*/
+.org .ds-state[data-ink="ink-calm"] {
+  color: var(--org-vivo);
+  border-color: var(--org-vivo-borda);
+}
+
+.org .ds-state[data-ink="ink-age"] {
+  color: var(--org-ambar-texto);
+  border-color: var(--org-ambar-borda-fraca);
+}
+
+.org .ds-state[data-ink="ink-prep"] {
+  color: var(--org-verde-texto-2);
+  border-color: var(--org-linha-clara);
+}
+
+.org .ds-state[data-ink="ink-faint"] {
+  color: var(--org-verde-texto-3);
+  border-color: var(--org-linha-viva);
+}
+
+/*
+  A moldura do shell. `body:has(.org)` ja recuava a navegacao, mas parou na
+  cor do NOME do modulo e deixou de fora a descricao e a trilha — que ficaram
+  com a tinta clara do Design System sobre fundo escuro, medidas em 2,33-3,37.
+*/
+body:has(.org) .nav-item__descricao,
+body:has(.org) .contexto__trilha {
+  color: var(--org-verde-texto-4);
+}
+
+body:has(.org) .nav-item__nome {
+  color: var(--org-creme-4);
+}
+
+/*
+  MODULO PLANEJADO. `shell.css` pinta o nome e o selo com `--ink-faint`
+  (#6f6656), que sobre o organismo mede 3,13-3,37. O significado — "existe, mas
+  ainda nao" — continua inteiro: o que muda e a tinta, para a equivalente desta
+  familia. A distincao entre planejado e disponivel NAO passa a depender so de
+  cor: o selo com o glifo continua ali, e ele e que carrega o estado.
+*/
+body:has(.org) .nav-item[data-disponibilidade="futuro"] .nav-item__nome {
+  color: var(--org-verde-texto-3);
+}
+
+body:has(.org) .ds-state[data-ink="ink-faint"] {
+  color: var(--org-verde-texto-3);
+  border-color: var(--org-linha-viva);
+}
+
+/* ------------------------------------------------------------------ *
+ * A superficie sangra. O organismo nao mora dentro de um cartao.
+ * ------------------------------------------------------------------ */
+
+.org {
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+  padding: clamp(1.1rem, 4vw, 2.6rem) clamp(1rem, 4vw, 2.4rem) 3rem;
+  background: radial-gradient(1300px 680px at 50% -8%, var(--org-fundo-alto), var(--org-fundo) 68%);
+  color: var(--org-creme-2);
+  font-family: var(--org-interface);
+  min-height: 100%;
+}
+
+.org ::selection {
+  background: var(--org-vivo);
+  color: var(--org-fundo);
+}
+
+/* ------------------------------------------------------------------ *
+ * Cabecalho vivo e faixas
+ * ------------------------------------------------------------------ */
+
+.org-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--org-linha);
+}
+
+.org-topo__marca {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+.org-topo__casa {
+  font-family: var(--org-serifa);
+  font-size: 1.1rem;
+  color: var(--org-creme);
+}
+
+.org-topo__vida {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.org-topo__ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--org-vivo);
+}
+
+.org-topo__vida[data-estado="vivo"] .org-topo__ponto {
+  animation: orgPulso var(--org-pulso) var(--motion-ease-calm) infinite;
+}
+
+/* Fonte degradada NAO pulsa e NAO fica verde: ela e cinza e parada. */
+.org-topo__vida[data-estado="falha"] .org-topo__ponto {
+  background: var(--org-falha-clara);
+  animation: none;
+}
+
+/* Fonte real inteiramente indisponivel: nunca representar como verde/ao vivo. */
+.org-topo__vida[data-estado="sem-fonte"] .org-topo__ponto {
+  background: var(--org-falha-clara);
+  animation: none;
+}
+
+.org-topo__vida[data-estado="sem-fonte"] .org-topo__nota {
+  color: var(--org-falha-clara);
+}
+
+/* Demonstracao nao recebe pulso de fonte viva nem tinta de disponibilidade. */
+.org-topo__vida[data-estado="simulado"] .org-topo__ponto {
+  background: transparent;
+  border: 1px dashed var(--org-neutro-traco);
+  animation: none;
+}
+
+.org-topo__vida[data-estado="simulado"] .org-topo__nota {
+  color: var(--org-verde-texto-3);
+}
+
+/*
+  ESTADO CRITICO VENCE MOVIMENTO — MOTION_SYSTEM §5.
+
+  No Foco, as areas em pressao ja respiram. Somar a elas o pulso de vida do
+  cabecalho poe tres animacoes ambiente na mesma regiao, e a superficie passa a
+  parecer agitada num momento em que ela precisa parecer GRAVE. A vida continua
+  dita, so que pelos canais que nao competem: o ponto segue verde e o texto
+  segue dizendo "ao vivo".
+
+  Isto nao apaga informacao. Apaga repeticao.
+*/
+.org[data-modo="foco"] .org-topo__vida[data-estado="vivo"] .org-topo__ponto {
+  animation: none;
+}
+
+.org-topo__nota {
+  font-family: var(--org-mono);
+  font-size: 0.86rem;
+  color: var(--org-verde-texto-2);
+}
+
+.org-topo__vida[data-estado="falha"] .org-topo__nota {
+  color: var(--org-falha-clara);
+}
+
+.org-demo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--org-raio-pilula);
+  border: 1px dashed var(--org-neutro);
+  background: rgba(126, 148, 120, 0.06);
+}
+
+.org-demo__ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px dashed var(--org-neutro-traco);
+}
+
+.org-demo__aviso {
+  margin: 0;
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--org-verde-texto-3);
+}
+
+.org-demo__cenas {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.org-demo__cena {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  /* 44px em TODA largura, nao so no telefone: era 29px de altura, e o piso de
+     alvo de toque nao muda porque a tela e grande (M1B-R2, acessibilidade). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 7px;
+  border: 1px solid var(--org-linha-viva);
+  color: var(--org-verde-texto);
+  text-decoration: none;
+}
+
+.org-demo__cena[aria-current="true"] {
+  border-color: var(--org-vivo-borda);
+  color: var(--org-vivo);
+}
+
+/* Falha tecnica: cinza-ardosia, sem crescimento, sem ambar. */
+.org-tecnico {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 auto 1.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--org-raio-pilula);
+  background: var(--org-falha-veu);
+  border: 1px solid var(--org-falha-borda);
+}
+
+.org-tecnico__ponto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--org-falha-clara);
+}
+
+.org-tecnico__texto {
+  font-family: var(--org-mono);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--org-falha-texto);
+}
+
+/* ------------------------------------------------------------------ *
+ * O palco
+ * ------------------------------------------------------------------ */
+
+/*
+  O PALCO — M1B.
+  ---------------------------------------------------------------------------
+  Antes: coluna centrada de 760px, com a operacao ocupando ~12% de uma pagina de
+  10 308px. A massa nao tinha presenca; o vazio nas laterais nao era tensao, era
+  area sobrando. Medido em `docs/design/m1b-evidencia/antes/`.
+
+  Agora: DUAS colunas em desktop. A voz ocupa a coluna estreita e a massa
+  operacional ocupa a larga, sangrando ate a borda direita do palco. Em Foco a
+  proporcao inverte — e essa inversao E a transformacao (§11): nada aparece,
+  nada some, a geometria se reorganiza.
+*/
+/*
+  UMA COLUNA PRIMEIRO (M1B-R2, B5).
+
+  MEDIDO, e este era o defeito mais grave do telefone: a grade de DUAS colunas
+  nao tinha ponto de quebra, entao ela valia em qualquer largura. Com
+  `minmax(26ch,30ch)` fixando ~269px para a voz e `minmax(0,1fr)` deixando a
+  massa encolher ate ZERO, o territorio da operacao media:
+
+      768px -> 423px (59%)    414px ->  88px (23%)
+      375px ->  49px (14%)    320px ->   0px  (0%)
+
+  A 320px a operacao tinha largura ZERO. O conteudo dela vazava para fora de uma
+  coluna de zero pixel e so nao aparecia como barra de rolagem porque
+  `.shell__conteudo` tem `overflow-x: hidden` — ou seja, a superficie estava
+  RECORTANDO a operacao, que e exatamente "informacao critica escondida".
+
+  Isto nao era "desktop empilhado". Era desktop NAO empilhado: as colunas do
+  desktop esmagadas dentro da tela do telefone.
+
+  Agora a base e uma coluna so, e as duas colunas sao a EXCECAO, a partir de
+  900px, onde ha largura para as duas existirem de verdade.
+*/
+.org-palco {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "voz"
+    "massa";
+  align-items: start;
+  gap: clamp(1.6rem, 4vw, 3.4rem);
+  padding: clamp(1.6rem, 4vw, 3rem) 0 clamp(2rem, 5vw, 3.6rem);
+  /* A geometria interpola: e a unica transformacao estrutural da cena, e ela
+     so roda quando o estado muda de verdade (a home recarrega). Nenhum timer. */
+  transition:
+    grid-template-columns var(--org-troca) var(--org-troca-easing);
+}
+
+/*
+  A COLUNA DA VOZ — uma coluna, um fluxo (M1B-R2, B4).
+
+  Antes a legenda e a decisao eram DUAS areas de grade separadas, e a massa
+  atravessava as duas. Como a massa e alta, a linha de cima esticava e sobrava
+  buraco entre a legenda e o que vinha embaixo — medido em ~340px de coluna
+  vazia depois de ja ter sido ~700px. Vazio sem funcao nao e respiro, e area
+  sobrando.
+
+  Agora e uma coluna so, em fluxo: primeiro o estado, logo abaixo o que decorre
+  dele — as relacoes ativas em Ambiente, o Foco em Foco. A proximidade passou a
+  significar alguma coisa.
+*/
+.org-voz {
+  grid-area: voz;
+  position: sticky;
+  top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  min-width: 0;
+}
+
+.org-legenda {
+  min-width: 0;
+}
+
+.org-massa {
+  grid-area: massa;
+  min-width: 0;
+}
+
+/*
+  As relacoes ativas quando NAO ha Foco. Elas ocupam a regiao da decisao — nao
+  para preencher buraco, mas porque "que relacao importa" pertence ao lado do
+  estado. Ficam recuadas em relacao a legenda: quem le primeiro e o estado.
+*/
+.org-relato {
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--org-linha-fraca);
+}
+
+/*
+  A TRANSFORMACAO DO FOCO. Nenhum elemento aparece ou desaparece: a mesma voz, a
+  mesma massa, as mesmas relacoes. O que muda e a PROPORCAO — a coluna da
+  decisao ganha corpo e a massa recua. Foi assim que a North Star descreveu, e e
+  a unica mudanca estrutural da cena.
+
+  Ela nao roda sozinha: a home so atravessa estados por recarga hoje
+  (D-M1A1-12). A `transition` fica declarada para o dia em que houver
+  atualizacao em vigor, e nenhum timer a dispara.
+*/
+/*
+  AS DUAS COLUNAS SAO A EXCECAO, e comecam onde cabem.
+
+  1200px foi escolhido MEDINDO, e a primeira tentativa (900px) estava errada
+  pelo motivo que so a medicao mostra: o ponto de quebra olha a JANELA, mas quem
+  divide o espaco e o PALCO — e a partir de 905px a barra lateral do shell ja
+  levou 264px. Com a quebra em 900px, a 1024 a massa caia para 381px (59%) em
+  Ambiente e 262px (40%) em Foco: a mesma fome de territorio que o B3 tinha
+  acabado de corrigir, so que causada pela lateral em vez da terceira coluna.
+
+  Em 1200 a janela menos a lateral deixa ~880px de palco, e as duas colunas
+  cabem sem que nenhuma seja espremida. Abaixo disso, uma coluna so.
+*/
+@media (min-width: 1200px) {
+  .org-palco {
+    grid-template-columns: minmax(26ch, 30ch) minmax(0, 1fr);
+    grid-template-areas: "voz massa";
+  }
+
+  .org[data-modo="foco"] .org-palco {
+    grid-template-columns: minmax(32ch, 40ch) minmax(0, 1fr);
+  }
+}
+
+/*
+  O RECUO DA MASSA — territorio, nao transparencia (M1B-R2, B3).
+
+  Antes isto era `opacity: 0.88`, e so. Opacidade a 0.88 nao e percebida como
+  recuo: e quase o mesmo elemento, um pouco mais apagado. Nao muda relacao, nao
+  muda hierarquia, nao muda territorio — e nenhuma das tres e opcional aqui.
+
+  Agora a fileira que carrega o Foco continua INTEIRA e as outras recuam de
+  verdade: menos corpo, menos respiro, texto de apoio mais discreto. A geometria
+  da operacao se reorganiza em volta da situacao soberana, que e o que a
+  transformacao tinha que fazer.
+
+  LEI 1 PRESERVADA: a area focada NAO cresce. O tamanho continua vindo so de
+  `data-degrau`, que vem de `cor`, que vem do motor. Se o Foco tambem inflasse a
+  area, "maior" passaria a significar duas coisas — pressao e foco — e a leitura
+  de pressao ficaria ambigua. Quem se move e o resto (lei 4).
+*/
+.org[data-modo="foco"] .org-fila:not([data-tem-foco="sim"]) {
+  gap: 1.1rem;
+  transition:
+    gap var(--org-troca) var(--org-troca-easing),
+    padding var(--org-troca) var(--org-troca-easing);
+}
+
+.org[data-modo="foco"] .org-fila:not([data-tem-foco="sim"]) .org-area__corpo {
+  /* 0.84 literal, e nao token: `home.css` nao declara token proprio (H36/O16),
+     e isto e razao de composicao, nao valor de marca. */
+  scale: 0.84;
+}
+
+.org[data-modo="foco"] .org-fila:not([data-tem-foco="sim"]) .org-area__info {
+  font-size: 0.84rem;
+  color: var(--org-verde-texto-4);
+}
+
+/* A fileira do Foco ganha ar em volta: o territorio dela se destaca porque as
+   vizinhas se aproximaram, nao porque ela inchou. */
+.org[data-modo="foco"] .org-fila[data-tem-foco="sim"] {
+  padding-block: 0.6rem;
+}
+
+.org-legenda__kicker {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+.org[data-modo="ambiente"] .org-legenda__kicker {
+  color: var(--org-ambar);
+}
+
+.org[data-modo="foco"] .org-legenda__kicker {
+  color: var(--org-ambar-claro);
+}
+
+.org-legenda__frase {
+  margin: 0.45rem 0 0;
+  font-family: var(--org-serifa);
+  font-weight: 200;
+  font-size: clamp(1.9rem, 4.4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--org-creme);
+}
+
+.org-legenda__apoio {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--org-verde-texto);
+  max-width: 52ch;
+}
+
+.org-legenda__pulso {
+  margin: 0.6rem 0 0;
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  color: var(--org-verde-texto-3);
+}
+
+.org-legenda__num {
+  font-size: 1.05rem;
+  color: var(--org-vivo);
+}
+
+.org-legenda__pulso--ausente {
+  color: var(--org-falha-clara);
+}
+
+/* ------------------------------------------------------------------ *
+ * A superficie unica, com o caminho do pedido dentro dela
+ * ------------------------------------------------------------------ */
+
+/*
+  A MASSA — territorio, nao objeto sobre a pagina (M1B-R2, B4).
+
+  O comentario anterior ja dizia "nao e um diagrama centrado num quadro". A
+  regra dizia o contrario: `border: 1px solid` mais `border-radius: 16px` mais
+  um plano de gradiente. Isso e um CARTAO, e um cartao com um grafo dentro le
+  como "diagrama dentro de uma caixa" por mais que o comentario peca outra
+  coisa. Quem desenha e a regra.
+
+  A moldura saiu. O que sobra e CHAO: o mesmo plano do palco, um pouco mais
+  fundo no alto, sem contorno e sem canto — o territorio nao termina numa borda
+  arredondada, ele continua para fora do campo de visao. E por isso que o
+  gradiente perde o raio e ganha `inline` sangrado: a operacao encosta na borda
+  da coluna em vez de flutuar no meio dela.
+
+  O QUE NAO FOI FEITO: nao inventamos presenca com brilho, vidro, particula nem
+  borda luminosa. A presenca vem de ocupar o espaco — escala, continuidade e
+  vazio com funcao.
+*/
+.org-superficie {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /*
+    O chao. Comeca mais claro no alto, onde o pedido entra, e escurece na
+    descida — a mesma direcao do caminho. Sem borda: continuidade, nao contorno.
+  */
+  background:
+    linear-gradient(180deg, var(--org-palco) 0%, var(--org-palco-fundo) 78%, transparent 100%);
+  padding: clamp(1.4rem, 3vw, 2.6rem) clamp(0.9rem, 2.4vw, 2rem)
+    clamp(2rem, 4vw, 3.2rem);
+}
+
+.org-fila {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(1rem, 4vw, 2.4rem);
+}
+
+.org-fila[data-fila="producao"] > .org-area {
+  flex: 1;
+}
+
+/* ------------------------------------------------------------------ *
+ * A area. O tamanho vem de data-degrau, e de nada mais.
+ * ------------------------------------------------------------------ */
+
+.org-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+}
+
+.org-area__corpo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--org-vivo-borda);
+  background: radial-gradient(circle at 50% 40%, var(--org-vivo-veu), transparent 72%);
+  transition:
+    transform var(--org-resposta) var(--org-resposta-easing),
+    border-color var(--org-troca) var(--org-troca-easing),
+    background var(--org-troca) var(--org-troca-easing),
+    width var(--org-troca) var(--org-troca-easing),
+    height var(--org-troca) var(--org-troca-easing);
+}
+
+.org-area__corpo:hover {
+  transform: scale(1.04);
+  border-color: var(--org-vivo);
+}
+
+.org-area__corpo:focus-visible {
+  outline: 2px solid var(--org-vivo);
+  outline-offset: 3px;
+}
+
+.org-area[data-forma="nucleo"] .org-area__corpo {
+  border-radius: 50%;
+  width: 128px;
+  height: 128px;
+}
+
+.org-area[data-forma="pilula"] .org-area__corpo {
+  border-radius: var(--org-raio-pilula);
+  min-width: 200px;
+  min-height: 56px;
+  padding: 0.55rem 1.3rem;
+}
+
+/* —— DEGRAU 2 · atencao. Ambar entra junto com o segundo degrau. —— */
+.org-area[data-degrau="2"] .org-area__corpo {
+  border-color: var(--org-ambar-borda-fraca);
+  background: radial-gradient(circle at 50% 40%, var(--org-ambar-veu-fraco), transparent 78%);
+}
+
+.org-area[data-degrau="2"][data-forma="nucleo"] .org-area__corpo {
+  width: 156px;
+  height: 156px;
+}
+
+.org-area[data-degrau="2"][data-forma="pilula"] .org-area__corpo {
+  min-width: 244px;
+  min-height: 64px;
+}
+
+/* —— DEGRAU 3 · pressao. Cresce mais, brilha mais, e ganha pulso. —— */
+.org-area[data-degrau="3"] .org-area__corpo {
+  border-color: var(--org-ambar-borda);
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--org-ambar-veu),
+    rgba(224, 142, 58, 0.08) 60%,
+    transparent 78%
+  );
+  box-shadow: 0 14px 34px -16px rgba(224, 142, 58, 0.5);
+}
+
+.org-area[data-degrau="3"][data-forma="nucleo"] .org-area__corpo {
+  width: 190px;
+  height: 190px;
+}
+
+.org-area[data-degrau="3"][data-forma="pilula"] .org-area__corpo {
+  min-width: 288px;
+  min-height: 72px;
+}
+
+.org-area[data-degrau="3"] .org-area__corpo::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid var(--org-ambar-pulso);
+  animation: orgPulso var(--org-pulso) var(--motion-ease-calm) infinite;
+}
+
+/* —— DEGRAU 0 · sem medicao. Tracejado, e NAO cresce. —— */
+.org-area[data-degrau="0"] .org-area__corpo {
+  border: 1px dashed var(--org-neutro);
+  background: none;
+}
+
+.org-area[data-degrau="0"][data-forma="nucleo"] .org-area__corpo {
+  width: 118px;
+  height: 118px;
+}
+
+.org-area[data-degrau="0"] .org-area__nome {
+  color: var(--org-verde-apagado);
+}
+
+/* —— Falha de leitura: cinza-ardosia. Nunca ambar, nunca maior. —— */
+.org-area[data-ausencia="sem_leitura"] .org-area__corpo {
+  border: 1px solid var(--org-falha-borda);
+  background: linear-gradient(var(--org-falha-veu), var(--org-falha-veu));
+}
+
+.org-area[data-ausencia="sem_leitura"] .org-area__estado,
+.org-area[data-ausencia="sem_leitura"] .org-area__info {
+  color: var(--org-falha-clara);
+}
+
+.org-area__nome {
+  font-family: var(--org-serifa);
+  font-size: 1.02rem;
+  line-height: 1.08;
+  color: var(--org-creme);
+}
+
+.org-area[data-degrau="3"] .org-area__nome {
+  font-size: 1.25rem;
+}
+
+.org-area__estado {
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--org-verde-texto-2);
+  max-width: 15ch;
+}
+
+.org-area[data-degrau="2"] .org-area__estado {
+  color: var(--org-ambar);
+}
+
+.org-area[data-degrau="3"] .org-area__estado {
+  color: var(--org-ambar-claro);
+}
+
+.org-area[data-degrau="0"] .org-area__estado {
+  color: var(--org-verde-texto-3);
+}
+
+.org-area__info {
+  margin: 0;
+  max-width: 26ch;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--org-verde-texto-3);
+}
+
+.org-area[data-degrau="3"] .org-area__info {
+  color: var(--org-creme-4);
+  font-weight: 600;
+}
+
+/* A marca de solidez: cheia quando observado, vazada quando nao. */
+.org-marca__ponto {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--org-vivo);
+}
+
+.org-marca__ponto[data-solida="nao"] {
+  background: none;
+  border: 1px dashed var(--org-neutro-traco);
+}
+
+.org-area[data-degrau="2"] .org-marca__ponto[data-solida="sim"] {
+  background: var(--org-ambar);
+}
+
+.org-area[data-degrau="3"] .org-marca__ponto[data-solida="sim"] {
+  background: var(--org-ambar-claro);
+}
+
+/* ------------------------------------------------------------------ *
+ * Subareas: dentro do ambiente, nunca escondidas por ele (D46)
+ * ------------------------------------------------------------------ */
+
+.org-subs {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  max-width: 32ch;
+}
+
+.org-sub {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: var(--org-raio-pilula);
+  border: 1px solid var(--org-linha-viva);
+  font-size: 0.82rem;
+  color: var(--org-verde-texto-2);
+}
+
+/*
+  A linha que nao colide. Nome e estado ficam lado a lado e podem quebrar ENTRE
+  si, nunca DENTRO de si: o defeito B2 era exatamente "Sushi Quentes" partido em
+  "Sushi" / "Quentes" enquanto a causa se partia em paralelo na mesma baseline.
+*/
+.org-sub__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.org-sub__nome {
+  color: var(--org-creme-5);
+  white-space: nowrap;
+}
+
+.org-sub__estado {
+  font-family: var(--org-mono);
+  font-size: 0.78rem;
+  color: var(--org-verde-texto-4);
+  white-space: nowrap;
+}
+
+.org-sub[data-degrau="2"] {
+  border-color: var(--org-ambar-borda-fraca);
+}
+
+.org-sub[data-degrau="2"] .org-sub__estado {
+  color: var(--org-ambar);
+}
+
+.org-sub[data-degrau="3"] {
+  border-color: var(--org-ambar-borda);
+  background: rgba(224, 142, 58, 0.1);
+}
+
+.org-sub[data-degrau="3"] .org-sub__estado {
+  color: var(--org-ambar-claro);
+}
+
+.org-sub[data-degrau="0"] {
+  border-style: dashed;
+  border-color: var(--org-neutro);
+}
+
+/*
+  A SUBAREA QUE CAUSA. Ela nao e mais uma pilula igual as outras disputando a
+  mesma fileira: toma a largura inteira da fileira e vira a primeira coisa lida.
+  Isso e hierarquia por TERRITORIO, nao por cor — a regra 3 da superficie diz
+  que cor nunca e o unico sinal, e aqui a posicao, a largura e a linha de apoio
+  mudam junto com ela.
+*/
+.org-sub[data-causadora="sim"] {
+  flex-basis: 100%;
+  align-items: stretch;
+  border-left: 2px solid var(--org-ambar);
+  border-top-left-radius: 0.25rem;
+  border-bottom-left-radius: 0.25rem;
+  padding-left: 0.6rem;
+}
+
+.org-sub__causa {
+  font-family: var(--org-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--org-ambar-texto);
+  /* A area centraliza o texto; aqui as duas linhas precisam da MESMA margem
+     esquerda, senao a linha de causa flutua em relacao ao nome. */
+  text-align: left;
+}
+
+.org-subs--aberta {
+  justify-content: flex-start;
+  max-width: none;
+  margin-top: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ *
+ * As ligacoes. Inerte e quase invisivel — essa e a lei.
+ * ------------------------------------------------------------------ */
+
+/*
+  A altura do fio importa: com `preserveAspectRatio: none` num viewBox de 100x20
+  esticado para 760px, uma diagonal de 25 para 50 vira quase uma horizontal, e o
+  caminho para de parecer caminho. Altura generosa devolve a diagonal.
+*/
+.org-lig {
+  width: 100%;
+  max-width: 760px;
+  height: 52px;
+  display: block;
+}
+
+.org-lig--curta {
+  height: 30px;
+}
+
+.org-fio {
+  stroke: var(--org-linha-caminho);
+  stroke-width: 1;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  /* state_handoff: se a intensidade mudar em vigor, ela ATRAVESSA em vez de
+     saltar. Hoje a home recarrega a cada leitura e esta transicao nunca chega a
+     rodar — ela existe declarada para o dia em que houver atualizacao no lugar,
+     e nao custa um quadro enquanto isso. */
+  transition:
+    stroke var(--org-troca) var(--org-troca-easing),
+    stroke-width var(--org-troca) var(--org-troca-easing);
+}
+
+/*
+  FLUXO NAO E ESPERA — e o canone separa os dois com a MESMA linha.
+
+  V3.3, prancha 13: "O tracejado em movimento indica fluxo; parado, indica
+  espera." A primeira versao desta folha animava as duas intensidades, e o
+  resultado media na tela era oito animacoes infinitas simultaneas no Foco. Nao
+  era so agitacao: era informacao PERDIDA, porque a diferenca entre uma
+  dependencia que esta se formando e uma que ja esta sendo atravessada tinha
+  sumido no mesmo movimento.
+
+  Agora:
+    · `ativa`     — a tensao chegou na relacao, e ainda nao passou. Tracejado
+                    PARADO. Espera.
+    · `carregada` — a pressao esta atravessando. Tracejado EM MOVIMENTO. Fluxo.
+
+  Efeito colateral bem-vindo: o Ambiente fica sem nenhuma linha correndo, e o
+  Foco fica com as tres do trecho que realmente carrega. A superficie deixa de
+  parecer agitada exatamente onde precisa parecer grave.
+*/
+.org-fio[data-intensidade="ativa"] {
+  stroke: var(--org-ambar-traco);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+}
+
+.org-fio[data-intensidade="carregada"] {
+  stroke: var(--org-ambar);
+  stroke-width: 3;
+  stroke-dasharray: 5 5;
+  animation: orgFluxo var(--org-fluxo) linear infinite;
+}
+
+.org-relacoes {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+/* Na coluna da decisao a lista deixa de ser legenda centrada de figura e vira
+   texto lido: alinhada a esquerda, na mesma margem da voz. */
+.org-relato .org-relacoes {
+  margin-top: 0;
+  align-items: flex-start;
+}
+
+.org-relato .org-relacao {
+  text-align: left;
+}
+
+.org-relacao {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--org-ambar-texto);
+}
+
+.org-relacao[data-intensidade="carregada"] {
+  color: var(--org-ambar-claro);
+}
+
+/* ------------------------------------------------------------------ *
+ * O Foco. Emerge da superficie: fica SOBRE ela, nunca no lugar dela.
+ * ------------------------------------------------------------------ */
+
+/*
+  O FOCO — M1B. §11: o Foco NAO e um cartao destacado, nao e um painel maior,
+  nao e modal e nao e borda brilhante.
+  ---------------------------------------------------------------------------
+  Antes ele era um `<aside>` de 440px com borda e sombra, pendurado embaixo da
+  superficie. Isso e "mais um lugar na tela" — exatamente o que a decisao visual
+  de 2026-08-07 rejeitou ("o foco transforma a superficie em vez de ocupar mais
+  um lugar nela").
+
+  Agora ele ocupa a coluna da VOZ, abaixo da legenda, enquanto a massa recua e
+  as pracas laterais viram lascas. O espaco de decisao e o que SOBRA desse
+  movimento. Sem borda de cartao: o entalhe ambar no topo e a unica marca, e ele
+  ja existia no V3.3.
+*/
+.org-foco {
+  /* Vive dentro de `.org-voz`, em fluxo. Nao e area de grade, nao e coluna. */
+  position: relative;
+  padding: 1.2rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--org-linha);
+  background: none;
+  box-shadow: none;
+}
+
+/*
+  O Foco EMERGE. Ele nasce da superficie que ja estava ali — sobe o `motion-rise`
+  canonico e assume. Nao e modal, nao cobre area, nao tem fundo escurecendo o
+  resto: quando ele chega, todo o caminho do pedido continua na tela.
+
+  Uma vez so. Um painel que reaparecesse a cada leitura viraria piscada.
+*/
+.org-foco {
+  animation: orgChegada var(--org-chegada) var(--org-chegada-easing) both;
+}
+
+.org-foco__entalhe {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--org-ambar);
+}
+
+.org-foco__eyebrow {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--org-ambar);
+}
+
+.org-foco__titulo {
+  margin: 0.6rem 0 0.45rem;
+  font-family: var(--org-serifa);
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: var(--org-creme);
+}
+
+.org-foco__consequencia {
+  margin: 0 0 1rem;
+  font-family: var(--org-serifa);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--org-creme-serifa);
+}
+
+.org-foco__evidencias {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.org-foco__evidencias li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.96rem;
+  line-height: 1.35;
+  color: var(--org-creme-4);
+}
+
+.org-foco__evidencias li::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--org-ambar);
+  transform: translateY(2px);
+}
+
+.org-foco__ev-tipo {
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+.org-foco__tempo {
+  margin: 0 0 1rem;
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  color: var(--org-verde-texto-5);
+}
+
+.org-foco__pedido {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 0.75rem;
+  padding-inline: 1rem;
+  border-radius: var(--org-raio);
+  background: var(--org-vivo);
+  color: var(--org-fundo);
+  font-weight: 600;
+}
+
+.org-foco__pedido:focus-visible,
+.org-fila__referencia:focus-visible,
+.org [data-pedido-destacado="sim"] {
+  outline: 2px solid var(--org-vivo);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Desktop largo: a legenda vira coluna, e o organismo cabe numa olhada
+ * ------------------------------------------------------------------ *
+ * O canone poe a frase editorial no canto superior esquerdo do palco, com
+ * largura curta, e deixa o organismo ocupar o centro. Empilhar os dois joga a
+ * Conferencia e o Motoboy para fora da tela — e o teste de dois segundos morre
+ * quando o caminho do pedido precisa de rolagem para ser visto inteiro.
+ */
+/*
+  ESTE BLOCO FOI REMOVIDO EM M1B-R2 (B5), e o motivo importa.
+
+  Ele era a grade de duas colunas ANTERIOR ao M1B: `min-width: 960px` com
+  `grid-template-columns: minmax(240px,22ch) 1fr` e posicionamento por
+  `grid-column` em `.org-legenda` e `.org-superficie`. Ficou para tras quando a
+  coluna da voz virou `.org-voz` e a massa virou `.org-massa`, posicionadas por
+  AREA NOMEADA — os dois seletores antigos deixaram de ser itens da grade e as
+  regras deles viraram letra morta.
+
+  A parte que NAO era letra morta fez estrago silencioso: ele continuava
+  declarando `grid-template-columns` com duas colunas sem declarar
+  `grid-template-areas`. Como as areas nomeadas da regra base definem UMA coluna
+  e duas linhas, `voz` e `massa` caiam as duas na coluna 1 — travada em 240px
+  pelo `minmax`. Medido a 1024: a massa ficava com 240px (37% do palco) e a
+  coluna 2 ficava vazia.
+
+  Duas fontes de verdade para a mesma grade, e a mais velha ganhando em parte da
+  faixa. Quem governa a grade agora e uma so: a regra base (uma coluna) e o
+  `@media (min-width: 1200px)` logo acima.
+*/
+
+@media (min-width: 1200px) {
+  .org-palco {
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+    padding-top: 2.2rem;
+  }
+
+  .org-tecnico {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * O Foco NAO e uma terceira coluna (M1B-R2, B3)
+ * ------------------------------------------------------------------ *
+ * O QUE ESTAVA AQUI, e por que saiu. Acima de 1240px o palco virava
+ * `minmax(220px,20ch) minmax(0,1fr) minmax(360px,26rem)` e o Foco tomava
+ * `grid-column: 3`. Medido no navegador em 1440: a massa operacional caia de
+ * 781px em Ambiente para 342px em Foco — a operacao perdia 56% do seu
+ * territorio para abrir um painel a direita.
+ *
+ * Isso e exatamente a forma que a North Star recusa: "coluna direita", "painel
+ * destacado". O Foco chegava ocupando MAIS UM LUGAR na tela em vez de
+ * transformar a tela. E a massa nao recuava — ela era espremida, que e outra
+ * coisa: espremer aperta o texto e quebra a leitura (o mesmo B2 voltava dentro
+ * das pracas, medido em 190px de fileira).
+ *
+ * O que existe agora esta em `.org[data-modo="foco"]`, mais acima: duas colunas
+ * nas duas cenas, e a transformacao acontece DENTRO da massa — a fileira que
+ * carrega o Foco fica inteira, e as outras recuam. Recuar nunca e sumir.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Orientacao — uma so, e ela nao executa
+ * ------------------------------------------------------------------ */
+
+.org-acao__hint {
+  margin: 0 0 0.4rem;
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+/*
+  A ORIENTACAO — uma frase, nao um botao (M1B-R2).
+
+  Ela era um retangulo verde saturado com texto escuro: exatamente a forma de um
+  botao primario de SaaS. E o arquivo desta superficie abre dizendo que NENHUM
+  CONTROLE EXECUTA, e que isto continua sendo uma `div` "porque continua nao
+  existindo o que executar". Um elemento que parece o botao mais clicavel da
+  tela, e nao faz nada, mente sobre o que a tela e — ainda mais numa cena em que
+  a frase seguinte e "Nada foi executado. Uma pessoa decide."
+
+  Agora ela e o que e: a frase mais importante do Foco. O peso vem do tamanho e
+  da familia editorial, e a marca viva fica numa barra a esquerda — presente,
+  sem fingir affordance. Nada de brilho, nada de borda luminosa.
+*/
+.org-acao__pilula {
+  display: block;
+  padding: 0.1rem 0 0.1rem 0.9rem;
+  border-left: 2px solid var(--org-vivo);
+  font-family: var(--org-serifa);
+  font-size: 1.24rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--org-creme);
+}
+
+/* Foco puro: nao ha orientacao prescrita, e a barra viva nao pode sugerir que
+   ha. Fica o traco neutro. */
+.org-acao__pilula--pura {
+  border-left-color: var(--org-linha-forte);
+  font-size: 1.1rem;
+  color: var(--org-verde-texto);
+}
+
+.org-acao__detalhe {
+  margin: 1rem 0 0;
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.org-acao__detalhe dt {
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+.org-acao__detalhe dd {
+  margin: 0;
+  color: var(--org-creme-4);
+  line-height: 1.4;
+}
+
+.org-acao__rodape {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--org-linha-forte);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--org-verde-texto-3);
+}
+
+.org-acao__nada {
+  margin: 0;
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  color: var(--org-verde-texto-5);
+}
+
+/* ------------------------------------------------------------------ *
+ * Aproximacao de uma area
+ * ------------------------------------------------------------------ */
+
+.org-aprox {
+  width: 100%;
+  max-width: 1120px;
+}
+
+.org-aprox__topo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.4rem;
+}
+
+.org-aprox__voltar {
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: var(--org-verde-texto);
+  border: 1px solid var(--org-linha-viva);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.org-aprox__voltar:hover {
+  border-color: var(--org-linha-clara);
+  color: var(--org-creme-2);
+}
+
+.org-aprox__caminho {
+  font-family: var(--org-mono);
+  font-size: 0.84rem;
+  color: var(--org-verde-texto-4);
+}
+
+.org-aprox__corpo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.4rem, 3.5vw, 2.6rem);
+  align-items: flex-start;
+}
+
+/*
+  APROXIMACAO — continuidade, nao troca de tela.
+
+  A area aproximada e as duas colunas de leitura chegam pelo mesmo `reveal`; o
+  minimapa do resto da operacao chega junto, e nao depois, porque "o resto
+  continua ali" e a informacao mais importante desta vista. Escalonar o minimapa
+  para o fim faria a superficie parecer, por um instante, que perdeu a operacao.
+
+  O caminho e o botao de volta NAO animam: eles precisam estar clicaveis no
+  primeiro quadro.
+*/
+.org-aprox__corpo,
+.org-aprox .org-minimapa {
+  animation: orgChegada var(--org-chegada) var(--org-chegada-easing) both;
+}
+
+.org-area--focada {
+  flex: none;
+}
+
+.org-aprox__coluna {
+  flex: 1.4;
+  min-width: min(300px, 100%);
+}
+
+.org-aprox__coluna--causa {
+  flex: 0.9;
+  min-width: min(240px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.org-aprox__rotulo {
+  margin: 0 0 0.5rem;
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+.org-aprox__descricao,
+.org-aprox__motivo,
+.org-aprox__medida,
+.org-aprox__vazio {
+  margin: 0 0 0.7rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--org-verde-texto);
+}
+
+.org-aprox__motivo {
+  color: var(--org-creme-3);
+}
+
+.org-aprox__medida--ausente {
+  color: var(--org-falha-clara);
+}
+
+.org-aprox__linhas {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.org-aprox__linhas li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--org-creme-3);
+}
+
+.org-aprox__linhas li::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--org-linha-clara);
+  transform: translateY(2px);
+}
+
+.org-aprox__linhas li[data-sev="2"]::before {
+  background: var(--org-ambar);
+}
+
+.org-aprox__linhas li[data-sev="3"]::before {
+  background: var(--org-ambar-claro);
+}
+
+.org-aprox__alvo {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  color: var(--org-verde-texto-4);
+}
+
+.org-aprox__coluna--causa .org-relacao {
+  padding: 0.65rem 0.85rem;
+  border-left: 2px solid var(--org-ambar);
+  background: rgba(140, 198, 63, 0.03);
+  border-radius: 0 8px 8px 0;
+}
+
+.org-minimapa {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin-top: 1.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--org-linha-fraca);
+}
+
+.org-minimapa__rotulo {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-5);
+}
+
+.org-minimapa__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  color: var(--org-verde-texto);
+}
+
+.org-minimapa__ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--org-vivo);
+}
+
+.org-minimapa__item[data-degrau="2"] .org-minimapa__ponto {
+  background: var(--org-ambar);
+}
+
+.org-minimapa__item[data-degrau="3"] .org-minimapa__ponto {
+  background: var(--org-ambar-claro);
+}
+
+.org-minimapa__item[data-degrau="0"] .org-minimapa__ponto {
+  background: none;
+  border: 1px dashed var(--org-neutro-traco);
+}
+
+.org-minimapa__estado {
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  color: var(--org-verde-texto-4);
+}
+
+/* ------------------------------------------------------------------ *
+ * O rodape da consciencia: nada some
+ * ------------------------------------------------------------------ */
+
+.org-bloco {
+  margin-top: 2.4rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--org-linha-fraca);
+}
+
+.org-bloco__titulo {
+  margin: 0;
+  font-family: var(--org-serifa);
+  font-weight: 400;
+  font-size: 1.3rem;
+  color: var(--org-creme-2);
+}
+
+.org-bloco__sub {
+  margin: 0.25rem 0 1rem;
+  font-size: 0.9rem;
+  color: var(--org-verde-texto-3);
+}
+
+.org-vazio {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--org-verde-texto-3);
+}
+
+.org-sinais,
+.org-fontes,
+.org-bloqueados,
+.org-aprof {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.org-sinal {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) 1fr minmax(90px, 150px);
+  gap: 0.2rem 1rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 2px solid var(--org-linha-clara);
+  background: rgba(140, 198, 63, 0.03);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.9rem;
+}
+
+.org-sinal[data-sev="2"] {
+  border-left-color: var(--org-ambar);
+}
+
+.org-sinal[data-sev="3"] {
+  border-left-color: var(--org-ambar-claro);
+}
+
+.org-sinal__nome {
+  color: var(--org-creme-3);
+  font-weight: 600;
+}
+
+.org-sinal__resumo {
+  color: var(--org-verde-texto);
+}
+
+.org-sinal__alvo,
+.org-sinal__orient {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  color: var(--org-verde-texto-4);
+}
+
+.org-sinal__orient {
+  grid-column: 2 / -1;
+  color: var(--org-ambar-texto);
+}
+
+.org-ctxs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+}
+
+.org-ctx {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--org-linha-fraca);
+  border-radius: 11px;
+  background: var(--org-palco);
+}
+
+.org-ctx__nome {
+  margin: 0;
+  font-family: var(--org-serifa);
+  font-weight: 400;
+  font-size: 1.05rem;
+  color: var(--org-creme-2);
+}
+
+.org-ctx__pergunta {
+  margin: 0.2rem 0 0.6rem;
+  font-size: 0.86rem;
+  color: var(--org-verde-texto-3);
+}
+
+.org-ctx__sinais {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.88rem;
+  color: var(--org-verde-texto);
+}
+
+.org-ctx__vazio,
+.org-ctx__ausencia,
+.org-ctx__resto {
+  font-size: 0.82rem;
+  color: var(--org-verde-texto-5);
+}
+
+.org-fonte,
+.org-bloqueado {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--org-linha-fraca);
+  font-size: 0.9rem;
+}
+
+.org-fonte__nome,
+.org-bloqueado__nome {
+  color: var(--org-creme-3);
+  min-width: 14ch;
+}
+
+.org-fonte__detalhe,
+.org-bloqueado__motivo,
+.org-bloqueado__fonte,
+.org-bloqueado__cod {
+  color: var(--org-verde-texto-3);
+}
+
+.org-bloqueado__cod {
+  font-family: var(--org-mono);
+  font-size: 0.84rem;
+  min-width: 4ch;
+}
+
+/* Fonte tecnicamente parada fala em cinza, aqui tambem. */
+.org-fonte[data-estado="stale"] .org-fonte__nome,
+.org-fonte[data-estado="indisponivel"] .org-fonte__nome,
+.org-fonte[data-estado="parcial"] .org-fonte__nome {
+  color: var(--org-falha-texto);
+}
+
+.org-aprof__link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--org-linha-fraca);
+  border-radius: 9px;
+  text-decoration: none;
+  min-height: 44px;
+  color: var(--org-verde-texto);
+}
+
+.org-aprof__link:hover {
+  border-color: var(--org-linha-clara);
+}
+
+.org-aprof__nome {
+  color: var(--org-creme-3);
+}
+
+.org-aprof__papel {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  color: var(--org-verde-texto-5);
+}
+
+/* ------------------------------------------------------------------ *
+ * Movimento — so comunica mudanca
+ * ------------------------------------------------------------------ */
+
+@keyframes orgFluxo {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+/*
+  `reveal` — chegada de conteudo novo na superficie. Padrao canonico do
+  MOTION_TOKENS.json: opacity + translateY de `motion-rise`, `motion-base`,
+  `motion-ease-enter`. Ele roda UMA vez, nao repete, e o estado final e o estado
+  padrao: sem suporte a keyframes a superficie ja nasce correta.
+
+  Onde ele NAO entra, e o motivo esta escrito no proprio canone: evidencia,
+  sinal, ocorrencia e erro nao animam. A evidencia aparece inteira, sempre.
+*/
+@keyframes orgChegada {
+  from {
+    opacity: var(--motion-opacity-hidden);
+    transform: translateY(var(--org-chegada-distancia));
+  }
+  to {
+    opacity: var(--motion-opacity-full);
+    transform: translateY(0);
+  }
+}
+
+@keyframes orgPulso {
+  0% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * A DOBRA — o recuo com a materialidade DESTE organismo (M1B-R2, B1)
+ * ------------------------------------------------------------------ *
+ * Media antes: `.inspetor` do Design System entrava aqui com fundo
+ * `rgb(250,248,244)` e texto `rgb(28,25,21)` sobre um corpo `rgb(8,19,13)` —
+ * quatro lajes brancas dentro da superficie escura — e fechava em 16px em vez
+ * de 0, deixando conteudo recortado ocupando layout por cima do vizinho.
+ *
+ * A dobra nao e o mesmo componente repintado: e `<details>`, que fecha de
+ * verdade. A materialidade vem so de token do organismo. Nada de vidro, brilho
+ * ou borda luminosa — a dobra e uma DEPRESSAO na superficie, mais escura que o
+ * palco, e o que a marca e a linha da esquerda, nao um retangulo aceso.
+ */
+
+.org-demanda-praca {
+  display: block;
+  color: var(--org-creme-3);
+  font-family: var(--org-mono);
+  font-size: 0.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.org-turno-filas {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.org-fila__topo h2 {
+  color: var(--org-creme);
+  font-family: var(--org-serifa);
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.org-fila__topo p {
+  color: var(--org-verde-texto-2);
+  font-family: var(--org-mono);
+  font-size: 0.75rem;
+  margin: 0.3rem 0 0.5rem;
+}
+
+.org-fila__fluxo {
+  display: grid;
+  border-block-start: 1px solid var(--org-linha);
+  margin-block-end: 0.5rem;
+}
+
+.org-fila__fluxo > .org-dobra {
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid var(--org-linha);
+  border-radius: 0;
+}
+
+.org-fila__fluxo > .org-dobra[open] {
+  background: var(--org-painel-base);
+}
+
+.org-palco[hidden],
+[data-resumo-operacao][hidden] {
+  display: none;
+}
+
+.org-fila__fluxo > .org-dobra > summary {
+  min-height: 3.25rem;
+  color: var(--org-creme);
+}
+
+.org-fila__produto summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.org-fila__pedidos {
+  display: block;
+  color: var(--org-verde-texto-2);
+  font-size: 0.875rem;
+  margin-block-start: 0.3rem;
+}
+
+.org-previa__itens {
+  display: grid;
+  gap: 0.65rem;
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.org-previa__itens > li {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.org-previa__nota {
+  border-inline-start: 2px solid currentColor;
+  font-size: 0.875rem;
+  padding-inline-start: 0.65rem;
+  white-space: pre-wrap;
+}
+
+.org-dobra {
+  border-left: 1px solid var(--org-linha);
+  background: var(--org-palco-fundo);
+  border-radius: 0 var(--org-raio-p) var(--org-raio-p) 0;
+}
+
+.org-dobra + .org-dobra {
+  margin-top: 0.35rem;
+}
+
+.org-dobra__gatilho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  /* 44px de alvo de toque, sem depender de altura implicita de texto. */
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--org-verde-texto-2);
+  font-size: 0.95rem;
+}
+
+/* O triangulo nativo do Safari/Chrome nao pertence a esta familia. */
+.org-dobra__gatilho::-webkit-details-marker {
+  display: none;
+}
+
+.org-dobra__gatilho:hover {
+  color: var(--org-creme-5);
+}
+
+.org-dobra__gatilho:focus-visible {
+  outline: 2px solid var(--org-vivo);
+  outline-offset: -2px;
+}
+
+.org-dobra__rotulo {
+  font-size: 0.95rem;
+}
+
+/*
+  O sinal de abrir. Um sinal de mais desenhado em duas linhas: a barra vertical
+  some quando abre e sobra o traco. Nao e enfeite — e a unica coisa que diz, sem
+  cor, se a dobra esta aberta ou fechada.
+*/
+.org-dobra__sinal {
+  position: relative;
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+.org-dobra__sinal::before,
+.org-dobra__sinal::after {
+  content: "";
+  position: absolute;
+  background: var(--org-verde-texto-4);
+  inset-block-start: 5px;
+  inset-inline-start: 0;
+  width: 11px;
+  height: 1px;
+}
+
+.org-dobra__sinal::after {
+  transform: rotate(90deg);
+  transition: transform var(--org-resposta) var(--org-resposta-easing);
+}
+
+.org-dobra[open] .org-dobra__sinal::after {
+  transform: rotate(0deg);
+}
+
+.org-dobra__corpo {
+  padding: 0 0.9rem 0.9rem;
+}
+
+/*
+  MENOS MOVIMENTO — e nenhuma informacao a menos.
+
+  O contrato, item a item:
+    · pulsos repetidos param (cabecalho e anel de pressao);
+    · o fluxo do fio para, e a INTENSIDADE continua legivel por espessura e cor
+      — 1px caminho, 2px ativa, 3px carregada;
+    · o `reveal` vira chegada direta: com `animation: none`, um keyframe com
+      `both` renderiza o estado final, que ja e o estado padrao do CSS;
+    · nada e escondido: nenhum `display: none`, nenhum `opacity: 0`;
+    · o anel de pressao vira anel FIXO em vez de sumir, porque ele carrega
+      degrau — some-lo levaria informacao junto.
+
+  V3.3 prancha 13 e MOTION_ACCESSIBILITY.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .org *,
+  .org-fio,
+  .org-foco,
+  .org-aprox__corpo,
+  .org-aprox .org-minimapa,
+  .org-topo__vida[data-estado="vivo"] .org-topo__ponto,
+  .org-area[data-degrau="3"] .org-area__corpo::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .org-area[data-degrau="3"] .org-area__corpo::after {
+    opacity: 0.55;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Mobile — a mesma verdade, nao um resumo dela
+ * ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ *
+ * MOBILE — composicao propria, nao desktop empilhado (M1B-R2, B5)
+ * ------------------------------------------------------------------ *
+ * A ordem de leitura ja e a certa no DOM e nao muda aqui: ESTADO (a voz) ->
+ * DECISAO (o Foco, ou a relacao ativa) -> TERRITORIO (o caminho) -> RESTO. Ela
+ * nao foi herdada do desktop por acomodacao: e a mesma ordem porque e a ordem
+ * de quem pergunta "o que esta acontecendo, e o que eu faco".
+ *
+ * O que muda no telefone e o que DISPUTA a primeira tela. Medido em 320px antes
+ * desta missao: a primeira dobra continha a faixa de ambiente, a faixa de
+ * demonstracao com quatro pilulas de cena (a quarta cortada pela borda), a
+ * marca pintada por cima do selo, e a palavra "Ambiente" — a operacao nao
+ * aparecia. Chrome de fixture ocupava a tela inteira que pertence a operacao.
+ */
+@media (max-width: 720px) {
+  .org {
+    margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+    padding: 1rem 1rem 2.4rem;
+  }
+
+  /*
+    A faixa de demonstracao encolhe, mas nao mente: o aviso continua inteiro e
+    continua legivel. O que sai e o corpo de pilula e o respiro de desktop.
+  */
+  .org-demo {
+    gap: 0.4rem;
+    margin-bottom: 0.7rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--org-raio-p);
+  }
+
+  .org-demo__aviso {
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+
+  /*
+    As cenas sao ferramenta de demonstracao, e em 320px elas transbordavam: a
+    quarta pilula era cortada pela borda da tela. Agora a fileira quebra em vez
+    de vazar — `margin-left: auto` era o que a prendia numa linha so.
+  */
+  .org-demo__cenas {
+    margin-left: 0;
+    width: 100%;
+    /* Quatro cenas numa fileira so. Em duas fileiras a faixa de FIXTURE passava
+       de 200px de altura e empurrava a operacao inteira para fora da primeira
+       tela — chrome de demonstracao comendo o lugar do que a tela existe para
+       mostrar. */
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.3rem;
+  }
+
+  .org-demo__cena {
+    /* 44px de alvo de toque: eram 29px de altura (M1B-R2). */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: 0.2rem;
+    font-size: 0.74rem;
+    text-align: center;
+  }
+
+  /*
+    O RECUO DO FOCO NAO ENCOLHE TEXTO NO TELEFONE. No desktop as fileiras sem
+    Foco recuam com `scale: 0.84`, que reduz o corpo E a letra junto. Em 375 e
+    320 a letra ja esta no piso, e 0.84 a levaria para baixo de 11px — trocar um
+    blocker (composicao) por outro (microtipografia) nao e conserto. Aqui o
+    recuo vem so do espaco entre as fileiras, que e o que sobra de barato.
+  */
+  .org[data-modo="foco"] .org-fila:not([data-tem-foco="sim"]) .org-area__corpo {
+    scale: none;
+  }
+
+  .org[data-modo="foco"] .org-fila:not([data-tem-foco="sim"]) {
+    gap: 0.5rem;
+  }
+
+  .org-voz {
+    /* Sticky num telefone rouba altura da operacao e nao devolve nada. */
+    position: static;
+    gap: 1.1rem;
+  }
+
+  .org-fila {
+    gap: 0.6rem;
+  }
+
+  .org-lig {
+    height: 26px;
+  }
+
+  .org-lig--curta {
+    height: 16px;
+  }
+
+  .org-area[data-forma="nucleo"] .org-area__corpo {
+    width: 92px;
+    height: 92px;
+  }
+
+  .org-area[data-degrau="2"][data-forma="nucleo"] .org-area__corpo {
+    width: 112px;
+    height: 112px;
+  }
+
+  .org-area[data-degrau="3"][data-forma="nucleo"] .org-area__corpo {
+    width: 132px;
+    height: 132px;
+  }
+
+  .org-area[data-degrau="0"][data-forma="nucleo"] .org-area__corpo {
+    width: 84px;
+    height: 84px;
+  }
+
+  .org-area[data-forma="pilula"] .org-area__corpo {
+    min-width: 158px;
+    min-height: 50px;
+    padding: 0.5rem 0.9rem;
+  }
+
+  .org-area[data-degrau="2"][data-forma="pilula"] .org-area__corpo {
+    min-width: 186px;
+  }
+
+  .org-area[data-degrau="3"][data-forma="pilula"] .org-area__corpo {
+    min-width: 210px;
+  }
+
+  .org-area__nome {
+    font-size: 0.88rem;
+  }
+
+  .org-area[data-degrau="3"] .org-area__nome {
+    font-size: 1rem;
+  }
+
+  .org-area__estado {
+    font-size: 0.78rem;
+  }
+
+  .org-area__info {
+    font-size: 0.82rem;
+    max-width: 22ch;
+  }
+
+  /* Subarea no celular: continua inteira, so mais compacta. Esconder subarea
+     seria esconder a subarea CAUSADORA — a verdade mudaria. */
+  .org-subs {
+    max-width: 100%;
+    gap: 0.22rem;
+  }
+
+  .org-sub {
+    padding: 0.18rem 0.45rem;
+    font-size: 0.8rem;
+  }
+
+  /* A palavra que comanda a operacao precisa ser a maior tambem no celular.
+     O piso anterior (1.55rem) deixava Calmo/Ambiente/Foco menor do que a
+     descricao de varias zonas. Tipografia editorial, sem mudar estado. */
+  .org-legenda__frase {
+    font-size: clamp(2rem, 9vw, 2.55rem);
+    line-height: 1.12;
+  }
+
+  .org-sinal {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .org-sinal__orient {
+    grid-column: 1;
+  }
+
+  .org-aprox__corpo {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .org-aprox__coluna {
+    min-width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * O RESTO — condensado, nunca escondido (M1B)
+ * ------------------------------------------------------------------ *
+ * Quatro secoes empilhadas viraram um registro baixo. A contagem fica legivel
+ * fechada; o conteudo inteiro continua no DOM, atras de uma dobra.
+ * Recuar nunca e sumir.
+ */
+
+.org-resto {
+  margin-top: clamp(1.6rem, 4vw, 2.8rem);
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--org-linha-fraca);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.org-resto__linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.3rem;
+}
+
+.org-resto__rotulo {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-5);
+}
+
+.org-resto__conta {
+  font-size: 0.95rem;
+  color: var(--org-verde-texto-2);
+}
+
+.org-resto__nota {
+  margin: 0 0 0.7rem;
+  font-size: 0.9rem;
+  color: var(--org-verde-texto-3);
+}
+
+.org-resto .org-aprof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.org-resto .org-aprof__link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.org-resto .org-aprof__papel {
+  font-size: 0.84rem;
+  color: var(--org-verde-texto-5);
+}
+
+/* ------------------------------------------------------------------ *
+ * Demanda observada — leitura PARCIAL, e o que cada pedido leva
+ * ------------------------------------------------------------------ */
+
+/*
+  Parcial nao e falha e nao e "ao vivo". O contrato dos estados tecnicos da ao
+  incompleto uma linguagem propria — neutro tracejado — e proibe que ele se
+  confunda com a ardosia da falha ou com o verde do que esta vivo. O ponto nao
+  pulsa: nada aqui afirma frescor de fonte.
+*/
+.org-topo__vida[data-estado="parcial"] .org-topo__ponto {
+  background: transparent;
+  border: 1px dashed var(--org-neutro-traco);
+  animation: none;
+}
+
+.org-topo__vida[data-estado="parcial"] .org-topo__nota {
+  color: var(--org-verde-texto-2);
+}
+
+.org-parcial {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin: 1.2rem auto 0;
+  padding: 0.5rem 1rem;
+  border-radius: var(--org-raio);
+  border: 1px dashed var(--org-neutro-traco);
+  color: var(--org-verde-texto-2);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.org-parcial__ponto {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px dashed var(--org-neutro-traco);
+}
+
+/*
+  O indice dos pedidos. Nao e grade de cartoes: nao ha caixa, sombra nem fundo
+  por pedido. O que separa um pedido do outro e uma linha fina e o numero em
+  mono — o mesmo numero que a equipe ja fala em voz alta. Corre em colunas no
+  desktop e em uma so no celular, sem rolagem horizontal.
+*/
+.org-pedidos {
+  margin-top: clamp(1.4rem, 4vw, 2.6rem);
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--org-linha-fraca);
+}
+
+.org-pedidos__kicker {
+  font-family: var(--org-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+.org-pedidos__titulo {
+  margin: 0.4rem 0 0;
+  font-family: var(--org-serifa);
+  font-weight: 300;
+  font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--org-creme);
+}
+
+.org-pedidos__origem {
+  margin: 0.55rem 0 0;
+  font-family: var(--org-mono);
+  font-size: 0.86rem;
+  color: var(--org-verde-texto-2);
+}
+
+.org-pedidos__limite {
+  margin: 0.5rem 0 0;
+  max-width: 72ch;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--org-verde-texto-3);
+}
+
+.org-pedidos__lista {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  columns: 1;
+  column-gap: clamp(1.8rem, 4vw, 3.4rem);
+}
+
+@media (min-width: 900px) {
+  .org-pedidos__lista {
+    columns: 2;
+  }
+}
+
+@media (min-width: 1500px) {
+  .org-pedidos__lista {
+    columns: 3;
+  }
+}
+
+.org-pedido {
+  break-inside: avoid;
+  padding: 1rem 0 1.15rem;
+  border-top: 1px solid var(--org-linha-fraca);
+}
+
+.org-pedido__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+}
+
+.org-pedido__codigo {
+  font-family: var(--org-mono);
+  font-size: 1.4rem;
+  letter-spacing: 0.05em;
+  color: var(--org-creme);
+}
+
+.org-pedido__hora,
+.org-pedido__rev {
+  font-family: var(--org-mono);
+  font-size: 0.86rem;
+  color: var(--org-verde-texto-3);
+}
+
+/* O nivel de evidencia fica ESCRITO em cada pedido, na forma do incompleto. */
+.org-pedido__nivel {
+  margin-left: auto;
+  padding: 0.14rem 0.65rem;
+  border: 1px dashed var(--org-neutro-traco);
+  border-radius: var(--org-raio-pilula);
+  font-family: var(--org-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-4);
+}
+
+/* Confianca e solidez: conciliado com a segunda fonte deixa de ser tracejado. */
+.org-pedido[data-nivel="conciliado"] .org-pedido__nivel {
+  border-style: solid;
+  border-color: var(--org-linha-clara);
+  color: var(--org-creme-3);
+}
+
+/*
+  As duas fontes discordam sobre este pedido. Isto e tensao operacional — o
+  unico uso de ambar nesta secao —, e fica dito em texto, nunca so em cor.
+*/
+.org-pedido__cruzamento {
+  margin: 0.5rem 0 0;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--org-ambar);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--org-creme-4);
+}
+
+.org-pedido__itens {
+  list-style: none;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.org-pedido__item {
+  display: grid;
+  grid-template-columns: 3.4ch minmax(0, 1fr);
+  column-gap: 0.7rem;
+  align-items: baseline;
+}
+
+.org-pedido__qtd {
+  font-family: var(--org-mono);
+  font-size: 1.08rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--org-creme);
+}
+
+.org-pedido__nome {
+  font-size: 1.08rem;
+  line-height: 1.3;
+  color: var(--org-creme-2);
+  overflow-wrap: anywhere;
+}
+
+.org-pedido__opcoes {
+  grid-column: 2;
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  font-size: 0.96rem;
+  line-height: 1.4;
+  color: var(--org-verde-texto-2);
+}
+
+/*
+  A observacao e a voz de quem pediu: fica sob o item a que pertence, em
+  serifa, e nunca em ambar — ambar e tensao operacional, e uma observacao nao
+  e alerta.
+*/
+.org-pedido__obs {
+  grid-column: 2;
+  margin: 0.35rem 0 0;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--org-creme-5);
+  font-family: var(--org-serifa);
+  font-style: italic;
+  font-size: 1.04rem;
+  line-height: 1.35;
+  color: var(--org-creme-3);
+  overflow-wrap: anywhere;
+}
+
+.org-pedido__obs-rotulo {
+  margin-right: 0.4rem;
+  font-family: var(--org-mono);
+  font-style: normal;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--org-verde-texto-3);
+}
+
+.org-fila[data-paralelo="sim"] {
+  gap: clamp(0.35rem, 2vw, 1.2rem);
+}
+
+.org-fila[data-paralelo="sim"] > .org-area {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.org-fila[data-paralelo="sim"] .org-area[data-forma="nucleo"] .org-area__corpo {
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  aspect-ratio: 1;
+}
+
+.org-legenda__atrasos {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  color: var(--org-creme);
+}
+.org-legenda__atrasos a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.org-area__info, .org-demanda-praca {
+  color: var(--org-verde-texto);
+}
+@media (max-width: 720px) {
+  .org-area__info, .org-demanda-praca {
+    font-size: 0.9rem;
+  }
+}
+
+.menu-layout {display:grid;grid-template-columns:minmax(10rem,13rem) minmax(0,1fr);gap:clamp(.65rem,2vw,2rem);align-items:start}
+.menu-layout aside {position:sticky;top:.5rem;padding:.65rem;border-inline-end:1px solid currentColor}
+.menu-layout nav {display:grid;gap:.25rem}
+.menu-layout nav a {color:inherit;text-decoration:none;padding:.65rem .5rem;line-height:1.2;border-radius:.35rem}
+.menu-layout nav a[aria-current] {background:#243a36;color:#fff}
+.menu-layout .turno-conteudo {min-width:0;overflow-wrap:anywhere}
+.menu-layout .org-palco:empty {display:none}
+.menu-layout h2,.menu-layout h3 {margin:.75rem 0}
+.menu-layout li {margin-block:.4rem}
+@media(max-width:600px){.menu-layout{grid-template-columns:minmax(5.8rem,27%) minmax(0,1fr);gap:.45rem}.menu-layout aside{padding:.2rem}.menu-layout nav a{font-size:.78rem;min-height:44px;display:flex;align-items:center}.menu-layout .turno-conteudo .org-superficie{max-width:100%}.menu-layout .org-fileira{flex-wrap:wrap}}
+.menu-pequeno{display:none}
+@media(max-width:600px){.menu-layout{display:block}.menu-layout .menu-grande{display:none}.menu-pequeno{display:block;margin:.3rem 0 .7rem}.menu-pequeno summary{cursor:pointer;padding:.65rem .4rem;font-weight:650}.menu-pequeno nav{max-width:19rem}}
+
+/* Consulta de turno: um resumo por produto, comanda e observações na mesma leitura. */
+.menu-itaim .turno-conteudo { min-width: 0; }
+.menu-itaim .turno-ficha, .menu-itaim .turno-foco, .turno-previsao section { margin-block: 1rem; }
+.menu-itaim .turno-lista { list-style: none; padding: 0; margin: .4rem 0 1rem; }
+.menu-itaim .turno-lista > li { padding: .5rem 0; border-bottom: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 18%, transparent); }
+.menu-itaim .turno-lista > li > strong { margin-inline-end: .45rem; }
+.menu-itaim .turno-produto summary { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; min-height: 44px; cursor: pointer; }
+.menu-itaim .turno-produto summary::before { content: "▸"; }
+.menu-itaim .turno-produto[open] > summary::before { content: "▾"; }
+.menu-itaim .turno-produto summary span { font-size: .92em; }
+.menu-itaim .turno-produto > .turno-lista { padding-inline-start: 1rem; }
+.menu-itaim .turno-link, .menu-itaim .turno-voltar { display: inline-block; padding-block: .5rem; text-decoration: underline; text-underline-offset: .18em; }
+.menu-itaim .turno-nota { display: block; margin-top: .15rem; }
+.menu-itaim .turno-variacao { padding-inline-start: .75rem; margin-block: .4rem; border-inline-start: 2px solid currentColor; }
+.menu-itaim .turno-legenda { font-size: .92em; }
+.menu-itaim .turno-previsao li { display: flex; justify-content: space-between; gap: .8rem; }
+.menu-itaim .turno-ficha, .menu-itaim .turno-produto, .menu-itaim .turno-foco { overflow-wrap: anywhere; }
+.menu-itaim :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media(max-width:600px) {
+  .menu-itaim .menu-pequeno { position: relative; }
+  .menu-itaim .menu-pequeno summary { min-height: 44px; }
+  .menu-itaim .menu-pequeno[open] nav { position: absolute; z-index: 5; width: min(100%, 19rem); max-height: 64vh; overflow-y: auto; background: var(--org-papel, #faf8f4); color: var(--org-tinta, #221f1c); border: 1px solid currentColor; padding: .5rem; }
+  .menu-itaim .menu-pequeno nav a { min-height: 44px; box-sizing: border-box; }
+}
+
+/* Copiloto Itaim · Agora em três perguntas (20/11). Estado sempre em texto; a cor só reforça. */
+.menu-itaim .turno-agora { display: grid; gap: .9rem; margin-block: .6rem 1.2rem; }
+.menu-itaim .turno-dados { padding: .55rem .7rem; border: 1px solid var(--org-linha-fraca, currentColor); border-radius: 6px; }
+.menu-itaim .turno-dados[data-estado="parcial"] { border-style: dashed; border-color: var(--org-neutro-traco, currentColor); }
+.menu-itaim .turno-dados[data-estado="velha"], .menu-itaim .turno-dados[data-estado="indisponivel"] { border-width: 2px; border-color: var(--org-falha-clara, currentColor); }
+.menu-itaim .turno-dados .turno-faltas { margin-top: .3rem; }
+.menu-itaim .turno-pergunta > h3 { margin: 0 0 .35rem; font-size: 1.08rem; }
+.menu-itaim .turno-acoes { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.menu-itaim .turno-acao { padding: .55rem .7rem; border: 1px solid var(--org-linha-fraca, currentColor); border-inline-start: 4px solid var(--org-linha, currentColor); border-radius: 6px; }
+.menu-itaim .turno-acao[data-tipo="atraso"], .menu-itaim .turno-acao[data-tipo="fonte"] { border-inline-start-color: var(--org-ambar, currentColor); }
+.menu-itaim .turno-acao__titulo { font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.menu-itaim .turno-acao__fatos { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .15rem .6rem; margin: .2rem 0 0; }
+.menu-itaim .turno-acao__fatos > div { display: contents; }
+.menu-itaim .turno-acao__fatos dt { font-weight: 650; }
+.menu-itaim .turno-acao__fatos dd { margin: 0; }
+.menu-itaim .turno-equipe > li[data-gravidade="2"] strong::after { content: " · agir"; font-weight: 600; }
+.menu-itaim .turno-recorte { margin: .7rem 0 .2rem; font-size: 1rem; }
+.menu-itaim .turno-comanda .turno-link { min-height: 44px; display: inline-flex; align-items: center; gap: .3rem; }
+.menu-itaim .turno-obs { display: block; margin-top: .15rem; font-weight: 650; }
+.menu-itaim .turno-abas { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin: -.2rem 0 .7rem; }
+.menu-itaim .turno-abas a { min-height: 44px; display: inline-flex; align-items: center; }
+.menu-itaim .turno-abas a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.menu-itaim .org-sub__link { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: .18em; color: inherit; }
+.menu-itaim .turno-mapa > h3 { margin: 0 0 .35rem; font-size: 1.08rem; }
+@media (max-width: 600px) {
+  .menu-itaim .turno-acao__fatos { grid-template-columns: minmax(0, 1fr); }
+  .menu-itaim .turno-acao__fatos dd { margin-bottom: .2rem; }
+}
+/* Os títulos das três perguntas e da consulta precisam ser lidos de relance: creme sobre o fundo escuro (contraste > 12:1). */
+.menu-itaim [data-copiloto-ifood] > h2, .menu-itaim .turno-pergunta > h3, .menu-itaim .turno-mapa > h3 { color: var(--org-creme, #f2ebd9); }
+.menu-itaim .turno-pergunta > h3 { font-size: 1.15rem; letter-spacing: .01em; }
+/* Links do Copiloto (ação, praça, produto, comanda, abas): verde vivo do tema sobre o fundo escuro (contraste ~9:1). */
+.menu-itaim [data-copiloto-ifood] a, .menu-itaim .org-sub__link { color: var(--org-vivo, #8cc63f); }
+.menu-itaim [data-copiloto-ifood] a:hover { color: var(--org-vivo-hover, #9ed64f); }
+.menu-itaim [data-copiloto-ifood] section > h3, .menu-itaim [data-copiloto-ifood] h4 { color: var(--org-creme, #f2ebd9); }
+
+/* ---------------------------------------------------------------------------
+   Imprimir: relatórios para a bobina térmica da Epson do caixa (TM-T20X, rolo de 80 mm, 72 mm úteis).
+   Na tela, a prévia é papel (preto no branco em qualquer tema). No papel sai só o bilhete escolhido,
+   monocromático e sem fundo; o resto da página some só durante a impressão pelo botão.
+   --------------------------------------------------------------------------- */
+.menu-itaim .impressao { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .menu-itaim .impressao { grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); align-items: start; } }
+.menu-itaim .impressao fieldset { border: 1px solid var(--org-linha-fraca, currentColor); border-radius: 6px; margin: 0 0 .7rem; padding: .3rem .7rem .5rem; min-width: 0; }
+.menu-itaim .impressao legend { font-weight: 700; padding: 0 .3rem; }
+/* A regra global de label (cor --ink-2, para fundo claro) deixava os rótulos em 1,3:1 no tema escuro. */
+.menu-itaim .impressao__opcao { display: flex; align-items: center; gap: .55rem; min-height: 44px; margin: 0; cursor: pointer;
+  color: var(--org-creme, #f2ebd9); font-size: 1rem; }
+.menu-itaim .impressao__opcao input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--org-vivo, #8cc63f); }
+.menu-itaim .impressao__botao { min-height: 52px; width: 100%; font: inherit; font-size: 1.05rem; font-weight: 750; border-radius: 8px;
+  border: 2px solid var(--org-vivo, #8cc63f); background: var(--org-vivo, #8cc63f); color: #10140c; cursor: pointer; }
+.menu-itaim .impressao__botao:hover { background: var(--org-vivo-hover, #9ed64f); }
+.menu-itaim .impressao__botao:focus-visible { outline: 3px solid var(--org-creme, #f2ebd9); outline-offset: 2px; }
+.menu-itaim .impressao__botao:disabled { background: transparent; color: inherit; border-style: dashed; cursor: not-allowed; }
+.menu-itaim .impressao__aviso { font-weight: 700; }
+.menu-itaim .impressao__previa > h3 { margin: 0 0 .4rem; }
+.menu-itaim .impressao:has(input[name="rel"][value="motoboy"]:not(:checked)) [data-relatorio="motoboy"],
+.menu-itaim .impressao:has(input[name="rel"][value="pracas"]:not(:checked)) [data-relatorio="pracas"],
+.menu-itaim .impressao:has(input[name="rel"][value="so-quentes"]:not(:checked)) [data-relatorio="so-quentes"],
+.menu-itaim .impressao:has(input[name="rel"][value="quentes-enrolados"]:not(:checked)) [data-relatorio="quentes-enrolados"],
+.menu-itaim .impressao:has(input[name="rel"][value="todos-combinados"]:not(:checked)) [data-relatorio="todos-combinados"],
+.menu-itaim .impressao:has(input[name="rel"][value="so-combinados"]:not(:checked)) [data-relatorio="so-combinados"],
+.menu-itaim .impressao:has(input[name="rel"][value="todos-enrolados"]:not(:checked)) [data-relatorio="todos-enrolados"],
+.menu-itaim .impressao:has(input[name="rel"][value="so-enrolados"]:not(:checked)) [data-relatorio="so-enrolados"],
+.menu-itaim .impressao:has(input[name="rel"][value="outras-combinacoes"]:not(:checked)) [data-relatorio="outras-combinacoes"],
+.menu-itaim .impressao:has(input[name="rel"][value="sacolas"]:not(:checked)) [data-relatorio="sacolas"],
+.menu-itaim .impressao:has(input[name="rel"][value="sem-teknisa"]:not(:checked)) [data-relatorio="sem-teknisa"] { display: none; }
+.bilhete-termico { box-sizing: border-box; width: 72mm; max-width: 100%; padding: 4mm 3mm 6mm; background: #fff; color: #000;
+  font: 12px/1.3 Arial, "Helvetica Neue", Helvetica, sans-serif; border: 1px dashed #777; box-shadow: 0 2px 10px rgb(0 0 0 / .35); overflow-wrap: anywhere; }
+.bilhete-termico[data-bobina="58"] { width: 48mm; font-size: 10.5px; }
+.menu-itaim [data-copiloto-ifood] .bilhete-termico h4 { color: #000; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__cabeca { text-align: center; padding-bottom: 2mm; margin-bottom: 1mm; border-bottom: 1px dashed #000; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__cabeca p { margin: 0 0 .6mm; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__cabeca .bilhete__lista { text-align: left; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__marca { font-size: 1.15em; font-weight: 800; letter-spacing: .02em; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__estado:not([data-estado="completa"]) strong { text-decoration: underline; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__secao { padding: 1mm 0 2mm; border-bottom: 1px dashed #000; }
+:is(.bilhete-termico, #impressao-termica) h4 { margin: 1.6mm 0 .6mm; font-size: 1.05em; font-weight: 800; color: #000; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__legenda { margin: 0 0 1mm; font-size: .9em; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__lista { list-style: none; margin: 0; padding: 0; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2mm;
+  padding: .5mm 0; border-top: 1px dotted #000; break-inside: avoid; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__linha:first-child { border-top: 0; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__id { font-weight: 700; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__valor { font-weight: 800; text-align: right; white-space: nowrap; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__nota { grid-column: 1 / -1; }
+:is(.bilhete-termico, #impressao-termica) .bilhete__fim { margin: 2mm 0 0; text-align: center; font-size: .9em; }
+#impressao-termica { display: none; }
+@media print {
+  html.imprimindo-bilhete, html.imprimindo-bilhete body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important;
+    min-height: 0 !important; height: auto !important; }
+  html.imprimindo-bilhete body > :not(#impressao-termica) { display: none !important; }
+}
+
+/* ---------------------------------------------------------------------------
+   Relatórios da loja: período, cobertura, totais, praças, produtos, série, horas e dias da semana.
+   Barras horizontais em CSS puro; números tabulares; rótulos com cor explícita (a regra global de label
+   é para fundo claro).
+   --------------------------------------------------------------------------- */
+.menu-itaim .relatorios > section { margin-top: 1.1rem; }
+.menu-itaim .relatorios h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.menu-itaim .rel-livre { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .8rem; margin: .2rem 0 .8rem; }
+.menu-itaim .rel-livre label { display: flex; flex-direction: column; gap: .2rem; margin: 0; font-size: .95rem; color: var(--org-creme, #f2ebd9); }
+.menu-itaim .rel-livre input { min-height: 44px; padding: 0 .5rem; font: inherit; border-radius: 6px; border: 1px solid #5f7064;
+  background: transparent; color: var(--org-creme, #f2ebd9); color-scheme: dark; }
+.menu-itaim .rel-livre button { min-height: 44px; padding: 0 1rem; font: inherit; font-weight: 700; border-radius: 6px; cursor: pointer;
+  border: 2px solid var(--org-vivo, #8cc63f); background: transparent; color: var(--org-vivo, #8cc63f); }
+.menu-itaim .rel-livre :is(input, button):focus-visible { outline: 3px solid var(--org-creme, #f2ebd9); outline-offset: 2px; }
+.menu-itaim .rel-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin-top: .8rem; }
+.menu-itaim .rel-cartao { display: grid; gap: .1rem; padding: .5rem .7rem; border: 1px solid #5f7064; border-radius: 8px; }
+.menu-itaim .rel-cartao span { font-size: .88rem; color: #c9d1c4; }
+.menu-itaim .rel-cartao strong { font-size: 1.5rem; color: var(--org-creme, #f2ebd9); font-variant-numeric: tabular-nums; }
+.menu-itaim .rel-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.menu-itaim .rel-barras li { display: grid; grid-template-columns: minmax(5.5rem, 10rem) minmax(0, 1fr) auto; align-items: center; gap: .6rem; }
+.menu-itaim .rel-barras__trilho { height: .7rem; border-radius: 4px; background: rgb(255 255 255 / .1); overflow: hidden; }
+.menu-itaim .rel-barras__barra { display: block; height: 100%; border-radius: 4px; background: var(--org-vivo, #8cc63f); }
+.menu-itaim .rel-barras__valor { font-size: .92rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.menu-itaim .rel-produtos { counter-reset: posicao; list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.menu-itaim .rel-produtos li { counter-increment: posicao; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .5rem; align-items: baseline; }
+.menu-itaim .rel-produtos li::before { content: counter(posicao) "."; text-align: right; color: #c9d1c4; }
+.menu-itaim .rel-produtos small { margin-inline-start: .35rem; font-size: .85rem; color: #c9d1c4; }
+.menu-itaim .rel-produtos strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .menu-itaim .rel-barras li { grid-template-columns: minmax(4.5rem, 6.5rem) minmax(0, 1fr) auto; gap: .4rem; }
+}
+
+/* ---------------------------------------------------------------------------
+   Itaim, 20/11 (pedido do César): a tela Agora é o desenho do caminho do pedido, e o espaço é da operação.
+   1) Uma navegação só. No Copiloto do Itaim o trilho de módulos do shell, o botão dele, a barra de módulos
+      do celular e a trilha "DeliveryOS / ..." saem; o cabeçalho repetido do organismo também. A faixa de
+      ambiente e o topo do shell continuam dizendo de onde vem a leitura.
+   2) O desenho: territórios e células (Organismo V3.3), número grande, palavra de balcão. Estado muda borda,
+      fundo e texto juntos — a cor nunca é o único sinal.
+   --------------------------------------------------------------------------- */
+body.modo-itaim, body.modo-itaim .shell { background: var(--org-fundo, #08130d); }
+body.modo-itaim .shell__menu, body.modo-itaim .shell__nav, body.modo-itaim .shell__nav-mobile, body.modo-itaim #contexto { display: none; }
+body.modo-itaim .shell__conteudo { padding: 0; }
+/* Em tela estreita o topo do shell ganhava uma segunda linha só para "Unidade da leitura · Itaim", que a faixa já diz. */
+@media (max-width: 904px) { body.modo-itaim .shell__unidade { display: none; } }
+body.modo-itaim .shell__conteudo > * { max-width: none; }
+.org.menu-itaim { margin: 0; padding-top: clamp(.8rem, 2vw, 1.3rem); }
+.menu-itaim .org-topo { display: none; }
+body.modo-itaim .menu-layout aside { top: 4.6rem; }
+.menu-itaim .menu-grande h2 { margin: .1rem 0 .5rem; font-family: var(--org-mono); font-size: .78rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--org-verde-texto-3); }
+.menu-itaim .menu-layout nav a { font-size: 1.02rem; }
+.menu-itaim .menu-layout nav a:not([aria-current]):hover { background: rgb(255 255 255 / .05); }
+.menu-itaim .menu-outros { display: inline-flex; align-items: center; min-height: 44px; margin-top: .6rem; padding: 0 .5rem; font-size: .88rem; color: var(--org-verde-texto-3); }
+/* Painel para entregadores: abre outra janela (a TV da loja). A seta diz isso sem palavra a mais; o leitor de tela não a lê. */
+.menu-itaim a[target="_blank"]::after { content: " ↗" / ""; }
+.menu-itaim .menu-pequeno summary { list-style: none; display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .85rem; border: 1px solid var(--org-linha-clara); border-radius: 10px; }
+.menu-itaim .menu-pequeno summary::-webkit-details-marker { display: none; }
+.menu-itaim .menu-pequeno summary span { font-weight: 500; color: var(--org-creme-serifa); }
+
+/* —— Agora: o organismo do Itaim (pacote visual V2 · Organismo V3.3 · anchors "pressão" e "mobile" da Fase 0) ——
+   A área cresce em degraus (1 normal · 2 tensão · 3 a atenção soberana), nunca continuamente; só o nó soberano
+   pulsa e só o fio dele corre; atraso é tracejado âmbar parado; ausência é tracejado neutro; falha é ardósia. */
+.menu-itaim .fluxo { display: grid; gap: clamp(.5rem, 1.4vh, .9rem); margin: 0 0 1.2rem; }
+.menu-itaim .fluxo__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.menu-itaim .fluxo__cabeca { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .4rem 1.6rem; }
+.menu-itaim .fluxo__manchete { margin: 0; max-width: 36ch; font-family: var(--org-serifa); font-weight: 400; font-size: clamp(1.35rem, 2.2vw, 2rem); line-height: 1.2; color: var(--org-creme); }
+.menu-itaim .fluxo__manchete-rotulo { display: block; margin-bottom: .3rem; font-family: var(--org-mono); font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--org-ambar); }
+.menu-itaim .fluxo__manchete[data-estado="calmo"] strong { font-weight: 500; color: var(--org-vivo); }
+.menu-itaim .fluxo__manchete[data-estado="parado"] { color: var(--org-falha-texto); }
+.menu-itaim .fluxo__manchete[data-estado="parado"] strong { font-weight: 500; }
+.menu-itaim [data-copiloto-ifood] .fluxo__manchete a { color: var(--org-creme); text-decoration: none; border-bottom: 1px solid var(--org-ambar-borda-fraca); }
+.menu-itaim [data-copiloto-ifood] .fluxo__manchete a:hover { color: var(--org-creme); border-bottom-color: var(--org-ambar); }
+.menu-itaim [data-copiloto-ifood] .fluxo__manchete a.fluxo__mais { display: inline-block; margin-top: .4rem; font-family: var(--org-mono); font-size: .86rem; color: var(--org-vivo); border: 0; white-space: nowrap; }
+.menu-itaim .fluxo__dados { justify-self: end; max-width: 30rem; padding-top: .2rem; text-align: end; font-family: var(--org-mono); font-size: .8rem; line-height: 1.55; color: var(--org-verde-texto-2); }
+.menu-itaim .fluxo__vida { color: var(--org-creme-2); }
+.menu-itaim .fluxo__ponto { display: inline-block; width: .55rem; height: .55rem; margin-inline-end: .4rem; vertical-align: .05em; border-radius: 50%; background: var(--org-vivo); }
+.menu-itaim .fluxo__dados[data-estado="parcial"] .fluxo__ponto { background: transparent; border: 1.5px dashed var(--org-neutro-traco); box-sizing: border-box; }
+.menu-itaim .fluxo__dados:is([data-estado="velha"], [data-estado="indisponivel"]) .fluxo__ponto { background: var(--org-falha-clara); border-radius: 2px; }
+.menu-itaim .fluxo__faltas { display: inline-block; margin-inline-start: .5rem; }
+.menu-itaim .fluxo__faltas summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; color: var(--org-creme); text-decoration: underline; text-underline-offset: .18em; }
+.menu-itaim .fluxo__faltas ul { margin: 0 0 .4rem; padding-inline-start: 1.1rem; text-align: start; }
+
+.menu-itaim .fluxo__organismo { display: grid; justify-items: center; }
+.menu-itaim .fluxo__fileira { width: 100%; display: flex; justify-content: center; }
+.menu-itaim .fluxo__elo { display: none; }
+.menu-itaim .fluxo__fios { display: block; width: 100%; height: clamp(22px, 5vh, 58px); overflow: visible; }
+.menu-itaim .fluxo__fio { fill: none; stroke: var(--org-linha-clara); stroke-width: 1.5; }
+.menu-itaim .fluxo__fio[data-intensidade="inerte"] { stroke: var(--org-linha-forte); stroke-dasharray: 3 6; }
+.menu-itaim .fluxo__fio[data-intensidade="ativa"] { stroke: var(--org-ambar-traco); stroke-width: 2; stroke-dasharray: 4 6; }
+.menu-itaim .fluxo__fio[data-intensidade="carregada"] { stroke: var(--org-ambar); stroke-width: 3; stroke-dasharray: 5 5; animation: orgFluxo var(--org-fluxo, 1.6s) linear infinite; }
+/* Produção: cada núcleo com hastes, para o fio chegar ao corpo qualquer que seja o degrau. */
+.menu-itaim .fluxo__fileira[data-fileira="producao"] { position: relative; align-items: stretch; }
+.menu-itaim .fluxo__praca { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.menu-itaim .fluxo__haste { flex: 1 1 0; min-height: .45rem; border-inline-start: 1.5px solid var(--org-linha-clara); }
+.menu-itaim .fluxo__praca[data-intensidade="inerte"] .fluxo__haste--baixo { border-inline-start: 1.5px dashed var(--org-linha-forte); }
+.menu-itaim .fluxo__praca:is([data-intensidade="ativa"], [data-intensidade="carregada"]) .fluxo__haste--baixo { border-inline-start: 2px dashed var(--org-ambar-traco); }
+.menu-itaim .fluxo__praca[data-intensidade="carregada"] .fluxo__haste--baixo { border-inline-start: 3px dashed var(--org-ambar); }
+.menu-itaim .fluxo__territorio { position: absolute; top: 0; bottom: 0; z-index: 0; box-sizing: border-box; border: 1px dashed var(--org-linha-discreta); border-radius: 30px; }
+.menu-itaim .fluxo__territorio-nome { position: absolute; top: .45rem; left: 1.1rem; font-family: var(--org-mono); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--org-verde-texto-3); }
+/* Os corpos. Núcleo é produção viva (círculo); pílula é travessia (Caixa, Sacolas, Motoboy). */
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  text-align: center; text-decoration: none; color: var(--org-creme); border: 1px solid var(--org-vivo-borda);
+  background: radial-gradient(circle at 50% 40%, var(--org-vivo-veu), transparent 72%); transition: transform .2s ease, border-color .2s ease; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula:hover { transform: scale(1.03); border-color: var(--org-vivo); color: var(--org-creme); }
+.menu-itaim a.fluxo__celula:focus-visible { outline: 2px solid var(--org-vivo); outline-offset: 3px; }
+/* O desenho usa a altura que a tela tem (vh) e a largura da coluna (%), e os degraus continuam distintos nos dois
+   limites: o soberano dá a altura da fileira, então os outros podem ser grandes e legíveis. */
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo { --d: clamp(124px, 21vh, 200px); --c: 80%; flex: none; width: min(var(--d), var(--c)); aspect-ratio: 1; border-radius: 50%; padding: .5rem; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="2"] { --d: clamp(132px, 23vh, 212px); --c: 88%; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="3"] { --d: clamp(140px, 26vh, 232px); --c: 96%; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="0"] { --d: clamp(118px, 19.5vh, 186px); --c: 76%; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula--pilula { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .55rem; row-gap: 0;
+  min-width: min(19rem, 100%); max-width: 100%; border-radius: var(--org-raio-pilula, 999px); padding: .55rem 1.6rem; }
+.menu-itaim a.fluxo__celula--pilula :is(.fluxo__marca, .fluxo__detalhe, .fluxo__alerta, .fluxo__nota) { flex-basis: 100%; justify-content: center; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula--pilula[data-degrau="3"] { min-width: min(24rem, 100%); padding-block: .7rem; }
+/* Degraus: borda, véu, tamanho, pontos e texto mudam juntos — a cor nunca é o único sinal. */
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula[data-degrau="2"] { border-color: var(--org-ambar-borda-fraca); background: radial-gradient(circle at 50% 40%, var(--org-ambar-veu-fraco), transparent 78%); }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula[data-degrau="3"] { border-color: var(--org-ambar-borda);
+  background: radial-gradient(circle at 50% 40%, var(--org-ambar-veu), rgba(224, 142, 58, .08) 60%, transparent 78%); box-shadow: 0 14px 34px -16px rgba(224, 142, 58, .5); }
+.menu-itaim a.fluxo__celula[data-degrau="3"]::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--org-ambar-pulso); pointer-events: none;
+  animation: orgPulso var(--org-pulso, 2.4s) var(--motion-ease-calm, ease-out) infinite; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula[data-degrau="0"] { border: 1px dashed var(--org-neutro); background: none; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula[data-estado="vazio"] { border-color: var(--org-linha-forte); background: none; }
+.menu-itaim [data-copiloto-ifood] a.fluxo__celula[data-estado="parado"] { border: 1px solid var(--org-falha-borda); background: var(--org-falha-veu); }
+.menu-itaim .fluxo__marca { display: flex; gap: 4px; margin-bottom: 3px; }
+.menu-itaim .fluxo__marca i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--org-vivo); }
+.menu-itaim a.fluxo__celula[data-degrau="2"] .fluxo__marca i { background: var(--org-ambar); }
+.menu-itaim a.fluxo__celula[data-degrau="3"] .fluxo__marca i { background: var(--org-ambar-claro); }
+.menu-itaim a.fluxo__celula[data-estado="vazio"] .fluxo__marca i { background: var(--org-verde-texto-4); }
+.menu-itaim .fluxo__marca i[data-solida="nao"] { box-sizing: border-box; background: none; border: 1px dashed var(--org-neutro-traco); }
+.menu-itaim .fluxo__nome { font-family: var(--org-serifa); font-size: 1.08rem; line-height: 1.1; color: var(--org-creme); }
+.menu-itaim a.fluxo__celula[data-degrau="3"] .fluxo__nome { font-size: 1.26rem; }
+.menu-itaim .fluxo__leitura { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .3rem; }
+.menu-itaim .fluxo__numero { font-family: var(--org-interface); font-size: clamp(1.6rem, 3.3vh, 2.25rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.menu-itaim a.fluxo__celula[data-degrau="3"] .fluxo__numero { font-size: clamp(1.8rem, 3.9vh, 2.55rem); }
+.menu-itaim .fluxo__unidade { font-size: .8rem; color: var(--org-creme-3); }
+.menu-itaim .fluxo__detalhe { font-size: .76rem; color: var(--org-verde-texto-2); }
+.menu-itaim .fluxo__alerta { margin-top: 2px; max-width: 17ch; font-family: var(--org-mono); font-size: .74rem; line-height: 1.25; color: var(--org-verde-texto-2); }
+.menu-itaim a.fluxo__celula--pilula .fluxo__alerta { max-width: none; font-size: .8rem; }
+.menu-itaim .fluxo__nota { font-size: .74rem; line-height: 1.2; color: var(--org-verde-texto-2); }
+.menu-itaim a.fluxo__celula[data-estado="andando"] .fluxo__alerta { color: var(--org-vivo); }
+.menu-itaim a.fluxo__celula[data-estado="vence"] .fluxo__alerta { color: var(--org-ambar); }
+.menu-itaim a.fluxo__celula[data-estado="atraso"] .fluxo__alerta { font-weight: 600; color: var(--org-ambar-claro); }
+.menu-itaim a.fluxo__celula[data-estado="vazio"] :is(.fluxo__numero, .fluxo__alerta) { font-weight: 600; color: var(--org-verde-texto-3); }
+.menu-itaim a.fluxo__celula:is([data-estado="parado"], [data-estado="sem_dado"]) :is(.fluxo__alerta, .fluxo__unidade) { color: var(--org-falha-texto); }
+/* Saída: Sacolas no centro, onde os fios chegam; o Motoboy à direita, pela passagem. */
+/* A coluna do meio tem largura fixa, para as Sacolas ficarem no centro e sobrar lugar igual para o Motoboy. */
+.menu-itaim .fluxo__fileira[data-fileira="saida"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem) minmax(0, 1fr); align-items: center; }
+.menu-itaim .fluxo__fileira[data-fileira="saida"] > [data-no="sacolas"] { grid-column: 2; width: 100%; min-width: 0; }
+.menu-itaim .fluxo__saida { grid-column: 3; display: flex; align-items: center; min-width: 0; }
+.menu-itaim .fluxo__saida > a.fluxo__celula--pilula { min-width: 0; flex: 1 1 auto; max-width: 22rem; }
+.menu-itaim .fluxo__passagem { flex: 0 0 clamp(1rem, 2.6vw, 2.4rem); border-top: 1.5px solid var(--org-linha-clara); }
+.menu-itaim .fluxo__passagem[data-intensidade="inerte"] { border-top: 1.5px dashed var(--org-linha-forte); }
+.menu-itaim .fluxo__passagem:is([data-intensidade="ativa"], [data-intensidade="carregada"]) { border-top: 2px dashed var(--org-ambar-traco); }
+.menu-itaim .fluxo__passagem[data-intensidade="carregada"] { border-top: 3px dashed var(--org-ambar); }
+@media (prefers-reduced-motion: reduce) {
+  .menu-itaim .fluxo__fio[data-intensidade="carregada"], .menu-itaim a.fluxo__celula[data-degrau="3"]::after { animation: none; }
+}
+/* Celular: fluxo próprio, nunca desktop comprimido (anchor "mobile"): fileiras empilhadas, três núcleos por linha. */
+@media (max-width: 600px) {
+  .menu-itaim .fluxo__cabeca { grid-template-columns: minmax(0, 1fr); }
+  .menu-itaim .fluxo__dados { justify-self: start; text-align: start; font-size: .76rem; }
+  .menu-itaim .fluxo__manchete { font-size: 1.3rem; }
+  .menu-itaim .fluxo__fios, .menu-itaim .fluxo__haste, .menu-itaim .fluxo__territorio { display: none; }
+  .menu-itaim .fluxo__elo { display: block; width: 0; height: .7rem; border-inline-start: 1.5px solid var(--org-linha-clara); }
+  .menu-itaim a.fluxo__celula--pilula .fluxo__marca { display: none; }
+  .menu-itaim .fluxo__fileira[data-fileira="producao"] { flex-wrap: wrap; row-gap: .45rem; }
+  .menu-itaim .fluxo__praca { flex: 0 0 33.333%; }
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo { --d: 100px; width: min(var(--d), 97%); padding: .3rem; }
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="2"] { --d: 106px; }
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="3"] { --d: 114px; }
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="0"] { --d: 96px; }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__nome { font-size: .84rem; }
+  .menu-itaim a.fluxo__celula--nucleo[data-degrau="3"] .fluxo__nome { font-size: .92rem; }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__numero { font-size: 1.35rem; }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__unidade { font-size: .66rem; }
+  .menu-itaim a.fluxo__celula--nucleo :is(.fluxo__unidade-resto, .fluxo__detalhe, .fluxo__nota) { display: none; }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__alerta { max-width: 12ch; font-size: .62rem; }
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--pilula { width: 100%; min-width: 0; padding: .45rem 1.1rem; }
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] { display: flex; flex-direction: column; align-items: stretch; }
+  .menu-itaim .fluxo__saida { flex-direction: column; align-items: stretch; }
+  .menu-itaim .fluxo__saida > a.fluxo__celula--pilula { width: 100%; }
+  .menu-itaim .fluxo__passagem { flex: 0 0 .7rem; align-self: center; border-top: 0; border-inline-start: 1.5px solid var(--org-linha-clara); }
+  .menu-itaim .fluxo__passagem:is([data-intensidade="ativa"], [data-intensidade="carregada"]) { border-top: 0; border-inline-start: 2px dashed var(--org-ambar-traco); }
+  .menu-itaim .fluxo__passagem[data-intensidade="inerte"] { border-top: 0; border-inline-start: 1.5px dashed var(--org-linha-forte); }
+}
+/* O texto do núcleo acompanha o tamanho do círculo (o degrau cresce com a letra junto) e nunca fica menor que o
+   legível; sem suporte a cqi, valem os tamanhos fixos acima. Medido: em 1366x768 a última linha passava 10 px. */
+@supports (font-size: 1cqi) {
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo { container-type: inline-size; }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__nome { font-size: clamp(.8rem, 11.4cqi, 1.32rem); }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__numero { font-size: clamp(1.25rem, 22cqi, 2.7rem); }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__unidade { font-size: clamp(.62rem, 8.6cqi, .88rem); }
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__detalhe { font-size: clamp(.62rem, 8.2cqi, .84rem); }
+  .menu-itaim a.fluxo__celula--nucleo :is(.fluxo__alerta, .fluxo__nota) { font-size: clamp(.6rem, 7.9cqi, .8rem); }
+}
+/* —— Painel dos entregadores (TV da loja, pedido do César em 20/11): tela cheia, sem menu e sem a moldura do shell.
+   O tamanho de tudo nasce de --pm, que cresce com a tela (de um monitor de caixa a uma TV 4K) para ser lido de longe.
+   Verde só para "pronto"; nenhum âmbar: o painel é para acalmar quem espera, não para cobrar. —— */
+body.modo-painel .faixa-ambiente, body.modo-painel .shell__topo { display: none; }
+body.modo-painel .org.painel-tela { min-height: 100vh; margin: 0; padding: 0; }
+.painel-tela .org-topo, .painel-tela .org-palco:empty, .painel-tela [data-resumo-operacao]:empty { display: none; }
+.painel-motoboys { --pm: clamp(15px, calc(1.05vw + .35vh), 44px); box-sizing: border-box; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1em;
+  padding: 1.3em 1.9em 1em; font-size: var(--pm); font-family: var(--org-interface); color: var(--org-creme); }
+.pm-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: .4em 1.6em; padding-bottom: .75em; border-bottom: 1px solid var(--org-linha); }
+.pm-marca { display: grid; gap: .1em; }
+.pm-marca__sistema { font-family: var(--org-mono); font-size: .62em; letter-spacing: .18em; text-transform: uppercase; color: var(--org-verde-texto-2); }
+.pm-marca__casa { font-family: var(--org-serifa); font-size: 1.05em; color: var(--org-creme-2); }
+.pm-titulo { margin: 0; font-family: var(--org-serifa); font-weight: 400; font-size: 2em; line-height: 1.05; color: var(--org-creme); }
+.pm-relogio { font-weight: 700; font-size: 2.3em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--org-creme); }
+.pm-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.6em; align-content: start; }
+.pm-coluna { display: grid; align-content: start; gap: .65em; min-width: 0; }
+.pm-coluna__cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2em .9em; }
+.pm-coluna__cabeca h2 { margin: 0; display: flex; align-items: baseline; gap: .5em; font-family: var(--org-mono); font-weight: 600; font-size: 1em; letter-spacing: .16em; text-transform: uppercase; }
+.pm-coluna[data-coluna="pronto"] h2 { color: var(--org-vivo); }
+.pm-coluna[data-coluna="preparo"] h2 { color: var(--org-creme-serifa); }
+.pm-contagem { padding: .02em .55em; border: 1px solid currentColor; border-radius: 999px; font-family: var(--org-interface); font-size: 1.05em; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.pm-coluna__cabeca p { margin: 0; font-size: .82em; color: var(--org-verde-texto-2); }
+.pm-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; }
+.pm-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .2em 1.1em; padding: .55em 1em .55em .9em;
+  border: 1px solid var(--org-linha-forte); border-inline-start: .32em solid var(--org-linha-clara); border-radius: 14px; background: var(--org-fundo-alto); }
+.pm-coluna[data-coluna="pronto"] .pm-linha { border-color: var(--org-vivo-borda); border-inline-start-color: var(--org-vivo);
+  background: linear-gradient(90deg, var(--org-vivo-veu), transparent 62%), var(--org-fundo-alto); }
+.pm-codigo { font-weight: 700; font-size: 1.7em; line-height: 1; font-variant-numeric: tabular-nums; }
+.pm-quem { display: grid; min-width: 0; }
+.pm-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--org-serifa); font-weight: 600; font-size: 1.42em; line-height: 1.12; color: var(--org-creme); }
+.pm-espera { font-size: .9em; color: var(--org-verde-texto); }
+.pm-entrega { display: grid; justify-items: end; text-align: end; }
+.pm-rotulo { font-family: var(--org-mono); font-size: .62em; letter-spacing: .14em; text-transform: uppercase; color: var(--org-verde-texto-2); }
+.pm-hora { font-weight: 700; font-size: 1.55em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--org-creme); }
+.pm-vazio { margin: .2em 0; font-size: .95em; color: var(--org-verde-texto-2); }
+.pm-mais { margin: 0; font-family: var(--org-mono); font-size: .8em; color: var(--org-verde-texto-2); }
+.pm-aviso { display: grid; gap: .5em; align-self: center; justify-self: center; text-align: center; }
+.pm-aviso__frase { margin: 0; font-family: var(--org-serifa); font-size: 2.1em; color: var(--org-creme); }
+.pm-aviso p:not(.pm-aviso__frase) { margin: 0; color: var(--org-verde-texto-2); }
+.pm-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .55em; font-family: var(--org-mono); font-size: .66em; color: var(--org-verde-texto-2); }
+.pm-ponto { display: inline-block; width: .65em; height: .65em; border-radius: 50%; background: var(--org-vivo); }
+.painel-motoboys[data-estado="parado"] .pm-relogio { color: var(--org-creme-serifa); }
+/* Tela em pé, celular ou monitor estreito: uma coluna só, Pronto primeiro. */
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .painel-motoboys { --pm: clamp(15px, 3.7vw, 30px); padding: 1em .9em; }
+  .pm-topo { grid-template-columns: minmax(0, 1fr) auto; }
+  .pm-titulo { grid-column: 1 / -1; grid-row: 2; font-size: 1.6em; }
+  .pm-colunas { grid-template-columns: minmax(0, 1fr); }
+  .pm-linha { gap: .15em .7em; padding: .5em .7em .5em .65em; }
+  /* Tela estreita: nome longo quebra em duas linhas, nunca é cortado. */
+  .pm-nome { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+}
+
+.imprimir-atalho { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .8rem; }
+.menu-itaim .imprimir-atalho .impressao__botao { min-height:44px; width:auto; padding:.45rem 1rem; }
+.menu-itaim .impressao__teste { min-height:44px; padding:.4rem .8rem; color:var(--org-creme); background:transparent; border:1px solid currentColor; border-radius:6px; font:inherit; cursor:pointer; }
+.imprimir-atalho a { font-size:.8rem; text-decoration:underline; text-underline-offset:.2em; }
+.imprimir-atalho button:disabled { opacity:.6; }
+:is(.bilhete-termico,#impressao-termica) .producao-papel__praca { margin:2.4mm 0 0; }
+:is(.bilhete-termico,#impressao-termica) .producao-papel__praca h4 { font-size:15pt; text-transform:uppercase; border-bottom:1.2pt solid #000; margin:2mm 0 .7mm; break-after:avoid; }
+.producao-papel__pedido { padding:1.4mm 0; border-bottom:.6pt solid #000; break-inside:avoid; }
+.producao-papel__id { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:0 2mm; }
+.producao-papel__id b { font-size:14pt; font-weight:800; }
+.producao-papel__id span { font-size:10.5pt; font-weight:650; }
+.producao-papel__prazo { display:block; font-size:11.5pt; }
+.producao-papel__pedido ul { margin:.8mm 0 0; padding:0; list-style:none; }
+.producao-papel__pedido li { font-size:12.5pt; overflow-wrap:anywhere; margin:.7mm 0 0; }
+/* Código de barras da comanda (Code 128, 21/11): barras pretas sem suavização; na bobina de 58 mm encolhe para caber. */
+.producao-papel__codigo { margin:1.2mm 0 .4mm; line-height:0; }
+.producao-papel__codigo svg { display:block; max-width:100%; }
+/* Bobina de 58 mm (48 mm úteis): o código não encolhe por escala, que deixaria barras de 2,6 pontos; 0,25 mm = 2 pontos
+   inteiros da TM-T20X (203 dpi). Zona quieta de 10 módulos continua dentro do próprio desenho. */
+#impressao-termica[data-bobina="58"] .producao-papel__codigo svg, .bilhete-termico[data-bobina="58"] .producao-papel__codigo svg { width:calc(var(--modulos) * 0.25mm); }
+/* Observação do pedido inteiro no papel (21/11): a alergia sai também na fila impressa, em negrito. */
+.producao-papel__obs { margin:.8mm 0 0; font-size:11pt; font-weight:800; overflow-wrap:anywhere; }
+.producao-papel__pedido li span { display:block; font-size:11pt; font-weight:600; }
+html.imprimindo-bilhete #impressao-termica {
+  display:block; box-sizing:border-box; width:72mm; margin:0 auto; padding:2mm 0 4mm;
+  font:600 12pt/1.22 Arial, sans-serif; color:#000; background:#fff; print-color-adjust:exact; -webkit-print-color-adjust:exact;
+}
+html.imprimindo-bilhete #impressao-termica[data-bobina="58"] { width:48mm; font-size:10.5pt; }
+#impressao-termica .bilhete__cabeca { font-size:11pt; }
+@media screen {
+  html.imprimindo-bilhete #impressao-termica { position:fixed; top:0; left:-10000px; visibility:hidden; pointer-events:none; }
+}
+@media print {
+  html.imprimindo-bilhete #impressao-termica * { opacity:1; color:#000 !important; text-shadow:none; }
+  #impressao-termica .bilhete__linha { break-inside:avoid; }
+  #impressao-termica h4 { break-after:avoid; }
+}
+.menu-itaim .turno-faixa { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; margin:.45rem 0; }
+.turno-numeros { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; flex:1; }
+.menu-itaim [data-copiloto-ifood] .turno-metrica { display:grid; align-content:center; border-inline-start:2px solid var(--org-linha-clara,#638372); padding:.14rem .6rem; color:inherit; text-decoration:none; min-height:44px; }
+.turno-metrica span,.turno-metrica small { font-size:.76rem; line-height:1.18; }
+.turno-metrica strong { font-size:1.45rem; line-height:1.05; font-variant-numeric:tabular-nums; }
+.turno-metrica[data-alerta="sim"] strong { color:var(--org-ambar,#ffce87); }
+.turno-pedidos { list-style:none; padding:0; margin:0; }
+.menu-itaim .turno-pedido { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.12rem .5rem; padding:.64rem .3rem; border-bottom:1px solid var(--org-linha-clara); color:inherit; text-decoration:none; }
+.turno-pedido small { grid-column:1/-1; }
+.turno-filtros { flex-wrap:wrap; }
+@media (max-width:720px) {
+  .menu-itaim .turno-faixa { gap:.25rem; margin:.25rem 0; }
+  .menu-itaim .turno-numeros { flex-basis:100%; gap:.14rem; }
+  .menu-itaim [data-copiloto-ifood] .turno-metrica { padding:0 .25rem; }
+  .turno-metrica span,.turno-metrica small { font-size:.68rem; }
+  .menu-itaim .imprimir-atalho { gap:.35rem .75rem; }
+}
+@media (max-width:600px) {
+  .menu-itaim .menu-pequeno { margin:0 0 .25rem; }
+  .menu-itaim .fluxo { gap:5px; }
+  .menu-itaim .fluxo__cabeca { gap:0; }
+  .menu-itaim .fluxo .fluxo__manchete a.fluxo__mais { margin:0; }
+  .menu-itaim .fluxo__dados { margin:0; padding:0; line-height:1.15; }
+  .menu-itaim .fluxo__faltas, .menu-itaim .turno-faixa, .menu-itaim .turno-numeros { margin:0; }
+  .menu-itaim .fluxo__elo { height:5px; }
+  .menu-itaim .fluxo__fileira[data-fileira="producao"] { row-gap:.2rem; }
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] { display:grid; grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr); align-items:center; }
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] > [data-no="sacolas"] { grid-column:1; }
+  .menu-itaim .fluxo__saida { display:contents; }
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] a.fluxo__celula--pilula { width:100%; min-width:0; padding:.35rem .5rem; }
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] .fluxo__passagem { width:100%; border:0; border-top:1.5px solid var(--org-linha-clara); }
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] .fluxo__passagem:is([data-intensidade="ativa"],[data-intensidade="carregada"]) { border-top:2px dashed var(--org-ambar-traco); }
+}
+
+/* UX-R1 · Refinamento do Copiloto Itaim, somente expressão; preservar a identidade M1. */
+body.modo-itaim .shell__marca > span {display:none;}
+.menu-itaim .turno-nav-grupo {
+  min-width:0;
+  border-bottom:1px solid var(--org-linha);
+}
+.menu-itaim .turno-nav-grupo:last-child {border-bottom:0;}
+.menu-itaim .turno-nav-grupo > summary {
+  display:flex;align-items:center;justify-content:space-between;
+  box-sizing:border-box;cursor:pointer;list-style:none;
+  padding:.5rem .45rem;min-height:44px;border:0;border-radius:0;
+  color:var(--org-creme);background:transparent;
+  font:600 .98rem/1.3 "Hanken Grotesk",sans-serif;
+}
+.menu-itaim .turno-nav-grupo > summary::-webkit-details-marker {display:none;}
+.menu-itaim .turno-nav-grupo > summary::after {
+  content:"+";font:600 1rem/1 var(--org-mono);
+  color:var(--org-verde-texto-2);
+}
+.menu-itaim .turno-nav-grupo[open] > summary::after {content:"−";}
+.menu-itaim .turno-nav-grupo > summary:is(:hover,:focus-visible) {
+  color:var(--org-creme);background:var(--org-painel-base);
+}
+.menu-itaim .turno-nav-grupo > summary:focus-visible {
+  outline:2px solid var(--org-linha-clara);outline-offset:-2px;
+}
+.menu-itaim .turno-nav-opcoes {
+  display:grid;gap:0;padding:0 0 .3rem .6rem;min-width:0;
+}
+.menu-itaim .menu-layout .turno-nav-opcoes > a {
+  box-sizing:border-box;display:flex;align-items:center;
+  min-height:44px;min-width:0;line-height:1.28;
+  padding:.4rem .45rem;border-radius:3px;
+  font-family:"Hanken Grotesk",sans-serif;font-weight:500;font-size:.91rem;
+  color:var(--org-verde-texto);background:transparent;text-decoration:none;
+}
+.menu-itaim .menu-layout .turno-nav-opcoes > a[aria-current="page"] {
+  color:var(--org-creme);background:var(--org-painel-base);
+  box-shadow:inset 2px 0 0 var(--org-vivo);
+}
+.menu-itaim .menu-layout .turno-nav-opcoes > a:is(:hover,:focus-visible) {
+  background:var(--org-painel-base);color:var(--org-creme);
+}
+.menu-itaim .turno-ferramentas {margin-left:auto;min-width:0;}
+.menu-itaim .turno-ferramentas > summary {
+  box-sizing:border-box;display:flex;align-items:center;min-height:44px;
+  cursor:pointer;padding:.35rem .45rem;
+  color:var(--org-verde-texto-2);font:500 .86rem/1.3 "Hanken Grotesk",sans-serif;
+  text-decoration:underline;text-underline-offset:.2em;
+}
+.menu-itaim .turno-ferramentas > summary:focus-visible {
+  outline:2px solid var(--org-linha-clara);outline-offset:1px;
+}
+.menu-itaim .turno-ferramentas[open] > .imprimir-atalho {margin:.25rem 0 .5rem;}
+@media(max-width:600px){
+  .menu-itaim .menu-pequeno[open] > nav {
+    box-sizing:border-box;position:absolute;top:100%;left:0;z-index:40;
+    width:min(100%,22rem);max-height:min(62vh,30rem);
+    overflow-y:auto;overflow-x:hidden;
+    padding:.35rem .65rem;color:var(--org-creme);
+    background:var(--org-fundo-alto);
+    border:1px solid var(--org-linha-clara);border-radius:.55rem;
+    box-shadow:0 13px 30px rgb(0 0 0 / .32);
+  }
+  .menu-itaim .menu-pequeno .turno-nav-grupo > summary {
+    box-sizing:border-box;display:flex;min-height:44px;margin:0;
+    padding:.5rem .35rem;border:0;border-radius:0;
+    background:transparent;color:var(--org-creme);
+    font:600 .98rem/1.3 "Hanken Grotesk",sans-serif;
+  }
+  .menu-itaim .turno-ferramentas {margin-left:0;}
+}
+@media(prefers-reduced-motion:reduce){
+  .menu-itaim .turno-nav-grupo * {animation:none!important;transition:none!important;}
+}
+
+/* Garantia explícita: ação de impressão não participa do foco nem do teclado com ferramentas recolhidas. */
+.menu-itaim .turno-ferramentas:not([open]) > .imprimir-atalho {display:none;}
+
+/* R8: Motion North Star — waiting remains static; no measured movement in fixture. */
+.menu-itaim .fluxo__fio[data-intensidade="carregada"], .menu-itaim a.fluxo__celula[data-degrau="3"]::after { animation: none; }
+.menu-itaim .fluxo__complemento { margin-top: .65rem; border-top: 1px solid var(--org-linha-clara); color: var(--org-creme-2); }
+.menu-itaim .fluxo__complemento > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-size:.9rem; }
+.menu-itaim .fluxo__complemento:not([open]) > .turno-faixa { display:none; }
+.menu-itaim .fluxo[data-cena="calmo"] .fluxo__manchete { color:var(--org-creme-2); }
+.menu-itaim .fluxo[data-cena="degradado"] * { animation:none!important; transition:none!important; }
+@media(prefers-reduced-motion:reduce){.menu-itaim .fluxo *, .menu-itaim .fluxo *::after { animation:none!important; transition:none!important; }}
+
+/* R8: tablet uses the same progressive navigation; no compressed desktop sidebar. */
+@media (min-width:601px) and (max-width:1024px) {
+  .menu-itaim .menu-layout {display:block;}
+  .menu-itaim .menu-grande {display:none;}
+  .menu-itaim .menu-pequeno {display:block;margin:0 0 .4rem;}
+  .menu-itaim .menu-pequeno[open] > nav {box-sizing:border-box;position:absolute;top:100%;left:0;z-index:40;width:min(100%,22rem);max-height:min(62vh,30rem);overflow:auto;padding:.35rem .65rem;color:var(--org-creme);background:var(--org-fundo-alto);border:1px solid var(--org-linha-clara);border-radius:.55rem;}
+  .menu-itaim .fluxo__cabeca {grid-template-columns:minmax(0,1fr);}
+  .menu-itaim .fluxo__dados {justify-self:start;text-align:start;}
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] {grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);}
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] > [data-no="sacolas"] {grid-column:1;}
+  .menu-itaim .fluxo__saida {display:contents;}
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] a.fluxo__celula--pilula {width:100%;min-width:0;max-width:none;padding:.55rem .8rem;}
+  .menu-itaim .fluxo__fileira[data-fileira="saida"] .fluxo__passagem {width:100%;}
+}
+@media (min-width:601px) and (max-width:900px) {
+  .menu-itaim .fluxo__fios,.menu-itaim .fluxo__haste,.menu-itaim .fluxo__territorio {display:none;}
+  .menu-itaim .fluxo__elo {display:block;height:10px;width:0;border-inline-start:1.5px solid var(--org-linha-clara);}
+  .menu-itaim .fluxo__fileira[data-fileira="producao"] {flex-wrap:wrap;row-gap:.35rem;}
+  .menu-itaim .fluxo__praca {flex:0 0 33.333%;}
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo {--d:128px;width:min(var(--d),97%);padding:.35rem;}
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="2"] {--d:136px;}
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="3"] {--d:146px;}
+  .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo[data-degrau="0"] {--d:120px;}
+  .menu-itaim a.fluxo__celula--nucleo .fluxo__nota {display:none;}
+}

@@ -1,0 +1,46 @@
+/* KDS Sushi: duas estações, leitura rápida, sem interação de comando. */
+.kds-sushi{--kds-bg:#101923;--kds-card:#1c2b38;--kds-white:#f6f8fb;--kds-muted:#d1dbe5;--kds-red:#ff898c;--kds-gold:#ffce74;color:var(--kds-white);background:var(--kds-bg);border-radius:18px;padding:clamp(14px,2vw,27px);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:72vh}
+.kds-sushi *{box-sizing:border-box}
+.kds-sushi__abas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.kds-sushi__abas a{background:#283b4b;color:#f6f8fb;border:1px solid #57758e;border-radius:12px;text-decoration:none;padding:12px 16px;font-size:clamp(14px,1.1vw,18px);font-weight:750}
+.kds-sushi__abas a:hover,.kds-sushi__abas a:focus-visible{background:#36516a;outline:2px solid #d8e9ff;outline-offset:1px}
+.kds-sushi__cabeca{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 0 18px;border-bottom:1px solid #3a4b59}
+.kds-sushi__cabeca h1{color:var(--kds-white);font-size:clamp(28px,3vw,49px);line-height:1.05;margin:8px 0}
+.kds-sushi__cabeca small,.kds-sushi__status small{color:var(--kds-muted);display:block;font-size:13px}
+.kds-sushi__status{text-align:right;white-space:nowrap}
+.kds-sushi__status b{font-size:clamp(28px,4vw,51px);font-variant-numeric:tabular-nums}
+.kds-sushi__previsao{font-size:clamp(13px,1vw,16px);margin:12px 0 0;border-left:3px solid #9cb6c7;padding:7px 12px;color:#e5edf3;background:#1c3141;border-radius:0 8px 8px 0}
+.kds-sushi__resumo{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.kds-sushi__resumo span{border:1px solid #506477;padding:7px 13px;border-radius:10px;font-weight:650;font-size:clamp(13px,1.05vw,16px)}
+.kds-sushi__resumo .kds-sushi__foco{width:100%;background:#243c4c;border-color:#63869b;font-weight:550;color:#eaf4ff;line-height:1.35}
+.kds-sushi__conferencia{font-size:clamp(12px,1vw,14px);margin:4px 0 8px;color:#ffe3a8;border-left:3px solid #f0c16e;padding:4px 8px;line-height:1.4}
+.kds-sushi__corpo{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px;align-items:start}
+.kds-sushi__cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:12px}
+.kds-sushi__comanda{background:var(--kds-card);border:1px solid #536c7d;border-left:7px solid #62c9b0;border-radius:14px;padding:16px;min-width:0}
+.kds-sushi__comanda[data-risco="atencao"]{border-left-color:var(--kds-gold)}
+.kds-sushi__comanda[data-risco="critico"]{border-left-color:var(--kds-red);border-top-color:#a95460}
+.kds-sushi__comanda[data-risco="verificar"]{border-left-color:#ffbd66;border-top-color:#ffbd66;background:#40342c}
+.kds-sushi__cartao-topo{display:flex;gap:11px;align-items:center}
+.kds-sushi__seq{font-size:clamp(38px,4vw,62px);font-variant-numeric:tabular-nums;letter-spacing:-.055em}
+.kds-sushi__id{font-weight:750;line-height:1.2}.kds-sushi__id small{font-weight:500;color:var(--kds-muted)}
+.kds-sushi__idade{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:20px}
+.kds-sushi__sinais{display:flex;flex-wrap:wrap;gap:7px;padding:10px 0}
+.kds-sushi__sinais span{font-size:12px;font-weight:850;letter-spacing:.04em;border-radius:7px;padding:5px 8px;background:#36506a;color:#fff}
+.kds-sushi__comanda[data-risco="critico"] .kds-sushi__sinais span:first-child{background:#782d3b}
+.kds-sushi__comanda[data-risco="atencao"] .kds-sushi__sinais span:first-child{background:#614715}
+.kds-sushi__itens{margin:6px 0 0;padding:0;list-style:none}
+.kds-sushi__itens li{padding:10px 0;border-top:1px solid #455a68;font-size:clamp(15px,1.15vw,19px);line-height:1.3}
+.kds-sushi__itens strong{color:#fff;overflow-wrap:anywhere}
+.kds-sushi__obs{display:block;color:#ffe7a6;margin-top:4px;font-size:.88em}
+.kds-sushi__demanda{background:#192936;border:1px solid #496176;border-radius:14px;padding:17px;position:sticky;top:10px}
+.kds-sushi__demanda h2{color:#fff;font-size:22px;margin:0 0 7px}
+.kds-sushi__demanda p{color:var(--kds-muted);font-size:14px;margin:0 0 15px}
+.kds-sushi__demanda ol{margin:0;padding:0;list-style:none}
+.kds-sushi__agregado{padding:10px 0;border-top:1px solid #3b5262}
+.kds-sushi__agregado strong{display:block;color:#fff;font-size:16px}
+.kds-sushi__agregado small{display:block;color:var(--kds-muted);margin-top:5px}
+.kds-sushi__aviso,.kds-sushi__erro{padding:15px;border:1px solid #e7a44b;border-radius:12px;color:#fff4db;background:#49361e}
+.kds-sushi__rodape{font-size:12px;color:var(--kds-muted);border-top:1px solid #405262;margin-top:26px;padding-top:14px}
+.kds-sushi__vazio{padding:28px;color:#fff;background:#1a2b39;border-radius:10px}
+@media(max-width:900px){.kds-sushi__corpo{grid-template-columns:1fr}.kds-sushi__demanda{position:static}.kds-sushi__cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}}
+@media(max-width:520px){.kds-sushi__cabeca{align-items:flex-start;flex-direction:column}.kds-sushi__status{text-align:left}.kds-sushi__cards{grid-template-columns:1fr}.kds-sushi__idade{font-size:17px}.kds-sushi{border-radius:0}}

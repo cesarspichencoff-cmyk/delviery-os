@@ -1,0 +1,9 @@
+import {esc} from "../components/ui.js";
+const num=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0,fmt=x=>num(x)?x.toLocaleString("pt-BR",{maximumFractionDigits:1}):"—",integrar=(a,s,e,step)=>a.reduce((n,v,i)=>n+v*Math.max(0,Math.min(e,(i+1)*step)-Math.max(s,i*step))/step,0);
+export function compartilhadosReferencia(v,m){
+ const x=v?.setorial?.compartilhados,r=v?.setorial?.ritmo,w=m?.window;
+ if(!x||!r||!w||!m.quarter||x.day!==w.day||x.day!==r.day||x.source_ritmo!==r.source_sha256||x.authority!==false||x.status!=="REFERENCE_ONLY_NOT_PHYSICAL_COMPONENTS"||!["salao","quentes","cozinha"].includes(m.sector))return "";
+ const groups=Object.values(x.groups??{});if(groups.length!==10||!groups.every(g=>g.profile?.length===96&&g.profile.every(num)&&g.delivery?.profile?.length===24&&g.delivery.profile.every(num)&&g.delivery.conflicts===0&&g.delivery.days?.length===4&&num(g.metrics?.[60]?.wape)))return "";
+ const rows=groups.map(g=>'<tr><th>'+esc(g.label)+'</th><td>'+esc(fmt(integrar(g.profile,w.start,Math.min(w.end,w.start+60),15)))+'</td><td>'+esc(fmt(integrar(g.delivery.profile,w.start,Math.min(w.end,w.start+60),60)))+'</td><td>'+esc(fmt(g.metrics[60].wape))+'%</td></tr>').join("");
+ return '<details data-compartilhados><summary>Demanda compartilhada · referência de produtos</summary><p>Próximos 60 minutos, limitados ao turno. Grupos sobrepostos: não somar. Salão por inclusão; Delivery por abertura (quatro datas históricas), sem erro validado do Delivery nesta consulta.</p><table class="ps-table"><thead><tr><th>Grupo</th><th>Salão</th><th>Delivery</th><th>WAPE Salão</th></tr></thead><tbody>'+rows+'</tbody></table><p>Apresentações vendidas associadas ao grupo, não unidades de ingredientes, estoque, fila ou lote. Mapeamento parcial; ausência de menção não prova ausência de ingrediente. Sem ação automática.</p></details>';
+}

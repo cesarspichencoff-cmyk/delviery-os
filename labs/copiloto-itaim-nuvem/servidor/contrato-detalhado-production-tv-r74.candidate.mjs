@@ -1,0 +1,8 @@
+import * as old from './contrato-detalhado-motoboys-tv.candidate.mjs';
+import {validProduction} from './production-tv-contract-r74.candidate.mjs';
+
+export {canonical,bytes,projectDetail,validOrderContext,validPackagingAdvice,validBoxReferences,validRevisionObservations} from './contrato-detalhado-revisoes-r4.candidate.mjs';
+export {validConsultation} from './commercial-consultation-contract.candidate.mjs';
+export function validateDetail(v,now){if(!v||typeof v!=='object'||Array.isArray(v))return false;const {production_tv,...base}=v;return old.validateDetail(base,now)&&(!Object.hasOwn(v,'production_tv')||validProduction(production_tv,base.captured_at,now));}
+export function readDetail(v,now){if(!v||!validateDetail(v,v.captured_at))return null;const {production_tv,...base}=v,o=old.readDetail(base,now);if(!o)return null;if(validProduction(production_tv,o.captured_at,now))o.production_tv=production_tv;return validateDetail(o,now)?o:null;}
+export async function verifyDetail(e,sig,key,now){if(!e||typeof e!=='object'||Array.isArray(e)||Object.keys(e).sort().join(',')!=='issued_at,observation,schema,sequence,source'||e.schema!=='deliveryos-signed-detail@1'||e.source!=='itaim-reader-detail'||!Number.isSafeInteger(e.sequence)||e.sequence!==e.observation?.captured_at||!Number.isSafeInteger(e.issued_at)||e.issued_at>now||now-e.issued_at>60000||e.issued_at<e.sequence||!validateDetail(e.observation,now)||Object.hasOwn(e.observation,'revision_observations')&&!old.validRevisionObservations(e.observation.revision_observations,e.observation.captured_at,now,e.observation.delivery)||!(sig instanceof Uint8Array)||sig.length!==64)return false;try{return await crypto.subtle.verify('Ed25519',key,sig,old.bytes(e))}catch{return false}}

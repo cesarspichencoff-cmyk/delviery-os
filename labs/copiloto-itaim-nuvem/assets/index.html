@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>TATÁ OS · Itaim</title><meta name="theme-color" content="#0A0C0B"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TATÁ OS"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/app-192.png"><link rel="icon" href="/icons/app-192.png">
+    <!--
+      Duas folhas, por decisao: a canonica de ENTREGAS nasce em
+      src/entregas/ui/shared/tokens.css e e servida em /shared/tokens.css pelo
+      MESMO arquivo, sem copia. A do Product System so acrescenta o que faltava.
+      Um token tem um lugar de nascimento.
+    -->
+    <link rel="stylesheet" href="/shared/tokens.css" />
+    <link rel="stylesheet" href="/tokens/product-tokens.css" />
+    <!--
+      Terceira folha: os tokens do ORGANISMO OPERACIONAL, Nivel 1/2 da hierarquia
+      visual. Eles nao concorrem com as duas de cima — governam a home, que e o
+      organismo, enquanto as superficies tecnicas seguem no Design System.
+      Ver docs/design/VISUAL_REFERENCE_HIERARCHY.md e PB9.
+    -->
+    <link rel="stylesheet" href="/tokens/organismo-tokens.css" />
+    <link rel="stylesheet" href="/shell/shell.css" />
+    <link rel="stylesheet" href="/components/components.css" />
+    <link rel="stylesheet" href="/surfaces/home.css" />
+    <link rel="stylesheet" href="/surfaces/contexto-local-itaim.css" />
+    <link rel="stylesheet" href="/surfaces/kds-sushi-itaim.css" />
+    <link rel="stylesheet" href="/surfaces/cozinha-tv-v112.css" />
+    <link rel="stylesheet" href="/surfaces/sushi-tv-v112.css" />
+    <link rel="stylesheet" href="/surfaces/copiloto-salao-v117.css" />
+    <link rel="stylesheet" href="/surfaces/boqueta-quentes-itaim.css" />
+    <link rel="stylesheet" href="/surfaces/bancada-itaim.css" />
+    <link rel="stylesheet" href="/surfaces/busca-itaim.css" />
+    <!-- Entregas: a rua, lida agora. So tokens das folhas acima. -->
+    <link rel="stylesheet" href="/surfaces/entregas.css" />
+    <link rel="stylesheet" href="/surfaces/motoboy-andons.css" />
+  </head>
+  <body class="ds">
+    <aside id="aviso-homologacao" role="status" style="position:sticky;top:0;z-index:100;padding:5px 8px;text-align:center;background:#fff0c2;color:#362600;font:700 11px/1.35 system-ui;pointer-events:none;">HOMOLOGAÇÃO · PEDIDOS FICTÍCIOS · SEM AÇÕES NO IFOOD</aside>
+    <a class="skip-link" href="#conteudo">Ir direto para o conteudo</a>
+
+    <!-- Faixa de ambiente. Preenchida por /api/health; nunca some em silencio. -->
+    <div id="faixaAmbiente" class="faixa-ambiente" role="status" hidden style="display:none">
+      HOMOLOGAÇÃO · PEDIDOS FICTÍCIOS · SEM AÇÕES NO IFOOD
+    </div>
+
+    <div class="shell">
+      <header class="shell__topo shell-deep">
+        <button
+          id="btnMenu"
+          class="shell__menu"
+          type="button"
+          aria-expanded="false"
+          aria-controls="navPrincipal"
+          aria-label="Abrir navegacao"
+        >
+          <span aria-hidden="true">☰</span>
+        </button>
+
+        <div class="shell__marca">
+          <strong>DeliveryOS</strong>
+          <span>Product System</span>
+        </div>
+
+        <div class="shell__unidade">
+          <label class="sr-only" for="seletorUnidade">Unidade ativa</label>
+          <select id="seletorUnidade" aria-describedby="unidadeAtiva"></select>
+          <!-- A unidade ativa fica visivel SEMPRE, nao so quando o select abre. -->
+          <p id="unidadeAtiva" class="shell__unidade-ativa"></p>
+        </div>
+
+        <div class="shell__estado">
+          <div id="conexaoShell" class="shell__conexao"></div>
+        </div>
+      </header>
+
+      <div class="shell__corpo">
+        <nav
+          id="navPrincipal"
+          class="shell__nav"
+          aria-label="Modulos do DeliveryOS"
+        ></nav>
+
+        <main id="conteudo" class="shell__conteudo" tabindex="-1">
+          <div id="contexto" class="contexto"></div>
+          <!--
+            aria-live="polite": a regiao troca quando a pessoa navega. Nunca
+            "assertive" — nada aqui interrompe quem esta lendo outra coisa.
+          -->
+          <div id="superficie" aria-live="polite" aria-busy="false"></div>
+        </main>
+      </div>
+
+      <!-- Navegacao mobile: so os modulos implementados; o resto vive no menu. -->
+      <nav id="navMobile" class="shell__nav-mobile" aria-label="Modulos principais"></nav>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+    <script src="/sinais-comunicacao-inline.js" defer></script>
+  </body>
+</html>

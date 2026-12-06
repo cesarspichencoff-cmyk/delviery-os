@@ -1,0 +1,39 @@
+
+/* Delivery OS: resumo de atenção no Copiloto, SEM aba nova */
+body.modo-itaim .co-pulso{margin:8px clamp(10px,2vw,22px) 12px;border:1px solid #52675e;border-radius:13px;background:#10221e;color:#eff7f1;padding:13px;display:grid;gap:9px;font:500 13px/1.42 system-ui,-apple-system,Segoe UI,sans-serif}
+.co-pulso *{box-sizing:border-box}
+.co-pulso__head{display:flex;align-items:baseline;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.co-pulso__head strong{font-size:14px;color:#edf4e7}
+.co-pulso__status{color:#b9cec1;font-size:12px}
+.co-pulso__pressao{display:flex;gap:7px;flex-wrap:wrap}
+.co-pulso__chip{background:#263b32;color:#eef2eb;padding:5px 8px;border-radius:10px}
+.co-pulso__chip--critico{border:1px solid #bba064;color:#ffe3ad}
+.co-pulso__bloco{border-top:1px solid #3d564a;padding-top:8px;min-width:0}
+.co-pulso__bloco h3{font-size:13px;font-weight:700;margin:0 0 6px}
+.co-pulso__linha{font-size:12px;margin:4px 0;color:#b9cec1}
+.co-pulso__lista{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+.co-pulso__mensagem,.co-pulso__nota{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 10px;padding:7px 9px;border-radius:8px;background:#22332c;min-width:0}
+.co-pulso__mensagem b{min-width:105px;font-weight:700}
+.co-pulso__mensagem span{overflow-wrap:anywhere;flex:1 1 150px}
+.co-pulso__mensagem--urgente{border-left:3px solid #e4ac6c}
+.co-pulso__nota{display:block;background:#26362e}
+.co-pulso__nota-texto{display:flex;gap:8px;align-items:baseline;margin:5px 0;flex-wrap:wrap}
+.co-pulso__nota-texto small{font-size:11px;color:#bcd9c8}
+.co-pulso__nota-texto span{overflow-wrap:anywhere;white-space:pre-wrap}
+.co-pulso__link{color:#c9efbe;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+.co-pulso__link:focus-visible{outline:2px solid #fff4b1;outline-offset:3px}
+.co-pulso__atalhos{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.co-pulso__atalhos>small{color:#c3d0c6;flex:1 1 250px}
+.co-pulso__ready{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;width:100%}
+.co-pulso__ready>span{color:#b9d7c3}
+.co-pulso__ready-item{display:flex;align-items:center;gap:5px;padding:4px 7px;background:#253a30;border-radius:8px}
+.co-pulso__ready-item button{background:#304d3c;color:#edfbe9;padding:5px 9px;border:1px solid #709779;border-radius:6px;cursor:pointer;font:inherit}
+.co-pulso__ready-item button:disabled{opacity:.55;cursor:not-allowed}
+/* Revisão local de prévias: não significa resposta/estado confirmado no iFood */
+.co-pulso__avisos-status{color:#ffdfb0;font-size:12px;font-weight:700;margin:2px 0 5px}
+.co-pulso__mensagem--revisar{outline:1px solid #c69b5c;outline-offset:-1px}
+.co-pulso__conferi{background:#2b4b3a;color:#f3faef;padding:5px 8px;border-radius:7px;border:1px solid #85a38b;cursor:pointer;font:inherit}
+.co-pulso__conferi:focus-visible{outline:2px solid #fff4b1;outline-offset:2px}
+@media(max-width:560px){body.modo-itaim .co-pulso{margin:6px 8px;padding:10px}.co-pulso__head{align-items:flex-start}.co-pulso__mensagem{display:block}.co-pulso__mensagem>*{display:block;margin:3px 0}}
+
+.co-pulso__bloco h3{color:inherit}.co-pulso__head,.co-pulso__bloco{overflow-wrap:anywhere}

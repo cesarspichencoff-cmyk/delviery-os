@@ -1,0 +1,1 @@
+import {salaoV120 as original,deliveryObserved} from './adaptadores-reais-v124.mjs';import {validActors} from './salon-actors-contract-r9.mjs';export {deliveryObserved};export function salaoV120(v,now=Date.now()){const s=original(v,now);return s.status==='OBSERVED_SHADOW'&&validActors(v?.salon_actors,v.salao,v.captured_at,now)?{...s,atores:v.salon_actors}:s}

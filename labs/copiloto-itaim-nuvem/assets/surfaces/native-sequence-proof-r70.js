@@ -1,0 +1,13 @@
+// Read-only native sequence extension, derived before pseudonymization.
+const seq=x=>typeof x==='string'&&/^\d{3}$/.test(x),code=x=>typeof x==='string'&&/^\d{4}$/.test(x),ref=x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x),rev=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const count=(a,k)=>a.reduce((m,x)=>{const v=k(x);if(v!=null)m.set(v,(m.get(v)??0)+1);return m},new Map());
+export function nativeSequenceMap(native,proof,{refOf,offset=0}={}){
+ const out=new Map();if(!Array.isArray(native)||native.length>250||!Array.isArray(proof?.rows)||proof.unit!=='ITAIM'||proof.authority!==false||typeof refOf!=='function'||!Number.isSafeInteger(offset))return out;
+ const key=x=>/^0001\|01\|[^|]+\|[0-9]*([0-9]{3})$/.exec(x?.chave??'')?.[1]??null;
+ const rows=native.filter(x=>x?.dia===proof.day&&x.origem==='DLV_IFO'),keys=count(rows,x=>x.chave),codes=count(rows,x=>x.codigo_curto),suffix=count(rows,key),proofs=count(proof.rows,x=>x.ref),byRef=new Map(proof.rows.map(x=>[x.ref,x]));
+ for(const x of rows){const s=key(x);if(!seq(s)||!code(x.codigo_curto)||x.retido!==false||!rev(x.revisao)||keys.get(x.chave)!==1||codes.get(x.codigo_curto)!==1||suffix.get(s)!==1)continue;const k=refOf(x.chave),p=byRef.get(k);if(!ref(k)||proofs.get(k)!==1||!p||p.revision!==x.revisao||p.codigo_curto!==x.codigo_curto||p.retido!==false||Date.parse(x.observado_em)-offset!==p.emitted_at)continue;out.set(k,{revision:p.revision,sequence:s})}
+ return out
+}
+export function stripCommercialSequences(x){return x&&Array.isArray(x.rows)?{...x,rows:x.rows.map(({sequence,...r})=>r)}:x}
+export function validCommercialSequences(x,context=null){if(!x||!Array.isArray(x.rows)||x.rows.length>250||x.rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))return false;const rows=x.rows,sc=count(rows,r=>r.sequence),cc=count(rows,r=>r.codigo_curto);for(const r of rows){if(!Object.hasOwn(r,'sequence'))continue;if(r.sequence===null)continue;if(!seq(r.sequence)||!code(r.codigo_curto)||r.retido!==false||sc.get(r.sequence)!==1||cc.get(r.codigo_curto)!==1)return false;const c=Array.isArray(context)?context.filter(c=>c.ref===r.ref&&c.revision===r.revision&&c.native_suffix!=null):[];if(c.some(c=>c.native_suffix!==r.sequence))return false}return true}
+export function restoreCommercialSequences(original,trimmed){if(!trimmed||!original||!Array.isArray(original.rows))return trimmed;const m=new Map(original.rows.map(r=>[r.ref+'|'+r.revision,r]));return {...trimmed,rows:trimmed.rows.map(r=>{const x=m.get(r.ref+'|'+r.revision);return x&&Object.hasOwn(x,'sequence')&&x.codigo_curto===r.codigo_curto&&x.retido===r.retido?{...r,sequence:x.sequence}:r})}}

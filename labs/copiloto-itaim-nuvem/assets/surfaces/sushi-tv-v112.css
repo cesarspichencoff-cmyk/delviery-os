@@ -1,0 +1,38 @@
+/* Production TV: original KDS window preserved; explicit independent channels. */
+body:has(.sushi-tv) .shell__topo,body:has(.sushi-tv) .shell__nav,body:has(.sushi-tv) .shell__nav-mobile,body:has(.sushi-tv) #contexto,body:has(.sushi-tv) .kds-posto-tela .org-topo,body:has(.sushi-tv) .kds-posto-tela .org-palco:empty,body:has(.sushi-tv) .kds-posto-tela [data-resumo-operacao]:empty{display:none!important}
+body:has(.sushi-tv) .shell__conteudo{padding:0!important;max-width:none!important}
+body:has(.sushi-tv) .shell__conteudo>*{max-width:none!important}
+body:has(.sushi-tv) .kds-posto-tela{padding:0!important;margin:0!important;max-width:none!important}
+.sushi-tv{--kds-bg:#13251e;--kds-card:#1c3329;--kds-white:#f4f0e4;--kds-muted:#bfd0c2;--kds-red:#ffb5a9;--kds-gold:#f3cf8d;--st-line:#405a4d;--st-delivery:#a7c9b2;--st-salao:#d6b987;font:clamp(15px,1.15vw,23px)/1.25 var(--org-interface,system-ui,sans-serif);border-radius:0;padding:clamp(12px,1.5vw,26px);min-height:calc(100vh - 42px);display:flex;flex-direction:column;gap:.65em;font-variant-numeric:tabular-nums}
+.sushi-tv *{box-sizing:border-box;min-width:0}
+.st-top,.st-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.st-top{padding-bottom:.55em;border-bottom:1px solid var(--st-line)}
+.st-top h1{font:400 clamp(30px,2.7vw,52px)/1.06 var(--org-serifa,Georgia,serif);margin:4px 0 0;color:var(--kds-white)}
+.st-kicker{color:var(--kds-muted);letter-spacing:.12em;font-size:.64em;font-weight:650}
+.st-window{display:grid;text-align:right;white-space:nowrap}.st-window b{font-size:2em;line-height:1}.st-window span,.st-window small{font-size:.72em;color:var(--kds-muted)}
+.st-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:.5em}
+.st-metric,.st-context{border:1px solid var(--st-line);background:var(--kds-card);border-radius:9px;padding:.4em .65em;display:grid;gap:.15em}
+.st-metric span,.st-context span{font-size:.69em;color:var(--kds-muted)}.st-metric b{font-size:1.6em;line-height:1.1}.st-context b{font-size:.9em}
+.st-metric:nth-child(1){border-left:4px solid var(--st-delivery)}.st-metric:nth-child(2){border-left:4px solid var(--st-salao)}
+.st-body{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:.9em;align-items:start;flex:1}
+.st-section-head h2,.st-products h2{font-size:1.1em;margin:3px 0;color:var(--kds-white)}
+.st-section-head>b{font-size:1.6em}.st-note{color:var(--kds-muted);font-size:.72em;margin:.2em 0 .55em}
+.st-salao{border-left:1px solid var(--st-line);padding-left:.8em}
+.st-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+.sushi-tv .kds-sushi__comanda{border-color:var(--st-line);border-left:5px solid var(--st-delivery);padding:.55em .6em;border-radius:10px;background:var(--kds-card)}
+.sushi-tv .kds-sushi__comanda[data-risco=critico]{border-left-color:var(--kds-red)}.sushi-tv .kds-sushi__comanda[data-risco=atencao],.sushi-tv .kds-sushi__comanda[data-risco=verificar]{border-left-color:var(--kds-gold)}
+.sushi-tv .kds-sushi__cartao-topo{gap:.4em}.sushi-tv .kds-sushi__seq{font-size:1.9em;letter-spacing:0}.sushi-tv .kds-sushi__id{font-size:.7em;overflow-wrap:anywhere}.sushi-tv .kds-sushi__idade{font-size:.76em;white-space:normal;text-align:right}
+.sushi-tv .kds-sushi__sinais{padding:.3em 0;gap:.3em}.sushi-tv .kds-sushi__sinais span{font-size:.65em;padding:.25em .4em;background:#304d40}
+.sushi-tv .kds-sushi__itens{margin:.2em 0 0}.sushi-tv .kds-sushi__itens li{font-size:.88em;padding:.3em 0;border-color:var(--st-line)}.sushi-tv .kds-sushi__conferencia{font-size:.72em;margin:.2em 0;padding:.2em .4em}
+.st-salao-list{display:grid;gap:.35em}.st-salao-card{background:var(--kds-card);border:1px solid var(--st-line);border-left:4px solid var(--st-salao);border-radius:8px;padding:.4em .6em}
+.st-salao-card[data-atrasado=sim]{border-left-color:var(--kds-red)}.st-salao-card header{display:grid;grid-template-columns:auto 1fr auto;gap:.45em;align-items:center;font-size:.76em}.st-salao-card header span{color:var(--st-salao);font-size:.85em}.st-salao-card p{margin:.25em 0 0;font-size:.95em;overflow-wrap:anywhere}.st-salao-card p b{font-size:1.22em}
+.st-products{margin-top:.65em;border-top:1px solid var(--st-line);padding-top:.55em}.st-matrix{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,.75fr));gap:.26em .2em;align-items:baseline}.st-matrix>span{font-size:.62em;color:var(--kds-muted);font-weight:650}.st-matrix>strong{font-size:.82em;overflow-wrap:anywhere}.st-matrix>b{text-align:center;font-size:1em}.st-matrix>span:not(:first-child){text-align:center}
+.st-more,.st-alerta{color:var(--kds-gold);font-size:.74em;margin:.25em 0;font-weight:650}
+.st-footer{display:flex;flex-wrap:wrap;align-items:center;gap:.65em 1.2em;border-top:1px solid var(--st-line);padding-top:.5em;font-size:.75em;color:var(--kds-muted)}.st-footer a{color:var(--kds-white);text-decoration:underline}.st-footer small{font-size:1em}
+.sushi-tv .kds-sushi__aviso,.sushi-tv .kds-sushi__erro{font-size:.76em;padding:.45em;margin:0}
+.pc-strip{padding:10px 14px;border:1px solid #597568;background:#20392e;color:#f4f0e4;border-radius:10px;margin:8px 0}.pc-strip h3{font-size:16px;margin:0 0 4px;color:inherit}.pc-strip p{margin:0;font-weight:650}.pc-strip small{color:#c2d1c7}
+.sushi-tv[data-modo=fila] .st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.sushi-tv[data-modo=fila] .st-cards .kds-sushi__itens li{font-size:1em}
+@media(min-width:1101px) and (max-height:800px){.sushi-tv{padding:10px 20px;gap:.45em}.st-top h1{font-size:30px}.st-window b{font-size:1.65em}.st-metric,.st-context{padding:.32em .5em}.st-card{padding:.35em}.st-products{margin-top:.4em;padding-top:.3em}.st-salao-card{padding:.3em .5em}}
+@media(max-width:900px){.st-body{grid-template-columns:1fr}.st-salao{padding:0;border-left:0}.st-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.st-context{grid-column:1/-1}}
+@media(max-width:600px){.sushi-tv{font-size:16px}.st-cards,.sushi-tv[data-modo=fila] .st-cards{grid-template-columns:1fr}.st-top h1{font-size:26px}.st-window small{white-space:normal}.st-top{align-items:flex-start}.st-matrix>span{font-size:.65em}}
+@media(prefers-reduced-motion:reduce){.sushi-tv *{animation:none!important;transition:none!important}}

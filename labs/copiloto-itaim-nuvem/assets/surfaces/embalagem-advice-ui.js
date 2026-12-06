@@ -1,0 +1,31 @@
+// View-only recommendation; no physical counts, provider actions or native identifiers.
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex=(x,n)=>typeof x==='string'&&new RegExp('^[a-f0-9]{'+n+'}$').test(x),safeSize=x=>['P','M','G'].includes(x),age=(t,n)=>Number.isSafeInteger(t)&&t>0&&t<=n&&n-t<=180000;
+const RULE_SIZES=Object.freeze({"PRESERVE_FOUR_450_RULE":["P"],"UP_TO_FOUR_450_IN_P":["P"],"SINGLE_HOT_1500_IN_G":["G"],"UP_TO_FOUR_SAME_TEMP_1500_IN_G":["G"],"SINGLE_SAKE_720_G":["G"],"SINGLE_FOOD_1500_AND_SEPARATE_SAKE_720":["G","G"],"PAIR_450_750_COLD_M":["M"],"PAIR_240_450_COLD_P":["P"],"PAIR_450_COLD_650_HOT_M":["M"],"COLD_CAN350_ON_COLD_450_P":["P"],"COLD_240_TWO_450_P":["P"],"COLD_1500_750_G":["G"],"COLD_1500_450_G":["G"],"COLD_1500_240_G":["G"]});
+const validSizes=s=>Array.isArray(s)&&s.length>=1&&s.length<=9&&s.every(x=>['P','M','G'].includes(x));
+const validOptions=a=>Array.isArray(a)&&a.length<=3&&a.every(x=>x&&Object.keys(x).sort().join(',')==='basis,legacy_count_conflict,legacy_size_conflict,sizes'&&validSizes(x.sizes)&&['ALL_ESTIMATED_PROFILES_LEGACY_RELAXED','NOMINAL_CLEARANCE_ONLY','NOMINAL_CLEARANCE_AND_LEGACY_RELAXED','ACADEMIA_COUNT_CONFLICT'].includes(x.basis)&&typeof x.legacy_count_conflict==='boolean'&&typeof x.legacy_size_conflict==='boolean');
+const validAdviceExtension=x=>{
+ const extended=Object.hasOwn(x,'reference_rule');
+ if(!extended)return x.state!=='HUMAN_RULE_REFERENCE'||x.sizes?.join()==='P';
+ if(!['NONE','SEPARATE_HOT_COLD','CAN_ON_COLD_BOX'].includes(x.placement)||typeof x.legacy_count_conflict!=='boolean'||!validOptions(x.conditional_options))return false;
+ if(x.state==='HUMAN_RULE_REFERENCE'){if(typeof x.reference_rule!=='string'||!Object.hasOwn(RULE_SIZES,x.reference_rule)||x.sizes?.join()!==RULE_SIZES[x.reference_rule].join())return false;
+ if(x.placement!==(x.reference_rule==='PAIR_450_COLD_650_HOT_M'?'SEPARATE_HOT_COLD':x.reference_rule==='COLD_CAN350_ON_COLD_450_P'?'CAN_ON_COLD_BOX':'NONE'))return false;
+ }else if(x.reference_rule!==null||x.placement!=='NONE')return false;
+ return x.state==='REVIEW'||x.conditional_options.length===0;
+};
+
+export function adviceByRevision(v,now=Date.now()){
+ const out=new Map(),d=v?.delivery;if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||d?.status!=='OBSERVED_PARTIAL'||!age(v.observed_at,now)||!age(d.latest_observed_at,now)||!Array.isArray(d.orders)||!Array.isArray(v.packaging_advice)||v.packaging_advice.length>250)return out;
+ const rows=new Map(d.orders.map(o=>[o.ref,o]));if(rows.size!==d.orders.length)return out;
+ for(const a of v.packaging_advice){if(!a||!['action_authorized,estimated_dimensions,kits_unconfirmed,legacy_size_conflict,physical_count,ref,revision,sizes,state','action_authorized,conditional_options,estimated_dimensions,kits_unconfirmed,legacy_count_conflict,legacy_size_conflict,physical_count,placement,ref,reference_rule,revision,sizes,state'].includes(Object.keys(a).sort().join(','))||!validAdviceExtension(a)||!hex(a.ref,24)||!hex(a.revision,64)||a.action_authorized!==false||a.physical_count!==null||![a.estimated_dimensions,a.kits_unconfirmed,a.legacy_size_conflict].every(x=>typeof x==='boolean'))return new Map();
+ const o=rows.get(a.ref),k=a.ref+'|'+a.revision;if(!o||o.revisao!==a.revision||o.retido!==false||o.gestor?.estado==='TERMINAL_RECORDED'||['READY_RECORDED','DEPARTURE_RECORDED'].includes(o.andamento?.state)||out.has(k))return new Map();
+ if(['CONSISTENT_SIMULATION','HUMAN_RULE_REFERENCE'].includes(a.state)){if(!Array.isArray(a.sizes)||!a.sizes.length||a.sizes.length>9||!a.sizes.every(safeSize)||o.academia?.exact!=null&&a.sizes.length!==o.academia.exact||o.academia?.minimum!=null&&a.sizes.length<o.academia.minimum)return new Map();}
+ else if(!['REVIEW','SOURCE_INCOMPLETE'].includes(a.state)||a.sizes!==null)return new Map();out.set(k,a);
+ }return out;
+}
+const flags=a=>[a.estimated_dimensions?'Dimensões estimadas':null,a.kits_unconfirmed?'Kits a conferir':null,a.legacy_size_conflict?'Divergência com tamanho anterior':null,a.legacy_count_conflict?'Divergência de quantidade':null,a.placement==='SEPARATE_HOT_COLD'?'Separar quente e frio dentro da sacola':null,a.placement==='CAN_ON_COLD_BOX'?'Lata fria sobre a caixa 450':null].filter(Boolean);
+export function adviceText(a){if(!a)return '';const s=a.state==='CONSISTENT_SIMULATION'?'Sugestão simulada: '+a.sizes.join(' + '):a.state==='HUMAN_RULE_REFERENCE'?'Regra de referência: '+a.sizes.join(' + ')+'; conferir montagem':a.state==='SOURCE_INCOMPLETE'?'Dados de embalagem incompletos':'Encaixe ou regra a conferir';return '<p><strong>'+esc(s)+'</strong>'+esc(flags(a).length?' · '+flags(a).join(' · '):'')+' · Conferência física obrigatória.</p>'+((a.conditional_options??[]).length?'<p>Alternativas a conferir (não confirmadas): '+esc(a.conditional_options.map(o=>o.sizes.join(' + ')+' ('+({ALL_ESTIMATED_PROFILES_LEGACY_RELAXED:'regra anterior divergente',NOMINAL_CLEARANCE_ONLY:'folga estimada',NOMINAL_CLEARANCE_AND_LEGACY_RELAXED:'folga e regra anterior',ACADEMIA_COUNT_CONFLICT:'quantidade Academia divergente'})[o.basis]+')').join('; '))+'</p>':'')}
+export function adviceView(v,now=Date.now()){const a=adviceByRevision(v,now),orders=v?.delivery?.orders??[],groups={CONSISTENT_SIMULATION:[],HUMAN_RULE_REFERENCE:[],REVIEW:[],SOURCE_INCOMPLETE:[]};for(const o of orders){const x=a.get(o.ref+'|'+o.revisao);if(x)groups[x.state].push({o,x})}
+ const labels={CONSISTENT_SIMULATION:'Sugestões consistentes',HUMAN_RULE_REFERENCE:'Regras de referência',REVIEW:'Encaixe a conferir',SOURCE_INCOMPLETE:'Dados incompletos'};
+ return '<section class="real-card"><h2>Sugestão de montagem</h2><p>Sugestão · confira na montagem.</p>'+(!a.size?'<p>Sem recomendações recentes disponíveis. Não significa zero sacolas.</p>':Object.entries(groups).filter(([,r])=>r.length).map(([k,r])=>'<details id="sim-'+esc(k)+'"><summary>'+esc(labels[k])+' · '+r.length+'</summary>'+r.map(({o,x})=>'<article><a href="#/copiloto?unidade=ITAIM&menu=delivery&ref='+esc(encodeURIComponent(o.ref))+'">Comanda '+esc(o.codigo_curto??'sem código')+'</a>'+adviceText(x)+'</article>').join('')+'</details>').join(''))+'</section>';
+}

@@ -1,0 +1,59 @@
+/* TV cozinha: identidade do painel de motoboys, leitura estática à distância. */
+body:has(.cozinha-tv){background:#13251e}
+body:has(.cozinha-tv) .shell__topo,body:has(.cozinha-tv) .shell__nav,body:has(.cozinha-tv) .shell__nav-mobile,body:has(.cozinha-tv) #contexto,body:has(.cozinha-tv) .cozinha-posto-tela .org-topo,body:has(.cozinha-tv) .cozinha-posto-tela .org-palco:empty,body:has(.cozinha-tv) .cozinha-posto-tela [data-resumo-operacao]:empty{display:none!important}
+body:has(.cozinha-tv) .shell__conteudo{padding:0!important;max-width:none!important}
+body:has(.cozinha-tv) .shell__conteudo>*{max-width:none!important}
+body:has(.cozinha-tv) .cozinha-posto-tela{margin:0!important;padding:0!important;max-width:none!important}
+.cozinha-tv{--ct-bg:#13251e;--ct-card:#1c3329;--ct-line:#405a4d;--ct-text:#f4f0e4;--ct-muted:#b9cbbd;--ct-amber:#f3cf8d;box-sizing:border-box;background:var(--ct-bg);color:var(--ct-text);font:clamp(15px,1.12vw,23px)/1.3 var(--org-interface,system-ui,sans-serif);padding:clamp(14px,1.7vw,32px);min-height:calc(100vh - 42px);display:flex;flex-direction:column;gap:clamp(12px,1.15vw,22px);font-variant-numeric:tabular-nums}
+.cozinha-tv *{box-sizing:border-box;min-width:0}
+.ct-topo{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--ct-line);padding-bottom:12px}
+.ct-kicker{font:600 .67em/1.3 var(--org-mono,monospace);letter-spacing:.13em;color:var(--ct-muted)}
+.ct-topo h1{font:400 clamp(32px,3vw,60px)/1.05 var(--org-serifa,Georgia,serif);color:var(--ct-text);margin:3px 0 0}
+.ct-topo-info{display:grid;justify-items:end;gap:4px;text-align:right}.ct-topo-info strong{font-size:2em;line-height:1}.ct-topo-info span{font-size:.73em;font-weight:650;color:var(--ct-amber)}
+.ct-body{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(12px,1.4vw,26px);align-items:start;flex:1}
+.ct-heading,.ct-fila>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ct-heading h2,.ct-fila h2{font:650 1.35em/1.15 var(--org-interface,system-ui,sans-serif);margin:0;color:var(--ct-text)}
+.ct-heading span{font-size:.76em;color:var(--ct-muted)}
+.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1vw,20px)}
+.ct-card{background:var(--ct-card);border:1px solid var(--ct-line);border-radius:14px;padding:clamp(10px,1.05vw,20px);display:flex;flex-direction:column;gap:.6em;min-width:0}
+.ct-card header{display:flex;align-items:center;justify-content:space-between;gap:6px}.ct-card h2{font:500 1.65em/1 var(--org-serifa,Georgia,serif);margin:0;color:var(--ct-text)}
+.ct-total{text-align:right;display:grid;gap:2px}.ct-total b{font-size:2.15em;line-height:1}.ct-total small{font-size:.62em;color:var(--ct-muted)}
+.ct-matrix{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.8fr));gap:.35em .22em;align-items:baseline;border-top:1px solid var(--ct-line);padding-top:.45em}
+.ct-matrix>span{color:var(--ct-muted);font-size:.64em;font-weight:600;white-space:nowrap}
+.ct-matrix strong{font-size:.84em;font-weight:650;overflow-wrap:anywhere}.ct-matrix>b{font-size:1.05em;text-align:center}.ct-matrix>span:not(:first-child){text-align:center}
+.ct-saldo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em .5em;padding-top:.5em;border-top:1px solid var(--ct-line)}
+.ct-saldo span{display:flex;justify-content:space-between;align-items:baseline;gap:4px;color:var(--ct-muted);font-size:.74em}.ct-saldo b{font-size:1.35em;color:var(--ct-text)}
+.ct-action{background:#233e32;border-left:3px solid #73917e;padding:.45em .55em;font-size:.75em;line-height:1.25;overflow-wrap:anywhere}
+.ct-action[data-risco=sugestao],.ct-action[data-risco=atraso]{border-color:var(--ct-amber);color:var(--ct-amber)}
+.ct-next,.ct-coverage{font-size:.73em;color:var(--ct-muted);line-height:1.3}
+.ct-fila{border-left:1px solid var(--ct-line);padding-left:clamp(10px,1.2vw,22px)}
+.ct-fila-total{font-size:2.1em;line-height:1}.ct-fila-note{color:var(--ct-muted);font-size:.75em;margin:0 0 10px}
+.ct-fila-list{display:grid;gap:.55em}.ct-order{background:var(--ct-card);border:1px solid var(--ct-line);border-left:4px solid #809889;border-radius:10px;padding:.55em .75em;display:grid;gap:.25em}
+.ct-order[data-atrasado=sim]{border-left-color:var(--ct-amber)}
+.ct-order-meta{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.4em;font-size:.78em}.ct-order-meta>b{font-size:1.3em}.ct-order-meta span{font-size:.75em;color:var(--ct-muted);font-weight:700}.ct-order-meta strong{color:var(--ct-text)}
+.ct-order-item{display:flex;gap:.45em;align-items:baseline;font-size:1.02em;overflow-wrap:anywhere}.ct-order-item>b{font-size:1.35em;color:var(--ct-text)}.ct-alerta{font-size:.75em;color:var(--ct-amber)}
+.ct-more,.ct-link,.ct-footer{font-size:.76em;color:var(--ct-muted)}.ct-link{display:inline-block;padding:.45em 0;color:#e2eadf;text-decoration:underline}.ct-more{font-weight:700;color:var(--ct-amber)}
+.ct-footer{border-top:1px solid var(--ct-line);padding-top:9px;line-height:1.4}
+.cozinha-tv[data-modo=fila] .ct-body{grid-template-columns:1fr}.cozinha-tv[data-modo=fila] .ct-fila{padding:0;border:0}.cozinha-tv[data-modo=fila] .ct-fila-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.ct-body{grid-template-columns:1fr}.ct-fila{border-left:0;padding-left:0}.ct-fila-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cozinha-tv{font-size:16px}.ct-grid,.ct-fila-list,.cozinha-tv[data-modo=fila] .ct-fila-list{grid-template-columns:1fr}.ct-topo-info span{max-width:130px}.ct-heading h2{font-size:1.15em}.ct-matrix>span{font-size:.7em}}
+@media(prefers-reduced-motion:reduce){.cozinha-tv *{animation:none!important;transition:none!important}}
+
+@media(min-width:1101px) and (orientation:landscape){
+ .cozinha-tv{padding-block:16px;gap:12px}
+ .ct-topo{padding-bottom:8px}.ct-topo h1{font-size:clamp(30px,2.6vw,50px)}
+ .ct-card{gap:.44em;padding-block:12px}.ct-grid{row-gap:12px}
+ .ct-heading,.ct-fila>header{margin-bottom:7px}
+ .ct-footer{padding-top:6px}
+}
+@media(min-width:1101px) and (max-height:800px){
+ .cozinha-tv{padding-block:10px;gap:8px}
+ .ct-topo h1{font-size:30px}.ct-card{padding-block:9px;gap:.36em}
+ .ct-grid{row-gap:9px}.ct-order{padding-block:.4em}.ct-fila-list{gap:.38em}
+}
+.ct-footer a{color:var(--ct-text);margin-left:.8em;text-decoration:underline}
+
+/* R59: pratos próprios primeiro; apoio à direita em TV larga. */
+@media(min-width:1101px){.cozinha-tv[data-modo=tv] .ct-fila{padding-left:0;border-left:0}.cozinha-tv[data-modo=tv] .ct-fila-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* R59 visual QA: use the entire dedicated screen, not the mobile shell's content cap. */
+@media(min-width:1101px){body.ds.real-production-tv>main.org:has(.cozinha-tv){max-width:none!important;width:100%!important;margin:0!important;padding:12px!important}body.ds.real-production-tv>main.org #real-content:has(.cozinha-tv),body.ds.real-production-tv>main.org #real-content>section[data-restored-production]:has(.cozinha-tv){max-width:none!important;width:100%!important;margin:0!important}body.ds.real-production-tv>main.org #real-content .cozinha-tv{max-width:none!important;width:100%!important;margin:0!important;min-height:calc(100dvh - 110px)}body.ds.real-production-tv .cozinha-tv .hot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

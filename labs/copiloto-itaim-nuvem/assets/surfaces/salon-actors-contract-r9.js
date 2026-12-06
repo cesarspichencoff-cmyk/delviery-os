@@ -1,0 +1,9 @@
+// Private optional actor view, no codes, no inferred identity, no authority.
+const keys=(x,s)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===s.split(' ').sort().join(','),hex=(x,n)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x),label=x=>typeof x==='string'&&x.length<=36&&/^[\p{L}][\p{L}\p{M}.'-]{0,31}(?: [\p{L}]\.)?$/u.test(x),nullable=x=>x===null||label(x);
+export function validActors(a,s,captured,now=captured){try{
+ if(!keys(a,'schema unit source_sha256 feed_sha256 observed_at sessions items authority')||a.schema!=='deliveryos-salon-actors@1'||a.unit!=='ITAIM'||a.authority!==false||s?.status!=='OBSERVED_SHADOW'||!hex(a.source_sha256,64)||!hex(a.feed_sha256,64)||a.source_sha256!==s.source_sha256||a.feed_sha256!==s.feed_sha256||!Number.isSafeInteger(a.observed_at)||a.observed_at!==s.observed_at||a.observed_at>captured||captured>now||now-a.observed_at>180000||!Array.isArray(a.sessions)||!Array.isArray(a.items)||a.sessions.length>1000||a.items.length>6000||a.sessions.length+a.items.length===0)return false;
+ const sm=new Map(s.mesas.map(x=>[x.ref,x])),im=new Map(s.linhas.filter(x=>hex(x.item_ref,24)).map(x=>[x.item_ref,x])),seenS=new Set(),seenI=new Set();
+ for(const x of a.sessions){if(!keys(x,'ref seller operator')||!hex(x.ref,24)||!sm.has(x.ref)||seenS.has(x.ref)||!nullable(x.seller)||!nullable(x.operator)||x.seller===null&&x.operator===null)return false;seenS.add(x.ref)}
+ for(const x of a.items){const i=im.get(x.item_ref);if(!keys(x,'item_ref sessao_ref observacao_rev seller operator')||!hex(x.item_ref,24)||!hex(x.sessao_ref,24)||!hex(x.observacao_rev,64)||!i||!sm.has(x.sessao_ref)||i.sessao_ref!==x.sessao_ref||i.observacao_rev!==x.observacao_rev||seenI.has(x.item_ref)||!nullable(x.seller)||!nullable(x.operator)||x.seller===null&&x.operator===null)return false;seenI.add(x.item_ref)}
+ return true}catch{return false}}
+export const validActorLabel=label;

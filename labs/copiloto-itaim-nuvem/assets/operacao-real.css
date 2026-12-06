@@ -1,0 +1,465 @@
+body.ds{margin:0;background:#0a0c0b;color:#e8e9e3;font:15px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px 16px 56px}.real-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.real-header small{color:#20f02a;font-weight:650;letter-spacing:.1em}.real-header h1{font-size:clamp(27px,5vw,42px);margin:6px 0}.real-notice{border-left:2px solid #bd9461;padding:10px 12px;color:#d5ccbd}.real-nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px 0;border-block:1px solid #3b473c}a{color:#83d68e}.real-list{display:grid;gap:10px;margin-top:18px}.real-card{padding:14px;border:1px solid #39483d;border-radius:8px;background:#111813}.real-card h3{margin:0 0 5px}.real-card p{margin:5px 0}.real-card small,#real-status{color:#b4bfb5}#real-search{margin:18px 0}#real-search label{display:block;margin-bottom:6px}#real-search input{padding:12px;color:inherit;background:#111813;border:1px solid #4b5c4f;border-radius:6px;max-width:100%;width:300px;font:inherit}.real-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.real-grid strong{display:block;font-size:24px}
+
+.real-focus{margin:20px 0 24px;padding:18px 20px;border:1px solid #3b6948;border-left:3px solid #83d68e;border-radius:10px;background:#142319}.real-focus small{color:#83d68e;font-weight:700;letter-spacing:.08em}.real-focus h2{font-size:clamp(21px,4vw,30px);line-height:1.15;margin:10px 0}.real-focus a{display:inline-block;margin-top:4px;font-weight:650}.real-summary .real-grid>div{padding:12px;border:1px solid #39483d;border-radius:8px}.real-summary small{color:#b4bfb5}.real-summary details{margin-top:16px}.real-summary summary{cursor:pointer;color:#a6ccae}
+
+.real-session{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.real-session form{margin:0}.real-session button{border:1px solid #547a58;background:transparent;color:inherit;padding:8px 12px;border-radius:6px;font:inherit}.real-more-nav{margin:12px 0}.real-more-nav nav{display:flex;gap:12px 20px;flex-wrap:wrap;padding:12px 0}.real-focus{background:var(--org-palco-fundo,#142319)}.real-summary{margin-top:20px}.real-summary .real-grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+
+/* Standalone real root is not inside the legacy shell's padded container. */
+body.ds > main.org{box-sizing:border-box;width:100%;max-width:1100px;margin-inline:auto;min-width:0;}
+
+/* Browser print: current observation only; no thermal production ticket. */
+@media print{body.ds{background:white!important;color:black!important}body.ds:has(.observed-report) .real-header,body.ds:has(.observed-report) .real-notice,body.ds:has(.observed-report) .real-nav,body.ds:has(.observed-report) .real-more-nav,body.ds:has(.observed-report) #real-status,body.ds:has(.observed-report) #real-search,body.ds:has(.observed-report) #print-observed{display:none!important}body.ds .observed-report{background:white!important;color:black!important;border:0!important;box-shadow:none!important}body.ds .observed-report *{color:black!important}}
+body.ds>main.org{background:#0e1411;color:#f2f4ed;font:16px/1.5 system-ui,sans-serif;padding:20px 16px 64px}
+body.ds>main.org h1,body.ds>main.org h2,body.ds>main.org h3,body.ds>main.org h4,body.ds>main.org h5,body.ds>main.org label,body.ds>main.org strong{color:#f2f4ed}
+body.ds>main.org p,body.ds>main.org li{color:#d5ddd6}
+body.ds>main.org a{color:#b4e8c4;text-underline-offset:3px}
+body.ds>main.org .real-header h1{font:700 clamp(27px,6vw,38px)/1.15 system-ui;margin:5px 0 6px;letter-spacing:-.035em}
+body.ds>main.org .real-header small{color:#a6d6b5}
+body.ds>main.org .real-session{font-size:13px;gap:14px}
+body.ds>main.org .real-notice{font-size:13px;border-left:0;border:1px solid #46564a;border-radius:10px;padding:10px 12px;margin:14px 0}
+body.ds>main.org .real-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 0;border:0}
+body.ds>main.org .real-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 5px;font-size:14px;font-weight:650;text-decoration:none;text-align:center;border:1px solid #45584a;border-radius:9px;background:#19251e}
+body.ds>main.org .real-nav a[aria-current=page]{background:#b4e8c4;color:#10271b;border-color:#b4e8c4}
+body.ds>main.org #real-status{font-size:13px;color:#c5d2c8;margin:8px 0 15px}
+body.ds>main.org .real-card,body.ds>main.org .real-focus{background:#18251d;border-radius:12px;border:1px solid #435447;padding:16px;margin:10px 0}
+body.ds>main.org .real-card h2,body.ds>main.org .real-focus h2{font:700 21px/1.25 system-ui;margin:6px 0 10px}
+body.ds>main.org .real-card small,body.ds>main.org .real-focus small{color:#bacbbd}
+body.ds>main.org .primary-link{display:inline-flex;align-items:center;min-height:44px;border-radius:8px;background:#b4e8c4;color:#10271b;padding:6px 12px;font-weight:650;text-decoration:none}
+body.ds>main.org #real-search input{box-sizing:border-box;width:100%;max-width:440px;color:#f2f4ed}
+body.ds>main.org [hidden]{display:none!important}
+body.ds>main.org .real-more-nav summary{min-height:44px;display:flex;align-items:center;color:#c1d4c5;cursor:pointer}
+body.ds>main.org .sv-root .sv-nav a{min-height:44px;display:flex;align-items:center}
+body.ds>main.org .sv-map{max-height:none;width:100%}
+
+/* R6: presentation-only. Keep the established organism geometry and data semantics. */
+@media screen{
+html:has(body.ds>main.org),body.ds:has(>main.org){background:#0a0c0b;color-scheme:dark;min-height:100%}
+body.ds>main.org{background:#0a0c0b;min-height:100vh;min-height:100dvh;padding:clamp(16px,3vw,32px) clamp(16px,4vw,36px) calc(32px + env(safe-area-inset-bottom,0px));font-family:var(--org-interface,system-ui);color:var(--org-creme)}
+body.ds>main.org .real-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding-bottom:14px;border-bottom:1px solid #303630}
+body.ds>main.org .real-header small{color:var(--org-verde-texto);font-size:11px;font-weight:600;letter-spacing:.15em}
+body.ds>main.org .real-header h1{font-family:var(--org-serifa);font-size:clamp(29px,5vw,42px);font-weight:600;line-height:1.15;letter-spacing:-.025em;margin:2px 0}
+body.ds>main.org .real-session-menu{position:relative;flex-shrink:0;max-width:44%}
+body.ds>main.org .real-session-menu>summary,body.ds>main.org .real-scope>summary,body.ds>main.org .real-more-nav>summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;line-height:1.25;cursor:pointer;list-style:none;color:#c9cec4}
+body.ds>main.org .real-session-menu>summary::-webkit-details-marker,body.ds>main.org .real-scope>summary::-webkit-details-marker,body.ds>main.org .real-more-nav>summary::-webkit-details-marker{display:none}
+body.ds>main.org .real-session-menu>summary::after,body.ds>main.org .real-scope>summary::after,body.ds>main.org .real-more-nav>summary::after{content:"+";font:500 18px/1 var(--org-mono);color:var(--org-creme)}
+body.ds>main.org details[open].real-session-menu>summary::after,body.ds>main.org details[open].real-scope>summary::after,body.ds>main.org details[open].real-more-nav>summary::after{content:"−"}
+body.ds>main.org .real-session-menu .real-session{position:absolute;right:0;top:100%;z-index:10;min-width:175px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:10px;background:#171b17;border:1px solid #444c43;border-radius:10px;box-shadow:0 16px 35px #0008}
+body.ds>main.org .real-session-menu a,body.ds>main.org .real-session-menu button{display:flex;align-items:center;min-height:44px;padding:8px 10px}
+body.ds>main.org .real-scope{margin:6px 0 2px}
+body.ds>main.org .real-scope .real-notice{margin:0 0 12px;border:0;border-left:2px solid #717b72;border-radius:0;padding:4px 10px;background:transparent}
+body.ds>main.org .real-nav{gap:0;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;border-block:1px solid #303630;margin:0}
+body.ds>main.org .real-nav a{background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;color:#d8dcd2;font-size:14px;font-weight:600;padding:8px 4px;min-height:48px}
+body.ds>main.org .real-nav a[aria-current=page]{background:transparent;color:#f2ebd9;border-bottom-color:#20f02a}
+body.ds>main.org .real-more-nav{margin:0;border-bottom:1px solid #303630}
+body.ds>main.org .real-more-nav nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0 0 10px}
+body.ds>main.org .real-more-nav nav a{display:flex;align-items:center;min-height:44px;padding:8px 6px}
+body.ds>main.org #real-status{font-family:var(--org-mono);font-size:11px;line-height:1.5;color:#b8c1b6;margin:14px 0 20px}
+body.ds>main.org #real-content>.real-card,body.ds>main.org #real-content>.real-focus{background:#111612;border:1px solid #303a32;border-radius:12px;padding:18px;margin:12px 0}
+body.ds>main.org #real-content>.real-focus{background:var(--org-palco-fundo);border:1px solid var(--org-linha-clara)}
+body.ds>main.org .real-focus h2,body.ds>main.org .real-card h2{font-family:var(--org-serifa);font-weight:600;line-height:1.22}
+body.ds>main.org #real-content>.real-focus h2{font-size:clamp(24px,5vw,34px)}
+body.ds>main.org .real-focus a,body.ds>main.org .primary-link{min-height:44px;display:inline-flex;align-items:center;font-family:var(--org-interface);font-weight:650}
+body.ds>main.org .primary-link{background:var(--org-creme);color:#0a0c0b}
+body.ds>main.org :focus-visible{outline:2px solid #f2ebd9;outline-offset:3px}
+@media(min-width:760px){body.ds>main.org .real-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){body.ds>main.org *,body.ds>main.org *::before,body.ds>main.org *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+}
+@media print{body.ds:has(.observed-report) .real-scope{display:none!important}}
+
+/* R8 — readability only, preserve source states and links. */
+@media screen and (max-width:600px){
+body.ds>main.org .real-header{padding-bottom:6px}
+body.ds>main.org .real-scope{margin:0}
+body.ds>main.org .real-nav a{min-height:44px}
+body.ds>main.org #real-status{margin:8px 0 10px}
+body.ds>main.org #real-content>.real-focus{padding:14px;margin:10px 0 14px}
+body.ds>main.org .real-focus h2{font-size:clamp(22px,5.6vw,28px)}
+body.ds>main.org .real-focus p{margin:8px 0}
+body.ds>main.org .real-focus a{margin:0}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] .fluxo__fileira[data-fileira="producao"]{gap:8px;justify-content:center}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] .fluxo__praca{flex:0 0 calc((100% - 16px)/3)}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo{width:100%;max-width:146px;min-height:124px;aspect-ratio:auto;border-radius:50%;padding:9px 5px;gap:3px;text-align:center}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo .fluxo__nome{font-size:13px;line-height:1.12;overflow-wrap:anywhere}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo .fluxo__leitura{line-height:1.1}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo .fluxo__alerta,body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo .fluxo__nota{font-size:11px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--pilula{padding:9px 8px}
+body.ds>main.org .real-summary .real-grid{gap:0}
+body.ds>main.org .real-summary .real-grid>div{padding:12px 10px;border:0;border-bottom:1px solid #303630;border-radius:0}
+body.ds>main.org .real-summary .real-grid>div:nth-child(odd){border-right:1px solid #303630}
+}
+@media screen and (max-width:359px){
+body.ds>main.org .menu-itaim [data-copiloto-ifood] .fluxo__praca{flex:0 0 calc((100% - 8px)/2)}
+body.ds>main.org .menu-itaim [data-copiloto-ifood] a.fluxo__celula--nucleo{min-height:128px}
+}
+
+/* R9 — jornada fora da janela, sem alterar o organismo ativo. */
+body.ds>main.org .turn-journey{max-width:760px;margin:18px auto 12px;padding:18px 0;border-top:1px solid #303630}
+body.ds>main.org .turn-journey>small{letter-spacing:.12em;color:#b1b8ae;font-size:11px}
+body.ds>main.org .turn-journey h2{font-size:clamp(26px,5vw,36px);line-height:1.12;margin:12px 0}
+body.ds>main.org .turn-journey p{line-height:1.5;max-width:52ch}
+body.ds>main.org .turn-muted{color:#b1b8ae;font-size:13px;line-height:1.5}
+body.ds>main.org .turn-journey nav{margin-top:20px;display:grid;gap:0}
+body.ds>main.org a.turn-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:64px;padding:12px 0;border-top:1px solid #303630;text-decoration:none;color:#f1ebdd}
+body.ds>main.org a.turn-link strong{grid-column:1;font-size:16px}
+body.ds>main.org a.turn-link small{grid-column:1;color:#b1b8ae;font-size:12px;line-height:1.4}
+body.ds>main.org a.turn-link span{grid-column:2;grid-row:1/3;color:#20f02a;font-size:22px}
+body.ds>main.org a.turn-link:focus-visible{outline:2px solid #20f02a;outline-offset:3px}
+
+/* R10 — quiet command; neutral observation is never visual pressure. */
+@media screen{
+body.ds>main.org{max-width:1240px;padding:12px clamp(16px,3.4vw,40px) calc(28px + env(safe-area-inset-bottom,0px));}
+body.ds>main.org .real-header{border:0;padding:0;gap:8px;min-height:58px;}
+body.ds>main.org .real-header small{font-size:9px;letter-spacing:.18em;color:#b7bdb0}
+body.ds>main.org .real-header h1{font-size:clamp(26px,4vw,34px);font-weight:400;line-height:1.05;margin:2px 0 5px}
+body.ds>main.org .real-header .real-header-tools{display:flex;gap:6px;align-items:center;flex:none}
+body.ds>main.org .real-session-menu{max-width:none}
+body.ds>main.org .real-header-tools>details>summary{min-height:44px;min-width:44px;font-size:12px;justify-content:center;gap:4px;padding:0 4px}
+body.ds>main.org .real-header-tools>details>summary::after{font-size:13px}
+body.ds>main.org .real-more-nav{border:0;position:relative}
+body.ds>main.org .real-more-nav nav{position:absolute;right:0;top:100%;z-index:11;width:min(320px,calc(100vw - 32px));background:#151a16;border:1px solid #465047;border-radius:12px;padding:6px;box-shadow:0 18px 44px #0009}
+body.ds>main.org .real-more-nav nav a{font-size:13px;text-decoration:none;padding:7px 9px;min-height:44px}
+body.ds>main.org .real-nav{border-top:0;border-bottom:1px solid #303630;gap:0}
+body.ds>main.org .real-nav a{font-weight:500;min-height:44px;font-size:13px;padding:6px 2px}
+body.ds>main.org .real-nav a[aria-current=page]{color:#f1ebdd;background:linear-gradient(0deg,#20f02a0d,transparent 75%)}
+body.ds>main.org .real-source-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-height:44px;flex-wrap:wrap}
+body.ds>main.org .real-source-line #real-status{margin:0;font-size:10px;flex:1;min-width:115px;line-height:1.35}
+body.ds>main.org .real-source-line .real-scope{margin:0;position:relative}
+body.ds>main.org .real-source-line .real-scope>summary{font-size:11px;min-height:44px;gap:4px}
+body.ds>main.org .real-source-line .real-scope>summary::after{font-size:12px}
+body.ds>main.org .real-source-line .real-scope[open]{width:100%}
+body.ds>main.org .real-source-line .real-notice{font-size:12px;line-height:1.45}
+body.ds>main.org #real-content>.real-focus{background:transparent;border:0;border-left:1px solid #69756a;border-radius:0;padding:4px 0 4px 12px;margin:6px 0 12px}
+body.ds>main.org #real-content>.real-focus small{font-family:var(--org-mono);font-size:10px;letter-spacing:.12em;color:#b8c1b6}
+body.ds>main.org #real-content>.real-focus h2{font-family:var(--org-serifa);font-weight:400;font-size:clamp(22px,4.7vw,32px);line-height:1.14;margin:5px 0}
+body.ds>main.org #real-content>.real-focus p{font-size:13px;line-height:1.4;margin:4px 0;max-width:70ch}
+body.ds>main.org .real-focus .focus-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body.ds>main.org .real-focus .focus-actions>a{font-size:13px;color:#e6ecde;min-height:44px;text-decoration:none;border-bottom:1px solid #7a8b79;padding:0 2px}
+body.ds>main.org .real-focus .focus-actions>details{font-size:12px;flex:1;min-width:110px}
+body.ds>main.org .real-focus .focus-actions summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:#b4bfb5}
+body.ds>main.org .real-focus .focus-actions summary::after{content:"+";margin-left:6px}
+body.ds>main.org .real-focus .focus-actions details[open]{flex-basis:100%}
+body.ds>main.org .real-focus .focus-actions details[open] summary::after{content:"−"}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__cabeca{margin:0 0 4px;padding:0}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__manchete{font:400 11px/1.4 var(--org-mono);color:#b5bfb3;margin:0}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__organismo{padding:12px 4px 14px;isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#18231b 0%,#101711 49%,#0a0c0b 78%);border-block:1px solid #273129}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula[data-degrau="0"]{background:radial-gradient(ellipse at 50% 25%,#17221a,#0f1510 78%);border-color:#67766a;color:#f1ebdd;box-shadow:inset 0 1px 0 #c8d9c40a}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula[data-degrau="0"] .fluxo__alerta{display:none}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula .fluxo__unidade{color:#c0c8bb}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__nome{color:#f1ebdd}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fio[data-intensidade="inerte"]{stroke:#6a7e69;opacity:.46}
+body.ds>main.org .real-summary{margin-top:12px}
+body.ds>main.org .real-summary h3{font-family:var(--org-serifa);font-weight:400;margin:12px 0;font-size:20px}
+body.ds>main.org .real-summary .real-grid{gap:0}
+body.ds>main.org .real-summary .real-grid>div{border:0;border-top:1px solid #303630;border-radius:0;padding:10px 8px;background:transparent}
+body.ds>main.org .real-summary .real-grid>div small{font-size:12px;line-height:1.3;display:block}
+body.ds>main.org .real-summary .real-grid>div strong{font-size:20px;line-height:1.25;margin-top:6px}
+body.ds>main.org #real-content>.turn-journey{margin:8px 0 12px;padding:12px 0;max-width:100%;border-top:0}
+body.ds>main.org .turn-journey h2{font-weight:400}
+body.ds>main.org .turn-journey nav{margin-top:12px}
+body.ds>main.org .turn-journey a.turn-link{min-height:58px;padding:9px 0}
+body.ds>main.org #real-content>.sac-quiet{border:0;background:transparent;padding:8px 0;border-radius:0}
+body.ds>main.org #real-content>.sac-quiet h2{font-weight:400;font-size:clamp(25px,5vw,35px)}
+body.ds>main.org .sac-quiet .sac-state{padding:12px 0;border-block:1px solid #303630}
+body.ds>main.org .sac-quiet .sac-state small{font-family:var(--org-mono);font-size:11px}
+body.ds>main.org .sac-quiet .sac-state p{font-size:14px;max-width:65ch}
+@media(max-width:600px){
+body.ds>main.org .real-header h1{font-size:27px}
+body.ds>main.org .real-header-tools>details>summary{font-size:11px}
+body.ds>main.org .real-source-line{gap:4px;flex-wrap:nowrap}
+body.ds>main.org .real-source-line:has(.real-scope[open]){flex-wrap:wrap}
+body.ds>main.org .real-source-line .real-scope>summary{font-size:10px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__organismo{padding:8px 2px}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{min-height:104px;gap:3px;padding:7px 4px}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__nome{font-size:13px}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade{font-size:10px}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--pilula{min-height:48px;padding:6px 8px}
+}
+@media(min-width:760px){
+body.ds>main.org #real-content:has(>.real-focus) {display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,29%);gap:16px 26px;align-items:start}
+body.ds>main.org #real-content>.real-focus{grid-column:2;grid-row:1;align-self:center;padding:12px 0 12px 18px;margin:0}
+body.ds>main.org #real-content>.menu-itaim{grid-column:1;grid-row:1;min-width:0}
+body.ds>main.org #real-content>.real-summary{grid-column:1/-1;grid-row:2}
+body.ds>main.org #real-content>.real-card{grid-column:1/-1}
+body.ds>main.org .real-focus .focus-actions{gap:4px}
+body.ds>main.org .real-focus .focus-actions>details{flex-basis:100%}
+body.ds>main.org .real-summary .real-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+body.ds>main.org .real-summary .real-grid>div+div{border-left:1px solid #303630}
+}
+@media(max-width:359px){body.ds>main.org .real-header-tools{gap:2px}body.ds>main.org .real-header-tools>details>summary{padding:0 2px}body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{min-height:108px}}
+}
+@media print{body.ds:has(.observed-report) .real-header-tools,body.ds:has(.observed-report) .real-source-line{display:none!important}}
+
+/* R10.1 — containment, focus and menu corrections after screenshot inspection. */
+@media screen{
+body.ds>main.org .real-header{position:relative}
+body.ds>main.org .real-header .real-more-nav{position:static}
+body.ds>main.org .real-more-nav nav{right:0;width:min(320px,100%);box-sizing:border-box}
+body.ds>main.org .real-focus .focus-actions>a{gap:6px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__cabeca .fluxo__manchete{max-width:none}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--nucleo .fluxo__leitura{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:80%;text-align:center}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--nucleo .fluxo__unidade{white-space:normal;overflow-wrap:normal;line-height:1.15}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--nucleo .fluxo__numero{line-height:1}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--nucleo .fluxo__nome{max-width:86%;text-align:center}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fileira[data-fileira="saida"]{align-items:center}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fileira[data-fileira="saida"] .fluxo__celula--pilula .fluxo__leitura{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fileira[data-fileira="saida"] .fluxo__celula--pilula{min-height:78px}
+@media(max-width:600px){body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--nucleo{min-height:108px}}
+}
+
+/* R11 — observed quantities, not physical progress. Compact mobile geometry. */
+@media screen{
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula[data-observed="yes"] .fluxo__numero{color:#f1ebdd;font-size:clamp(22px,3.1vw,38px);font-weight:500;font-variant-numeric:tabular-nums}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula[data-observed="yes"] .fluxo__nota{display:block;font:400 10px/1.2 var(--org-interface);color:#c0c8bb;text-align:center}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula[data-observed="yes"] .fluxo__unidade{font-size:11px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__manchete{max-width:none;line-height:1.35}
+@media(max-width:600px){
+body.ds>main.org .real-nav a{min-height:44px}
+body.ds>main.org .real-source-line{min-height:38px}
+body.ds>main.org .real-source-line .real-scope>summary{min-height:44px}
+body.ds>main.org #real-content>.real-focus{margin:2px 0 8px;padding:2px 0 2px 10px}
+body.ds>main.org #real-content>.real-focus h2{font-size:clamp(20px,5.6vw,26px);line-height:1.1}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__organismo{padding:5px 1px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fileira[data-fileira="producao"]{gap:6px;justify-content:center}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__praca{flex:0 0 calc((100% - 12px)/3);min-width:0}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{min-height:98px;max-width:128px;gap:2px;padding:8px 4px}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__nome{font-size:12px;max-width:100%;line-height:1.08}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__leitura{gap:2px;max-width:90%}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade{font-size:10px}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__nota{font-size:10px;line-height:1.1;max-width:90%}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fileira[data-fileira="saida"] .fluxo__celula--pilula{min-height:60px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fileira[data-fileira="saida"] .fluxo__celula--pilula .fluxo__unidade{font-size:11px}
+}
+}
+
+@media screen and (max-width:600px){body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{min-height:108px}body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--nucleo .fluxo__nota{max-width:86%;overflow-wrap:anywhere}}
+
+/* ── R11.2 (27/11) — pedidos do César: navegação leve no celular, três respostas no topo, técnico só no diagnóstico ── */
+/* 1. Celular: seletor de uma linha (desliza) no lugar da grade 3×2; a seção ativa fica sempre à vista. */
+@media screen and (max-width:759px){
+ body.ds>main.org .real-nav{display:flex;flex-wrap:nowrap;grid-template-columns:none;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:0}
+ body.ds>main.org .real-nav::-webkit-scrollbar{display:none}
+ body.ds>main.org .real-nav a{flex:0 0 auto;scroll-snap-align:start;padding:8px 11px;min-height:44px;white-space:nowrap}
+ body.ds>main.org .real-nav .nav-longo{display:none}
+}
+@media screen and (min-width:760px){body.ds>main.org .real-nav .nav-curto{display:none}}
+/* 2. Topo: o que está acontecendo · o que merece atenção · qual ação tomar. */
+body.ds>main.org .real-agora>small{display:block;margin-bottom:12px;font:600 11px/1.2 var(--org-mono,"IBM Plex Mono",ui-monospace,monospace);letter-spacing:.14em;color:var(--org-verde-texto,#9fd8a8)}
+body.ds>main.org .agora-3{display:grid;gap:14px}
+/* No computador as três respostas ficam na coluna ao lado do Organismo (composição V3.3), uma embaixo da outra. */
+@media screen and (min-width:760px){
+ body.ds>main.org #real-content:has(>.real-focus){grid-template-columns:minmax(0,1fr) minmax(250px,31%)}
+ body.ds>main.org #real-content>.agora-diag,body.ds>main.org #real-content>.real-diagnostico{grid-column:1/-1}
+ body.ds>main.org #real-content>.real-agora{align-self:start;padding-top:18px}
+}
+body.ds>main.org .agora-3__rotulo{display:block;margin-bottom:4px;font:600 11px/1.2 var(--org-interface,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--org-creme-3,#b9b4a6)}
+body.ds>main.org .agora-3__item p{margin:2px 0 0;color:var(--org-creme-2,#e7e1d2)}
+body.ds>main.org .agora-3__item--atencao h2{margin:0 0 4px}
+body.ds>main.org .agora-3 .focus-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+body.ds>main.org .agora-diag{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--org-linha-forte,#303630);font-size:13px;color:var(--org-creme-3,#b9b4a6)}
+body.ds>main.org .agora-diag a{color:inherit;text-underline-offset:3px}
+/* 3. Diagnóstico da leitura: tudo o que era grade de números, numa gaveta, sem peso na tela principal. */
+body.ds>main.org .real-diagnostico{margin:20px 0 0;padding-top:6px;border-top:1px solid #303630}
+body.ds>main.org .real-diagnostico>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--org-creme-3,#b9b4a6)}
+body.ds>main.org .real-diag-lista{list-style:none;margin:6px 0 10px;padding:0}
+body.ds>main.org .real-diag-lista li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #222a24}
+body.ds>main.org .real-diag-lista strong{font-variant-numeric:tabular-nums;color:var(--org-creme,#f1ebdd)}
+body.ds>main.org .real-diagnostico p{font-size:13px;color:var(--org-creme-3,#b9b4a6)}
+/* 4. Círculos: texto curto, centrado e com respiro — nada encostando na borda em 320–430 px. */
+body.ds>main.org .menu-itaim a.fluxo__celula--nucleo{padding:.6rem .55rem;text-align:center}
+body.ds>main.org .menu-itaim a.fluxo__celula--nucleo :is(.fluxo__nome,.fluxo__unidade,.fluxo__nota,.fluxo__alerta){max-width:84%;margin-inline:auto;line-height:1.15;text-wrap:balance}
+/* 5. SAC acionável. */
+body.ds>main.org .sac-acao h3{margin:18px 0 6px;font:600 15px/1.3 var(--org-interface,system-ui);color:var(--org-creme,#f1ebdd)}
+body.ds>main.org .sac-lista{margin:0;padding-left:18px}
+body.ds>main.org .sac-lista li{margin:6px 0}
+body.ds>main.org .sac-onde{color:var(--org-creme-2,#e7e1d2)}
+body.ds>main.org .sac-regra{font-size:13px;color:var(--org-creme-3,#b9b4a6)}
+body.ds>main.org .sac-chat{display:flex;flex-direction:column;gap:2px;margin:10px 0;padding:12px 14px;border-left:3px solid var(--org-ambar,#e4ac6c);border-radius:8px;background:#151a16}
+/* 6. A linha de origem dos dados fica discreta (frescor à vista; limites a um toque). */
+body.ds>main.org .real-source-line #real-status{font-size:12px;opacity:.86}
+/* 7. TV e telas largas (≥1600 px): a página ocupa a tela e o texto cresce junto; nada de faixa estreita no meio. */
+@media screen and (min-width:1600px){
+ body.ds>main.org{max-width:min(1720px,92vw);font-size:17px}
+ body.ds>main.org #real-content:has(>.real-focus){grid-template-columns:minmax(0,1fr) minmax(320px,30%)}
+ body.ds>main.org .real-nav a{font-size:16px}
+ body.ds>main.org .agora-3__item p{font-size:16px}
+ body.ds>main.org #real-content>.real-focus h2{font-size:clamp(30px,2.2vw,44px)}
+}
+
+/* ===== R11.3 (27/11 noite) — correções da auditoria independente ===== */
+@media screen{
+ body.ds>main.org{margin-top:0!important;padding-top:max(14px,env(safe-area-inset-top,0px))!important}
+ body.ds>main.org .real-header{min-height:0;padding-top:4px;align-items:flex-end}
+ body.ds>main.org .real-header small{display:block;font-size:11px;line-height:1.6;letter-spacing:.16em}
+ body.ds>main.org .real-header h1,body.ds>main.org .real-focus h2,body.ds>main.org .agora-3__item--atencao h2{color:#f1ebdd}
+ body.ds>main.org .agora-3 .focus-actions>a{color:#f1ebdd;font-weight:600;text-decoration:none;border-bottom:2px solid #20f02a;padding-bottom:2px}
+ body.ds>main.org .agora-3 .focus-actions>a:focus-visible{outline:2px solid #20f02a;outline-offset:3px}
+ body.ds>main.org .agora-3 .focus-actions summary{color:#b9b4a6;font-weight:400}
+ body.ds>main.org .real-nav[data-rola="inicio"]{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+ body.ds>main.org .real-nav[data-rola="meio"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 80%,transparent)}
+ body.ds>main.org .real-nav[data-rola="fim"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%);mask-image:linear-gradient(90deg,transparent,#000 16%)}
+ body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__praca{display:flex;flex-direction:column;align-items:center;min-width:0}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{--d113:118px;box-sizing:border-box;width:min(100%,var(--d113));max-width:none;height:auto;min-height:0!important;aspect-ratio:1/1;padding:0!important;gap:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:inline-size}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo>:is(.fluxo__nome,.fluxo__leitura,.fluxo__nota){max-width:72%!important;margin-inline:auto;text-align:center}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__nome{font-size:clamp(11px,13cqi,18px)!important;line-height:1.05}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__numero{font-size:clamp(17px,21cqi,32px)!important;line-height:1}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade{font-size:clamp(9px,9.5cqi,13px)!important;line-height:1.1}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade:empty{display:none}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__nota{font-size:clamp(9px,9cqi,12px)!important;line-height:1.12;text-wrap:balance}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__leitura{gap:1px!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--pilula{padding-inline:24px!important}
+ body.ds>main.org .sac-acao{max-width:72ch}
+ body.ds>main.org .sac-acao [data-sem-contagem] strong{color:#f1ebdd}
+ body.ds>main.org .turn-link--principal{border-left:2px solid #20f02a;padding-left:12px}
+ body.ds>main.org .turn-link--principal strong{color:#f1ebdd}
+ body.ds>main.org .turn-diagnostico{margin:14px 0 0;font-size:13px}
+ body.ds>main.org .turn-diagnostico a{color:#b9b4a6;text-underline-offset:3px}
+}
+@media screen and (max-width:359px){
+ body.ds>main.org .real-nav a{padding:8px 6px!important;font-size:13px!important}
+}
+@media screen and (min-width:760px){
+ body.ds>main.org #real-content:has(>.real-focus){display:block!important}
+ body.ds>main.org #real-content>.real-focus{padding:14px 0 6px!important;margin:0 0 6px!important}
+ body.ds>main.org .agora-3{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.9fr);gap:28px;align-items:start}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{--d113:132px}
+}
+@media screen and (min-width:1200px){body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{--d113:150px}}
+@media screen and (min-width:1600px){
+ body.ds>main.org{font-size:19px}
+ body.ds>main.org .agora-3__item p{font-size:19px}
+ body.ds>main.org .agora-3__rotulo,body.ds>main.org .real-agora>small{font-size:13px}
+ body.ds>main.org #real-status,body.ds>main.org .fluxo__manchete{font-size:15px!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{--d113:188px}
+ body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--pilula :is(.fluxo__unidade,.fluxo__nota){font-size:14px!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__celula--pilula .fluxo__nome{font-size:22px!important}
+}
+/* R11.3 volta 2 */
+@media screen{
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo>.fluxo__nome{max-width:86%!important;font-size:clamp(11px,11.6cqi,17px)!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:manual}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade{white-space:nowrap!important;overflow-wrap:normal!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo>.fluxo__nota{overflow-wrap:normal!important;word-break:normal!important}
+}
+/* R11.3 volta 3 */
+@media screen and (max-width:600px){body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo{--d113:104px}}
+/* R11.3 volta 4 */
+@media screen{
+ body.ds>main.org #real-content .real-focus .agora-3__item p{font-size:15px!important;line-height:1.45}
+ body.ds>main.org #real-content .real-focus .agora-3 .focus-actions>a{font-size:15px!important}
+}
+@media screen and (min-width:760px){
+ body.ds>main.org #real-content .real-focus .agora-3__item p{font-size:16px!important}
+ body.ds>main.org #real-content .real-focus .agora-3 .focus-actions>a{font-size:16px!important}
+}
+@media screen and (min-width:1600px){
+ body.ds>main.org #real-content .real-focus .agora-3__item p{font-size:20px!important}
+ body.ds>main.org #real-content .real-focus .agora-3 .focus-actions>a{font-size:19px!important}
+ body.ds>main.org #real-content .real-focus .agora-3 .focus-actions summary{font-size:16px!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade{font-size:clamp(9px,9.5cqi,16px)!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo>.fluxo__nota{font-size:clamp(9px,9cqi,15px)!important}
+}
+/* R11.3 volta 5 (reauditoria) */
+@media screen{
+ body.ds>main.org .real-nav[data-rola="inicio"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+ body.ds>main.org .real-nav[data-rola="meio"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+ body.ds>main.org .real-nav[data-rola="fim"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}
+ body.ds>main.org .agora-3 .focus-actions>a{font-weight:650;font-variation-settings:'wght' 650}
+ body.ds>main.org .sac-sem-contagem{margin:12px 0 0;font-size:15px;line-height:1.45;color:#e7e1d2}
+ body.ds>main.org .sac-sem-contagem span{color:#b9b4a6}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo .fluxo__unidade{font-size:clamp(10.5px,9.5cqi,16px)!important}
+ body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula--nucleo>.fluxo__nota{font-size:clamp(10.5px,9cqi,15px)!important}
+}
+@media screen and (max-width:420px){body.ds>main.org .real-nav a{padding:8px 7px!important;font-size:14px!important}}
+@media screen and (max-width:359px){body.ds>main.org .real-nav a{padding:8px 6px!important;font-size:13px!important}}
+@media screen and (min-width:760px){body.ds>main.org #real-content>.real-focus{border-left:0!important;border-top:1px solid #303630!important;padding-left:0!important;border-radius:0!important}}
+
+/* R11.4 SAC local e ajuste de largura */
+body.ds>main.org .sac-conversas{list-style:none;padding:0;margin:12px 0}body.ds>main.org .sac-conversas li{display:grid;gap:3px;padding:12px 0;border-bottom:1px solid #303630}body.ds>main.org .sac-conversas small,.sac-limite{font-size:12px;color:#b9b4a6}body.ds>main.org .agora-3 .focus-actions>a{font-family:system-ui,sans-serif!important;font-weight:700!important;font-variation-settings:normal!important}@media(max-width:359px){body.ds>main.org .real-source-line{gap:12px;flex-wrap:wrap}}
+
+/* Selective thermal print: scoped to the dedicated screen and explicit print gesture. */
+.selective-print fieldset{border:0;padding:0;margin:12px 0;min-width:0}.selective-print legend{font-weight:600;margin-bottom:8px}.selective-choice{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.2)}.selective-choice input{flex:none;margin-top:3px}.selective-choice span{min-width:0}.selective-choice small{display:block;opacity:.7;margin-top:2px}.selective-width{display:flex;gap:20px;flex-wrap:wrap}.selective-actions{display:flex;gap:8px;flex-wrap:wrap}.selective-actions button{max-width:100%}.selective-preview{max-width:100%;overflow:auto}.selective-preview .bilhete-termico,#selective-print-paper{font:12px/1.35 monospace;background:#fff;color:#111;box-sizing:border-box;padding:3mm;overflow-wrap:anywhere}.selective-preview .bilhete-termico[data-bobina="58"],#selective-print-paper[data-bobina="58"]{width:58mm}.selective-preview .bilhete-termico[data-bobina="80"],#selective-print-paper[data-bobina="80"]{width:80mm}.selective-preview .bilhete-termico{max-width:100%}.selective-preview h3,.selective-preview h4,#selective-print-paper h3,#selective-print-paper h4{color:#111;margin:6px 0}.selective-preview ol,#selective-print-paper ol{padding-left:0;list-style:none}.selective-preview .bilhete__linha,#selective-print-paper .bilhete__linha{display:block;border-bottom:1px dotted #999;padding:4px 0;break-inside:avoid}.selective-preview .bilhete__linha span,#selective-print-paper .bilhete__linha span{display:block}.selective-preview .bilhete__secao,#selective-print-paper .bilhete__secao{margin:10px 0}#selective-print-paper{display:none}
+@media print{html.selective-print-active body>*:not(#selective-print-paper){display:none!important}html.selective-print-active body{background:white!important;color:black!important;margin:0!important;padding:0!important}html.selective-print-active #selective-print-paper{display:block!important;margin:0!important}html:not(.selective-print-active) [data-selective-print] .selective-preview{display:none!important}}
+
+body.ds>main.org:has([data-selective-print]) .real-nav{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain}body.ds>main.org:has([data-selective-print]) #real-content{min-width:0;max-width:100%}body.ds>main.org .selective-preview .bilhete-termico :is(h3,h4,p,li,span,small){color:#111}
+
+body.ds>main.org .selective-print input[type=checkbox],body.ds>main.org .selective-print input[type=radio]{width:18px!important;min-width:18px!important;max-width:18px!important;height:18px!important;min-height:18px!important;padding:0!important;flex:0 0 18px;appearance:auto}body.ds>main.org .selective-choice span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}body.ds>main.org .selective-width label{display:flex;align-items:center;gap:8px}
+
+/* Copiloto salão: visual da planta de Reservas, coordenadas atuais preservadas. */
+body.ds>main.org .salon-floor-card{min-width:0;background:#292d2a;border:1px solid #555b50;border-radius:16px;padding:12px}body.ds>main.org .salon-floor-title h3{margin:0;color:#f3eee4;font-size:18px}body.ds>main.org .salon-floor-title small,.salon-map-note{font-size:12px;color:#d4d0c5}.salon-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0;font-size:12px;color:#eee9df}.salon-legend span{display:flex;align-items:center;gap:6px}.salon-dot{width:10px;height:10px;border-radius:50%;display:inline-block}.salon-dot.observed{background:#39745d;border:1px solid #d1e4d7}.salon-dot.unknown{background:#e3dbcc;border:1px solid #9b917f}.salon-floor{display:block;width:100%;height:auto;border-radius:10px;max-width:100%}.salon-floor a:focus-visible rect{stroke:#fff;stroke-width:7}.salon-table-card{min-width:0;display:block!important;padding:12px!important;border-radius:12px}.salon-table-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.salon-table-top a{font-size:19px;font-weight:650}.salon-table-top span{font-size:12px;opacity:.8}.salon-table-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.salon-table-metrics small{display:block;font-size:11px;line-height:1.35}.salon-table-metrics b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.salon-recent article{display:flex;flex-direction:column;gap:4px}.salon-map-note{margin:10px 0 0}.sv-root .salon-floor-title{display:block}
+@media(max-width:480px){.salon-floor-card{padding:9px!important}.salon-table-metrics{gap:5px}.salon-table-metrics b{font-size:14px}}
+
+/* Salon attention and chronology: observation only. */
+.salon-attention{min-width:0;border:1px solid #4b594b;border-radius:14px;padding:14px;background:rgba(40,54,43,.5);margin-bottom:12px}.salon-attention h3{margin:0 0 6px;font-size:17px}.salon-attention p{margin:6px 0;font-size:13px}.salon-attention ul,.salon-chronology ul{list-style:none;margin:8px 0;padding:0}.salon-attention li,.salon-chronology li{padding:9px 0;border-bottom:1px solid rgba(200,220,202,.14);min-width:0}.salon-attention li a{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.salon-attention li span{font-size:13px}.salon-attention small,.salon-chronology small{display:block;opacity:.86;font-size:12px}.salon-chronology section{margin:8px 0;padding:10px 12px;border:1px solid #445444;border-radius:10px}.salon-chronology h4{margin:0;font-size:14px;color:#d6dfcf}.salon-chronology li strong{overflow-wrap:anywhere}.salon-attention details{margin-top:8px}
+
+.salon-actor-info{padding:12px;border:1px solid #465345;border-radius:10px;margin:10px 0}.salon-actor-info small,.salon-actor-info strong,.salon-item-actor{display:block}.salon-actor-info small{margin-top:8px;opacity:.8}.salon-actor-info p{font-size:12px}.salon-team ul{list-style:none;padding:0}.salon-team li{padding:12px;border-bottom:1px solid #455245}.salon-team li small{display:block;opacity:.8}.salon-team li p{margin:4px 0;font-size:13px}
+
+.hot-observation{margin:12px 0;min-width:0}.hot-observation h2{font-size:20px;margin:0 0 4px}.hot-observation p{font-size:13px;margin:5px 0 10px}.hot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}.hot-grid article{border:1px solid #465446;border-radius:10px;padding:10px;min-width:0}.hot-grid h3{margin:0 0 6px;font-size:16px}.hot-grid table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}.hot-grid th,.hot-grid td{padding:6px 3px;text-align:center;overflow-wrap:anywhere}.hot-grid th:first-child{width:48%;text-align:left}.hot-grid td{font-weight:700;font-size:18px}.hot-observation details{margin:8px 0}
+
+/* R19 central de gestão: independent navigation, original routes preserved */
+body.ds>main.org .management-hub .management-group{margin-top:22px;padding-top:12px;border-top:1px solid #303a32;min-width:0}
+body.ds>main.org .management-hub .management-group h3{font-size:14px;font-weight:650;color:#b8c9bc;margin:0 0 8px}
+body.ds>main.org .management-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+body.ds>main.org .management-links a{display:flex;flex-direction:column;justify-content:center;min-height:60px;min-width:0;border:1px solid #303a32;border-radius:8px;padding:9px;text-decoration:none;overflow-wrap:anywhere;color:#f1ebdd}
+body.ds>main.org .management-links a strong{font-size:14px;font-weight:600}
+body.ds>main.org .management-links a span{font-size:12px;color:#bacbbd;line-height:1.3}
+body.ds>main.org .management-links a:focus-visible{outline:2px solid #b4e8c4;outline-offset:2px}
+@media(min-width:760px){body.ds>main.org .management-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){body.ds>main.org .management-links{grid-template-columns:1fr}}
+
+/* Channel counts: two compact read-only figures. */
+.channel-counts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0}.channel-count-value{font-size:1.65rem;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* Áreas da operação */
+.management-hub .management-group {margin-top:1.25rem}
+body.ds>main.org .management-hub .management-links:has(>a){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1px;background:#334039;border-radius:12px;overflow:hidden}
+body.ds>main.org .management-hub .management-links>a{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:.75rem;min-height:48px;padding:.65rem .9rem;box-sizing:border-box;background:#17201b;border:0;border-radius:0}
+body.ds>main.org .management-hub .management-links>a:after{content:'›';color:#afbbb1;font-size:1.15rem}
+body.ds>main.org .management-hub .management-links>a:focus-visible{outline:2px solid #a5ed9d;outline-offset:-3px}
+.real-nav>a,.real-session-menu>summary{min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}
+@media(max-width:580px){body.ds>main.org .management-hub .management-links:has(>a){grid-template-columns:1fr}.real-nav{justify-content:space-between}.real-nav>a{justify-content:center;flex:1}}
+
+body.ds>main.org .automation-details>summary{display:list-item;min-height:44px;line-height:44px;cursor:pointer}body.ds>main.org .automation-details>summary h3{display:inline;font-size:1rem}
+
+#real-search nav[aria-label="Filtros de pedidos"]{margin-block:12px}#real-search nav a[aria-current="true"]{background:#d5ecd6;color:#132118;border-color:#d5ecd6;font-weight:650}
+
+.report-consultation{display:grid;gap:10px;margin-block:12px 24px}.report-consultation select{width:100%;min-height:44px;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:8px}.report-current{min-width:0;overflow-wrap:anywhere}.report-rows{list-style:none;padding:0;margin:12px 0;display:grid;gap:0}.report-rows li{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid #8885}.report-rows small{opacity:.85}
+
+.agora-etapas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.agora-etapas>div{min-width:0;display:grid;gap:4px;padding:10px;border:1px solid #8885;border-radius:10px}.agora-etapas strong{font-size:1.55rem;font-weight:600}.agora-etapas small{font-size:.75rem;overflow-wrap:anywhere}
+
+/* Cancelamento: cor e texto, sem mudar o status de origem. */
+[data-commercial-row][data-provider-event=CANCELLED]{border-color:#e36b6b!important}[data-commercial-row][data-provider-event=CANCELLED] summary{color:#ff9393!important}
+[data-overview-today] .real-grid strong{font-variant-numeric:tabular-nums}
+
+[data-order-cancelled=true]{border-color:#e36b6b!important}[data-order-cancelled=true] summary{color:#ff9393!important}
+
+.report-groups{display:grid;gap:8px}.report-groups details{border:1px solid var(--border,#38453c);border-radius:10px;padding:12px;overflow-wrap:anywhere}.report-groups summary{cursor:pointer}.report-groups .report-rows{margin-top:10px}
+
+/* Agora — resumo por praça */
+body.ds .agora-praca{padding:16px}body.ds .agora-praca h2{margin:8px 0 14px}.agora-praca-back a{display:inline-flex;min-height:44px;align-items:center;text-decoration:none}.agora-praca-total{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.agora-praca-total strong{font-size:30px;line-height:1.2;letter-spacing:-.04em}.agora-praca-total span{font-size:14px;color:#d5ddd6}.agora-praca-produto{margin:20px 0;border-top:1px solid #45584a;padding-top:14px}.agora-praca-produto h3{font-size:19px;line-height:1.3;margin:0 0 8px;overflow-wrap:anywhere}.agora-praca-produto h3 span{color:#b4e8c4}.agora-praca-produto ul{padding:0;margin:0;list-style:none}.agora-praca-produto li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr);align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid #34483c;font-size:14px}.agora-praca-id{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.agora-praca-id small,.agora-praca-note{font-size:11px}.agora-praca-qtd{white-space:nowrap;color:#b4bfb5;font-variant-numeric:tabular-nums}.agora-praca-prazo{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.agora-praca-prazo[data-late=yes]{color:#ffb4a4;font-weight:700}.agora-praca-note{grid-column:1/-1;color:#d9c8a5}@media(max-width:350px){.agora-praca-produto li{gap:6px;font-size:13px}.agora-praca-produto h3{font-size:17px}}
+.turno-sinais{display:flex;flex-wrap:wrap;gap:.55rem}.turno-sinais details{max-width:100%}.turno-sinais summary{cursor:pointer;padding:.4rem}.turno-sinais summary b{display:inline-grid;place-items:center;min-width:2em;height:2em;border-radius:50%;background:#eae5d9;color:#24221c}.turno-alertas small{display:block;margin-top:.6rem}
+
+/* Revisão César 05/12 · sinais do turno, leitura anterior, assistente */
+body.ds>main.org .turno-alertas{padding:14px 14px 10px}
+body.ds>main.org .turno-alertas h2{font-size:20px;margin:0 0 10px}
+.turno-sinais{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 4px}
+.turno-sinal{flex:0 1 auto}
+.turno-sinal[open]{flex-basis:100%;order:0}
+.turno-sinal>summary{list-style:none;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:76px;max-width:104px;min-height:44px;padding:4px;text-align:center;font-size:12px;line-height:1.15;color:#d9dfd6}
+.turno-sinal>summary::-webkit-details-marker{display:none}
+.turno-sinal>summary b{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#1c2620;border:1px solid #3d4b40;color:#8d988c;font:700 19px/1 system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+.turno-sinal[data-ativo]>summary b{background:#eae5d9;border-color:#eae5d9;color:#14140f}
+.turno-sinal[data-sinal=pronto-parado][data-ativo]>summary b,.turno-sinal[data-sinal=preparo-longo][data-ativo]>summary b,.turno-sinal[data-sinal=motoboy-esperando][data-ativo]>summary b{background:#f0b44c;border-color:#f0b44c}
+.turno-sinal[open]>summary{flex-direction:row;max-width:none;gap:10px;font-size:14px}
+.turno-sinal__corpo{padding:6px 4px 10px;border-top:1px solid #303a32}
+.turno-sinal__corpo ul{margin:6px 0;padding-left:18px}.turno-sinal__corpo li{margin:4px 0;line-height:1.35}
+.turno-sinal__corpo small{display:block;color:#b8c1b6}
+.turno-alertas>small{display:block;margin-top:8px;color:#b8c1b6}
+body[data-leitura=anterior] #real-status{color:#f0b44c}
+body[data-leitura=anterior] #real-content{opacity:.82}
+body[data-leitura=anterior] #real-status::before{content:"LEITURA ANTERIOR · ";font-weight:700}
+#tata-assistente{position:fixed;z-index:60;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:min(360px,calc(100vw - 24px));display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:#eae5d9;color:#14140f;box-shadow:0 8px 28px rgba(0,0,0,.45);font:14px/1.35 system-ui}
+#tata-assistente[hidden]{display:none}
+#tata-assistente p{margin:2px 0 0;flex:1}
+#tata-assistente div{display:flex;flex-direction:column;gap:6px}
+#tata-assistente button{min-height:44px;min-width:56px;border:1px solid #14140f;border-radius:10px;background:transparent;color:#14140f;font:600 14px system-ui;cursor:pointer}
+#tata-assistente button[data-a=ver]{background:#14140f;color:#eae5d9}
+@media print{#tata-assistente,.turno-alertas{display:none!important}}

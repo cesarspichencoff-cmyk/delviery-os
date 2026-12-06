@@ -1,0 +1,11 @@
+/* Sinais para motoboys da casa: só anomalia, jamais estado pronto inferido. */
+.painel-motoboys:has(.pm-andon){grid-template-rows:auto minmax(0,1fr) auto auto}
+.painel-motoboys .pm-andon{margin:1rem auto 1.25rem;max-width:1320px;border:1px solid #ba9d6b;border-radius:13px;background:#353024;color:#fff9ed;padding:13px 18px}
+.painel-motoboys .pm-andon h2{margin:0 0 11px;font-size:clamp(16px,1.6vw,22px);font-weight:800}
+.painel-motoboys .pm-andon__grupo{display:inline-block;vertical-align:top;width:min(100%,49%);padding:5px 15px 6px 0}
+.painel-motoboys .pm-andon__grupo h3{font-size:clamp(12px,1.15vw,16px);letter-spacing:.04em;font-weight:850;margin:0 0 8px;color:#ffe0a6}
+.painel-motoboys .pm-andon__grupo ul{list-style:none;padding:0;margin:0}
+.painel-motoboys .pm-andon__grupo li{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-top:1px solid #625645;font-size:clamp(12px,1vw,15px)}
+.painel-motoboys .pm-andon__grupo strong{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.15em}
+.painel-motoboys .pm-andon__grupo span{color:#f1e0c7}
+@media(max-width:650px){.painel-motoboys .pm-andon__grupo{display:block;width:100%}}

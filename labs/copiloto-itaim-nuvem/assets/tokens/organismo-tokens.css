@@ -1,0 +1,127 @@
+/* DeliveryOS — ORGANISMO OPERACIONAL · tokens canonicos V2 / V3.3
+   ===========================================================================
+   FONTE: docs/design/VISUAL_REFERENCE_HIERARCHY.md, Nivel 1 e 2.
+   Valores extraidos de
+     docs/design/canonical/deliveryos-visual-v2/extracted/
+       DeliveryOS Organismo Operacional.dc.html      (superficie, areas, foco)
+       Contrato Visual Estados Tecnicos.dc.html      (estados tecnicos)
+   Nenhum valor aqui foi escolhido: todos existem, literais, nos arquivos acima.
+
+   POR QUE ESTA FOLHA EXISTE, SEPARADA. O Design System da Unidade 6
+   (`/shared/tokens.css` + `product-tokens.css`) e Nivel 4: ele governa producao
+   e acessibilidade das superficies TECNICAS. A home e o organismo operacional, e
+   a autoridade dela e o Nivel 1/2. Misturar as duas paletas num arquivo so foi
+   exatamente o que produziu PB9 — a home saiu com a cara do Design System.
+
+   Um token tem UM lugar de nascimento. Nada aqui redeclara token da canonica.
+   =========================================================================== */
+
+:root {
+  /* —— Superficie. "O verde profundo e a superficie Tata. Onde a operacao vive." —— */
+  --org-fundo: #08130d;
+  --org-fundo-alto: #0f241a;
+  --org-palco: #0c1811;
+  --org-palco-fundo: #06120d;
+  --org-painel-topo: #13291d;
+  --org-painel-base: #0e2016;
+
+  /* —— Linhas. A hierarquia inteira de contorno da superficie escura. —— */
+  --org-linha-fraca: #1b3527;
+  --org-linha: #1f3e2e;
+  --org-linha-viva: #274b39;
+  --org-linha-forte: #2c5940;
+  --org-linha-caminho: #22402f;
+  --org-linha-discreta: #2c4a36;
+  --org-linha-clara: #3e6b4f;
+
+  /* —— Verde vivo. "Confianca, presenca ativa e a acao principal. Nunca em tudo." —— */
+  --org-vivo: #8cc63f;
+  --org-vivo-hover: #9ed64f;
+  --org-vivo-tinta: #0b1a11;
+  --org-vivo-veu: rgba(140, 198, 63, 0.15);
+  --org-vivo-borda: rgba(140, 198, 63, 0.4);
+  --org-vivo-borda-forte: rgba(140, 198, 63, 0.62);
+
+  /* —— Creme. "Alta legibilidade e conteudo principal: nomes, titulos, atencao." —— */
+  --org-creme: #f2ebd9;
+  --org-creme-2: #efe6d3;
+  --org-creme-3: #e9e2ce;
+  --org-creme-4: #e3dac2;
+  --org-creme-5: #ddd4bc;
+  --org-creme-serifa: #d9c9a8;
+
+  /* —— Vegetacao: o texto que nao e conteudo principal. —— */
+  --org-verde-texto: #bfcbb2;
+  --org-verde-texto-2: #a8bca0;
+  --org-verde-texto-3: #8fa588;
+  --org-verde-texto-4: #7e9478;
+  --org-verde-texto-5: #68866c;
+  --org-verde-apagado: #b9c4ac;
+
+  /* —— Ambar. "Tensao operacional em formacao. Nao significa ruim." —— */
+  --org-ambar: #e0a25a;
+  --org-ambar-claro: #f0b36a;
+  --org-ambar-texto: #e7c089;
+  --org-ambar-traco: #c98a46;
+  --org-ambar-veu: rgba(224, 142, 58, 0.32);
+  --org-ambar-veu-fraco: rgba(224, 162, 90, 0.2);
+  --org-ambar-borda: rgba(240, 179, 106, 0.62);
+  --org-ambar-borda-fraca: rgba(224, 162, 90, 0.55);
+  --org-ambar-pulso: rgba(240, 179, 106, 0.5);
+
+  /* —— Neutro tracejado. "Informacao incompleta. Forma, nao so cor." —— */
+  --org-neutro: rgba(126, 148, 120, 0.5);
+  --org-neutro-traco: #7e9478;
+
+  /* —— Cinza-ardosia. "Falha e atraso tecnico. Nunca se confunde com pressao." —— */
+  --org-falha: #6e7b84;
+  --org-falha-clara: #9aa7b0;
+  --org-falha-texto: #c3cdd4;
+  --org-falha-veu: rgba(110, 123, 132, 0.14);
+  --org-falha-borda: rgba(154, 167, 176, 0.45);
+
+  /* —— Tipografia canonica: editorial, interface, tecnica. —— */
+  --org-serifa: "Spectral", Georgia, "Times New Roman", serif;
+  --org-interface: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --org-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* —— Raio e sombra do painel que emerge da superficie. —— */
+  --org-raio: 16px;
+  --org-raio-p: 11px;
+  --org-raio-pilula: 999px;
+  --org-sombra-painel: 0 30px 70px -32px rgba(0, 0, 0, 0.8);
+
+  /* —— MOVIMENTO ——————————————————————————————————————————————————
+     Estes valores NAO sao proprios: eles DERIVAM de `docs/figma/MOTION_TOKENS.json`,
+     que e o sistema de movimento canonico do produto e ja e carregado por
+     `/tokens/product-tokens.css`. A home tinha `1.6s`, `2.8s` e `0.18s ease`
+     inventados aqui — um sistema de movimento paralelo ao do produto, que e a
+     mesma especie de erro que PB9 registrou para a cor.
+
+     Onde o canone nao tem valor, a derivacao esta escrita, nunca escondida.
+     Regra que decide tudo (MOTION_SYSTEM §1): movimento comunica mudanca de
+     estado. Movimento que nao comunica nao entra em superficie operacional. */
+
+  /* Presenca ambiente: a fonte esta viva. Token canonico, sem alteracao. */
+  --org-pulso: var(--motion-ambient);
+
+  /* Fluxo do fio. O canone nao tem duracao de fluxo continuo — o padrao mais
+     proximo, `pulse_line`, e ambiente e respira em 2400ms. O fio precisa ser
+     mais rapido que a respiracao para LER como deslocamento em vez de
+     piscada, e mais lento que uma transicao de estado para nao competir com
+     leitura. Derivado: metade do ambiente. */
+  --org-fluxo: calc(var(--motion-ambient) / 2);
+
+  /* Resposta ao ponteiro e ao foco. Token canonico. */
+  --org-resposta: var(--motion-quick);
+  --org-resposta-easing: var(--motion-ease-standard);
+
+  /* Um estado semantico virou outro no mesmo lugar (`state_handoff`). */
+  --org-troca: var(--motion-base);
+  --org-troca-easing: var(--motion-ease-standard);
+
+  /* Chegada de conteudo novo na superficie (`reveal`). */
+  --org-chegada: var(--motion-base);
+  --org-chegada-easing: var(--motion-ease-enter);
+  --org-chegada-distancia: var(--motion-rise);
+}
