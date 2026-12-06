@@ -58,4 +58,17 @@ t('sem prova: último sucesso > 180 s',reobservadoEm(pac(C,UNK,health({last_succ
 {const c=criarContinuidade({memoria:false});
  t('sem lista anterior: UNKNOWN passa como veio',c.aplicar(pac(C,UNK)).delivery===UNK);
  t('pacote sem observed_at passa intacto',c.aplicar({delivery:UNK}).delivery===UNK);}
+// Lista que o servidor já carregou (06/12-e).
+{const c=criarContinuidade({memoria:false}),capt=C-5*60000,srv={...lista(C-7*60000),vigencia_servidor:{carregada:true,lista_capturada_em:capt}};
+ const x=c.aplicar(pac(C,srv)).delivery;
+ t('servidor carregou: a tela marca como carregada',x.vigencia.carregada===true);
+ t('servidor carregou: a hora mostrada é a da captura da lista',x.vigencia.lista_capturada_em===capt);
+ t('servidor carregou: aviso de vigência aparece',/data-lista-carregada/.test(avisoVigencia(x,y=>String(y))));
+ const depois=c.aplicar(pac(capt+15*60000+1000,UNK));
+ t('servidor carregou: a janela de 15 min conta da captura da lista, não do pacote',depois.delivery===UNK);}
+{const c=criarContinuidade({memoria:false});c.aplicar(pac(C,lista(C-30000)));
+ const velho={...lista(C-9*60000),vigencia_servidor:{carregada:true,lista_capturada_em:C-8*60000}},x=c.aplicar(pac(C+20000,velho)).delivery;
+ t('carregada mais velha não substitui a guardada mais nova',c.aplicar(pac(C+40000,UNK)).delivery.orders[0].observado_em===C-30000&&x.vigencia.carregada===true);}
+{const c=criarContinuidade({memoria:false}),x=c.aplicar(pac(C,{...lista(C-10000),vigencia_servidor:{carregada:true,lista_capturada_em:C+60000}})).delivery;
+ t('marca do servidor com captura no futuro é ignorada',x.vigencia.carregada===false&&x.vigencia.lista_capturada_em===C);}
 console.log(pass+'/'+(pass+fail));process.exitCode=fail?1:0;

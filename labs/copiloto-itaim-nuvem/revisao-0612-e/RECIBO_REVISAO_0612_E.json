@@ -1,0 +1,34 @@
+{
+  "state": "PUBLISHED",
+  "from": "f95570b6-577b-464c-936b-fdb8047ecc40",
+  "rollback": "f95570b6-577b-464c-936b-fdb8047ecc40",
+  "inicio": "2026-12-06T02:39:04.094Z",
+  "servidor": {
+    "delivery-vigente-20261206.mjs": "9a83763af4313542957e8a020943d1c281c601215db0d68952714dfabef07f7b",
+    "worker-session-r101-vigente.mjs": "9275485c96f9bdeb44e5035e6978cfaab105b25676aae94ebfe5478f80467cc7",
+    "worker-revisao-0612-e.mjs": "0635b6afe61b24dfbe878017fd8a20c4ecbb462a507bedc8eb668077369efff6"
+  },
+  "assets_digest": "15028dc031c2da5ae86e70b39f348206bf8536913b733912580621e4315311a1",
+  "alterados": [
+    "operacao-real.js",
+    "surfaces/continuidade-lista.js",
+    "surfaces/prazos-vigencia.js"
+  ],
+  "antes": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "tabela": "CREATE TABLE reader_delivery_vigente (source TEXT PRIMARY KEY CHECK(source='itaim-reader-detail'), sequence INTEGER NOT NULL CHECK(sequence>0), captured_at INTEGER NOT NULL, delivery TEXT NOT NULL)",
+  "version": "e8000da5-0504-4a81-bc69-fde3c6e2166c",
+  "depois": [
+    200,
+    303,
+    401,
+    405,
+    403
+  ],
+  "fim": "2026-12-06T02:39:46.817Z"
+}

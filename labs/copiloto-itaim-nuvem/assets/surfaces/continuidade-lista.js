@@ -11,6 +11,8 @@
 //  2. Pacote novo com a lista UNKNOWN, leitor HEALTHY com progresso recente, mesmo dia: a tela segue com a última
 //     lista válida, marcada `vigencia.carregada=true` e com o horário dela à vista. No máximo 15 min desde a captura
 //     daquela lista; depois disso, ou com o leitor fora de HEALTHY, a lista cai como antes.
+//  2b. Lista que o servidor já carregou (`vigencia_servidor`, 06/12-e): a tela mostra o aviso com a hora da captura
+//     dela e não reinicia a janela de 15 min.
 //  3. Nunca rejuvenesce pedido: `observado_em` de cada pedido, prazos e eventos do Gestor ficam como a fonte mandou.
 const MAX_CARREGAR_MS = 15 * 60_000;
 const CHAVE = 'tata.itaim.lista-delivery.v1';
@@ -26,6 +28,8 @@ export function reobservadoEm(v) {
   return Math.min(t, cap);
 }
 
+// Não troca uma lista guardada mais nova por uma carregada mais velha.
+const g0 = (g, capt) => !!g && Number.isSafeInteger(g.capturado_em) && g.capturado_em > capt;
 const valida = d => d?.status === 'OBSERVED_PARTIAL' && Number.isSafeInteger(d.latest_observed_at) && Array.isArray(d.orders);
 
 function lerGuardada() { try { const s = sessionStorage.getItem(CHAVE); return s ? JSON.parse(s) : null; } catch { return null; } }
@@ -39,10 +43,11 @@ export function criarContinuidade({ memoria = true } = {}) {
       if (!v || !Number.isSafeInteger(v.observed_at)) return v;
       const reob = reobservadoEm(v), d = v.delivery;
       if (valida(d)) {
-        const mudou = d.latest_observed_at, vig = Math.max(mudou, reob ?? mudou);
-        guardada = { delivery: d, capturado_em: v.observed_at, dia: dia(v.observed_at) };
-        if (memoria) gravarGuardada(guardada);
-        return { ...v, delivery: { ...d, latest_observed_at: vig, ultima_mudanca_em: mudou, vigencia: { mudou_em: mudou, reobservado_em: reob, lista_capturada_em: v.observed_at, carregada: false } } };
+        // Lista que o servidor já carregou (06/12-e): vale a hora da captura DELA, nunca a do pacote; não estende a janela.
+        const srv = d.vigencia_servidor?.carregada === true && Number.isSafeInteger(d.vigencia_servidor.lista_capturada_em) && d.vigencia_servidor.lista_capturada_em <= v.observed_at ? d.vigencia_servidor.lista_capturada_em : null;
+        const mudou = d.latest_observed_at, vig = Math.max(mudou, reob ?? mudou), capt = srv ?? v.observed_at;
+        if (!g0(guardada, capt)) { guardada = { delivery: d, capturado_em: capt, dia: dia(capt) }; if (memoria) gravarGuardada(guardada); }
+        return { ...v, delivery: { ...d, latest_observed_at: vig, ultima_mudanca_em: mudou, vigencia: { mudou_em: mudou, reobservado_em: reob, lista_capturada_em: capt, carregada: srv !== null } } };
       }
       const g = guardada;
       if (g && reob !== null && (!d || d.status === 'UNKNOWN') && g.dia === dia(v.observed_at)
