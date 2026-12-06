@@ -199,3 +199,30 @@ há evidência real". Sequência: (1) verificar o vínculo da loja com a identid
 inequívoco, anti-duplicidade do livro, conferência física para o aviso de 2+ sacolas, liga/desliga, nada contra pedido
 real sem supervisão. **Nada foi ligado, enviado ou alterado nesta rodada.** Os dois avisos `FALHOU/sem_detalhe` de 02–03/12
 pedem leitura do motivo antes da sessão supervisionada (próxima sessão).
+
+## G.3 Rodada f (06/12, tarde)
+
+### Automações do iFood: o vínculo loja↔pedido, medido
+Sonda só de leitura (`claude-0612\sonda-vinculo-pedido.cjs`, saída só com contagens): dos **89 pedidos** que o núcleo de
+ações lê do Gestor local (`criarFonte` → `lerPedidosDoGestorLocal`), **nenhum traz campo de loja** (merchant, restaurant,
+loja, store ou unidade) e **0** contêm o merchant do pino ITAIM no registro bruto. O caminho do robô para Pronto e aviso
+(`robo-gestor.cjs` `3011623D…`) confere a **identidade do pedido** (o `idInterno` do detalhe aberto é o esperado, antes e
+depois do clique), mas **não confere a loja da sessão** nesse caminho — a leitura do pino (linha 165) só serve hoje à
+`/robo/mensagens` do SAC. `vinculoVerificado` é um booleano estático em `_arquivo/acoes-itaim/config.json`, hoje `false`.
+
+**Direção que sobrevive:** o vínculo não deve ser uma chave que alguém liga; deve ser **provado em cada ação**, na mesma
+aba e na mesma passada do CDP: (1) a sessão do Gestor tem exatamente uma loja e ela bate em todos os campos do
+`PINO_ITAIM` (Q-032); (2) o detalhe aberto é o `idInterno` esperado; (3) o detalhe abriu dentro dessa sessão — e o Gestor
+só mostra pedidos das lojas da sessão, então (1)+(3) prendem o pedido à loja. Falhou qualquer um: `identidade_divergente`,
+nada é clicado. Isso é mudança no robô da 5397 (candidato + regressão + janela própria, depois de 10/12) e **não liga
+automação nenhuma**: Pronto e aviso automáticos continuam desligados nos três portões (vínculo, pedido do gerente,
+evidência 0/3 e 0/1). Livro de ações: últimas entradas de 03/12 (2 `JA_PRONTO`, 2 `INCERTO`, 1 `FEITO_HUMANO`); nenhum
+Pronto bem-sucedido do robô. **Conexão da R84 recuperada não é funcionalidade operacional.**
+
+### SAC pela memória da página: primeira tarde
+`sac-memoria-amostra` (até 23h): 64 amostras, intervalo constante de 60 s, **gaveta nunca aberta**, 11–12 conversas,
+0 falhas, 1 troca de assinatura e 1 avanço da última mensagem em ~1 h. É pouco evento para homologar: dos cenários pedidos
+(mensagem nova, resposta da loja, não lidas inalteradas, troca de posição, recarga do Gestor, sessão expirada, troca de
+loja) **nenhum foi isolado ainda**; a leitura noturna cruza a amostra com o selo para separá-los. Frescor: a memória
+existir não prova renovação — o critério é `ultima_msg_max` e a assinatura acompanharem um evento observado por outra via.
+Privacidade e identidade da loja (Q-032) preservadas: nada sai do caixa além de contagens.

@@ -167,3 +167,50 @@ confirmar ou derrubar isso na próxima falha.
 
 **Ordem de instalação proposta** (uma mudança por janela): Salão 07/12 → SAC 08/12 → leitor v3 numa janela própria
 (09/12 05h20–05h35 é a primeira livre), se `RESULTADO_V3.json` vier `V3_PROVADO_EM_LABORATORIO`. Decisão do César.
+
+## 9. Rodada f (06/12, tarde): uma leitura que não pede memória ao SQL — V3z
+
+**A pergunta do César:** dá para consultar sem reserva de memória de execução? Dá. Uma consulta só pede concessão
+(e só entra na fila `RESOURCE_SEMAPHORE`) quando o plano tem operador que precisa de memória — Sort ou Hash. A V3z
+(`consulta-v3z.sql` + `topo-cliente-v3z.ps1`) tira os dois do plano:
+
+- **janela crescente** em vez de `TOP 50 … ORDER BY`: um `COUNT(*)` por agregação em fluxo (sem memória) sobre
+  `DTHRABERMESA >= agora − h`, com h = 3 → 12 → 48 → 168 → 720 → 876000 horas, até a janela ter ao menos 50 comandas;
+- a leitura larga sai dessa janela com `OPTION (LOOP JOIN, FORCE ORDER, MAXDOP 1, USE HINT('DISABLE_OPTIMIZED_NESTED_LOOP'))`
+  (SQL Server 2017 Express RTM, nível 100: `USE HINT` existe nesta versão);
+- **ordenação e o corte das 50 no cliente** (`Select-V3zRows`, PowerShell): mesmas chaves e desempates da V0 — comanda por
+  `DTHRABERMESA` desc e depois `NRVENDAREST`, `NRCOMANDA`, `CDLOJA`, `CDFILIAL` (ordinal desc); itens por `NRPRODCOMVEN`.
+  Prova sintética local: 260 linhas com empates de data e comandas sem item, saída idêntica à referência por `Sort-Object`.
+
+**Por que isso responde ao "não basta pedir menos memória":** reduzir a memória pedida (V1, V2s) ainda deixa a consulta
+na fila quando a fila trava — e foi a fila que derrubou o leitor (§8). Uma consulta que não pede concessão **não entra na
+fila**: com o semáforo indisponível ela continua lendo. O que NÃO fica coberto, declarado: a memória de **compilação**
+(`RESOURCE_SEMAPHORE_QUERY_COMPILE`) é outro portão; o erro 8645 não é injetável aqui; empate de data na fronteira das 50
+com várias comandas da mesma venda é não determinístico também na V0.
+
+**Comparação com as variantes anteriores** — roda esta noite no laboratório de 23h15 (`lab-consulta-leitor.ps1`, agora
+com V3z): cada variante comparada com a V0 linha a linha, estável entre repetições, e a V3z só é aceita com **concessão 0**
+(máxima e última), **nenhum Sort nem Hash no plano**, leituras lógicas ≤ 20 000, tempo de cliente ≤ 300 ms e sem spill.
+Erro de uma variante vira `erro` no resultado, não derruba as outras.
+
+**Prova ponta a ponta e instalação.** `prova-v3-noite.cjs` (07/12 00h40–01h30) tenta, nesta ordem, V3z → V1 → V2s e para
+na primeira provada: eventos idênticos aos da v2 em seis chicotes, perda da v2 reproduzida, tempo-limite absorvido, erro
+real (sintaxe) não mascarado. `instalar-leitor-v3.cjs` passou a exigir os **cinco critérios** um a um (não só o
+veredito) e o SHA da v2 no manifesto. `janela-leitor-0912.cjs` está armado (oculto) para **09/12 05h21–05h28**, uma
+tentativa: portões → backup por SHA → v3 → 1º lote OK em 4 min ou **reversão automática**. Nenhuma configuração global
+do Teknisa ou do SQL Express foi tocada. Estado: **desenvolvido e testado localmente; prova no caixa esta noite; não instalado.**
+
+### 9.1 Estabilidade integrada, 06/12 14h44–16h10 (leitura passiva, `estabilidade-0612.cjs`)
+
+| fonte | medido | leitura |
+|---|---|---|
+| fila de memória do SQL | 1 030 amostras a cada ~5 s; 9 novas esperas `RESOURCE_SEMAPHORE` em duas rajadas (14h57: 5; 15h44: 4); fila máxima 5 | quem esperou: o agente Teknisa (`Agent2b`, até 5,7 s) e **o leitor** (até 3,75 s) — os dois disputam a mesma fila |
+| custo do próprio monitor | p50 6 ms, p99 34 ms, máx 595 ms por consulta de DMV | leve; não aparece entre quem esperou |
+| memória do caixa | disponível 3 673–5 579 MB; workspace concedido máx 15 MB de 3 802; picos de paginação 7 539/s e falhas hard 2 519/s | a fila forma com memória de sobra no semáforo: é a fila, não a falta de RAM (confirma §8) |
+| leitor Delivery | lote 1245 às 16h09 OK, 0 falhas seguidas, 20 polls sem erro | a espera de 15h44 não virou falha; histórico por lote não foi relido nesta rodada |
+| SAC (memória do Gestor) | 64 amostras a cada 60 s, gaveta nunca aberta, 0 falhas | ver HOMOLOGACAO §G.3 |
+| Salão | sem amostra hoje: a janela do Salão é 07/12 05h20 | não medido |
+
+**Dependência indevida entre leitores:** a única medida é a fila de memória do SQL, compartilhada entre o agente Teknisa
+e o leitor Delivery. A V3z corta essa dependência do lado do leitor. SAC (memória do Gestor no Edge) e Entregas (5195)
+não leem o SQL e não dependem do leitor.

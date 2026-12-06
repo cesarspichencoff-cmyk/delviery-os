@@ -2302,3 +2302,24 @@ Express foi alterada.
 auditoria, proteção contra acidente, distinção entre encerramento administrativo e entrega confirmada — "sem encerrar
 nenhuma viagem por conta própria". Implementado no console (`src/entregas/ui/console/`) sem mudar o domínio; prova
 `src/entregas/ui/run-console-close-tests.ts` 12/12 e controle vermelho no console anterior. Não instalado na 5195.
+
+### D106 — Rodada f (06/12/2026): leitura sem concessão, encerramento na linhagem da 5195, vínculo provado por ação
+
+**1. Leitor Delivery sem memória de execução (V3z).** O plano não tem Sort nem Hash; a ordenação e o corte das 50 vão
+para o cliente; a janela cresce por `COUNT(*)` em fluxo. A consulta não entra na fila `RESOURCE_SEMAPHORE`, então a
+proteção vale com a fila indisponível — o que pedir menos memória (V1, V2s) não garante. Instalação condicionada (09/12
+05h20–05h35, cinco critérios, reversão automática), autorizada pelo César.
+**Alternativa recusada:** `MAX_GRANT_PERCENT`/Resource Governor ou mudar a memória do SQL Express — são configurações
+globais do Teknisa/SQL, vetadas; e o Resource Governor nem existe no Express.
+
+**2. Encerramento seguro portado, não reescrito.** A console da 5195 é de outra linhagem; o encerramento entra por
+substituições ancoradas sobre o SHA de produção, testado à noite contra o mesmo build de servidor, e instalado só de UI.
+**Alternativa recusada:** copiar o `console.js` do repositório para a 5195 — apagaria rota, intake e roster que só existem
+lá.
+
+**3. Perfis de líder/gerente pela autenticação existente.** Um token por pessoa, papel restrito a líder/gerente,
+auditoria sem o token. Emitir é do César. **Alternativa recusada:** dar ao operador comum o papel de encerrar — amplia
+permissão do operador, vetado.
+
+**4. Vínculo loja↔pedido provado em cada ação, não ligado por chave.** Medido: os pedidos lidos não carregam a loja.
+**Alternativa recusada:** gravar `vinculoVerificado: true` — seria afirmar um vínculo que o caminho do Pronto não confere.

@@ -23,8 +23,12 @@ const dorme = ms => new Promise(r => setTimeout(r, ms));
 
 async function portoes(foraDaJanela) {
   const p = {};
-  try { const r = jl(PROVA); p.prova = { ok: r.veredito === 'V3_PROVADO_EM_LABORATORIO', veredito: r.veredito, variante: r.escolha?.variante }; p.v3 = { ok: fs.existsSync(V3_SRC) && sha(V3_SRC) === r.manifesto?.arquivos?.['tata_reader_continuous_watch_candidate_v3.ps1'] }; }
-  catch (e) { p.prova = { ok: false, erro: e.message }; p.v3 = { ok: false }; }
+  try {
+    const r = jl(PROVA); p.prova = { ok: r.veredito === 'V3_PROVADO_EM_LABORATORIO', veredito: r.veredito, variante: r.escolha?.variante };
+    // Equivalência, integridade e recuperação: TODO critério da prova verdadeiro, um a um (não só o veredito).
+    const c = r.criterios || {}; p.criterios = { ok: ['dados_estaveis', 'v3_identico_a_v2', 'v2_reproduz_perda', 'v3_absorve_tempo_limite', 'v3_nao_mascara_erro_real'].every(k => c[k] === true), criterios: c };
+    p.v3 = { ok: fs.existsSync(V3_SRC) && sha(V3_SRC) === r.manifesto?.arquivos?.['tata_reader_continuous_watch_candidate_v3.ps1'] && r.manifesto?.v2_sha256 === V2_SHA };
+  } catch (e) { p.prova = { ok: false, erro: e.message }; p.criterios = { ok: false }; p.v3 = { ok: false }; }
   p.v2 = { ok: sha(V2) === V2_SHA };
   const cfg = jl(CFG); p.config = { ok: cfg.watcher_path === V2 && String(cfg.watcher_sha256).toUpperCase() === V2_SHA };
   p.servico = { ok: servico('status') === 'Running' };

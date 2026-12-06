@@ -153,3 +153,46 @@ suíte contra o `console.js` anterior reprova (E1: o primeiro toque já encerrav
 Execução: `npx tsx src/entregas/ui/run-console-close-tests.ts` (sem script npm: o manifesto é compartilhado, Q-004).
 **Não instalado:** a 5195 roda o build `dispatch-intake-candidate-20261203`; levar isto ao caixa é uma publicação com
 janela e rollback, junto da ficha, depois da regularização.
+
+## 9. Rodada f (06/12): perfis de líder/gerente e o encerramento seguro na 5195
+
+### 9.1 Perfis individuais — preparados, não emitidos
+`perfil-entregas.cjs` usa a autenticação que a 5195 já tem (config `users`: actor_id, papel, rótulo, token próprio; todo
+comando grava o `actor_id` de quem agiu). `conferir` só lê (comprimento do token, nunca o token). `emitir` exige
+`--decisao-cesar`, aceita só `lider_delivery` ou `gerente`, gera token de 32 bytes mostrado **uma vez, só na tela**,
+faz backup por SHA, escreve atômico e **restaura a config** se qualquer invariante quebrar: usuários existentes byte a
+byte iguais, exatamente um perfil novo, ids e tokens únicos, nada fora de `users` muda. A auditoria
+(`perfis-auditoria.jsonl`) guarda só os 12 primeiros hex do SHA-256 do token. `revogar` só tira líder/gerente. Operador
+comum e motoboy nunca são tocados. Testado localmente em config sintética (recusas, emissão, auditoria sem token,
+`findUserByToken` resolvendo o líder, revogação). **Efeito só depois do reinício do piloto da 5195**, que lê a config
+na partida — outra janela segura. **Emitir é decisão do César** e não foi feito. Achado lateral: o token do motoboy na
+config de produção tem 14 caracteres.
+
+### 9.2 Encerramento seguro portado para a console da 5195
+A 5195 serve outra linhagem de console (rota, intake, roster do servidor). `portar-encerramento-5195.cjs` aplica o
+encerramento de 0c8bb518 por **substituições ancoradas** (cada âncora existe uma vez no `console.js` de SHA
+`806465513C9C2F46…`, ou nada é gerado) e o CSS por **acréscimo conferido** (`D905F3AD…` + `console-encerramento.css` =
+`53DB1417…`, byte a byte o `console.css` de 0c8bb518). No caixa: porte gerado em `claude-0612\entregas\staging\`
+(`2A515AD4…`), `node --check` como módulo verde, produção intocada (SHA conferido depois).
+
+**Teste noturno** (`teste-encerramento-5195-noite.cjs`, armado oculto para 06/12 23h50, só com a 5298 fechada): sobe o
+**mesmo build de servidor** da 5195 noutro processo, porta, dados e config sintéticos (`source_mode: simulated`,
+nenhuma variável `ENTREGAS_*`/`DELIVERYOS_*` herdada), UI copiada para um temporário, Chrome do caixa pelo
+playwright-core do candidato. **Controle primeiro:** o E1 contra o console ORIGINAL tem de reprovar (lá o 1º toque já
+encerra); se passar, o veredito é `INVALIDO`. Depois E1–E8, E10–E12 adaptados. Limites declarados no próprio resultado:
+o snapshot da 5195 não traz `close`, então a lista não distingue encerramento administrativo (E9 vira limite, não
+aprovação) — a distinção fica no evento `trip_closed_manual` (`close_mode: manual`) e na linha do tempo; se a linha do
+tempo não expuser o motivo, também é registrado.
+
+**Instalação:** `instalar-encerramento-5195.cjs` (só UI, sem reiniciar o piloto): portões = teste APROVADO com controle
+vermelho **e os mesmos SHA** (original, portado, CSS, servidor) que estão no disco, produção ainda no SHA testado, 5298
+fechada, 5195 servindo o original, janela 05h20–05h35; backup; cópia atômica; confere o SHA **servido** pela própria
+5195 e reverte se não bater. `conferir` hoje: só faltam o teste, a loja fechada e a janela. `janela-encerramento-1012.cjs`
+armado para **10/12 05h22–05h30** (07 Salão, 08 SAC, 09 leitor: uma mudança por janela). Instalar sem perfil é inofensivo:
+na config de hoje ninguém é líder/gerente, então ninguém vê o botão.
+
+### 9.3 Sequência até a ficha
+1. Teste noturno APROVADO (06/12) → instalação do console (10/12, automática se os portões passarem).
+2. **César decide** quem recebe perfil (`emitir … --decisao-cesar`) → reinício do piloto numa janela segura.
+3. O líder, com o próprio código, encerra a viagem antiga pelo painel (motivo + declaração). **O Claude não encerra.**
+4. Viagem regularizada → instalador da ficha de Entregas (§7) volta a ser elegível.
