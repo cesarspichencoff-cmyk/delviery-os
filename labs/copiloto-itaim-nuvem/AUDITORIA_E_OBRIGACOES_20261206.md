@@ -59,3 +59,34 @@ estavam às 03h30; onde divergirem, vale esta seção.
    - Q-031: escolher a alternativa do motor e responder as cinco perguntas;
    - Q-035: fonte de hora, **antes de ~08/12 à noite**;
    - Q-032: confirmar a evidência.
+
+## 5. Atualização das ~05h40 SP (08h40Z), depois das respostas do César na rodada c
+
+Janela segura: loja fechada, 05h20 a 05h35 SP. Cada peça foi homologada antes da seguinte. As seções 3 e 4 ficam como
+estavam; onde divergirem, vale esta.
+
+| Obrigação | Agora | Prova |
+|---|---|---|
+| Sacolas, Q-031 | **Instalado no caixa.** O motor da Academia passou a decidir lata e garrafa pela classificação do catálogo (branch local, motor `e496ea2b`). As regras de 05/10 não mudaram. O instalador reconstrói o motor no caixa e confere o SHA-256 de tudo. Leitor real com pedidos sintéticos: Kizakura 720 + Kids saiu de "1 exata" (errado) para "2 exatas"; vinho 750 e 6 águas saíram de "1 exata" para "a conferir". Rollback com SHA. **Nenhum pedido real passou ainda.** As cinco dúvidas que restam viraram a **Q-036**. | `sacolas-q031/RECIBO_Q031_INSTALACAO_CAIXA.json`, `Q031_DECISAO_20261206.md` §3 |
+| SAC, Q-032 | **Robô com identidade instalado.** Ao reiniciar a 5397, o vigia a reabriu em 29 s. `/robo/mensagens` traz a loja lida do Gestor; o pino confere, e o controle com CEP errado é recusado. Leitura real pela `sac-chat-r115` no caixa: `ok`, `sessao_gestor` 53069, 4 conversas, nenhum trecho exposto. **A rota da 5397 e o trecho até a nuvem vão com a revisão i.** | `q032-0612/RECIBO_Q032_IDENTIDADE.json` |
+| R84 e automações iFood | Transporte **CONNECTED/IDLE** antes (pid 30048) e depois (pid 25772) do reinício. O robô de ações R83 (Pronto e aviso) ficou intacto: a diferença no caixa são 3 linhas a mais e 2 a menos, só identidade e campo `loja`. **Isso é transporte, não automação homologada.** Nenhum Pronto nem aviso foi acionado, as automáticas seguem desligadas, e a próxima prova real continua sendo um pedido vigente com confirmação física do usuário pelo app (checkpoint R84 de 02/12). | `R84_TRANSPORT_HEALTH.json` no caixa |
+| Relógio, Q-035 | ver §5.1 | `r84-0612/RECIBO_Q035_HORA.json` |
+| Surface Truth (VÉRTICE `vertice-active`) | Contratos lidos na fonte canônica. Aplicados: o alvo de toque visível tem de ser o alvo real. **Achado e corrigido na revisão i:** 8 pares de alvos vizinhos se sobrepunham (bar 41–45 e banquetas 51–55), e o recibo dizia "sem sobreposição". Guarda nova, que reprova o mapa antigo. `AUTOMATED_PASS`; aceitação humana no aparelho não feita. | `qa/alvos-planta.test.mjs`, `toque-0612/RECIBO_REVISAO_I.json` |
+| Estação R7 | **Pacote original não encontrado.** `ESTACAO_TATA_R7_INSTALACAO_LOCAL.zip` não está no Foxxy, em nenhuma pasta do C:\ do caixa, no Drive nem no Gmail. A `CP62_ESTACAO` do caixa é a estação de conferência do fechamento, não a R7. Sem os originais, nenhuma tela da R7 foi imitada, e nada de portal de links. | `claude-0612/busca-r7.txt` no caixa |
+| Entregas | Viagem ativa preservada (`active: 1`). A ficha segue adiada pelo vigia. | `aguardar-ficha.log` |
+| Revisão i | Ainda não publicada. A h segue no ar até a sonda do turno (07/12 02h20Z). | — |
+
+### 5.1 Relógio, Q-035 (checkpoint 09h12Z; recibo ainda não escrito)
+
+- Configurado às 07:59Z: fontes a.st1.ntp.br e time.cloudflare.com, consulta a cada 1 h, correção gradual até 10 s.
+  O serviço já estava em Automático (atrasado), então volta sozinho depois de reiniciar a máquina.
+- **Recuperação automática provada:** às 08:59:01Z houve sincronização sem intervenção (camada 2, a.st1.ntp.br).
+- **Achado:** a correção de fase era lenta demais (`UpdateInterval` 360000). O desvio cresceu ~0,1 s/h entre duas
+  sincronizações, de −0,20 s para −0,30 s. Às 09:11Z, `UpdateInterval` foi para 100 (correção ainda gradual) e o
+  rollback passou a devolver o 360000.
+- **Teste de persistência:** reinício do serviço às 09:11:42Z (`q035-persistencia.log`). O resultado do reinício e a
+  convergência depois do ajuste **ainda precisam ser lidos**.
+- R84 ficou CONNECTED o tempo todo. A tolerância de 15 s não mudou. **O reinício da máquina não foi feito:** é o
+  PDV em operação. A persistência se apoia no tipo de inicialização Automático e no reinício do serviço.
+- Para retomar: ler `q035-persistencia.log` e `q035-medidas.jsonl` (o vigia mede até ~14h Z), escrever
+  `r84-0612/RECIBO_Q035_HORA.json` e marcar a Q-035 como respondida, com `autorizado_por` cesar.
