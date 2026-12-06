@@ -32,6 +32,9 @@ t('sem lista do delivery: sem resumo',resumoSacolas({unit:'ITAIM',delivery:{stat
 t('delivery UNKNOWN com lista velha anexada: sem resumo',resumoSacolas({unit:'ITAIM',delivery:{status:'UNKNOWN',orders:[ord('301','ONE_BAG_RULE')]}},C)===null);
 t('sem lista do delivery: a tela diz que não há o que mostrar',/Nenhuma previsão nem confirmação/.test(sacolasResumoView({unit:'ITAIM',delivery:{status:'UNKNOWN',orders:null}},C)));
 {const h=sacolasResumoView(pk([]),C);t('lista vazia: confirmado continua "sem registro"',/sem registro/.test(h)&&semNumeroConfirmado(h));}
-t('a explicação nomeia as causas conhecidas',['medidas de catálogo','1500','450 + 750','latas e garrafas'].every(k=>sacolasResumoView(pk([]),C).includes(k)));
+// 06/12: a explicação antiga dizia que quente e frio iam em sacolas separadas; a regra do César de 05/10/2026,
+// gravada no motor da Academia (commit 248923d4), é separação DENTRO da sacola. A frase 'latas e garrafas' saiu com ela.
+t('a explicação nomeia as causas conhecidas',['medidas de catálogo','1500','450 + 750','05/10/2026','6 ou mais latas','Q-031'].every(k=>sacolasResumoView(pk([]),C).includes(k)))
+{const h=sacolasResumoView(pk([ord('401','MEASURE_EXTERNAL_BAGS')]),C);t('quente/frio é separação dentro da sacola, nunca sacolas separadas',/separados dentro da sacola/.test(h)&&!/em sacolas separadas/.test(h))};
 fs.rmSync(tmp,{recursive:true,force:true});
 console.log(pass+'/'+(pass+fail)+(skip?' · '+skip+' bloco PULADO':''));process.exitCode=fail?1:0;

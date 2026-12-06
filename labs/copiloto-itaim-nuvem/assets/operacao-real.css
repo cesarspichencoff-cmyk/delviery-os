@@ -474,3 +474,7 @@ body[data-leitura=anterior] #real-status::before{content:"LEITURA ANTERIOR · ";
 .expedicao-agora .exp-lista li[data-nivel=critico]{border-left-color:#e0674f;background:rgba(224,103,79,.12)}
 .expedicao-agora .exp-lista li[data-nivel=atencao]{border-left-color:#e0a73a}
 .expedicao-agora .exp-lista li strong{display:inline-block;margin-top:4px}
+
+/* 06/12: Reativar aviso da Tatá — alvo de toque de 48 px. */
+.tata-reativar{min-height:48px;min-width:48px;padding:0 16px;margin-left:8px;font:inherit;font-weight:600;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+#tata-revisao li{padding:6px 0}

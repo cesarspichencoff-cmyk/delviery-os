@@ -78,3 +78,20 @@ export function createAssistant(){
   clear(){hide()}
  };
 }
+
+// 06/12: revisão dos contadores de uso, no próprio aparelho. Mostra o que a equipe abriu e dispensou hoje, por tipo,
+// e o que a assistente está calando ou segurando por causa disso. "Reativar" desfaz só o silêncio ou a espera do tipo;
+// aviso já dispensado continua dispensado até piorar. Crítico nunca aparece como silenciado, porque nunca é.
+const escR=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const horaR=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(t);
+export function revisaoAvisosView(now=__agoraLeitura()){
+ const s=load(now),tipos=[...new Set([...Object.keys(s.uso),...Object.keys(s.mudo),...Object.keys(s.segura)])].sort();
+ if(!tipos.length)return '<details class="real-card" id="tata-revisao"><summary>Avisos da Tatá hoje</summary><p>Nenhum aviso aberto ou dispensado hoje neste aparelho.</p></details>';
+ return '<details class="real-card" id="tata-revisao"><summary>Avisos da Tatá hoje</summary><p>Contagem deste aparelho, só de hoje. Crítico nunca é silenciado.</p><ul>'
+  +tipos.map(k=>{const u=s.uso[k]??{abertos:0,dispensados:0},seg=(s.segura[k]??0)>now,mudo=!!s.mudo[k];
+   return '<li data-tata-tipo="'+escR(k)+'"><strong>'+escR(k.replace(/-/g,' '))+'</strong>: aberto '+escR(u.abertos)+' · dispensado '+escR(u.dispensados)
+    +(mudo?' · <em>silenciado até o fim do dia</em>':seg?' · <em>seguro até '+escR(horaR(s.segura[k]))+'</em>':'')
+    +(mudo||seg?' <button type="button" class="tata-reativar" data-tata-reativar="'+escR(k)+'">Reativar</button>':'')+'</li>'}).join('')
+  +'</ul></details>';
+}
+export function reativarTipo(kind,now=__agoraLeitura()){const s=load(now);if(!(kind in s.mudo)&&!(kind in s.segura))return false;delete s.mudo[kind];delete s.segura[kind];s.seguidas[kind]=0;save(s);return true}

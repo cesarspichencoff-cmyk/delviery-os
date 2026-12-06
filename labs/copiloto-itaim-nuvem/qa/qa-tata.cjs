@@ -54,6 +54,13 @@ function fixture(now){const cap=now-1000,at=cap-30000,m=Math.floor((now-T0)/6000
  await page.goto('http://127.0.0.1:8307/operacao-real#/copiloto?unidade=ITAIM&menu=agora');await passo(24000);
  await page.locator('#tata-assistente [data-a=ver]').click().catch(()=>{});await passo(1000);
  await t('Tatá: Ver abre a Expedição',async()=>page.evaluate(()=>location.hash.includes('menu=rua')));
+ // 06/12: revisão dos avisos no aparelho. O silêncio é semeado no localStorage (SINTÉTICO) para provar a fiação da tela.
+ await t('Revisão: Expedição mostra os avisos de hoje com dispensas contadas',async()=>/dispensado [1-9]/.test(await page.locator('#tata-revisao').textContent()));
+ await page.evaluate(()=>{const k='tata-assistente-turno-v2',s=JSON.parse(localStorage.getItem(k));s.mudo['teste-silencio']=1;s.uso['teste-silencio']={abertos:0,dispensados:3};localStorage.setItem(k,JSON.stringify(s))});
+ await passo(24000);await page.evaluate(()=>{document.getElementById('tata-revisao').open=true});
+ await t('Revisão: Reativar tem alvo de toque de 48 px',async()=>{const b=await page.locator('[data-tata-reativar="teste-silencio"]').boundingBox();return b&&b.width>=48&&b.height>=48});
+ await page.locator('[data-tata-reativar="teste-silencio"]').click();await page.waitForTimeout(200);
+ await t('Revisão: Reativar desfaz o silêncio na tela e no aparelho',async()=>(await page.locator('[data-tata-reativar]').count())===0&&await page.evaluate(()=>!('teste-silencio' in JSON.parse(localStorage.getItem('tata-assistente-turno-v2')).mudo)));
  // Leitura anterior cala a assistente.
  mode='503';await passo(100000);
  await t('Tatá: cala com leitura anterior',async()=>(await visivel())===0&&(await page.evaluate(()=>document.body.style.paddingBottom))==='');
