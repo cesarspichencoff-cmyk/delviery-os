@@ -5,7 +5,7 @@
     "status": "ACTIVE",
     "authority_scope": "technical_state",
     "superseded_by": null,
-    "atualizado_em": "2026-12-05",
+    "atualizado_em": "2026-12-06",
     "state_basis": "5adcb2907c992bf3df4da4cc1aec33126e94fdbc",
     "_revalidacao_copiloto_itaim_2026_12_06_fg": "Revisoes 06/12-f (e582e19a) e 06/12-g (d0d1e082 no ar, rollback e582e19a) publicadas pela guarda de linhagem no D1 (detalhe em docs/execution/COPILOTO_ITAIM_REVISAO_0612_F.md). Provado: linhagem unica R6+e com trava entre maquinas; cadeia de releitura deixa os 15 min so como contingencia (29/29, mutantes 9/9, pacote 15/15); QA 23/23; Sacolas segue a regra de 05/10 (quente/frio dentro da sacola); revisao dos avisos da Tata. Nao provado: cadeia com leitor aberto, estacao delivery com dado, tudo que depende do caixa.",
     "_revalidacao_copiloto_itaim_2026_12_06": "Revisao 06/12-e publicada (Worker e8000da5, rollback f95570b6; tabela aditiva reader_delivery_vigente; detalhe em docs/execution/COPILOTO_ITAIM_REVISAO_0612_E.md). Provado: as 2 quedas ao vivo de 05/12 vinham de duas travas pela ultima MUDANCA (corte no caixa >180 s e deliveryObserved no relogio real no Worker); servidor valida pela ultima leitura assinada e devolve a ultima lista valida marcada (40/40, 10/10 mutantes, integracao 14/14 com receptor publicado, SQLite e Ed25519); Prazos nao cala prazo atingido em lista carregada (14/14, 7/7). Nao provado: producao com o leitor aberto (fecha 23h05), SAC, R84 e Entregas no caixa.",
