@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 /**
  * Relatórios para a bobina térmica da Epson do caixa (impressora "CAIXA", TM-T20X, rolo de 80 mm).
  *
@@ -180,7 +181,7 @@ function relatorioSemTeknisa(o) {
 }
 
 /** O bilhete inteiro: cabeçalho com a hora e o estado dos dados, depois as seções. Leitura bloqueada não emite lista. */
-export function bilheteDoTurno(o, pedidoAtual, agora = Date.now()) {
+export function bilheteDoTurno(o, pedidoAtual, agora = __agoraLeitura()) {
   const dados = estadoDosDados(o);
   const lido = horaSP(o?.lido_em);
   const cabeca = '<header class="bilhete__cabeca"><p class="bilhete__marca">TATÁ ITAIM · RELATÓRIO DO TURNO</p>' +
@@ -214,7 +215,7 @@ export function bilheteDoTurno(o, pedidoAtual, agora = Date.now()) {
 }
 
 /** Tela Imprimir: escolha dos relatórios, bobina, botão e a prévia do papel. A escolha vive no endereço. */
-export function telaImpressao(o, parametros, pedidoAtual, agora = Date.now()) {
+export function telaImpressao(o, parametros, pedidoAtual, agora = __agoraLeitura()) {
   const selecao = selecaoDaImpressao(parametros);
   const bobina = bobinaDaImpressao(parametros);
   const bilhete = bilheteDoTurno(o, pedidoAtual, agora);

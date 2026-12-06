@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {exactSku,renderCommercialGrouped} from './refino-20261201/consolidacao-visoes.js';
 import {orderIdentityFor,customerUnavailable} from './order-identity-r60.js';
 import {reviewRule} from './embalagens-r17.js';
@@ -19,7 +20,7 @@ const checkPreparation=r=>stillAtStore(r)&&r.provider.event!=='READY_TO_PICKUP'&
 const rowItem=i=>'<li>'+esc(i.quantidade)+' × '+esc(name(i))+' · '+esc(menuComponent(i.codigo_arvore??i.sku)?'Curso / repetição':station(i))+'</li>';
 function rules(r){const p=r.packaging,a=r.academia,x=reviewRule(r),label=x.group==='RULE_CONFLICT'?'Confira a embalagem.':x.group==='MULTIPLE_RULE'?(x.count!==null?'Referência: '+x.count:'Mínimo de '+x.minimum)+' sacolas · '+(x.reason??'conferir montagem'):x.group==='ONE_BAG_RULE'?'Sugestão: 1 sacola.':x.group==='MEASURE_EXTERNAL_BAGS'?'Confira a separação e as sacolas.':'Confira a embalagem.';return '<p data-bag-rule="'+esc(x.group)+'"><strong>'+esc(label)+'</strong></p>'+(a?'<p>Academia: '+(a.exact!==null?'referência de '+esc(a.exact):'mínimo de '+esc(a.minimum))+' sacola(s).</p>':'')+(p?'<p>Regra anterior: '+(p.review==='ONE_BAG_RULE'?'1 sacola'+(p.size?' '+esc(p.size):''):'separação interna')+'.</p>':'')+'<small>Confira na montagem.</small>'}
 function timing(r,now){const t=r.provider?.timing;if(!t)return '<p>Prazo indisponível.</p>';return '<p>Prazo registrado '+clock(t.deadline)+(t.ready!==null?' · pronto registrado '+clock(t.ready):checkPreparation(r)&&t.deadline<=now?' · prazo atingido; conferir no Gestor':'')+'. </p>'}
-export function commercialConsultationView(v,menu,{now=Date.now(),query='',ref=null,area=null,filter=null}={}){
+export function commercialConsultationView(v,menu,{now=__agoraLeitura(),query='',ref=null,area=null,filter=null}={}){
  if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!Number.isSafeInteger(v.observed_at)||v.observed_at>now||now-v.observed_at>46000||!['agora','delivery','pracas','boqueta','composicao','sacolas','volumes','rua','atrasos'].includes(menu))return null;
  const d=v.delivery;if(d?.status==='OBSERVED_PARTIAL'&&Number.isSafeInteger(d.latest_observed_at)&&d.latest_observed_at<=now&&now-d.latest_observed_at<=180000)return null;
  const q=trimConsultation(v.commercial_consultation,v.revision_observations,v.observed_at,now,d);if(!q)return null;

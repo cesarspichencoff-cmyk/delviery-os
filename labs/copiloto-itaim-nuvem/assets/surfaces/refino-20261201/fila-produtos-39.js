@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from '../relogio-leitura.js';
 import {orderIdentity} from '../order-identity-r60.js';
 import {nativeVM} from './tv-suite.js';
 import {esc} from './original/components/ui.js';
@@ -6,7 +7,7 @@ const stationNames={combinados:'Combinados',duplas:'Duplas',enrolados:'Enrolados
 export const LIMITE_PRODUTOS=39;
 export function criarFila39(){return {day:null,revision:null,rows:new Map()}}
 export function consolidarProdutos(lines){const products=new Map();for(const l of lines){const key=JSON.stringify([l.channel,l.station,l.sku??['unknown',l.id]]);let g=products.get(key);if(!g){g={key,channel:l.channel,station:l.station,name:l.name,sku:l.sku,quantity:0,orders:new Map(),uncertain:0,late:null};products.set(key,g)}const ref=l.ref;let x=g.orders.get(ref);if(!x){x={ref,sequence:l.sequence??null,code:l.code??null,mesa:l.mesa??null,quantity:0,uncertain:false};g.orders.set(ref,x)}if(l.status==='observed'&&Number.isSafeInteger(l.qty)&&l.qty>0){g.quantity+=l.qty;x.quantity+=l.qty;if(Number.isSafeInteger(l.late)&&l.late>0)g.late=Math.max(g.late??0,l.late)}else{x.uncertain=true;g.uncertain++}}return [...products.values()].map(g=>({...g,quantity:g.quantity||null,orders:[...g.orders.values()]}))}
-export function fila39(v,mode,state,now=Date.now()){
+export function fila39(v,mode,state,now=__agoraLeitura()){
  const o=nativeVM(v,now),stations=modes[mode];if(!o||!stations)return {available:false,rows:[],all:[],overflow:null};
  const k=o.coordenacao_kds;if(state.day!==k.dia){state.day=k.dia;state.revision=null;state.rows.clear()}
  if(state.revision!==null&&k.revisao<state.revision)return {available:false,rows:[],all:[],overflow:null};
@@ -19,4 +20,4 @@ export function fila39(v,mode,state,now=Date.now()){
 }
 function refs(g){return g.orders.map(x=>{const name=x.mesa!==null?'Mesa '+x.mesa:orderIdentity({sequence:x.sequence,ifood:x.code});return esc(name)+(x.quantity>0?' ('+esc(x.quantity)+')':'')+(x.uncertain?' ?':'')}).join(' · ')}
 export function renderGroups(gs,{numbered=false,station=false}={}){return '<div class="fila39-grid">'+gs.map(g=>'<article data-state="'+(g.uncertain?'partial':'observed')+'"'+(numbered?' data-position="'+esc(g.position)+'"':'')+'>'+(numbered?'<strong class="fila39-pos">'+esc(g.position)+'</strong>':'')+'<div><b>'+esc(g.quantity??'—')+' × '+esc(g.name)+'</b>'+(station?'<small>'+esc(stationNames[g.station]??g.station)+'</small>':'')+'<small>'+(g.channel==='Salão'?'Mesas: ':'Comandas: ')+refs(g)+'</small>'+(g.uncertain?'<small>Quantidade observada · conferir itens não confirmados</small>':'')+(g.late!==null?'<small>Maior atraso: '+esc(g.late)+' min</small>':'')+'</div></article>').join('')+'</div>'}
-export function renderFila39(v,mode,state,now=Date.now()){const f=fila39(v,mode,state,now),head='<section class="fila39" data-fila39="'+(f.available?'observed':'unavailable')+'"><header><h2>Produtos por praça</h2><span>01–39</span></header>';if(!f.available)return head+'<p>Sem leitura atual</p></section>';if(!f.rows.length)return head+'<p>Nenhum produto nesta leitura</p></section>';return head+renderGroups(f.rows,{numbered:true,station:modes[mode].length>1})+(f.overflow?'<details><summary>Mais '+esc(f.overflow)+' produtos</summary>'+renderGroups(f.all.slice(39),{station:modes[mode].length>1})+'</details>':'')+'</section>'}
+export function renderFila39(v,mode,state,now=__agoraLeitura()){const f=fila39(v,mode,state,now),head='<section class="fila39" data-fila39="'+(f.available?'observed':'unavailable')+'"><header><h2>Produtos por praça</h2><span>01–39</span></header>';if(!f.available)return head+'<p>Sem leitura atual</p></section>';if(!f.rows.length)return head+'<p>Nenhum produto nesta leitura</p></section>';return head+renderGroups(f.rows,{numbered:true,station:modes[mode].length>1})+(f.overflow?'<details><summary>Mais '+esc(f.overflow)+' produtos</summary>'+renderGroups(f.all.slice(39),{station:modes[mode].length>1})+'</details>':'')+'</section>'}

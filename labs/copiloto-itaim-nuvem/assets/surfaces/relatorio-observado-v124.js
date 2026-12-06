@@ -1,9 +1,10 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Report on the exact observation only. Separate populations and unknown from zero.
 import {consultaPrazos} from './consulta-prazos-v124.js';
 import {composicaoObservada} from './composicao-observada-v124.js';
 import {expedicaoObservada} from './expedicao-observada-v124.js';
 const fresh=(t,n)=>Number.isSafeInteger(t)&&t>0&&t<=n&&n-t<=180000;
-export function relatorioObservado(v,n=Date.now()){
+export function relatorioObservado(v,n=__agoraLeitura()){
  if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!fresh(v.observed_at,n))return null;
  const d=v.delivery,s=v.salao,p=consultaPrazos(d,n),c=composicaoObservada(d,n),e=expedicaoObservada(d,n);
  let delivery=null,salon=null;

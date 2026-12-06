@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {orderIdentity,confirmedSequence,customerUnavailable} from './order-identity-r60.js';
 // SAC R11.5: leitura e conciliação local, sem autoridade de ação.
 const labels={restricao:'Restrição alimentar',endereco:'Endereço',falta:'Falta de item',qualidade:'Reclamação do que chegou',alteracao:'Pedido de alteração',tempo:'Pergunta sobre o tempo',outro:'Mensagem do cliente'};
@@ -20,7 +21,7 @@ function reconcile(p,v,now){
  for(const i of o.itens){if(i&&Object.hasOwn(stations,i.praca_referencia))names.add(stations[i.praca_referencia]);else unknown=true}
  return {linked:true,ref:o.ref,sequence:confirmedSequence(v,o,now),stations:[...names].sort(),unknownStations:unknown||!o.itens.length};
 }
-export function sacListModel(x,now=Date.now(),v=null){
+export function sacListModel(x,now=__agoraLeitura(),v=null){
  const no=state=>({state,rows:[],counts:null});
  if(x?.schema!=='deliveryos-sac-chat@1'||x.unit_id!=='ITAIM')return no('unavailable');
  if(x.estado_leitura==='indisponivel')return no(x.motivo==='loja_nao_comprovada'?'unverified':'unavailable');
@@ -42,7 +43,7 @@ export function sacListModel(x,now=Date.now(),v=null){
  const partial=x.integral!==true||x.estado_leitura!=='ok'||!safeInt(x.nao_lidas_lista)||x.nao_lidas_lista!==msgs;
  return {state:partial?'partial':'current',rows:rows.sort((a,b)=>Number(b.waiting)-Number(a.waiting)||Number(b.old)-Number(a.old)||(b.min??-1)-(a.min??-1)||a.code.localeCompare(b.code)),counts,at:x.lido_em};
 }
-export function sacListView(x,now=Date.now(),v=null){
+export function sacListView(x,now=__agoraLeitura(),v=null){
  const m=sacListModel(x,now,v),states={unavailable:'Chat sem leitura agora. Não significa ausência de mensagens.',stale:'Última leitura do chat desatualizada. Confira no Gestor.',unverified:'Identidade da loja não comprovada. Confira o chat no Gestor.',invalid:'Leitura do chat a conferir.'};
  if(!m.counts)return '<p class="sac-sem-contagem" data-sem-contagem><strong>Aguardando resposta: —</strong> <span>'+e(states[m.state])+'</span></p>';
  const c=m.counts,partial=m.state==='partial',p=partial?'Pelo menos ':'',stateText={nao_lida:'Não lida',aguardando_resposta:'Lida · última mensagem do cliente',respondida:'Última mensagem da loja',recebida:'Autor a conferir'};

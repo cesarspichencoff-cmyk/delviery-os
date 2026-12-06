@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from '../../../relogio-leitura.js';
 /**
  * Sinais PASSIVOS de produção — não substituem confirmação física.
  * Nenhuma chamada de rede, botão ou estado "pronto" por item.
@@ -22,7 +23,7 @@ const inteiro = n=>Number.isSafeInteger(n)&&n>0&&n<10000?n:0;
  * por praça e a necessidade de conferência das comandas com 2+ praças.
  * Em nenhum momento afirma que um item foi concluído.
  */
-export function sinaisDeFluxo(o,{chaves=[],posto="combinados",agora=Date.now()}={}) {
+export function sinaisDeFluxo(o,{chaves=[],posto="combinados",agora=__agoraLeitura()}={}) {
   if(!dataValida(o,agora))return {valido:false,motivo:"leitura_insuficiente"};
   const permitidos=new Set(chaves);
   if(!permitidos.size||permitidos.size>30)return {valido:false,motivo:"janela_invalida"};

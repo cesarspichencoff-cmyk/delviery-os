@@ -1,10 +1,11 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {validRevisionObservations} from './revision-observation-r4.js';
 import {dailyOperationalView} from './relatorio-acumulado-r5.js';
 import {deliveryHealth} from './saude-entrega-v124.js';
 const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:3});
 const clock=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(t);
 const link=(menu,label)=>'<a href="#/copiloto?unidade=ITAIM&menu='+menu+'">'+label+'</a>';
-export function consultationView(v,menu,now=Date.now()){
+export function consultationView(v,menu,now=__agoraLeitura()){
  if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!Number.isSafeInteger(v.observed_at)||v.observed_at>now||now-v.observed_at>46000)return null;
  const d=v.delivery,live=d?.status==='OBSERVED_PARTIAL'&&Number.isSafeInteger(d.latest_observed_at)&&d.latest_observed_at<=now&&now-d.latest_observed_at<=180000;
  if(live||!['agora','delivery','pracas','boqueta','composicao','sacolas','volumes','rua','atrasos'].includes(menu))return null;

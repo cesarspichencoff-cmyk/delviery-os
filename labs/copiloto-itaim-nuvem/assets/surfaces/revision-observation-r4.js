@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {orderIdentityFor} from './order-identity-r60.js';
 // Separate, signed consultation evidence. Never changes delivery status or operational authority.
 const hex=(x,n)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x),time=x=>Number.isSafeInteger(x)&&x>0,keys=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
@@ -11,7 +12,7 @@ export function validRevisionObservations(a,captured,now,delivery){
   refs.add(x.ref)
  }return true
 }
-export function revisionObservationView(v,now=Date.now(),query='',ref=null){
+export function revisionObservationView(v,now=__agoraLeitura(),query='',ref=null){
  const a=v?.revision_observations;if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!validRevisionObservations(a,v.observed_at,now,v.delivery))return '';
  const clock=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(t);
  const esc=x=>String(x??'sem código externo').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

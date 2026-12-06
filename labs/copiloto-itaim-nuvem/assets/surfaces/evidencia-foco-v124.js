@@ -1,5 +1,6 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Observed evidence after an orientation. No claim of causality or physical completion.
-export function evidenceChange(before,after,now=Date.now()){
+export function evidenceChange(before,after,now=__agoraLeitura()){
  const ok=v=>v?.schema==='deliveryos-real-viewmodels@1'&&v.unit==='ITAIM'&&v.demonstracao===false&&v.operational_authority===false&&Number.isFinite(v.observed_at);
  if(!ok(before)||!ok(after)||after.observed_at<=before.observed_at||after.observed_at>now||now-after.observed_at>180000||after.observed_at-before.observed_at>180000)return null;
  const a=before.delivery,b=after.delivery;

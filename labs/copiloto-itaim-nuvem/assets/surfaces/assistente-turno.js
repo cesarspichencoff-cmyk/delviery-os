@@ -1,42 +1,79 @@
-// Assistente do turno (mascote Tatá): um aviso por vez, só a partir de sinais observados nesta leitura.
-// Aprende com o uso da equipe: tipo de aviso dispensado 3 vezes seguidas sem abrir fica em silêncio
-// até o fim do dia (e diz isso). Nada de nota, reclamação ou chat: essas fontes não chegam à nuvem.
+import {agora as __agoraLeitura} from './relogio-leitura.js';
+// Assistente do turno (Tatá), revisão 05/12-d.
+// Fala só do que as fontes observaram nesta leitura, cruzado por pedido em `modeloExpedicao` (motoboy na loja,
+// preparo, prazo, praças) e nos sinais do turno (sacolas, só quentes). Não afirma causa.
+//  - Nível explícito: CRÍTICO (alguém esperando agora), ATENÇÃO (vai virar problema), INFORMATIVO.
+//  - Um aviso por pedido e tipo. Dispensado ("Ok"), só volta se piorar (degrau de minutos ou de pedidos).
+//  - Aprende com a equipe sem calar risco: 3 dispensas seguidas silenciam um tipo INFORMATIVO até o fim do dia e
+//    seguram um tipo de ATENÇÃO por 20 min; CRÍTICO nunca é silenciado. A assistente diz quando faz isso.
+//  - Contadores de uso (aberto × dispensado) ficam no aparelho, por dia, para revisão — não para esconder crítico.
 import {turnoSignals} from './turno-alertas.js';
-const DAY=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(Date.now());
-const KEY='tata-assistente-turno-v1';
-const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)??'null');if(s&&s.day===DAY())return s}catch{}return {day:DAY(),seen:{},ignored:{},muted:{}}};
+import {modeloExpedicao} from './expedicao-agora.js';
+const DAY=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(t);
+const KEY='tata-assistente-turno-v2';
+const NIVEL={critico:0,atencao:1,info:2};
+const ROTULO={critico:'Crítico',atencao:'Atenção',info:'Informativo'};
+const SEGURAR_ATENCAO_MS=20*60_000;
+function load(now){try{const s=JSON.parse(localStorage.getItem(KEY)??'null');if(s&&s.day===DAY(now))return s}catch{}return {day:DAY(now),seen:{},seguidas:{},mudo:{},segura:{},uso:{}}}
 const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
-const RULES=[
- {kind:'pronto-parado',min:15,text:x=>x.id+' está pronto há '+x.minutes+' min e não saiu. Vale olhar a expedição.'},
- {kind:'motoboy-esperando',min:5,text:x=>x.detail.split(' · ')[0]+' · '+x.id+' ainda em preparo. Dá para puxar na praça?'},
- {kind:'preparo-longo',min:40,text:x=>x.id+': '+x.detail+'. Fique de olho neste pedido.'},
- {kind:'sacolas',min:0,text:x=>x.id+' vai em '+x.detail.replace(' de referência','')+'. Separe antes de chamar o motoboy.'}
-];
-const BULK=[{kind:'so-quentes',at:5,text:n=>n+' pedidos só de quentes em preparo agora. Sushi Quentes e Cozinha vão apertar.'}];
+
+/** Candidatos a aviso, já com nível, chave estável e degrau de piora. Exportado para teste. */
+export function candidatos(v,now){
+ const x=modeloExpedicao(v,now),out=[];
+ const add=(kind,nivel,key,degrau,text,alvo)=>out.push({kind,nivel,key,degrau,text,alvo});
+ if(x){
+  for(const a of x.agir)add(a.tipo,a.nivel==='critico'?'critico':'atencao',a.tipo+':'+a.code,Math.floor(a.minutos/5),a.id+': '+a.fato+'. '+a.acao+'.',{menu:'rua',code:a.code});
+  for(const a of x.prontos)if(a.nivel==='atencao')add('pronto','atencao','pronto:'+a.code,Math.floor(a.minutos/10),a.id+': '+a.fato+'. '+a.acao+'.',{menu:'rua',code:a.code});
+  for(const a of x.atrasados)add('preparo','atencao','preparo:'+a.code,Math.floor(a.minutos/10),a.id+': '+a.fato+'. '+a.acao+'.',{menu:'rua',code:a.code});
+  for(const a of x.gargalos)add('gargalo','atencao','gargalo:'+a.praca,a.pedidos,a.fato+'. '+a.acao+'.',{menu:'rua',code:a.praca});
+  if(x.conferir.length)add('conferir-saida','info','conferir-saida',x.conferir.length,x.conferir.length===1?x.conferir[0].id+' consta pronto há '+x.conferir[0].minutos+' min sem saída registrada. Confira no Gestor se já saiu.':x.conferir.length+' pedidos constam prontos há '+45+' min ou mais sem saída registrada. Confira no Gestor se já saíram.',{menu:'rua',code:null});
+ }
+ let s=null;try{s=turnoSignals(v,now)}catch{}
+ const by=Object.fromEntries((s??[]).map(y=>[y.id,y]));
+ for(const y of by['sacolas']?.list??[])add('sacolas','info','sacolas:'+y.code,0,y.id+' vai em '+y.detail.replace(' de referência','')+' pela regra de montagem. Confira na bancada antes de chamar o motoboy.',{menu:'agora',sinal:'sacolas'});
+ const q=by['so-quentes']?.list?.length??0;if(q>=5)add('so-quentes','info','so-quentes',Math.floor(q/5),q+' pedidos só de quentes em preparo agora. Sushi Quentes e Cozinha tendem a apertar.',{menu:'agora',sinal:'so-quentes'});
+ return out.sort((a,b)=>NIVEL[a.nivel]-NIVEL[b.nivel]||b.degrau-a.degrau);
+}
+
 export function createAssistant(){
- let state=load(),shown=null,timer=null;
+ let shown=null,timer=null,pendentes=0,ultimo=null,api=null;
  const host=()=>{let el=document.getElementById('tata-assistente');if(!el){el=document.createElement('aside');el.id='tata-assistente';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;document.body.appendChild(el)}return el};
- function hide(){clearTimeout(timer);const el=document.getElementById('tata-assistente');if(el){el.hidden=true;el.innerHTML=''}shown=null}
- function dismiss(opened){if(!shown)return;state=load();const k=shown.kind;state.seen[shown.key]=1;
-  if(opened)state.ignored[k]=0;else{state.ignored[k]=(state.ignored[k]??0)+1;if(state.ignored[k]>=3)state.muted[k]=1}
-  save(state);const muted=!opened&&state.muted[k];hide();
-  if(muted){const el=host();el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><p>Entendi: não aviso mais «'+k.replace('-',' ')+'» hoje. Continua nas bolinhas.</p>';el.hidden=false;timer=setTimeout(hide,6000)}}
- function show(c){const el=host();shown=c;
-  el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><p></p><div><button type="button" data-a="ver">Ver</button><button type="button" data-a="ok" aria-label="Dispensar aviso">Ok</button></div>';
-  el.querySelector('p').textContent=c.text;el.hidden=false;
-  el.querySelector('[data-a=ver]').onclick=()=>{const d=document.getElementById('turno-sinal-'+c.kind);dismiss(true);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'})}else location.hash='#/copiloto?unidade=ITAIM&menu=agora'};
-  el.querySelector('[data-a=ok]').onclick=()=>dismiss(false);
-  clearTimeout(timer);timer=setTimeout(()=>{if(shown===c)hide()},45000)}
- return {
+ // O balão nunca cobre a navegação: a página ganha folga embaixo enquanto ele está aberto.
+ const folga=on=>{const el=document.getElementById('tata-assistente');document.body.style.paddingBottom=on&&el&&!el.hidden?(el.offsetHeight+24)+'px':''};
+ function hide(){clearTimeout(timer);const el=document.getElementById('tata-assistente');if(el){el.hidden=true;el.innerHTML='';delete el.dataset.nivel}shown=null;folga(false)}
+ function nota(text){const el=host();el.dataset.nivel='info';el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><p></p>';el.querySelector('p').textContent=text;el.hidden=false;folga(true);clearTimeout(timer);timer=setTimeout(hide,6000)}
+ function dismiss(opened,now){if(!shown)return;const c=shown,s=load(now),u=s.uso[c.kind]??={abertos:0,dispensados:0};
+  s.seen[c.key]=Math.max(s.seen[c.key]??-1,c.degrau);
+  let msg=null;
+  if(opened){u.abertos++;s.seguidas[c.kind]=0}
+  else{u.dispensados++;s.seguidas[c.kind]=(s.seguidas[c.kind]??0)+1;
+   if(s.seguidas[c.kind]>=3&&c.nivel==='info'){s.mudo[c.kind]=1;msg='Entendi: não aviso mais «'+c.kind.replace(/-/g,' ')+'» hoje. Continua na tela.'}
+   else if(s.seguidas[c.kind]>=3&&c.nivel==='atencao'){s.segura[c.kind]=now+SEGURAR_ATENCAO_MS;s.seguidas[c.kind]=0;msg='Seguro avisos de «'+c.kind.replace(/-/g,' ')+'» por 20 min. Se piorar, volto antes; crítico eu nunca seguro.'}}
+  save(s);hide();if(msg)nota(msg)}
+ function irPara(alvo){
+  if(alvo.menu==='rua'){location.hash='#/copiloto?unidade=ITAIM&menu=rua';setTimeout(()=>{const el=alvo.code&&document.querySelector('[data-exp-code="'+CSS.escape(alvo.code)+'"]');if(el){el.closest('details')?.setAttribute('open','');el.scrollIntoView({behavior:'smooth',block:'center'})}},400);return}
+  const d=document.getElementById('turno-sinal-'+alvo.sinal);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'})}else location.hash='#/copiloto?unidade=ITAIM&menu=agora'}
+ function show(c,now){const el=host();shown=c;el.dataset.nivel=c.nivel;
+  el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><div class="tata-assistente__texto"><small data-nivel-rotulo></small><p></p></div><div><button type="button" data-a="ver">Ver</button><button type="button" data-a="ok" aria-label="Dispensar aviso">Ok</button></div>';
+  el.querySelector('[data-nivel-rotulo]').textContent=ROTULO[c.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');
+  el.querySelector('p').textContent=c.text;el.hidden=false;folga(true);
+  el.querySelector('[data-a=ver]').onclick=()=>{const alvo=c.alvo;dismiss(true,__agoraLeitura());irPara(alvo)};
+  el.querySelector('[data-a=ok]').onclick=()=>{dismiss(false,__agoraLeitura());if(!shown&&ultimo&&document.getElementById('tata-assistente')?.hidden!==false)api.update(...ultimo)};
+  clearTimeout(timer);if(c.nivel!=='critico')timer=setTimeout(()=>{if(shown===c)hide()},45000)}
+ return api={
   update(v,now,fresh){
+   ultimo=fresh?[v,now,fresh]:null;
    if(!fresh){if(shown)hide();return}
-   let s;try{s=turnoSignals(v,now)}catch{s=null}if(!s)return;
-   state=load();const by=Object.fromEntries(s.map(x=>[x.id,x]));const cands=[];
-   for(const r of RULES){if(state.muted[r.kind])continue;for(const x of by[r.kind]?.list??[])if((x.minutes??0)>=r.min)cands.push({kind:r.kind,key:r.kind+':'+x.key,text:r.text(x),weight:(x.minutes??0)})}
-   for(const b of BULK){const n=by[b.kind]?.list?.length??0;const step=Math.floor(n/b.at);if(!state.muted[b.kind]&&step>=1)cands.push({kind:b.kind,key:b.kind+':'+step,text:b.text(n),weight:0})}
-   if(shown&&!cands.some(c=>c.key===shown.key))hide();if(shown)return;
-   const next=cands.filter(c=>!state.seen[c.key]).sort((a,b)=>RULES.findIndex(r=>r.kind===a.kind)-RULES.findIndex(r=>r.kind===b.kind)||b.weight-a.weight)[0];
-   if(next)show(next);
+   const s=load(now);
+   const vivos=candidatos(v,now).filter(c=>{const visto=s.seen[c.key];
+    if(visto!==undefined&&c.degrau<=visto)return false;          // já dispensado e não piorou
+    if(c.nivel==='critico')return true;                            // crítico nunca é silenciado
+    if(s.mudo[c.kind])return false;                                 // informativo silenciado hoje
+    if((s.segura[c.kind]??0)>now)return visto!==undefined&&c.degrau>=visto+2; // atenção segurada: só se piorou 2 degraus
+    return true});
+   pendentes=vivos.length;
+   if(shown){const ainda=vivos.find(c=>c.key===shown.key);if(!ainda){hide()}else if(NIVEL[vivos[0].nivel]<NIVEL[shown.nivel]){hide()}else{const r=document.querySelector('#tata-assistente [data-nivel-rotulo]');if(r)r.textContent=ROTULO[shown.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');return}}
+   if(vivos[0])show(vivos[0],now);
   },
   clear(){hide()}
  };

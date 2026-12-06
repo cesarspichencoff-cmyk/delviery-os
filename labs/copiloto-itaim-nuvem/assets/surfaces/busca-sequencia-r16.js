@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {customerUnavailable} from './order-identity-r60.js';
 import {nativeProduction} from './restored-workflow.js';
 import {referenceProductName} from './nomes-referencia-v73.js';
@@ -11,7 +12,7 @@ export function sequenceQuery(raw){
  if(/^(?:teknisa|sequencia|comanda)\b/.test(q)||/^t\d+(?:i.*)?$/.test(q))return {kind:'invalid'};
  return null;
 }
-export function sequenceResult(v,q,now=Date.now()){
+export function sequenceResult(v,q,now=__agoraLeitura()){
  if(!q||q.kind==='invalid')return {state:'INVALID'};
  if(!nativeProduction(v,now))return {state:'UNAVAILABLE'};
  const p=v.production_tv,matching=p.orders.filter(o=>o.sequence===q.sequence),slots=p.slots.filter(o=>o.sequence===q.sequence&&o.absent);
@@ -22,7 +23,7 @@ export function sequenceResult(v,q,now=Date.now()){
  if(q.kind==='pair'&&q.code!==o.code)return {state:'PAIR_MISMATCH'};
  return {state:'OBSERVED',sourceAt:p.source_at,sequence:o.sequence,code:o.code,items:o.items.map(i=>({name:referenceProductName(i.sku)??(i.sku?'Produto '+i.sku:'Produto a conferir'),quantity:i.quantity,station:labels[i.station],note:i.note})),passed:o.passed,remaining:o.remaining};
 }
-export function sequenceView(v,q,now=Date.now()){
+export function sequenceView(v,q,now=__agoraLeitura()){
  const r=sequenceResult(v,q,now),msg={INVALID:'Informe três dígitos para a sequência e, se desejar, quatro para o iFood. Ex.: T007I0123.',UNAVAILABLE:'Fonte de produção indisponível ou vencida. A sequência não pode ser consultada.',AMBIGUOUS:'Identificação ambígua nesta leitura. Confira diretamente na comanda.',NOT_OBSERVED:'Sequência não observada na amostra em preparo. Não significa que o pedido não exista.',PAIR_MISMATCH:'O par informado não corresponde ao registro observado. Nenhuma comanda foi selecionada.'};
  if(r.state!=='OBSERVED')return '<section class="real-card" data-sequence-result="'+r.state+'"><h2>Comanda</h2><p>'+esc(msg[r.state])+'</p></section>';
  const clock=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(r.sourceAt);

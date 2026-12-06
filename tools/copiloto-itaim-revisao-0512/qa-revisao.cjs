@@ -76,6 +76,6 @@ function fixture(now){
  await t('sem erro de página',errors.length===0);
  await t('sem escrita e sem rede externa',writes===0&&externals.length===0);
 }catch(e){results.push(['FAIL','harness · '+e.message.split('\n')[0]])}finally{await browser?.close()}
- for(const [s,n] of results)console.log(s+'  '+n);if(errors.length)console.log('erros:',errors.slice(0,5));
+ console.log("externos",JSON.stringify(externals),"escritas",writes);for(const [s,n] of results)console.log(s+'  '+n);if(errors.length)console.log('erros:',errors.slice(0,5));
  console.log(results.filter(r=>r[0]==='PASS').length+'/'+results.length);process.exitCode=results.every(r=>r[0]==='PASS')?0:1;
 })();

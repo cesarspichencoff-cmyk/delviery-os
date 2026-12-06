@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {nativeWindow} from './native-window-r71.js';
 import {renderSushiTV} from "./producao-canais-v112.js";
 import { esc } from "../components/ui.js";
@@ -245,7 +246,7 @@ export function telaKdsSushi(o,modo="combinados",previsao=null,tv=null){
     '<span class="kds-sushi__foco">Pressão observada: <b>'+esc(sinais.maior.nome)+'</b> · '+
     esc(sinais.maior.urgentes)+' comandas com prazo crítico · '+
     esc(sinais.maior.unidades)+' unidades na janela. Não indica conclusão física.</span>':"";
-  const atrasoFonte = Number.isFinite(Date.parse(m.gravadoEm || "")) ? Math.max(0, Math.round((Date.now()-Date.parse(m.gravadoEm))/1000)) : null;
+  const atrasoFonte = Number.isFinite(Date.parse(m.gravadoEm || "")) ? Math.max(0, Math.round((__agoraLeitura()-Date.parse(m.gravadoEm))/1000)) : null;
   const avisoFonte = atrasoFonte !== null && atrasoFonte > 90 ? '<p class="kds-sushi__aviso" role="status">Leitura com '+esc(atrasoFonte)+' segundos desde a gravação do Gestor. Confirme a situação antes de produzir.</p>' : "";
   const alertas=(m.ausentes?'<p class="kds-sushi__aviso" role="alert">'+esc(m.ausentes)+
     ' comanda(s) sumiram desta leitura sem estado Pronto confirmado. CONFERIR NO GESTOR E NA COMANDA. A vaga continua reservada.</p>':"")+

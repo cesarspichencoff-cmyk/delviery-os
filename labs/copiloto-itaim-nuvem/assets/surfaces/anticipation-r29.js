@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Historical reference only, independent of physical queue; no fetch or timer.
 import {modeloSetorial,janelaTurno} from './previsao-intradiaria.js';
 import {esc} from '../components/ui.js';
@@ -7,8 +8,8 @@ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'nu
 export const anticipationRoute=t=>typeof t==='string'&&t.startsWith('antecipacao-')&&Object.hasOwn(sectors,t.slice(12));
 export const anticipationSector=t=>Object.hasOwn(original,t)?original[t]:anticipationRoute(t)?t.slice(12):null;
 const link=k=>'#/copiloto?unidade=ITAIM&tela=antecipacao-'+k;
-export function extractHistoricalReference(v,now=Date.now()){if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!Number.isFinite(v.setorial_reference_at)||v.setorial_reference_at>now||now-v.setorial_reference_at>46000||v.setorial?.schema!=='deliveryos-setorial@1'||v.setorial.authority!==false)return null;return {schema:'deliveryos-historical-tv-reference@1',unit:'ITAIM',authority:false,reference_at:v.setorial_reference_at,setorial:v.setorial}}
-export function anticipationModel(v,k,now=Date.now()){
+export function extractHistoricalReference(v,now=__agoraLeitura()){if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!Number.isFinite(v.setorial_reference_at)||v.setorial_reference_at>now||now-v.setorial_reference_at>46000||v.setorial?.schema!=='deliveryos-setorial@1'||v.setorial.authority!==false)return null;return {schema:'deliveryos-historical-tv-reference@1',unit:'ITAIM',authority:false,reference_at:v.setorial_reference_at,setorial:v.setorial}}
+export function anticipationModel(v,k,now=__agoraLeitura()){
  if(!Object.hasOwn(sectors,k)||!Number.isFinite(now))return null;
  const admitted=v?.schema==='deliveryos-historical-tv-reference@1'&&v.unit==='ITAIM'&&v.authority===false&&Number.isFinite(v.reference_at)&&v.reference_at<=now&&now-v.reference_at<=46000;
  const s=admitted?v.setorial:null;
@@ -18,7 +19,7 @@ export function anticipationModel(v,k,now=Date.now()){
  const coverage=(p,total)=>{const a=p?.profiles?.[total],u=p?.profiles?.nao_mapeado;if(!Array.isArray(a)||a.length!==24||!a.every(num)||!Array.isArray(u)||u.length!==24||!u.every(num))return null;const sum=x=>x.reduce((a,b)=>a+b,0),n=sum(a),z=sum(u);return n>0&&z<=n?100*z/n:null};
  return {k,name:sectors[k],day:day.format(now),now:clock.format(now),window:w,rows,present,showS:m?.showS??!['delivery','boqueta-delivery'].includes(k),showD:m?.showD??!['salao','boqueta-salao'].includes(k),sDays:m?.sDays??null,dDays:m?.dDays??null,quarter:m?.quarter===true,sourceDates:{s:present&&rows.some(x=>x.s!==null)?s.salao?.issued_at:null,d:present&&rows.some(x=>x.d!==null)?s.delivery?.issued_at:null},unmapped:{s:rows.some(x=>x.s!==null)?coverage(s?.salao,'salao'):null,d:rows.some(x=>x.d!==null)?coverage(s?.delivery,'itens'):null},authority:false,liveAdjustment:false,combined:null};
 }
-export function anticipationTV(v,k,now=Date.now(),compact=false){
+export function anticipationTV(v,k,now=__agoraLeitura(),compact=false){
  const m=anticipationModel(v,k,now);if(!m)return '';
  const rows=m.rows.map(x=>'<article><strong>'+x.h+' min</strong><small>'+esc(x.start&&x.end?x.start+'–'+x.end:'—')+'</small>'+(m.showS?'<div><span>Salão</span><b>'+fmt(x.s)+'</b></div>':'')+(m.showD?'<div><span>Delivery</span><b>'+fmt(x.d)+'</b></div>':'')+'</article>').join('');
  const status=!m.window?'Fora do serviço.':m.present?'Referência histórica · sem ajuste ao vivo.':'Sem emissão setorial válida para hoje.';

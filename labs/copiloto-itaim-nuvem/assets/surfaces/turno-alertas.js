@@ -1,10 +1,11 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Mini copiloto do turno: bolinhas lado a lado, na ordem do fluxo físico do pedido.
 // Só sinais observados nesta leitura; ausência de fonte aparece como "—", nunca como zero.
 import {printPlan} from './impressao-seletiva-observada.js';
 import {validMotoboys} from './motoboys-tv-contract.js';
 import {esc} from '../components/ui.js';
 const ident=(seq,code)=>(seq?'Comanda '+seq+' · ':'')+'iFood '+code;
-export function turnoSignals(v,now=Date.now()){
+export function turnoSignals(v,now=__agoraLeitura()){
  const fresh=v?.unit==='ITAIM'&&Number.isSafeInteger(v.observed_at)&&v.observed_at<=now&&now-v.observed_at<=46000;
  if(!fresh)return null;
  const plan=printPlan(v,now),report=id=>plan.find(r=>r.id===id);
@@ -26,7 +27,7 @@ export function turnoSignals(v,now=Date.now()){
   {id:'mensagens',label:'Mensagens sem resposta',hint:'',count:pending,list:null,local:true}
  ];
 }
-export function attentionStrip(v,now=Date.now()){
+export function attentionStrip(v,now=__agoraLeitura()){
  const s=turnoSignals(v,now);
  if(!s)return '<section class="real-card turno-alertas" data-turno-sinais><h2>Sinais do turno</h2><p>Sem leitura atual do Itaim.</p></section>';
  const bubble=(x,i)=>{const n=x.local?x.count:x.list?.length;const body=x.local?(n===null?'<p>Contagem disponível só na tela do computador do caixa; aqui na nuvem o atendimento ainda não chega.</p>':'')+'<a href="#/copiloto?unidade=ITAIM&amp;menu=atendimento">Abrir atendimento</a>':x.list===null?'<p>Fonte deste sinal sem leitura agora.</p>':x.list.length?'<ul>'+x.list.slice(0,30).map(y=>'<li><b>'+esc(y.id)+'</b> · '+esc(y.detail)+'</li>').join('')+'</ul>'+(x.list.length>30?'<p>Mais '+(x.list.length-30)+' no relatório de impressão.</p>':''):'<p>Nenhum agora.</p>';

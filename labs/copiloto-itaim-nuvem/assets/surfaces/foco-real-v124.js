@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {orderIdentityFor} from './order-identity-r60.js';
 // Foco: one actionable observation, never physical authority. Separate channels.
 import {expedicaoObservada,foraDaCobrancaDeProducao} from './expedicao-observada-v124.js';
@@ -8,7 +9,7 @@ import {deliveryHealth} from './saude-entrega-v124.js';
 const labels={combinados:'Combinados',duplas:'Duplas',enrolados:'Enrolados',enrolados_quentes:'Sushi Quentes',sushi_quentes:'Sushi Quentes',cozinha_quentes:'Cozinha Quentes',bar_bebidas:'Bar',montagem_outros:'Montagem/outros'};
 const fresh=(t,now)=>Number.isFinite(t)&&t<=now&&now-t<=180000;
 const orderLabel=x=>x.codigo_curto??'sem código externo';
-export function focoReal(v,now=Date.now()){
+export function focoReal(v,now=__agoraLeitura()){
  const valid=v?.schema==='deliveryos-real-viewmodels@1'&&v.unit==='ITAIM'&&v.demonstracao===false&&v.operational_authority===false&&v.somente_leitura===true&&fresh(v.observed_at,now);
  const d=valid&&v.delivery?.status==='OBSERVED_PARTIAL'&&fresh(v.delivery.latest_observed_at,now)&&Array.isArray(v.delivery.orders)?v.delivery:null;
  const s=valid&&v.salao?.status==='OBSERVED_SHADOW'&&fresh(v.salao.observed_at,now)&&Array.isArray(v.salao.mesas)?v.salao:null;

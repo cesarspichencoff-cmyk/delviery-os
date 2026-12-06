@@ -463,3 +463,14 @@ body[data-leitura=anterior] #real-status::before{content:"LEITURA ANTERIOR · ";
 #tata-assistente button{min-height:44px;min-width:56px;border:1px solid #14140f;border-radius:10px;background:transparent;color:#14140f;font:600 14px system-ui;cursor:pointer}
 #tata-assistente button[data-a=ver]{background:#14140f;color:#eae5d9}
 @media print{#tata-assistente,.turno-alertas{display:none!important}}
+
+/* Revisão 05/12-d: níveis da assistente e da Expedição */
+#tata-assistente .tata-assistente__texto{flex:1;gap:2px}
+#tata-assistente small[data-nivel-rotulo]{font:700 11px/1.2 system-ui;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
+#tata-assistente[data-nivel=critico]{border-left:6px solid #b3261e;background:#f4d6cc}
+#tata-assistente[data-nivel=atencao]{border-left:6px solid #b97800}
+.expedicao-agora .exp-lista{list-style:none;padding:0;margin:6px 0 12px}
+.expedicao-agora .exp-lista li{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.04);border-left:4px solid transparent}
+.expedicao-agora .exp-lista li[data-nivel=critico]{border-left-color:#e0674f;background:rgba(224,103,79,.12)}
+.expedicao-agora .exp-lista li[data-nivel=atencao]{border-left-color:#e0a73a}
+.expedicao-agora .exp-lista li strong{display:inline-block;margin-top:4px}

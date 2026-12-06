@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {agruparPracas} from './pracas-observadas-v124.js';
 import {validGestorStatus} from './gestor-status-native.contract.js';
 import {validProduction} from './production-tv-contract.js';
@@ -211,8 +212,8 @@ export function createAgoraContinuity(){
    if(current&&(!previous||current.at>=previous.at)){entries.set(key,current);return current}
    return previous?{...previous,stale:true}:null;
   },
-  available(now=Date.now()){return [...entries.keys()].some(key=>last(key,now)!==null)},
-  expiresAt(now=Date.now()){
+  available(now=__agoraLeitura()){return [...entries.keys()].some(key=>last(key,now)!==null)},
+  expiresAt(now=__agoraLeitura()){
    const deadlines=[...entries.values()].map(x=>x.at+90001).filter(t=>t>now);
    return deadlines.length?Math.min(...deadlines):null;
   },
@@ -234,7 +235,7 @@ function productionCounts(p){
  return {at:p.source_at,total:p.orders.length,stations};
 }
 
-export function fluxoObservado({snapshot=null,now=Date.now(),route='/copiloto?unidade=ITAIM',continuity=null}={}){
+export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copiloto?unidade=ITAIM',continuity=null}={}){
  const groups=stationGroups;
  const t=snapshot?.observed_at, fresh=snapshot?.schema==='deliveryos-real-viewmodels@1'&&snapshot.unit==='ITAIM'&&snapshot.demonstracao===false&&snapshot.operational_authority===false&&snapshot.somente_leitura===true&&Number.isSafeInteger(t)&&t<=now&&now-t<=46000;
  const currentGestor=fresh&&validGestorStatus(snapshot.gestor_status,t,now)?snapshot.gestor_status:null;

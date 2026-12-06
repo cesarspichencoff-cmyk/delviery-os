@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {confirmedSequence} from './order-identity-r60.js';
 import {trimConsultation} from './commercial-consultation-contract.js';
 import {regraDeVolumes} from './volumes-academia-v124.js';
@@ -6,7 +7,7 @@ export function reviewRule(r){
  const rule=regraDeVolumes({retido:r.retido,embalagem:r.packaging,academia:r.academia});
  return rule;
 }
-export function bagReport(v,now=Date.now()){
+export function bagReport(v,now=__agoraLeitura()){
  if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!Number.isSafeInteger(v.observed_at)||v.observed_at>now||now-v.observed_at>46000)return null;
  const q=trimConsultation(v.commercial_consultation,v.revision_observations,v.observed_at,now,v.delivery);if(!q)return null;
  const codes=new Map();for(const r of q.rows)if(r.codigo_curto)codes.set(r.codigo_curto,(codes.get(r.codigo_curto)??0)+1);

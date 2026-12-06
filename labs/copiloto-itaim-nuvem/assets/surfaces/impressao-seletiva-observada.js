@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {trimConsultation} from './commercial-consultation-contract.js';
 import {confirmedSequence,orderIdentity} from './order-identity-r60.js';
 import {bagReport} from './embalagens-r17.js';
@@ -28,7 +29,7 @@ function extraReport(p,id){
  return {rows,notice};
 }
 
-export function printPlan(v,now=Date.now()){
+export function printPlan(v,now=__agoraLeitura()){
  const ok=v?.schema==='deliveryos-real-viewmodels@1'&&v.unit==='ITAIM'&&v.demonstracao===false&&v.somente_leitura===true&&v.operational_authority===false&&Number.isSafeInteger(v.observed_at)&&v.observed_at<=now&&now-v.observed_at<=46000;
  const p=ok&&validProduction(v.production_tv,v.observed_at,now)&&v.production_tv.status==='OBSERVED_PARTIAL'?v.production_tv:null,m=ok&&validMotoboys(v.motoboys_tv,v.observed_at,now)?v.motoboys_tv:null;
  const pairs=new Map(),pair=(c,s)=>{if(typeof c!=='string'||typeof s!=='string'||!/^\d{3}$/.test(s))return;const k=pairs.get(c);if(k===undefined)pairs.set(c,s);else if(k!==s)pairs.set(c,null)};
@@ -46,4 +47,4 @@ export function printPlan(v,now=Date.now()){
  if(p&&EXTRA.has(x.id)){at=p.source_at;({rows,notice}=extraReport(p,x.id))}
  return {...x,titulo:TITLES[x.id]??x.titulo,available:rows!==null,rows:rows&&rows.map(fill),at,notice};});return result;
 }
-export function printPreview(v,selected,bobina='80',now=Date.now()){const plan=printPlan(v,now),ids=new Set(selected),chosen=plan.filter(x=>ids.has(x.id));if(!chosen.length||chosen.length!==ids.size||chosen.some(x=>!x.available))return null;return '<div class="bilhete-termico" data-bobina="'+(bobina==='58'?'58':'80')+'"><h3>TATÁ · ITAIM</h3><p>Consulta parcial · confira na comanda física</p>'+chosen.map(x=>'<section class="bilhete__secao" data-relatorio="'+safe(x.id)+'"><h4>'+safe(x.titulo)+'</h4><p class="bilhete__legenda">Fonte '+clock(x.at)+' · '+safe(x.notice)+'</p>'+(x.rows.length?'<ol class="bilhete__lista">'+x.rows.map(y=>'<li class="bilhete__linha"><span class="bilhete__id">'+safe(orderIdentity({sequence:y.sequence,ifood:y.code}))+'</span><span class="bilhete__valor">'+safe(y.quantity===null?y.label:y.quantity+' × '+y.label)+'</span><span class="bilhete__nota">'+safe(y.detail)+(y.note?' · Conferir observação na comanda':'')+'</span></li>').join('')+'</ol>':'<p>Nenhum registro nesta amostra parcial.</p>')+'</section>').join('')+'</div>'}
+export function printPreview(v,selected,bobina='80',now=__agoraLeitura()){const plan=printPlan(v,now),ids=new Set(selected),chosen=plan.filter(x=>ids.has(x.id));if(!chosen.length||chosen.length!==ids.size||chosen.some(x=>!x.available))return null;return '<div class="bilhete-termico" data-bobina="'+(bobina==='58'?'58':'80')+'"><h3>TATÁ · ITAIM</h3><p>Consulta parcial · confira na comanda física</p>'+chosen.map(x=>'<section class="bilhete__secao" data-relatorio="'+safe(x.id)+'"><h4>'+safe(x.titulo)+'</h4><p class="bilhete__legenda">Fonte '+clock(x.at)+' · '+safe(x.notice)+'</p>'+(x.rows.length?'<ol class="bilhete__lista">'+x.rows.map(y=>'<li class="bilhete__linha"><span class="bilhete__id">'+safe(orderIdentity({sequence:y.sequence,ifood:y.code}))+'</span><span class="bilhete__valor">'+safe(y.quantity===null?y.label:y.quantity+' × '+y.label)+'</span><span class="bilhete__nota">'+safe(y.detail)+(y.note?' · Conferir observação na comanda':'')+'</span></li>').join('')+'</ol>':'<p>Nenhum registro nesta amostra parcial.</p>')+'</section>').join('')+'</div>'}

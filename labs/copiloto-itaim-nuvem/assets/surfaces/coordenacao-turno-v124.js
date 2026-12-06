@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Coordination of observations, not a physical production queue. Shared resources use the original Itaim rules.
 import {foraDaCobrancaDeProducao} from './expedicao-observada-v124.js';
 import {recursosPorTurno} from './fluxo-fisico-itaim.js';
@@ -8,7 +9,7 @@ const fresh=(x,n)=>Number.isFinite(x)&&x<=n&&n-x<=180000;
 const terminal=(o,n)=>o?.gestor?.estado==='TERMINAL_RECORDED'&&['CONCLUDED','CANCELLED'].includes(o.gestor.evento)&&Number.isFinite(o.gestor.em)&&o.gestor.em<=n;
 const q=x=>Number.isFinite(x)&&x>0;
 const turn=n=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(n).map(x=>[x.type,x.value])),t=Number(p.hour)*60+Number(p.minute);return t>=660&&t<(['Sat','Sun'].includes(p.weekday)?990:900)?'almoco':t>=1080&&t<1380?'jantar':null};
-export function coordenarObservacoes(d,s,now=Date.now()){
+export function coordenarObservacoes(d,s,now=__agoraLeitura()){
  const result={shared:[],verification:null,oldestTable:null,limits:{physical:false,deadline:false,release:false,capacity:false},mode:'OBSERVATION_ONLY'};
  const D=d?.status==='OBSERVED_PARTIAL'&&fresh(d.latest_observed_at,now)&&Array.isArray(d.orders)?d.orders:null,S=s?.status==='OBSERVED_SHADOW'&&fresh(s.observed_at,now)&&Array.isArray(s.mesas)&&Array.isArray(s.linhas)?s:null;
  const groups=new Map(),shared=new Map(),counts=new Map(),ids=new Set();let invalid=false;

@@ -1,7 +1,8 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {focoReal} from './foco-real-v124.js';
 import {dailyOperationalView} from './relatorio-acumulado-r5.js';
-export function hasCurrentObservation(v,now=Date.now()){const f=focoReal(v,now);return f.deliveryObserved||f.salaoObserved}
-export function turnJourneyView(v,{withinWindow,sessionUnavailable=false,now=Date.now(),desde=null}={}){
+export function hasCurrentObservation(v,now=__agoraLeitura()){const f=focoReal(v,now);return f.deliveryObserved||f.salaoObserved}
+export function turnJourneyView(v,{withinWindow,sessionUnavailable=false,now=__agoraLeitura(),desde=null}={}){
  const link=(menu,title,detail,principal=false)=>'<a class="turn-link'+(principal?' turn-link--principal':'')+'" href="#/copiloto?unidade=ITAIM&menu='+menu+'"><strong>'+title+'</strong><small>'+detail+'</small><span aria-hidden="true">›</span></a>';
  if(sessionUnavailable)return '<section class="turn-journey" data-turn="session"><small>ACESSO</small><h2>Entre novamente</h2><p>Sua sessão não está disponível. Nenhum dado anterior é exibido.</p><a class="primary-link" href="/">Entrar</a></section>';
  const daily=dailyOperationalView(v,now),available=daily.includes('class="real-card observed-report"');

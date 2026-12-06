@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {referenceProductName} from './nomes-referencia-v73.js';
 // Display only the signed and bounded operational daily observation.
 const esc=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,7 +7,7 @@ const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('pt-BR',{maximumFractionDigits:3}):'—';
 const clock=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(t);
 const valid=(xs,max,re)=>Array.isArray(xs)&&xs.length<=max&&xs.every(x=>x&&Object.keys(x).sort().join(',')==='code,quantity'&&typeof x.code==='string'&&re.test(x.code)&&q(x.quantity))&&new Set(xs.map(x=>x.code)).size===xs.length;
-export function dailyOperationalView(v,now=Date.now()){
+export function dailyOperationalView(v,now=__agoraLeitura()){
  const x=v?.operational_daily;
  if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||!x||Object.keys(x).sort().join(',')!=='coverage_complete,day,known_orders,known_units,observed_at,operational_authority,packaging,products,schema'||x.schema!=='deliveryos-operational-daily@1'||x.day!==day(now)||!Number.isSafeInteger(x.observed_at)||x.observed_at<=0||x.observed_at>now||now-x.observed_at>480000||!n(x.known_orders)||!q(x.known_units)||x.coverage_complete!==false||x.operational_authority!==false||!valid(x.products,1000,/^[A-Za-z0-9.]{1,32}$/)||!valid(x.packaging,100,/^(BAG|BOX)_[A-Z0-9]{1,20}$/))return '<section class="real-card"><h2>Acumulado operacional do Delivery</h2><p>Acumulado indisponível.</p></section>';
  const names=new Map();for(const o of v.delivery?.orders??[])for(const i of o.itens??[]){if(typeof i.sku!=='string'||typeof i.produto!=='string'||!i.produto.trim())continue;if(!names.has(i.sku))names.set(i.sku,i.produto);else if(names.get(i.sku)!==i.produto)names.set(i.sku,null)}

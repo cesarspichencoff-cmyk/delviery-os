@@ -1,8 +1,9 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {esc} from "../components/ui.js";
 import {planejarCozinha,turnoLocalV112} from "./motor-reposicao-v112.js";
 const n=v=>v==null?"—":String(v),clock=t=>new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
 const POSTOS={combinados:["combinados","duplas"],enrolados:["enrolados"]};
-export function projecaoCanais(source,pracas,{agora=Date.now(),demonstracao=false}={}){
+export function projecaoCanais(source,pracas,{agora=__agoraLeitura(),demonstracao=false}={}){
  const m=demonstracao?planejarCozinha(source,{agora}):null;
  const a=m?.pracas?.filter(p=>pracas.includes(p.praca))??[],sum=k=>a.length&&a.every(p=>p[k]!==null)?a.reduce((v,p)=>v+p[k],0):null;
  const rows=(m?.producao??[]).filter(l=>pracas.includes(l.praca));
@@ -13,14 +14,14 @@ export function projecaoCanais(source,pracas,{agora=Date.now(),demonstracao=fals
 }
 export function resumoProducaoCanais(source,pracas,opts={}){
  const m=projecaoCanais(source,pracas,opts);
- const almoco=turnoLocalV112(opts.agora??Date.now())==="almoco";
+ const almoco=turnoLocalV112(opts.agora??__agoraLeitura())==="almoco";
  return '<section class="pc-strip" data-producao-canais'+(almoco?' data-almoco-compartilhado':'')+'><h3>'+esc(almoco?"Almoço · produção compartilhada":"Produção · canais separados")+'</h3><p>Delivery '+esc(n(m.delivery))+' · Salão '+esc(n(m.salao))+' · Total '+esc(n(m.total))+' unidades comerciais pendentes.</p><small>'+esc(m.estado==="simulacao_integral"?"Cenário V112 independente da janela iFood; não é movimento real.":"Projeção conjunta indisponível. A fila do iFood abaixo é exclusivamente delivery; salão desconhecido.")+'</small></section>';
 }
 function metric(label,value){return '<div class="st-metric"><span>'+esc(label)+'</span><b>'+esc(n(value))+'</b></div>'}
 function cardSalon(r){
  return '<article class="st-salao-card" data-canal="salao" data-atrasado="'+(r.atrasado?"sim":"nao")+'"><header><b>Ref. lab '+esc(r.pedido_ref.slice(-8))+'</b><span>SALÃO</span><strong>'+esc(clock(r.necessario_ate))+'</strong></header><p><b>'+esc(r.quantidade)+'</b> '+esc(r.produto)+'</p>'+(r.atrasado?'<strong class="st-alerta">ATRASADO</strong>':'')+(r.observacao_critica?'<strong class="st-alerta">Conferir observação na comanda</strong>':'')+'</article>';
 }
-export function renderSushiTV(m,{source,demonstracao=false,agora=Date.now(),modo="tv",comandaHtml,verificacoes=new Set(),alertas="",foco="",avisoFonte="",previsaoHtml=""}={}){
+export function renderSushiTV(m,{source,demonstracao=false,agora=__agoraLeitura(),modo="tv",comandaHtml,verificacoes=new Set(),alertas="",foco="",avisoFonte="",previsaoHtml=""}={}){
  const full=modo==="fila",pracas=POSTOS[m.modo]??POSTOS.combinados,p=projecaoCanais(source,pracas,{agora,demonstracao});
  const jantar=turnoLocalV112(agora)==="jantar";
  const d=m.valido?m.comandas??[]:[],s=jantar?[]:p.rows.filter(l=>l.canal==="salao"),dVisible=full?d:d.slice(0,4),sVisible=full?s:s.slice(0,3);

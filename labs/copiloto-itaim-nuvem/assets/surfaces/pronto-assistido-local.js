@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Assisted readiness, no provider write. Existing signed view model only.
 import {parseReadyVoice} from './pronto-voz-v124.js';
 import {prepareSpeech} from './busca-real-v124.js';
@@ -5,7 +6,7 @@ const digits=x=>typeof x==='string'&&/^\d{3,12}$/.test(x),hex=(x,n)=>typeof x===
 export function assistedQuery(raw){const m=/^(?:dar pronto|pronto)\s+(\d{3,12})$/i.exec(String(raw??'').trim());return m?m[1]:null}
 export function assistedSpeech(raw,confidence){if(typeof raw==='string'&&/^(?:dar pronto|pronto)\s+/i.test(raw.trim())){const c=parseReadyVoice(raw,confidence);return c?{kind:'query',query:'pronto '+c}:{kind:'hold',reason:'Número não reconhecido com segurança. Use o teclado.'}}return prepareSpeech(raw,confidence)}
 const result=(state,code,ref=null,at=null)=>({state,code,ref,at,actionAuthorized:false});
-export function assistedReady(v,code,now=Date.now()){
+export function assistedReady(v,code,now=__agoraLeitura()){
  if(!digits(code))return result('INVALID',null);
  const d=v?.delivery;if(v?.schema!=='deliveryos-real-viewmodels@1'||v.unit!=='ITAIM'||v.demonstracao!==false||v.somente_leitura!==true||v.operational_authority!==false||d?.status!=='OBSERVED_PARTIAL'||!age(d.latest_observed_at,now,30000)||!Array.isArray(d.orders))return result('UNAVAILABLE',code);
  const rows=d.orders.filter(o=>o.codigo_curto===code);if(rows.length!==1)return result(rows.length?'AMBIGUOUS':'NOT_OBSERVED',code);

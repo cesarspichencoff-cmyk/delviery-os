@@ -1,9 +1,10 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {friendlyName,confirmedCommercialStation,menuComponent} from './tata-cadastro-28nov.js';
 // The original commercial items only. No physical stage, no duplicate order count.
 const labels={combinados:'Combinados',duplas:'Duplas',enrolados:'Enrolados',enrolados_quentes:'Sushi Quentes',sushi_quentes:'Sushi Quentes',cozinha_quentes:'Cozinha Quentes',bar_bebidas:'Bar',montagem_outros:'Montagem/outros',nao_mapeada:'Praça não mapeada'};
 const terminal=(o,now)=>o?.gestor?.estado==='TERMINAL_RECORDED'&&['CONCLUDED','CANCELLED'].includes(o.gestor.evento)&&Number.isFinite(o.gestor.em)&&o.gestor.em<=now;
 const sku=x=>typeof x==='string'&&/^[A-Za-z0-9.]{1,32}$/.test(x)?x:null;
-export function agruparPracas(d,now=Date.now()){
+export function agruparPracas(d,now=__agoraLeitura()){
  if(d?.status!=='OBSERVED_PARTIAL'||!Number.isFinite(d.latest_observed_at)||d.latest_observed_at>now||now-d.latest_observed_at>180000||!Array.isArray(d.orders))return null;
  const gs=new Map(),refs=new Set();
  for(const o of d.orders){if(typeof o?.ref!=='string'||refs.has(o.ref)||!Array.isArray(o.itens))return null;refs.add(o.ref);if(terminal(o,now))continue;

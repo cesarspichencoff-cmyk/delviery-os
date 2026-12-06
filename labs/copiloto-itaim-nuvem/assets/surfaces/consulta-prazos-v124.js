@@ -1,8 +1,9 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Provider deadline consultation, not a measured physical production queue.
 import {prazoVisivel} from './prazos-v124.js';
 import {foraDaCobrancaDeProducao} from './expedicao-observada-v124.js';
 const valid=(x,n)=>Number.isSafeInteger(x)&&x>0&&x<=n;
-export function consultaPrazos(d,n=Date.now()){
+export function consultaPrazos(d,n=__agoraLeitura()){
  if(d?.status!=='OBSERVED_PARTIAL'||!valid(d.latest_observed_at,n)||n-d.latest_observed_at>180000||!Array.isArray(d.orders)||d.orders.length>250)return null;
  const codes=new Map(),refs=new Set(),groups={VENCIDO:[],PROXIMO:[],FUTURO:[],PRONTO_DEPOIS:[],PRONTO_DENTRO:[],ENCERRADO:[],A_CONFERIR:[]};
  for(const o of d.orders){if(typeof o?.ref!=='string'||refs.has(o.ref)||!Array.isArray(o.itens))return null;refs.add(o.ref);if(o.codigo_curto)codes.set(o.codigo_curto,(codes.get(o.codigo_curto)??0)+1)}

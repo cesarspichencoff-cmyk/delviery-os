@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import { esc } from "../components/ui.js";
 import { sequenciaTeknisa, rotaItaim } from "./turno-itaim.js";
 import { resumoCandidatosSushiQuentes } from "./fluxo-fisico-itaim.js";
@@ -76,7 +77,7 @@ export function telaBoquetaQuentes(o) {
   const praca=g=>'<section class="bq-praca"><header><h2>'+esc(g.rotulo)+'</h2><b>'+esc(g.comandas.length)+' comandas · '+esc(g.quantidade)+' unidades nesta praça</b></header>'+
     (g.classificada?g.comandas.map(cartao).join("")||'<p>Nenhum item em preparo nesta praça.</p>':
       '<p role="status">Classificação desta praça indisponível; consultar comanda.</p>')+'</section>';
-  const idadeFonte=Number.isFinite(Date.parse(m.lidoEm||"")) ? Math.max(0,Math.round((Date.now()-Date.parse(m.lidoEm))/1000)) : null;
+  const idadeFonte=Number.isFinite(Date.parse(m.lidoEm||"")) ? Math.max(0,Math.round((__agoraLeitura()-Date.parse(m.lidoEm))/1000)) : null;
   const avisoFonte=idadeFonte!==null&&idadeFonte>90?'<p class="bq-alerta" role="status">Gestor gravou há '+esc(idadeFonte)+' segundos. Verifique os dados antes de agir.</p>':"";
   const alerta=m.pendentes?'<p class="bq-alerta">'+esc(m.pendentes)+' item(ns) sem praça definida na leitura geral; conferir no caixa.</p>':"";
   return '<main class="bq-quentes" data-bq-estado="observado">'+tabs+top+avisoFonte+alerta+

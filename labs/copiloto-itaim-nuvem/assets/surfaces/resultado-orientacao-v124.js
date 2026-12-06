@@ -1,3 +1,4 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Owner browser, bounded prospective observation. No customer data, no network, no causal claim.
 import {prazoVisivel} from './prazos-v124.js';
 const WINDOW=180000,RETENTION=86400000,LIMIT=250,hex=(s,l)=>typeof s==='string'&&s.length===l&&/^[a-f0-9]+$/.test(s),time=(v,n)=>Number.isSafeInteger(v)&&v>0&&v<=n;
@@ -6,7 +7,7 @@ const status=new Set(['OPEN','READY_RECORDED_AFTER_DISPLAY','CANCELLED_RECORDED'
 const eligible=(v,n)=>v?.schema==='deliveryos-real-viewmodels@1'&&v.unit==='ITAIM'&&v.demonstracao===false&&v.somente_leitura===true&&v.operational_authority===false&&time(v.observed_at,n)&&n-v.observed_at<=WINDOW&&v.delivery?.status==='OBSERVED_PARTIAL'&&time(v.delivery.latest_observed_at,n)&&n-v.delivery.latest_observed_at<=WINDOW&&Array.isArray(v.delivery.orders);
 const freshState=()=>({schema,rows:[]});
 function validRow(x,n){return x&&hex(x.ref,24)&&hex(x.rev,64)&&time(x.displayed,n)&&time(x.snapshot,x.displayed)&&time(x.deadline,x.displayed)&&time(x.lastSeen,n)&&x.lastSeen>=x.snapshot&&status.has(x.status)&&(x.ready===null||time(x.ready,n))&&Object.keys(x).sort().join('|')==='deadline|displayed|lastSeen|ready|ref|rev|snapshot|status'}
-export function updateOutcomes(previous,v,focus,n=Date.now(),visible=false){
+export function updateOutcomes(previous,v,focus,n=__agoraLeitura(),visible=false){
  const prior=previous?.schema===schema&&Array.isArray(previous.rows)&&previous.rows.length<=LIMIT&&previous.rows.every(x=>validRow(x,n))?previous.rows:[];
  const rows=prior.filter(x=>n-x.displayed<RETENTION).map(x=>({...x}));
  const orders=new Map();let qualified=eligible(v,n);

@@ -1,7 +1,8 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 // Exact commercial line identity, never a physical service event. Reuse the original V117 engine in laboratory.
 import {avaliarServico} from './salao-etapas-v117.js';
 const hex=(x,n)=>typeof x==='string'&&new RegExp('^[a-f0-9]{'+n+'}$').test(x),time=(x,n)=>Number.isSafeInteger(x)&&x>0&&x<=n;
-export function sequenciaObservada(v,now=Date.now()){
+export function sequenciaObservada(v,now=__agoraLeitura()){
  if(v?.schema!=='deliveryos-salao-observacao@1'||v.unit!=='ITAIM'||v.status!=='OBSERVED_SHADOW'||v.complete!==false||v.autoriza_producao!==false||!time(v.observed_at,now)||now-v.observed_at>180000||!Array.isArray(v.mesas)||!Array.isArray(v.linhas)||v.mesas.length>1000||v.linhas.length>6000)return null;
  const sessions=new Map(),refs=new Set(),rev=new Set();
  for(const s of v.mesas){if(!Number.isSafeInteger(s.mesa)||s.mesa<=0||sessions.has(s.mesa)||!hex(s.ref,24)||refs.has(s.ref)||!time(s.abertura,v.observed_at))return null;sessions.set(s.mesa,s);refs.add(s.ref)}
@@ -9,7 +10,7 @@ export function sequenciaObservada(v,now=Date.now()){
  for(const i of v.linhas){if(!sessions.has(i.mesa)||!hex(i.item_ref,24)||items.has(i.item_ref)||i.sessao_ref!==sessions.get(i.mesa).ref||!hex(i.observacao_rev,64)||rev.has(i.observacao_rev)||!Number.isFinite(i.quantidade)||i.quantidade<=0||i.quantidade>100000||i.lancado!==null&&(!time(i.lancado,v.observed_at)||i.lancado<sessions.get(i.mesa).abertura))return null;items.add(i.item_ref);rev.add(i.observacao_rev);by.get(i.mesa).push({...i,estado_servico:null,etapa:null,rodada:null})}
  return {observedAt:v.observed_at,coverage:false,physical:null,authority:false,tables:[...sessions.values()].map(s=>({mesa:s.mesa,ref:s.ref,items:by.get(s.mesa).sort((a,b)=>(a.lancado??Infinity)-(b.lancado??Infinity)||a.item_ref.localeCompare(b.item_ref))}))};
 }
-export function avaliarSequenciaLab(v,contract,now=Date.now()){
+export function avaliarSequenciaLab(v,contract,now=__agoraLeitura()){
  const s=sequenciaObservada(v,now),unavailable={state:'BLOCKED',alerts:[],physical:null,authority:false};
  if(!s||contract?.mode!=='LAB_ONLY'||contract.approved!==true||contract.unit!=='ITAIM'||contract.physicalAuthority!==false||!Array.isArray(contract.policies)||!Array.isArray(contract.events))return unavailable;
  const rows=s.tables.flatMap(t=>t.items),by=new Map(rows.map(i=>[i.item_ref,i]));

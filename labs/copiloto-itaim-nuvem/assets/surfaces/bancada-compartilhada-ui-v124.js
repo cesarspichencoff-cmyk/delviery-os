@@ -1,10 +1,11 @@
+import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {renderBancadaReview} from './bancada-revisao-operacional.js';
 // Shared receipt UI: disabled unless explicit laboratory capability is bound server-side.
 // No browser-local confirmations or provider actions.
 const labels={combinados:'Combinados',duplas:'Duplas',enrolados:'Enrolados',enrolados_quentes:'Sushi Quentes',cozinha_quentes:'Cozinha Quentes',bar_bebidas:'Bar',montagem_outros:'Montagem',sobremesa:'Sobremesa'};
 const hex=(x,n)=>typeof x==='string'&&new RegExp('^[a-f0-9]{'+n+'}$').test(x);
 const el=(name,text)=>{const e=document.createElement(name);if(text!==undefined)e.textContent=text;return e};
-export function candidatosBancada(v,n=Date.now()){
+export function candidatosBancada(v,n=__agoraLeitura()){
  const d=v?.delivery;if(v?.unit!=='ITAIM'||v.demonstracao!==false||d?.status!=='OBSERVED_PARTIAL'||!Number.isFinite(d.latest_observed_at)||d.latest_observed_at>n||n-d.latest_observed_at>30000||!Array.isArray(d.orders))return [];
  const counts=new Map();for(const o of d.orders)counts.set(o.codigo_curto,(counts.get(o.codigo_curto)??0)+1);
  return d.orders.filter(o=>/^[0-9A-Za-z]{1,12}$/.test(o.codigo_curto??'')&&counts.get(o.codigo_curto)===1&&hex(o.ref,24)&&hex(o.revisao,64)&&o.retido===false&&o.gestor?.estado!=='TERMINAL_RECORDED'&&!['READY_RECORDED','DEPARTURE_RECORDED'].includes(o.andamento?.state)).map(o=>({code:o.codigo_curto,ref:o.ref,revision:o.revisao}));
