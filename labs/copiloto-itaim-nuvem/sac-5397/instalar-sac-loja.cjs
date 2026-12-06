@@ -57,7 +57,7 @@ function conferirPasta(dir) {
   return { n: Object.keys(m).length, erros };
 }
 function pid5397() {
-  const out = execFileSync('powershell', ['-NoProfile', '-Command', "(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'copiloto-real-5397' }).ProcessId"], { encoding: 'utf8', windowsHide: true });
+  const out = execFileSync('powershell', ['-NoProfile', '-Command', "(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'copiloto-real-5397' }).ProcessId"], { encoding: 'utf8', windowsHide: true });
   return out.split(/\s+/).filter(Boolean).map(Number);
 }
 const saudeR84 = () => { try { return JSON.parse(fs.readFileSync(CAIXA.saude, 'utf8')); } catch { return null; } };
@@ -76,7 +76,7 @@ async function caixa(cmd) {
     if (sha(fs.readFileSync(bk)) !== sha(t)) throw Error('backup divergente');
     fs.writeFileSync(path.join(BK(), 'ULTIMO.json'), JSON.stringify({ arquivo: bk, sha256: sha(t), em: new Date().toISOString() }));
     fs.cpSync(origem, pasta, { recursive: true }); const c2 = conferirPasta(pasta); if (c2.erros.length) throw Error('copia divergente: ' + c2.erros.join(','));
-    const novo = alvo + '.novo'; fs.writeFileSync(novo, g.texto);
+    const novo = alvo.slice(0, -'.cjs'.length) + '.novo.cjs'; fs.writeFileSync(novo, g.texto); // `node --check` recusa extensão desconhecida (.novo)
     execFileSync(process.execPath, ['--check', novo], { windowsHide: true });
     fs.renameSync(novo, alvo);
     log('instalado: 5397 ' + sha(t) + ' -> ' + sha(fs.readFileSync(alvo)) + '; pasta ' + c2.n + ' arquivos; backup ' + bk + '; REINICIO PENDENTE (janela)');
@@ -92,7 +92,7 @@ async function caixa(cmd) {
     const antes = saudeR84(), pids = pid5397();
     if (!antes || antes.state !== 'CONNECTED' || antes.result !== 'IDLE') throw Error('R84 nao esta CONNECTED/IDLE: ' + JSON.stringify(antes));
     log('reiniciar: pids ' + pids.join(',') + ' r84 ' + JSON.stringify(antes));
-    for (const p of pids) execFileSync('taskkill', ['/PID', String(p), '/F'], { windowsHide: true });
+    for (const p of pids) { try { execFileSync('taskkill', ['/PID', String(p), '/F'], { windowsHide: true, stdio: 'pipe' }); } catch (e) { log('taskkill ' + p + ' (ja encerrado?): ' + String(e.stderr || e.message).trim().slice(0, 120)); } }
     const t0 = Date.now(); let novo = [];
     while (Date.now() - t0 < 120000) { await new Promise(r => setTimeout(r, 3000)); novo = pid5397().filter(p => !pids.includes(p)); if (novo.length) break; }
     log('5397 reaberta: pids ' + novo.join(',') + ' em ' + Math.round((Date.now() - t0) / 1000) + ' s');

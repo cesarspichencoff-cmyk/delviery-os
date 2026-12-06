@@ -12,10 +12,11 @@
 //   wrangler versions deploy d7559efb-c79f-4f66-b94d-c2b06d4d9509@100% --config wrangler.revisao-0612-h.json
 // Não toca no caixa nem no D1 de dados. Janelas ocultas.
 // Uso: node publicar.mjs <lab> <pasta-copiloto-itaim-nuvem> <pasta-pacotes-reais> <api-body-real.json> <commit> [--ensaio]
+//   --agora: publica antes do fim da sonda do turno (dispensa explícita do César, 06/12).
 //   --ensaio: faz todas as conferências e o pacote (dry-run) e roda os testes; não envia, não promove, não trava, e
 //             devolve o lab ao estado da h.
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {createHash} from 'node:crypto';import {pathToFileURL} from 'node:url';
-const [lab,rep,reais,corpo,commit]=process.argv.slice(2),ENSAIO=process.argv.includes('--ensaio');
+const [lab,rep,reais,corpo,commit]=process.argv.slice(2),ENSAIO=process.argv.includes('--ensaio'),AGORA=process.argv.includes('--agora');
 assert(lab&&rep&&reais&&corpo&&/^[a-f0-9]{7,40}$/.test(commit??''),'uso: node publicar.mjs <lab> <copiloto> <reais> <api-body> <commit> [--ensaio]');
 const R=path.resolve(rep);
 const {criarGuarda}=await import(pathToFileURL(path.join(R,'linhagem','guarda-publicacao.mjs')).href);
@@ -39,7 +40,8 @@ const estacao=async(sector,token,extra={})=>{const headers={Accept:'application/
 const dpapi=t=>{const r=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-WindowStyle','Hidden','-Command','$s=ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()); $p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try{[Runtime.InteropServices.Marshal]::PtrToStringBSTR($p)}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p)}'],{input:t,windowsHide:true,encoding:'utf8',timeout:20000});if(r.status!==0||!r.stdout.trim())throw Error('DPAPI indisponível');return r.stdout.trim()};
 const teste=(f,args)=>{const r=spawnSync(process.execPath,['--no-warnings',path.join(R,'qa',f),...args],{encoding:'utf8',windowsHide:true,timeout:400000});const ult=(r.stdout||'').trim().split('\n').pop();if(r.status!==0)throw Error('teste '+f+': '+ult);return ult};
 const hora=t=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t).replace(':',''));
-assert(ENSAIO||Date.now()>=FIM_SONDA,'antes do fim da sonda do turno (07/12 02h20Z): a h segue no ar');
+// --agora: ordem do César em 06/12 19h ("pode instalar tudo agora"; a sonda era homologação passiva, dispensada).
+assert(ENSAIO||AGORA||Date.now()>=FIM_SONDA,'antes do fim da sonda do turno (07/12 02h20Z): a h segue no ar');
 assert(!fs.existsSync(receipt),'recibo já existe: '+receipt);
 const rf=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0612_F.json','utf8')),rg=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0612_G.json','utf8')),rh=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0612_H.json','utf8'));
 assert.equal(rh.state,'PUBLISHED');assert.equal(rh.version,H);
