@@ -2357,3 +2357,15 @@ ativas). **Alternativa recusada:** instalar durante o atendimento — reiniciar 
 
 **6. Perfis gerente/líder emitidos** (`entregas-0612/perfil-entregas.cjs --arquivo-token`), um token por perfil, sem nome
 pessoal, gravados só no caixa; nunca impressos nem versionados.
+
+### D108 — Instalação imediata (06/12/2026, 19h SP), por ordem do César: "Pode instalar tudo agora"
+
+**Entrou durante o atendimento:** automações Pronto/aviso na 5397 (19h07), SAC pela memória (19h12) e a revisão de toque
+i+j na nuvem (19h14, versão `20b50fd5`, rollback `d7559efb`). Custo medido: três reinícios da 5397 de ~20 s cada (um a
+mais que o previsto, por defeito do instalador, corrigido em `e02693dd`) e o Salão fora da nuvem por ~4 min (19h13–19h16)
+pela proteção da ponte depois dos reinícios; voltou sozinho às 19h17 já na i+j.
+**Fica para a loja fechada (condição, não data):** encerramento seguro e perfis na 5195 (o teste do encerramento abre um
+Chrome no caixa, e a pressão de memória do Windows é a causa medida das falhas do Delivery — D105/D106), a prova e a
+instalação do leitor V3 e o laboratório do Salão (leem o SQL do Teknisa sob carga). O orquestrador `--sem-p1` instala cada
+um assim que a sua prova passar. **Alternativa recusada:** rodar esses laboratórios agora — é exatamente o que derrubaria
+o Delivery que eles existem para proteger.
