@@ -1,0 +1,76 @@
+{
+ "schema": "deliveryos-toque-recibo@1",
+ "data": "2026-12-06",
+ "instrumento": "qa/qa-toque.cjs (fixture sintetica de qa-tata, rede isolada, POST abortado)",
+ "menus": 13,
+ "antes": {
+  "caixa-1024x768": {
+   "alvos": 267,
+   "abaixo_48": 170,
+   "inline_excecao": 8,
+   "mapa_salao_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "343/735",
+   "erros": 0
+  },
+  "tablet-768x1024": {
+   "alvos": 267,
+   "abaixo_48": 172,
+   "inline_excecao": 8,
+   "mapa_salao_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "337/735",
+   "erros": 0
+  },
+  "celular-375x812": {
+   "alvos": 267,
+   "abaixo_48": 170,
+   "inline_excecao": 8,
+   "mapa_salao_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "301/735",
+   "erros": 0
+  }
+ },
+ "depois": {
+  "caixa-1024x768": {
+   "alvos": 267,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_salao_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "343/735",
+   "erros": 0
+  },
+  "tablet-768x1024": {
+   "alvos": 267,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_salao_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "337/735",
+   "erros": 0
+  },
+  "celular-375x812": {
+   "alvos": 267,
+   "abaixo_48": 0,
+   "inline_excecao": 8,
+   "mapa_salao_excecao": 32,
+   "rolagem_horizontal_menus": 0,
+   "texto_menor_14px": "301/735",
+   "erros": 0
+  }
+ },
+ "escritas_bloqueadas": [
+  0,
+  0
+ ],
+ "regressao": {
+  "qa-tata.cjs": "20/20",
+  "qa-tempo.cjs": "NAO RODADO: exige pacote real fora do Git; mede piscar no tempo, nao geometria"
+ },
+ "excecoes": "link dentro de frase (WCAG 2.5.8 inline) e mesas no SVG da planta do salao (geometria essencial: topologia da sala)",
+ "nao_feito": "texto < 14 px (~45%) fica para decisao de tipografia: mexer muda a expressao aprovada",
+ "publicado": false,
+ "motivo_nao_publicado": "h no ar coleta a prova dos 180 s no turno; trocar a versao agora mistura a atribuicao da sonda"
+}

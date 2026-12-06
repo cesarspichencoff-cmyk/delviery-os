@@ -18,7 +18,7 @@
 .bancada-cabeca h1 { font-size: clamp(2rem, 3.2vw, 3.1rem); }
 .bancada h2 { font-size: clamp(1.4rem, 2.4vw, 2.3rem); margin-block: .25rem .5rem; }
 .bancada nav { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
-.bancada nav a, .bancada button { display: inline-flex; align-items: center; min-height: 44px; padding: .35rem .75rem; border: 1px solid var(--borda-bancada); border-radius: .4rem; text-decoration: none; font-size: .9em; }
+.bancada nav a, .bancada button { display: inline-flex; align-items: center; min-height:48px; padding: .35rem .75rem; border: 1px solid var(--borda-bancada); border-radius: .4rem; text-decoration: none; font-size: .9em; }
 .bancada nav [aria-current], .bancada button[aria-pressed="true"] { color: #183925; background: #c3e3b7; }
 .bancada button { background: transparent; cursor: pointer; }
 .bancada-filtros { margin-bottom: .9rem; }
