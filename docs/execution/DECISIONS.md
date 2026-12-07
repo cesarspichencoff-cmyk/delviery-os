@@ -2398,3 +2398,27 @@ lá, aviso com 3+ sacolas falha sem agir (o transporte antigo recusa o preparo).
 
 **Guarda de publicação:** `tools/git-hooks/pre-push` recusa o push sem `GOVERNANCE_GATE_GREEN` (o push de `e02693dd`
 saiu com a governança vermelha por um `| tail -1 && git push`). **Alternativa recusada:** confiar na disciplina do comando.
+
+## D110 — 2026-12-06 — Revisão 07/12-l: impressão por bolha, sete impressões, inteligência por tempos medidos e links das TVs na Gerência
+
+**Impressão por bolha do Agora:** cada bolha de praça ganha um alvo próprio de impressão (44×36 px, fora da bolha, 2 px
+acima dela; medido na prévia em 375 px, sem sobreposição), que imprime o resumo da praça exatamente como a tela mostra —
+produto, quantidade, comanda, prazo e total por produto quando repete em mais de uma comanda — pelo mesmo papel e
+`window.print()` da área de impressão. O toque na bolha segue igual.
+
+**Área de impressão:** só as sete opções pedidas (Atraso dos Motoboys, Quentes, Quentes e enrolados, Combinados,
+Enrolados, Um item na comanda, Duas sacolas). "iFood sem comanda Teknisa" fica como leitura, não como impressão.
+
+**Inteligência por médias:** Foco e Assistente comparam praça com praça dela mesma e produto com ele mesmo, pelo tempo de
+comanda do turno de hoje (comanda exclusiva de uma praça; item único qty 1), janela dos últimos 45 min contra o resto do
+turno, com mínimo de amostras. **Não existe histórico de preparo na nuvem**: a tela diz "média de outros dias ainda não
+medida" em vez de inventar. Sem leitura, o Foco diz que não há leitura — nunca calma falsa.
+**Alternativa recusada:** médias fixas ou de outro produto como referência.
+
+**TVs na Gerência:** `/api/gerencia/tvs` passa pela porta do dono do canal de ações (401 anônimo, 403 outro site, 400 com
+query, 503 se o segredo não bate com os SHA-256 das telas) e devolve os cinco links; o cartão só busca ao toque, gera o QR
+localmente (`qrcode` 1.5.4, MIT) e some em 10 min. Nenhum código nos assets. Prova: `qa/agora-impressao-medias.test.mjs`
+**51/51** com a leitura real.
+
+**Publicação:** versão `f43606b3` (rollback `407aec84`), 14 checagens no recibo, linhagem registrada; `/api/gerencia/tvs`
+anônimo → 401 em produção.
