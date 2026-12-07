@@ -43,6 +43,29 @@ t('S4 desfeito: final, sem relançar', (() => { const d = S.decidirSalao({ hm: 5
 t('S5 portões falharam ontem: tenta hoje, arquivando', (() => { const d = S.decidirSalao({ hm: 510, resultado: { estado: 'NAO_INSTALADO' }, rodando: false }); return d.acao === 'lancar' && d.arquivar; })());
 t('S6 05h31: tarde demais', S.decidirSalao({ hm: 531, resultado: null, rodando: false }).acao === 'esperar');
 t('S7 de dia: esperar', S.decidirSalao({ hm: 1300, resultado: null, rodando: false }).acao === 'esperar');
+// Retomada (D118): desligamento no meio da janela do Salão
+t('S8 fase gravada e janela morta: retomar a qualquer hora', S.decidirSalao({ hm: 1100, resultado: null, rodando: false, emCurso: true }).acao === 'retomar');
+t('S9 recém-ligado: espera o logon antes de retomar', S.decidirSalao({ hm: 1100, resultado: null, rodando: false, emCurso: true, uptimeS: 60 }).acao === 'aguardar_inicializacao');
+t('S10 janela ainda viva: não retoma por cima', S.decidirSalao({ hm: 1100, resultado: null, rodando: true, emCurso: true }).acao === 'nada');
+t('S11 resultado antigo não impede a retomada', S.decidirSalao({ hm: 1100, resultado: { estado: 'NAO_INSTALADO' }, rodando: false, emCurso: true }).acao === 'retomar');
+// Retomada do gatilho: decide pelo registro do instalador desde a marca
+t('G14 morreu antes do backup: só limpa a marca', S.retomadaGatilho([{ passo: 'GATILHO_erro', erro: 'LOJA_EM_MOVIMENTO' }]).acao === 'limpar');
+t('G15 morreu depois do backup: reverte', S.retomadaGatilho([{ passo: 'GATILHO_backup' }]).acao === 'reverter');
+t('G16 morreu depois de copiar e reiniciar, sem saúde: reverte', S.retomadaGatilho([{ passo: 'GATILHO_backup' }, { passo: 'GATILHO_copiado' }, { passo: 'GATILHO_reinicio' }]).acao === 'reverter');
+t('G17 saúde ruim e reversão não registrada: reverte de novo', S.retomadaGatilho([{ passo: 'GATILHO_backup' }, { passo: 'GATILHO_saude', ok: false }]).acao === 'reverter');
+t('G18 saúde ok antes de morrer: instalado, não reverte', S.retomadaGatilho([{ passo: 'GATILHO_backup' }, { passo: 'GATILHO_saude', ok: true }]).final === 'INSTALADO_E_SAUDAVEL');
+t('G19 reversão por saúde registrada: final', S.retomadaGatilho([{ passo: 'GATILHO_saude', ok: false }, { passo: 'GATILHO_revertido_por_saude' }]).final === 'REVERTIDO_POR_SAUDE');
+// Avisos à Gerência: um por ocorrência, lembrete em 24 h, normalizado uma vez
+const A0 = S.decidirAvisos({}, { 'componente:ponte': 'ponte fora' }, agora);
+t('A1 falha nova: um aviso', A0.enviar.length === 1 && A0.enviar[0].tipo === 'FALHA');
+const A1 = S.decidirAvisos(A0.abertos, { 'componente:ponte': 'ponte fora' }, agora + 5 * 60000);
+t('A2 mesma falha 5 min depois: nada', A1.enviar.length === 0);
+const A2 = S.decidirAvisos(A1.abertos, { 'componente:ponte': 'ponte fora' }, agora + 25 * H);
+t('A3 ainda em falha 24 h depois: um lembrete', A2.enviar.length === 1 && A2.enviar[0].tipo === 'AINDA_EM_FALHA');
+const A3 = S.decidirAvisos(A2.abertos, {}, agora + 26 * H);
+t('A4 resolveu: um normalizado e fecha', A3.enviar.length === 1 && A3.enviar[0].tipo === 'NORMALIZADO' && Object.keys(A3.abertos).length === 0);
+t('A5 nada aberto e nada crítico: nada', S.decidirAvisos(A3.abertos, {}, agora + 27 * H).enviar.length === 0);
+t('A6 crítico só depois da recuperação própria', !S.critico({ ok: false, fora: 2, tentativas: 1 }) && S.critico({ ok: false, fora: 6 }) && S.critico({ ok: false, fora: 3, tentativas: 12 }) && !S.critico({ ok: true, fora: 0 }));
 
 // ficha
 t('F1 madrugada: checar', S.decidirFicha({}, { hm: 100 }) === 'checar');

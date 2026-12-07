@@ -2855,3 +2855,63 @@ piora não acontece. Alertas do supervisor ficam só no `estado.json` (nenhum en
 
 **Alternativas recusadas:** pôr o `noite-0712.cjs` na inicialização (seria mais um temporário permanente); desligar ou
 afrouxar a conferência de partida; dar PRONTO às contas da equipe (duplicaria o Pronto do Gestor).
+
+## D118 — 2026-12-07 — Troca dos quatro códigos do Entregas, guarda contra imprimir segredo, retomada de instalação interrompida, avisos de falha crítica
+
+Pedido do César (07/12, à tarde): trocar já os quatro códigos do Entregas (Atendimento, Filho, Gerente, Líder),
+invalidar os anteriores, preservar as permissões, atualizar o arquivo privado sem exibir os códigos; corrigir o
+mecanismo que deixou as credenciais aparecerem; supervisor que retoma instalação interrompida por desligamento, com
+conferência e rollback; avisos de falha crítica persistente à Gerência sem repetição; manual e acessos definitivos.
+
+**Incidente (07/12 ~14h).** Um resumo ad hoc meu, ao conferir o `console-operacional.json` da 5195, imprimiu os quatro
+códigos na conversa. Não foram para Git, log do caixa nem PDF público. Causa: o resumo escolhia o que **esconder**
+(lista de chaves proibidas); um formato que ele não conhecia passou inteiro.
+
+**Mecanismo corrigido: `labs/copiloto-itaim-nuvem/cofre/cofre-seguro.cjs`.**
+- Inverte a regra: o resumo só mostra o que está numa lista **permitida** de chaves (`actor_id`, `role`, `label`,
+  `username`, …) e com forma humana (palavra minúscula ou nome próprio); todo o resto vira `<tipo lenN>`.
+- `dizer()` recusa (`COFRE_RECUSA_IMPRIMIR_SEGREDO`) qualquer saída que contenha um segredo conhecido.
+- Transporte selado (RSA-OAEP sha256 + AES-256-GCM); `abrirParaCofre` grava no cofre e apaga envelope e chave.
+- Prova: `qa/cofre-seguro.test.mjs` **15/15**, com controle vermelho (o resumo de 07/12 vaza no formato que vazou) e
+  **6/6 mutantes vermelhos**.
+
+**Troca feita e conferida no caixa (07/12 15h31 SP): `TROCADO`.**
+- `entregas-5195/trocar-codigos-5195.cjs`: gera códigos novos do mesmo tamanho, nunca iguais aos anteriores; troca
+  só os quatro valores (confere que o resto do arquivo não muda); grava atômico com cópia; religa a 5195 pelo caminho
+  oficial (`abrir-entregas-itaim.cjs --verificar`) só depois de conferir que o processo na porta é o servidor do
+  Entregas; atualiza o código do Filho no app só se era igual ao antigo; esvazia `CODIGOS_PERFIS_ITAIM.txt`.
+- Conferência por HTTP real: **novos 4/4** dão o ator certo (papéis iguais aos de antes); **antigos 4/4** sem ator.
+  Em falha, restaurava os três arquivos e religava (`REVERTIDO`); não foi preciso.
+- Os códigos novos saíram do caixa só num envelope selado, aberto direto no cofre DPAPI deste computador
+  (`entregas-5195.dpapi.json`). Recibo sem segredo em `RECIBO_TROCA_CODIGOS_5195.json`. Nenhum código na conversa,
+  em log ou no Git. `gerar-acessos-privados.mjs` lê os códigos só do DPAPI e imprime por `dizer()`.
+- Consequência humana: consoles abertos e o app do Filho precisam de **Sair** e entrar com o código novo.
+
+**Retomada de instalação interrompida (supervisor `13bf6cf2`, janela `63df0f60`, no caixa 07/12 15h42).**
+- Gatilho: marca `gatilho-0712\EM_CURSO.json` antes de aplicar. Na passada seguinte a um desligamento, lê as linhas do
+  instalador desde a marca: `saude ok` → só registra `INSTALADO_E_SAUDAVEL`; `revertido_por_saude` → registra;
+  qualquer passo no meio → `instalar-gatilho.cjs reverter` e confere saída 0, gatilho ausente e SHA-256 de núcleo e
+  http iguais aos do backup; se não conferir, `REVERSAO_NAO_CONFERIDA` (crítico).
+- Salão: `janela-salao-auto.cjs` grava a fase (`instalando`, `medindo`) em `JANELA_SALAO_EM_CURSO.json`; o
+  supervisor lança `--retomar` (oculto). Instalado e íntegro (SHA novos + backup) → retoma a medição e a regra de
+  desfazer; original → `NAO_INSTALADO`; outro estado → `--desfazer` e confere a base; sem voltar → `ERRO`.
+  Fecha o limite declarado no D117.
+- Prova: `qa/supervisor-itaim.test.mjs` **56/56** (8 mutantes vermelhos); ensaio do `--retomar` com instalador falso,
+  5 caminhos `PASSOU`; no caixa, `--retomar` sem nada em curso sai limpo. Desligamento real: **não testado**.
+
+**Falha crítica persistente.** Crítico = componente sem voltar depois de 12 tentativas ou 30 min fora, partida
+divergente, reversão não conferida, Salão em erro, ou 3 erros seguidos do supervisor (5298 fora do horário não conta).
+`supervisor\avisos-gerencia.json`: `FALHA` uma vez por ocorrência, `AINDA_EM_FALHA` no máximo a cada 24 h,
+`NORMALIZADO` uma vez. Observado no caixa às 15h45: arquivo criado, nenhum aviso (8/8 componentes ok).
+**Entrega à Gerência não ligada:** nenhum canal existente chega à Gerência sem criar funcionalidade nova (sem e-mail
+ou WhatsApp configurado no caixa; a nuvem não tem rota de alerta). Fica para o César escolher o canal.
+
+**Acessos por setor (conferidos 07/12 15h50):** D1 `atendimento` e `cesar` ativas; `salao`, `sushi`, `bar`,
+`delivery`, `binho`, `cinthia` em `pending_activation` sem pedido; `gerencia` bloqueada. App 200, `/usuarios` 401,
+`/api/operacao-real` 401 sem login, rider-mobile 200. Entregas: quatro perfis com código novo.
+
+**Não observado (agendado, não feito):** gatilho a partir de 07/12 23h35; Salão em 08/12 05h20–05h35; ficha presa
+à viagem humana TR-9f4bb7b8; entrega de aviso à Gerência.
+
+**Alternativas recusadas:** mostrar os códigos ao César na conversa (é o vazamento de novo); trocar só os vazados de
+uma vez sem conferir os antigos (troca sem prova); mandar aviso por e-mail inventado ou por canal novo.

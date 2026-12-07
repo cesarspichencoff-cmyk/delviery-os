@@ -10,8 +10,12 @@
 //     gatilho 23h35–04h30 (núcleo parado; tenta de novo a cada passada enquanto a loja se mexe);
 //     Salão 05h00–05h30 lança a janela (que instala só entre 05h20 e 05h35 com todos os portões e mede depois);
 //     ficha 00h05–09h30 (só com a console ociosa; nunca encerra viagem).
+//  4. Retomada (D118): instalação interrompida por desligamento é conferida pelo registro do próprio instalador e, sem
+//     saúde provada, revertida pelo backup e conferida por SHA; depois tenta de novo na janela seguinte.
+//  5. Falha crítica persistente vira aviso à Gerência uma vez por ocorrência (e lembrete a cada 24 h), com aviso de
+//     normalizado quando some. Fila em supervisor\avisos-gerencia.json.
 // Estado: supervisor\estado.json. Log só de mudanças e ações: supervisor\supervisor.log.
-const fs = require('fs'), path = require('path'), os = require('os'), net = require('net'), cp = require('child_process');
+const fs = require('fs'), path = require('path'), os = require('os'), net = require('net'), cp = require('child_process'), crypto = require('crypto');
 const A = 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612', S = path.join(A, 'supervisor');
 const D = 'C:\\Users\\Tata\\DeliveryOS-ReaderV3-Preflight\\Ensaio-Copiloto-d5282034';
 const V = 'C:\\Users\\Tata\\DeliveryOS-V124-Integracao-Lab';
@@ -19,6 +23,8 @@ const SVC = 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\itaim-dispatch-service-20261204
 const STARTUP_VIGIA = 'C:\\Users\\Tata\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\DeliveryOS-robo-vigia.vbs';
 const LOG = path.join(S, 'supervisor.log'), EST = path.join(S, 'estado.json'), TRAVA = path.join(S, 'supervisor.lock');
 const ATV = path.join(A, 'ATIVACAO_NOITE.jsonl'), RES_SALAO = path.join(A, 'RESULTADO_JANELA_SALAO.json');
+const MARCA_GATILHO = path.join(A, 'gatilho-0712', 'EM_CURSO.json'), CURSO_SALAO = path.join(A, 'JANELA_SALAO_EM_CURSO.json');
+const AVISOS = path.join(S, 'avisos-gerencia.json');
 
 // ── Decisões puras (testadas em qa/supervisor-itaim.test.mjs) ──
 const COMPONENTES = [
@@ -62,19 +68,44 @@ function classificarGatilho(linhas) {
   if (erro && /TESTE_NAO_CORRESPONDE/.test(erro.erro)) return { final: 'TESTE_NAO_CORRESPONDE' };
   return { falha: erro?.erro || 'SEM_RESULTADO' };
 }
-function decidirSalao({ hm, resultado, rodando }) {
+function decidirSalao({ hm, resultado, rodando, emCurso = false, uptimeS = 9999 }) {
   const e = resultado?.estado || null;
+  if (rodando) return { acao: 'nada' };
+  // Fase gravada pela janela e janela morta: desligamento no meio. Retoma a qualquer hora (a janela confere e decide).
+  if (emCurso) return uptimeS < 240 ? { acao: 'aguardar_inicializacao' } : { acao: 'retomar' };
   if (e && /^INSTALADO/.test(e)) return { acao: 'nada', final: e };
   if (e && (/DESFEITO/.test(e) || e === 'ERRO')) return { acao: 'nada', final: e };
   if (rodando) return { acao: 'nada' };
   if (hm >= 500 && hm <= 530) return { acao: 'lancar', arquivar: Boolean(e) };
   return { acao: 'esperar' };
 }
+/** Linhas do instalador do gatilho desde a marca EM_CURSO de uma passada que morreu. */
+function retomadaGatilho(linhas) {
+  if (linhas.some(x => x.passo === 'GATILHO_revertido_por_saude')) return { final: 'REVERTIDO_POR_SAUDE' };
+  if (linhas.some(x => x.passo === 'GATILHO_saude' && x.ok === true)) return { final: 'INSTALADO_E_SAUDAVEL' };
+  if (linhas.some(x => /^GATILHO_(backup|copiado|reinicio|saude)$/.test(x.passo))) return { acao: 'reverter' };
+  return { acao: 'limpar' };
+}
+/** Falhas críticas desta passada → o que avisar. abertos: {chave: {desde, avisado}}. Um aviso por ocorrência, lembrete a
+ *  cada 24 h enquanto durar, e um "normalizado" quando some. Nada se repete a cada 5 minutos. */
+function decidirAvisos(abertos = {}, criticos = {}, agora) {
+  const novos = {}, enviar = [];
+  for (const [k, texto] of Object.entries(criticos)) {
+    const a = abertos[k];
+    if (!a) { novos[k] = { desde: agora, avisado: agora, texto }; enviar.push({ tipo: 'FALHA', chave: k, texto }); }
+    else if (agora - a.avisado >= 24 * 3600e3) { novos[k] = { ...a, avisado: agora, texto }; enviar.push({ tipo: 'AINDA_EM_FALHA', chave: k, texto, desde: a.desde }); }
+    else novos[k] = { ...a, texto };
+  }
+  for (const [k, a] of Object.entries(abertos)) if (!(k in criticos)) enviar.push({ tipo: 'NORMALIZADO', chave: k, texto: a.texto, desde: a.desde });
+  return { abertos: novos, enviar };
+}
+/** Componente vira crítico só quando o próprio supervisor já não resolve: limite do dia, ou 6 passadas (30 min) fora. */
+const critico = c => Boolean(c && c.ok === false && ((c.tentativas || 0) >= 12 || (c.fora || 0) >= 6));
 function decidirFicha(f = {}, { hm }) {
   if (f.final) return 'nada';
   return hm >= 5 && hm < 930 ? 'checar' : 'esperar';
 }
-module.exports = { decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, noiteDe, COMPONENTES, FRESCOR };
+module.exports = { decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, retomadaGatilho, decidirAvisos, critico, noiteDe, COMPONENTES, FRESCOR };
 if (require.main !== module) return;
 
 // ── Execução ──
@@ -133,13 +164,29 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
     for (const m of integ) if (!m.ok) est.alertas.push('PARTIDA_QUEBRARIA ' + m.id + ': ' + JSON.stringify(m.divergentes || m.erro));
     if (JSON.stringify(integ) !== JSON.stringify(est.integridade?.resultado)) log('INTEGRIDADE ' + JSON.stringify(integ));
     est.integridade = { resultado: integ, em: new Date(agora).toISOString() };
-    // 3a. Gatilho
+    // 3a. Gatilho. Primeiro a retomada: marca de uma passada que morreu no meio do aplicar.
+    const marca = ler(MARCA_GATILHO, null);
+    if (marca) {
+      const linhas = novasLinhas(marca.desde || 0).filter(x => String(x.passo).startsWith('GATILHO_')), rg = retomadaGatilho(linhas), g0 = est.gatilho || {};
+      if (rg.final) { est.gatilho = { ...g0, final: rg.final, retomado: new Date().toISOString() }; fs.writeFileSync(path.join(A, 'RESULTADO_GATILHO_NOITE.json'), JSON.stringify({ estado: rg.final, em: new Date().toISOString(), por: 'supervisor (retomada)' }, null, 1)); }
+      if (rg.acao === 'reverter') {
+        const r = cp.spawnSync(process.execPath, [path.join(A, 'gatilho-0712', 'instalar-gatilho.cjs'), 'reverter'], { cwd: path.join(A, 'gatilho-0712'), encoding: 'utf8', windowsHide: true, timeout: 15 * 60000 });
+        const bk = linhas.find(x => x.passo === 'GATILHO_backup') || {}, sha = f => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } catch { return null; } };
+        const conferida = r.status === 0 && !fs.existsSync(path.join(D, 'gatilho-gestor-itaim.cjs')) && ['nucleo-acoes-itaim.cjs', 'nucleo-http-itaim.cjs'].every(f => !bk[f] || sha(path.join(D, f)) === bk[f]);
+        est.gatilho = { ...g0, noite: marca.noite, falhas: (g0.noite === marca.noite ? (g0.falhas || 0) : 0) + 1, erro: 'INTERROMPIDO_POR_DESLIGAMENTO', reversao: { codigo: r.status, conferida }, ultima: new Date().toISOString() };
+        if (!conferida) est.gatilho.final = 'REVERSAO_NAO_CONFERIDA';
+      }
+      log('GATILHO retomada ' + JSON.stringify({ marca, decisao: rg, gatilho: est.gatilho }));
+      fs.rmSync(MARCA_GATILHO, { force: true });
+    }
     const instalado = fs.existsSync(path.join(D, 'gatilho-gestor-itaim.cjs'));
     const g = est.gatilho || {}, dg = decidirGatilho(g, { ...t, instalado });
     if (dg.final && !g.final) { est.gatilho = { ...g, final: dg.final, em: new Date().toISOString() }; log('GATILHO ' + dg.final); }
     if (dg.acao === 'aplicar') {
       const antes = fs.existsSync(ATV) ? fs.statSync(ATV).size : 0;
+      fs.writeFileSync(MARCA_GATILHO + '.tmp', JSON.stringify({ desde: antes, noite: dg.noite, inicio: new Date().toISOString(), pid: process.pid })); fs.renameSync(MARCA_GATILHO + '.tmp', MARCA_GATILHO);
       const r = cp.spawnSync(process.execPath, [path.join(A, 'gatilho-0712', 'instalar-gatilho.cjs'), 'aplicar'], { cwd: path.join(A, 'gatilho-0712'), encoding: 'utf8', windowsHide: true, timeout: 15 * 60000 });
+      fs.rmSync(MARCA_GATILHO, { force: true });
       const c = classificarGatilho(novasLinhas(antes).filter(x => String(x.passo).startsWith('GATILHO_')));
       const base = { ...g, noite: dg.noite, falhas: g.noite === dg.noite ? (g.falhas || 0) : 0, ultima: new Date().toISOString(), codigo: r.status };
       est.gatilho = c.final ? { ...base, final: c.final } : c.repetir ? { ...base, aguardando: c.motivo } : { ...base, falhas: base.falhas + 1, erro: c.falha };
@@ -148,7 +195,8 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
     }
     // 3b. Salão
     const res = ler(RES_SALAO, null), rodando = vivo(path.join(A, 'janela-salao-auto.lock'));
-    const ds = decidirSalao({ hm: t.hm, resultado: res, rodando });
+    const ds = decidirSalao({ hm: t.hm, resultado: res, rodando, emCurso: fs.existsSync(CURSO_SALAO), uptimeS });
+    if (ds.acao === 'retomar') { const pid = oculto(process.execPath, [path.join(A, 'janela-salao-auto.cjs'), '--retomar'], A); est.salao = { ...est.salao, retomada: new Date().toISOString(), pid }; log('SALAO retomada lançada pid ' + pid); }
     if (ds.final) est.salao = { final: ds.final, em: est.salao?.em || new Date().toISOString() };
     if (ds.acao === 'lancar') {
       if (ds.arquivar) fs.renameSync(RES_SALAO, RES_SALAO.replace(/\.json$/, '.' + Date.now() + '.json'));
@@ -165,6 +213,21 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
       else { est.ficha = { final: 'ESTADO_INESPERADO', saida: c.o, em: new Date().toISOString() }; log('FICHA parou: ' + c.o); }
     }
   } catch (e) { est.alertas.push('ERRO_SUPERVISOR ' + e.message); log('ERRO ' + e.stack); }
+  try {
+    const NOMES = { vigia_robo: 'robô do Gestor (vigia)', entregas_5195: 'Entregas (5195)', gateway_5196: 'Entregas HTTPS (app dos motoboys)', ponte: 'ponte para a nuvem', leitor_salao: 'leitor do Salão', leitor_delivery: 'leitor do Delivery', copiloto_5397: 'Copiloto do caixa (5397)', leitor_5298: 'leitura do Gestor (5298)' };
+    const criticos = {};
+    for (const [id, c] of Object.entries(est.componentes || {})) if (critico(c) && !(id === 'leitor_5298' && (t.hm < 1030 || t.hm >= 2300))) criticos['componente:' + id] = (NOMES[id] || id) + ' fora há ' + (c.fora || 0) * 5 + ' min, mesmo com a recuperação automática.';
+    for (const m of est.integridade?.resultado || []) if (!m.ok) criticos['partida:' + m.id] = 'Arquivos da ' + m.id + ' não conferem com a partida: ela não subiria num reinício.';
+    if (/REVERSAO_NAO_CONFERIDA/.test(est.gatilho?.final || '')) criticos['gatilho:reversao'] = 'Gatilho das automações: instalação interrompida e a volta ao estado anterior não conferiu.';
+    if (/^ERRO$|NAO_CONFERIDA/.test(est.salao?.final || '')) criticos['salao:instalacao'] = 'Instalação do Salão terminou em ' + est.salao.final + '.';
+    est.erros_seguidos = est.alertas.some(a => a.startsWith('ERRO_SUPERVISOR')) ? (est.erros_seguidos || 0) + 1 : 0;
+    if (est.erros_seguidos >= 3) criticos['supervisor:erro'] = 'O supervisor do caixa falhou 3 passadas seguidas.';
+    const fila = ler(AVISOS, { abertos: {}, pendentes: [] }), d = decidirAvisos(fila.abertos, criticos, agora);
+    fila.abertos = d.abertos;
+    for (const x of d.enviar) { fila.pendentes.push({ ...x, em: new Date(agora).toISOString() }); log('AVISO_GERENCIA ' + x.tipo + ' ' + x.chave); }
+    fila.pendentes = fila.pendentes.slice(-200);
+    const tmpA = AVISOS + '.' + process.pid + '.tmp'; fs.writeFileSync(tmpA, JSON.stringify(fila, null, 1)); fs.renameSync(tmpA, AVISOS);
+  } catch (e) { log('ERRO avisos ' + e.message); }
   est.passada = { em: new Date(agora).toISOString(), sp: t, uptime_min: Math.round(uptimeS / 60), duracao_ms: Date.now() - agora };
   const tmp = EST + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(est, null, 1)); fs.renameSync(tmp, EST);
   try { fs.rmSync(TRAVA); } catch {}

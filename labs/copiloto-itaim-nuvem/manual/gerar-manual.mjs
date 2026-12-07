@@ -17,6 +17,7 @@ let h=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Manual ope
 <small>Versão de ${esc(STATUS.data)}. Endereços conferidos em ${esc(STATUS.conferido)}. Este manual não tem senha, código nem link de TV: esses ficam no arquivo privado do César (<b>ACESSOS_PRIVADOS_TATA_ITAIM.pdf</b>).</small>
 <div class="box"><b>Em uma frase:</b> a equipe trabalha como sempre no Gestor de Pedidos e no Teknisa; o DeliveryOS lê, organiza e mostra.
 ${esc(STATUS.automacoes_resumo)} Cada setor entra no DeliveryOS com a própria conta, aprovada pelo César. Entregas fica no caixa; as TVs de produção abrem por link; o motoboy usa o app do aparelho vinculado.</div>
+<div class="box"><b>Códigos do Entregas trocados em 07/12/2026, 15h31.</b> Os quatro códigos (Atendimento/Operador, Filho, Gerente e Líder) mudaram por segurança; as permissões de cada um continuam as mesmas. Os códigos antigos não entram mais. Quem estava com o Entregas aberto toca <b>Sair</b> e entra com o código novo; o Filho faz o mesmo no app dos motoboys. Os códigos novos estão só no arquivo privado do César; o arquivo de códigos que existia no caixa foi esvaziado.</div>
 
 <h2>1. Endereços (conferidos)</h2>
 <table><tr><th>O quê</th><th>Endereço</th><th>Quem abre</th><th>Conferido</th></tr>
@@ -58,7 +59,7 @@ ${linha('<b>Delivery</b> (estação coletiva)',c(OP+'delivery'),'Conta do setor 
 ${linha('<b>Atendimento</b> (estação do Delivery)',c(APP),'Conta Atendimento (existente)','Tela Atendimento: comanda ↔ código iFood','O resto do DeliveryOS','<span class=ok>ativa</span>')}
 ${linha('<b>Líder do Delivery</b>','Entregas no caixa','Código “Líder” (arquivo privado)','Despachar, acompanhar, <b>encerrar viagem com motivo</b>','—','<span class=ok>ativo</span>')}
 ${linha('<b>Gerente da loja</b>','Entregas no caixa','Código “Gerente”','Igual ao Líder','—','<span class=ok>ativo</span>')}
-${linha('<b>Operadores</b>','Entregas, Copiloto e SAC no caixa','Código “Operador”','Despachar e acompanhar; Pronto e aviso pelo gesto; SAC','Encerrar viagem','<span class=ok>ativo</span>')}
+${linha('<b>Operadores</b>','Entregas, Copiloto e SAC no caixa','Código “Atendimento” (o de Operador)','Despachar e acompanhar; Pronto e aviso pelo gesto; SAC','Encerrar viagem','<span class=ok>ativo</span>')}
 ${linha('<b>Motoboys</b>',c(RIDER),'Aparelho vinculado (sem senha)','Saída, entrega, retorno; GPS só em viagem','—','<span class=ok>ativo</span>')}
 ${linha('TVs (Sushi 1-3, Cozinha, Motoboys)','Link de cada TV (arquivo privado)','Uma vez, sem login','Só ver','—','<span class=ok>5/5</span>')}
 </table>
@@ -145,6 +146,8 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <li><b>Entregas e o acesso HTTPS do motoboy</b> se recuperam sozinhos pelas tarefas do caixa. O NetBird não é mais necessário.</li>
 <li><b>Supervisor do caixa</b> (tarefa ${c('DeliveryOS-Itaim-Supervisor')}, oculta, no logon e a cada 5 min): confere Copiloto 5397, leitura do Gestor 5298, vigia, Entregas, acesso HTTPS, ponte, leitores do Salão e do Delivery. Religa só pelos caminhos que já existem (no máximo 12 vezes por dia por componente, 15 min entre tentativas), nunca mata processo e nunca reinicia o computador. Em toda passada confere também a partida da 5298, para uma divergência aparecer na hora e não só no próximo reinício. Estado em ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\supervisor\\estado.json')}.</li>
 <li><b>Caixa desligado ou reiniciado</b>: ligue e entre no Windows com o usuário de sempre. Em poucos minutos tudo volta sozinho; instalação pendente acontece na próxima janela segura.</li>
+<li><b>Desligou no meio de uma instalação</b> (gatilho ou Salão): na primeira passada depois de ligar, o supervisor confere o que ficou. Se a instalação já tinha terminado e conferido a saúde, só registra. Se parou no meio, desfaz pelo backup e confere que os arquivos voltaram exatamente aos originais (pelo SHA-256); a próxima janela tenta de novo. No Salão, se a instalação estava íntegra, ele retoma a medição e desfaz sozinho se piorar. Se o desfazer não conferir, isso vira falha crítica (abaixo).</li>
+<li><b>Falha crítica persistente</b> (um componente que não volta depois de 12 tentativas ou de 30 minutos, partida da 5298 divergente, desfazer não conferido, Salão em erro, ou o próprio supervisor falhando 3 vezes seguidas): o supervisor registra <b>um</b> aviso por ocorrência em ${c('supervisor\\avisos-gerencia.json')} e no ${c('supervisor.log')}. Se continuar, repete no máximo uma vez a cada 24 h; quando normalizar, registra uma vez “normalizado”. A 5298 fora do horário da loja não conta. <span class=pend>${esc(STATUS.avisos_canal)}</span></li>
 <li><b>Leitor do Delivery</b>: se parar, o supervisor do leitor reinicia sozinho.</li>
 <li><b>Tela do DeliveryOS diz “sem dado”</b>: é verdade, não erro. O sistema nunca preenche com estimativa.</li>
 <li><b>Nada de laboratório nem instalação no caixa durante o expediente.</b></li></ul>

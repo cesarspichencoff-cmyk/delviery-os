@@ -1,9 +1,10 @@
 // Gera ACESSOS_PRIVADOS_TATA_ITAIM.pdf no cofre local do César (%LOCALAPPDATA%\TATA\EstacaoTataR6: DPAPI, fora do Git e do
 // OneDrive), organizado POR SETOR: link, usuário, como entrar e o que pode. Este arquivo não contém segredo; ele lê o cofre
-// e NUNCA imprime um valor. Entradas temporárias do cofre (acessos-5195.privado.json, contas-d1.privado.json) são apagadas
+// e NUNCA imprime um valor. Entrada em claro dos códigos do Entregas é cifrada (DPAPI) e apagada; contas-d1.privado.json é apagada
 // no fim. Uso: node gerar-acessos-privados.mjs
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawnSync} from 'node:child_process';import {pathToFileURL,fileURLToPath} from 'node:url';
 const aqui=path.dirname(fileURLToPath(import.meta.url));
+const C=(await import('node:module')).createRequire(import.meta.url)('../cofre/cofre-seguro.cjs');
 const cofre=path.join(process.env.LOCALAPPDATA,'TATA','EstacaoTataR6');
 const qrTmp=path.join(os.tmpdir(),'qr-acessos-'+process.pid+'.mjs');fs.copyFileSync(path.join(aqui,'..','assets','qr-local.js'),qrTmp);
 const {qrMatriz}=await import(pathToFileURL(qrTmp).href);fs.rmSync(qrTmp,{force:true});
@@ -14,6 +15,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const qr=(txt,px=140)=>{const m=qrMatriz(txt),n=m.size+8;let r='';for(let y=0;y<m.size;y++)for(let x=0;x<m.size;x++)if(m.dark(y,x))r+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${r}" fill="#000"/></svg>`};
 const APP='https://tata-delivery-os.tata-selecao.workers.dev',OP=APP+'/operacao-real#/copiloto?unidade=ITAIM&menu=',RIDER='https://tata-entregas-itaim.tata-selecao.workers.dev/rider-mobile/',E5195='http://127.0.0.1:5195/console/';
 const c=s=>`<code>${esc(s)}</code>`;
+const TROCA_5195='07/12/2026, 15h31';
 
 // TVs (links já validados contra /api/tv/quadro).
 const links=fs.readFileSync(path.join(cofre,'LINKS_TVS_ITAIM.txt'),'utf8');
@@ -21,7 +23,12 @@ const tvs=[];{const L=links.split(/\r?\n/);for(let i=0;i<L.length;i++){const m=L
 if(tvs.length!==5)throw Error('esperava 5 TVs, achei '+tvs.length);
 const tv=re=>tvs.filter(t=>re.test(t.nome));
 // Entregas 5195 e contas da nuvem (lidas do cofre; apagadas no fim).
-const e5195=JSON.parse(fs.readFileSync(path.join(cofre,'acessos-5195.privado.json'),'utf8')).users;
+// D118: os códigos do Entregas ficam no cofre cifrados por DPAPI (entregas-5195.dpapi.json), como os tokens das estações.
+// Uma entrada em claro (acessos-5195.privado.json, vinda do envelope da troca) é cifrada e apagada aqui, antes de qualquer uso.
+const dpapiSelar=t=>ps('$s=ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()) -AsPlainText -Force; ConvertFrom-SecureString $s',t);
+const arq5195=path.join(cofre,'entregas-5195.dpapi.json'),claro5195=path.join(cofre,'acessos-5195.privado.json');
+if(fs.existsSync(claro5195)){const t=fs.readFileSync(claro5195,'utf8');JSON.parse(t);fs.writeFileSync(arq5195+'.tmp',JSON.stringify({trocados_em:TROCA_5195,cifrado:dpapiSelar(t)}));fs.renameSync(arq5195+'.tmp',arq5195);fs.rmSync(claro5195);}
+const e5195=JSON.parse(dpapi(JSON.parse(fs.readFileSync(arq5195,'utf8')).cifrado)).users;
 const perfil5195=r=>e5195.find(u=>u.role===r);if(['operador_expedicao','motoboy_interno','gerente','lider_delivery'].some(r=>!perfil5195(r)))throw Error('perfil do Entregas ausente');
 const contas=JSON.parse(fs.readFileSync(path.join(cofre,'contas-d1.privado.json'),'utf8'));
 const conta=u=>contas.find(x=>x.username===u)??null;
@@ -51,7 +58,8 @@ h+=sec('2. Delivery',`${ficha([['Link',c(OP+'delivery')],['Conta Atendimento (ex
 <h3>Entregas no caixa</h3><table><tr><th>Perfil</th><th>Usuário</th><th>Código</th><th>Pode</th></tr>
 <tr><td>Operador (expedição / atendimento)</td><td>${c(perfil5195('operador_expedicao').actor_id)}</td><td>${c(perfil5195('operador_expedicao').token)}</td><td>Despachar e acompanhar. Não encerra viagem.</td></tr>
 <tr><td>Líder do Delivery</td><td>${c(perfil5195('lider_delivery').actor_id)}</td><td>${c(perfil5195('lider_delivery').token)}</td><td>Tudo do operador + encerrar viagem com motivo.</td></tr>
-<tr><td>Motoboy interno (filho)</td><td>${c(perfil5195('motoboy_interno').actor_id)}</td><td>${c(perfil5195('motoboy_interno').token)}</td><td>Perfil do motoboy interno no console.</td></tr></table>
+<tr><td>Motoboy interno (filho)</td><td>${c(perfil5195('motoboy_interno').actor_id)}</td><td>${c(perfil5195('motoboy_interno').token)}</td><td>O Filho entra com ele no app dos motoboys (e no console, se precisar).</td></tr></table>
+<p class="aviso"><b>Códigos trocados em ${TROCA_5195}.</b> Os anteriores não valem mais. Quem estava com o Entregas aberto vê “Código não reconhecido” ou precisa clicar <b>Sair</b> e entrar de novo com o código desta tabela. O Filho digita o código novo no app dos motoboys. O arquivo de códigos que existia no caixa foi esvaziado: os códigos agora só estão aqui.</p>
 <p>Como entra: no caixa, atalho <b>Entregas</b> (${c(E5195)}), cole o código do perfil e confirme.</p>`);
 h+=sec('3. Salão',`${ficha([['Link',c(OP+'salao')+' (hub do Salão; a entrada '+c(APP)+' abre em Agora)'],['Conta Salão (estação coletiva)',situacao('salao')+'. Primeiro acesso: '+pedir('Salão')],['Monitor touch','Entre com a conta Salão no monitor, abra o link acima e deixe aberto: fica conectado até 7 dias. <b>Nunca</b> a conta do César num monitor coletivo.'],['Pode','Operação real em leitura, abrindo em Agora.'],['Não pode',naoPode+' Sem Gestão.']])}`);
 h+=sec('4. Sushi',`${ficha([['Link',c(OP+'agora')],['Conta Sushi (estação coletiva)',situacao('sushi')+'. Primeiro acesso: '+pedir('Sushi')],['Pode','Operação real em leitura, abrindo em Agora.'],['Não pode',naoPode+' Sem Gestão.']])}<h3>TVs do Sushi</h3>`+tv(/^Sushi/).map(t=>`<div class="tv"><b>${esc(t.nome)}</b>${qr(t.url)}<br>${c(t.url)}</div>`).join(''));
@@ -68,6 +76,7 @@ const r=spawnSync(process.env.NAV||'C:/Program Files/Google/Chrome/Application/c
 fs.rmSync(html,{force:true});try{fs.rmSync(perfil,{recursive:true,force:true,maxRetries:5,retryDelay:500})}catch{}
 const ok=fs.existsSync(novo)&&fs.statSync(novo).size>20000;
 if(ok)fs.renameSync(novo,pdf);else fs.rmSync(novo,{force:true});
-for(const f of ['acessos-5195.privado.json','contas-d1.privado.json'])fs.rmSync(path.join(cofre,f),{force:true});
+fs.rmSync(path.join(cofre,'contas-d1.privado.json'),{force:true});
 const at=u=>conta(u)?.status??'sem';
-console.log('nav',r.status,ok?'pdf '+fs.statSync(pdf).size+' bytes':'SEM PDF (o anterior foi mantido)','tvs',tvs.length,'perfis5195',e5195.length,'contas',JSON.stringify(Object.fromEntries(['cesar','atendimento','salao','sushi','bar','delivery','binho','cinthia','gerencia'].map(u=>[u,at(u)]))));
+const segredosSaida=[...e5195.map(u=>u.token),est.salao,est.delivery,...contas.map(x=>x.email).filter(Boolean)];
+C.dizer(['nav',r.status,ok?'pdf '+fs.statSync(pdf).size+' bytes':'SEM PDF (o anterior foi mantido)','tvs',tvs.length,'perfis5195',e5195.length,'contas',JSON.stringify(Object.fromEntries(['cesar','atendimento','salao','sushi','bar','delivery','binho','cinthia','gerencia'].map(u=>[u,at(u)])))].join(' '),segredosSaida);
