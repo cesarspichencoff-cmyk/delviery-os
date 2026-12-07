@@ -13,7 +13,12 @@
 //  4. Retomada (D118): instalação interrompida por desligamento é conferida pelo registro do próprio instalador e, sem
 //     saúde provada, revertida pelo backup e conferida por SHA; depois tenta de novo na janela seguinte.
 //  5. Falha crítica persistente vira aviso à Gerência uma vez por ocorrência (e lembrete a cada 24 h), com aviso de
-//     normalizado quando some. Fila em supervisor\avisos-gerencia.json.
+//     normalizado quando some. Fila em supervisor\avisos-gerencia.json. Cada aviso diz o problema, desde quando, o
+//     impacto, o que a recuperação tentou e a situação; só o que pesa na operação (leitor, comunicação, automações, app
+//     dos motoboys, recuperação que não deu certo). Oscilação curta não vira aviso: o componente precisa estar fora há
+//     30 min ou ter esgotado as 12 tentativas do dia.
+//  6. Saúde na Gerência (revisão 07/12-q): a cada passada manda à nuvem um retrato assinado com a chave da ponte
+//     (a mesma de V\itaim-reader-bridge-key.dpapi). Sem notícia por 15 min, a própria nuvem mostra perda de comunicação.
 // Estado: supervisor\estado.json. Log só de mudanças e ações: supervisor\supervisor.log.
 const fs = require('fs'), path = require('path'), os = require('os'), net = require('net'), cp = require('child_process'), crypto = require('crypto');
 const A = 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612', S = path.join(A, 'supervisor');
@@ -25,6 +30,7 @@ const LOG = path.join(S, 'supervisor.log'), EST = path.join(S, 'estado.json'), T
 const ATV = path.join(A, 'ATIVACAO_NOITE.jsonl'), RES_SALAO = path.join(A, 'RESULTADO_JANELA_SALAO.json');
 const MARCA_GATILHO = path.join(A, 'gatilho-0712', 'EM_CURSO.json'), CURSO_SALAO = path.join(A, 'JANELA_SALAO_EM_CURSO.json');
 const AVISOS = path.join(S, 'avisos-gerencia.json');
+const NUVEM = 'https://tata-delivery-os.tata-selecao.workers.dev/api/caixa-saude/ingest';
 
 // ── Decisões puras (testadas em qa/supervisor-itaim.test.mjs) ──
 const COMPONENTES = [
@@ -99,13 +105,51 @@ function decidirAvisos(abertos = {}, criticos = {}, agora) {
   for (const [k, a] of Object.entries(abertos)) if (!(k in criticos)) enviar.push({ tipo: 'NORMALIZADO', chave: k, texto: a.texto, desde: a.desde });
   return { abertos: novos, enviar };
 }
+const NOMES = { vigia_robo: 'robô do Gestor (vigia)', copiloto_5397: 'Copiloto do caixa (5397)', leitor_5298: 'leitura do Gestor (5298)', entregas_5195: 'Entregas (5195)', gateway_5196: 'Entregas HTTPS (app dos motoboys)', ponte: 'ponte para a nuvem', leitor_salao: 'leitor do Salão', leitor_delivery: 'leitor do Delivery' };
+const IMPACTO = {
+  vigia_robo: ['automacoes', 'o robô do Gestor para: o Pronto pedido no Copiloto e o aviso de sacolas pelo gesto não saem'],
+  copiloto_5397: ['automacoes', 'o Copiloto do caixa, o SAC e as automações de Pronto e aviso de sacolas param'],
+  leitor_5298: ['leitor', 'o Copiloto e as telas ficam sem os pedidos novos do Gestor'],
+  entregas_5195: ['motoboys', 'o Entregas e o app dos motoboys param: sem despacho, saída, entrega e GPS'],
+  gateway_5196: ['motoboys', 'o app dos motoboys não alcança o caixa: saída, entrega e GPS não chegam'],
+  ponte: ['comunicacao', 'a nuvem fica sem dados novos do caixa: telas da equipe, TVs e Gestão param no último dado'],
+  leitor_salao: ['leitor', 'o Salão fica sem os pedidos novos do Teknisa'],
+  leitor_delivery: ['leitor', 'o Delivery fica sem as comandas novas do Teknisa'],
+};
+const OBSERVA = Object.fromEntries([...COMPONENTES, ...FRESCOR].map(c => [c.id, c.observa || null]));
+const iso = ms => new Date(ms).toISOString();
+/** Falhas que pesam na operação nesta passada → {chave: {categoria, problema, desde, impacto, tentativa, situacao}}. */
+function criticosDe(est, hm, agora) {
+  const out = {};
+  for (const [id, c] of Object.entries(est.componentes || {})) {
+    if (!critico(c) || (id === 'leitor_5298' && (hm < 1030 || hm >= 2300))) continue;
+    const [categoria, impacto] = IMPACTO[id] || ['recuperacao', 'componente do caixa fora'], nome = NOMES[id] || id, n = c.tentativas || 0;
+    const tentativa = OBSERVA[id] ? OBSERVA[id] + '; o supervisor só observa este componente e ele não voltou' : n ? n + (n === 1 ? ' religada' : ' religadas') + ' hoje pelo caminho oficial' + (n >= 12 ? ', limite do dia atingido' : '') + ', sem sucesso' : 'aguardando o intervalo entre tentativas';
+    out['componente:' + id] = { categoria, problema: nome.charAt(0).toUpperCase() + nome.slice(1) + ' fora', desde: c.desde || iso(agora - (c.fora || 0) * 5 * 60000), impacto, tentativa, situacao: 'continua fora há ' + (c.fora || 0) * 5 + ' min' };
+  }
+  for (const m of est.integridade?.resultado || []) if (!m.ok) out['partida:' + m.id] = { categoria: 'recuperacao', problema: 'Partida da ' + m.id + ' não confere', impacto: 'num reinício do caixa a ' + m.id + ' não subiria', tentativa: 'a recuperação automática não corrige arquivos instalados', situacao: 'divergente agora' };
+  if (/REVERSAO_NAO_CONFERIDA/.test(est.gatilho?.final || '')) out['gatilho:reversao'] = { categoria: 'recuperacao', problema: 'Volta do gatilho das automações não conferiu', impacto: 'as automações podem ter ficado num estado misto; o gesto humano continua valendo', tentativa: 'o supervisor desfez pelo backup, mas os arquivos não bateram com os originais', situacao: 'parado, sem nova tentativa' };
+  if (/^ERRO$|NAO_CONFERIDA/.test(est.salao?.final || '')) out['salao:instalacao'] = { categoria: 'recuperacao', problema: 'Instalação do Salão terminou em ' + est.salao.final, impacto: 'o leitor do Salão pode ter ficado fora da base conferida', tentativa: 'a janela tentou desfazer e conferir a base', situacao: 'parada, sem nova tentativa' };
+  if ((est.erros_seguidos || 0) >= 3) out['supervisor:erro'] = { categoria: 'recuperacao', problema: 'Supervisor do caixa falhando', impacto: 'a recuperação automática dos componentes pode não estar agindo', tentativa: est.erros_seguidos + ' passadas seguidas com erro', situacao: 'continua tentando a cada 5 min' };
+  return out;
+}
+/** Retrato para a Gerência na nuvem. abertos = fila.abertos depois da decisão (traz o "desde" de cada falha). */
+function retratoSaude(est, abertos, agora) {
+  const componentes = {};
+  for (const [id, c] of Object.entries(est.componentes || {})) if (NOMES[id]) componentes[id] = { nome: NOMES[id], ok: c.ok !== false, desde: c.ok === false ? (c.desde || null) : null };
+  const problemas = Object.values(abertos || {}).slice(0, 12).map(a => { const x = a.texto || {}; return { categoria: x.categoria, problema: x.problema, desde: x.desde || iso(a.desde), impacto: x.impacto, tentativa: x.tentativa, situacao: x.situacao }; }).filter(x => x.categoria && x.problema);
+  const curto = v => (v == null ? null : String(v).slice(0, 40));
+  return { em: iso(agora), componentes, problemas, instalacoes: { gatilho: curto(est.gatilho?.final || (est.gatilho?.aguardando ? 'aguardando' : null)), salao: curto(est.salao?.final || null) } };
+}
+const canonico = x => JSON.stringify((function c(v) { return Array.isArray(v) ? v.map(c) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, c(v[k])])) : v; })(x));
+function envelopeSaude(saude, agora) { return { schema: 'deliveryos-itaim-caixa-saude@1', source: 'itaim-caixa-supervisor', unit: 'ITAIM', issued_at: agora, sequence: agora, saude }; }
 /** Componente vira crítico só quando o próprio supervisor já não resolve: limite do dia, ou 6 passadas (30 min) fora. */
 const critico = c => Boolean(c && c.ok === false && ((c.tentativas || 0) >= 12 || (c.fora || 0) >= 6));
 function decidirFicha(f = {}, { hm }) {
   if (f.final) return 'nada';
   return hm >= 5 && hm < 930 ? 'checar' : 'esperar';
 }
-module.exports = { decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, retomadaGatilho, decidirAvisos, critico, noiteDe, COMPONENTES, FRESCOR };
+module.exports = { decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, retomadaGatilho, decidirAvisos, critico, noiteDe, criticosDe, retratoSaude, canonico, envelopeSaude, COMPONENTES, FRESCOR };
 if (require.main !== module) return;
 
 // ── Execução ──
@@ -139,7 +183,7 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
     for (const c of COMPONENTES) {
       const ok = await escuta(c.porta), ant = est.componentes[c.id] || {};
       const d = decidirReligar(ant, { fora: !ok, agora, uptimeS, podeReligar: Boolean(c.religar) });
-      const novo = { ok, porta: c.porta, fora: d.fora, tentativas: d.tentativas, dia: d.dia, ultima: d.ultima, em: new Date(agora).toISOString() };
+      const novo = { ok, porta: c.porta, fora: d.fora, tentativas: d.tentativas, dia: d.dia, ultima: d.ultima, em: new Date(agora).toISOString(), desde: ok ? null : (ant.ok === false && ant.desde ? ant.desde : new Date(agora).toISOString()) };
       if (d.acao === 'religar') {
         if (c.religar.vbs) novo.religado_pid = oculto('wscript.exe', ['//B', '//Nologo', c.religar.vbs], path.dirname(c.religar.vbs));
         else novo.religado_codigo = rodarTarefa(c.religar.tarefa);
@@ -153,7 +197,7 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
     for (const f of FRESCOR) {
       const ms = frescor(f.id), idade = idadeMin(ms), velho = !(idade !== null && idade <= f.maxMin), ant = est.componentes[f.id] || {};
       const r = decidirReligar(ant, { fora: velho, agora, uptimeS, podeReligar: Boolean(f.religar) });
-      const novo = { ok: !velho, idade_min: idade, em: new Date(agora).toISOString(), fora: r.fora, tentativas: r.tentativas, dia: r.dia, ultima: r.ultima };
+      const novo = { ok: !velho, idade_min: idade, em: new Date(agora).toISOString(), fora: r.fora, tentativas: r.tentativas, dia: r.dia, ultima: r.ultima, desde: !velho ? null : (ant.ok === false && ant.desde ? ant.desde : (Number.isFinite(ms) ? new Date(ms).toISOString() : new Date(agora).toISOString())) };
       if (r.acao === 'religar') { novo.religado_codigo = rodarTarefa(f.religar.tarefa); log('RELIGAR ' + f.id + ' idade ' + idade + ' min, tarefa ' + f.religar.tarefa + ' codigo ' + novo.religado_codigo); }
       if (velho && f.observa) est.alertas.push(f.id + ' sem batimento há ' + idade + ' min');
       if (ant.ok !== novo.ok) log('FRESCOR ' + f.id + ' ' + (novo.ok ? 'em dia' : 'VELHO ' + idade + ' min'));
@@ -214,20 +258,27 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
     }
   } catch (e) { est.alertas.push('ERRO_SUPERVISOR ' + e.message); log('ERRO ' + e.stack); }
   try {
-    const NOMES = { vigia_robo: 'robô do Gestor (vigia)', entregas_5195: 'Entregas (5195)', gateway_5196: 'Entregas HTTPS (app dos motoboys)', ponte: 'ponte para a nuvem', leitor_salao: 'leitor do Salão', leitor_delivery: 'leitor do Delivery', copiloto_5397: 'Copiloto do caixa (5397)', leitor_5298: 'leitura do Gestor (5298)' };
-    const criticos = {};
-    for (const [id, c] of Object.entries(est.componentes || {})) if (critico(c) && !(id === 'leitor_5298' && (t.hm < 1030 || t.hm >= 2300))) criticos['componente:' + id] = (NOMES[id] || id) + ' fora há ' + (c.fora || 0) * 5 + ' min, mesmo com a recuperação automática.';
-    for (const m of est.integridade?.resultado || []) if (!m.ok) criticos['partida:' + m.id] = 'Arquivos da ' + m.id + ' não conferem com a partida: ela não subiria num reinício.';
-    if (/REVERSAO_NAO_CONFERIDA/.test(est.gatilho?.final || '')) criticos['gatilho:reversao'] = 'Gatilho das automações: instalação interrompida e a volta ao estado anterior não conferiu.';
-    if (/^ERRO$|NAO_CONFERIDA/.test(est.salao?.final || '')) criticos['salao:instalacao'] = 'Instalação do Salão terminou em ' + est.salao.final + '.';
     est.erros_seguidos = est.alertas.some(a => a.startsWith('ERRO_SUPERVISOR')) ? (est.erros_seguidos || 0) + 1 : 0;
-    if (est.erros_seguidos >= 3) criticos['supervisor:erro'] = 'O supervisor do caixa falhou 3 passadas seguidas.';
+    const criticos = criticosDe(est, t.hm, agora);
     const fila = ler(AVISOS, { abertos: {}, pendentes: [] }), d = decidirAvisos(fila.abertos, criticos, agora);
     fila.abertos = d.abertos;
-    for (const x of d.enviar) { fila.pendentes.push({ ...x, em: new Date(agora).toISOString() }); log('AVISO_GERENCIA ' + x.tipo + ' ' + x.chave); }
+    for (const x of d.enviar) { const a = x.texto || {}; fila.pendentes.push({ tipo: x.tipo, chave: x.chave, problema: a.problema, desde: a.desde || (x.desde ? new Date(x.desde).toISOString() : new Date(agora).toISOString()), impacto: a.impacto, tentativa: a.tentativa, situacao: x.tipo === 'NORMALIZADO' ? 'restabelecido às ' + new Date(agora).toISOString() : a.situacao, em: new Date(agora).toISOString() }); log('AVISO_GERENCIA ' + x.tipo + ' ' + x.chave); }
     fila.pendentes = fila.pendentes.slice(-200);
     const tmpA = AVISOS + '.' + process.pid + '.tmp'; fs.writeFileSync(tmpA, JSON.stringify(fila, null, 1)); fs.renameSync(tmpA, AVISOS);
+    est.retrato = retratoSaude(est, fila.abertos, agora);
   } catch (e) { log('ERRO avisos ' + e.message); }
+  // 6. Saúde na Gerência: retrato assinado com a chave da ponte. Falha aqui nunca derruba a passada.
+  try {
+    if (est.retrato) {
+      const { loadKey } = await import(require('url').pathToFileURL(path.join(V, 'assinante-dois-leitores-v1.mjs')).href);
+      const k = loadKey(path.join(V, 'itaim-reader-bridge-key.dpapi')), e = envelopeSaude(est.retrato, Date.now());
+      const signature = crypto.sign(null, Buffer.from(canonico(e)), k).toString('hex');
+      const r = await fetch(NUVEM, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ envelope: e, signature }), signal: AbortSignal.timeout(15000) });
+      await r.body?.cancel();
+      if (est.nuvem?.status !== r.status) log('NUVEM saude ' + r.status);
+      est.nuvem = { status: r.status, em: new Date().toISOString() };
+    }
+  } catch (e) { if (est.nuvem?.status !== 'ERRO') log('NUVEM saude erro ' + e.message); est.nuvem = { status: 'ERRO', erro: String(e.message).slice(0, 120), em: new Date().toISOString() }; }
   est.passada = { em: new Date(agora).toISOString(), sp: t, uptime_min: Math.round(uptimeS / 60), duracao_ms: Date.now() - agora };
   const tmp = EST + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(est, null, 1)); fs.renameSync(tmp, EST);
   try { fs.rmSync(TRAVA); } catch {}

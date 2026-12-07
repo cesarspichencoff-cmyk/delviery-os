@@ -535,3 +535,6 @@ body.ds>main.org .gerencia-tv h3{font-size:15px;margin:0 0 8px}
 body.ds>main.org .gerencia-tv__qr{display:block;margin:0 auto;width:168px;height:168px;border-radius:6px}
 body.ds>main.org .gerencia-tv__link{font-size:12px;overflow-wrap:anywhere;margin:8px 0 0}
 body.ds>main.org .gerencia-tvs button{min-height:48px;padding:8px 16px;border-radius:10px;font-weight:650}
+
+/* 07/12-q saúde do caixa na Gestão: discreta quando está tudo bem */
+.saude-caixa{margin:0 0 10px}.saude-caixa--ok{opacity:.75}.saude-caixa--alerta{border:1px solid currentColor;border-radius:8px;padding:8px 12px}.saude-caixa--alerta ul{margin:6px 0 0;padding-left:18px}

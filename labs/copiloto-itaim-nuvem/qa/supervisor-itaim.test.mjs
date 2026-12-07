@@ -96,5 +96,31 @@ fs.rmSync(path.join(raiz, 'dist', 'b.json'));
 t('M8 arquivo ausente acusa', M.conferir(man)[0].divergentes.some(d => d.nome === 'dist/b.json' && d.atual === 'AUSENTE'));
 fs.rmSync(dir, { recursive: true, force: true });
 
+// ── Q: avisos com impacto e retrato da saúde para a Gerência (revisão 07/12-q) ──
+{
+  const ag = Date.parse('2026-12-07T19:00:00Z'), comp = (x = {}) => ({ ok: false, fora: 6, tentativas: 3, desde: '2026-12-07T18:30:00.000Z', ...x });
+  let c = S.criticosDe({ componentes: { leitor_salao: comp() } }, 1600, ag);
+  t('Q1 leitor do Salão fora 30 min: categoria leitor, impacto e tentativa', c['componente:leitor_salao']?.categoria === 'leitor' && /Leitor do Salão fora/.test(c['componente:leitor_salao'].problema) && /3 religadas hoje/.test(c['componente:leitor_salao'].tentativa) && c['componente:leitor_salao'].desde === '2026-12-07T18:30:00.000Z');
+  t('Q2 oscilação curta (1 passada) não é crítica', Object.keys(S.criticosDe({ componentes: { entregas_5195: comp({ fora: 1, tentativas: 0 }) } }, 1600, ag)).length === 0);
+  t('Q3 5298 fora do horário da loja não conta', Object.keys(S.criticosDe({ componentes: { leitor_5298: comp() } }, 300, ag)).length === 0);
+  c = S.criticosDe({ componentes: { copiloto_5397: comp(), gateway_5196: comp({ tentativas: 12 }), ponte: comp() } }, 1600, ag);
+  t('Q4 categorias: automações, motoboys, comunicação', c['componente:copiloto_5397'].categoria === 'automacoes' && /a vigia religa/.test(c['componente:copiloto_5397'].tentativa) && c['componente:gateway_5196'].categoria === 'motoboys' && /limite do dia/.test(c['componente:gateway_5196'].tentativa) && c['componente:ponte'].categoria === 'comunicacao');
+  c = S.criticosDe({ componentes: {}, gatilho: { final: 'REVERSAO_NAO_CONFERIDA' }, erros_seguidos: 3 }, 1600, ag);
+  t('Q5 recuperação malsucedida: reversão e supervisor', c['gatilho:reversao']?.categoria === 'recuperacao' && c['supervisor:erro']?.categoria === 'recuperacao');
+  const est = { componentes: { leitor_salao: comp(), entregas_5195: { ok: true, fora: 0 } }, gatilho: { aguardando: 'NUCLEO_OCUPADO' }, salao: {} };
+  const d1 = S.decidirAvisos({}, S.criticosDe(est, 1600, ag), ag), d2 = S.decidirAvisos(d1.abertos, S.criticosDe(est, 1600, ag + 5 * 60000), ag + 5 * 60000), d3 = S.decidirAvisos(d2.abertos, {}, ag + 10 * 60000);
+  t('Q6 um aviso, nada na passada seguinte, um normalizado', d1.enviar.length === 1 && d1.enviar[0].tipo === 'FALHA' && d2.enviar.length === 0 && d3.enviar.length === 1 && d3.enviar[0].tipo === 'NORMALIZADO' && d3.enviar[0].texto.problema === 'Leitor do Salão fora');
+  const ret = S.retratoSaude(est, d1.abertos, ag);
+  const Q = await import(new URL('../servidor/saude-caixa-q.mjs', import.meta.url).href);
+  t('Q7 retrato do supervisor é aceito pelo contrato da nuvem', Q.retratoValido(ret) && ret.problemas.length === 1 && ret.componentes.leitor_salao.ok === false && ret.instalacoes.gatilho === 'aguardando');
+  t('Q8 retrato sem problema também é aceito', Q.retratoValido(S.retratoSaude({ componentes: { entregas_5195: { ok: true } } }, {}, ag)));
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519'), agora = Date.now();
+  const e = S.envelopeSaude(S.retratoSaude(est, d1.abertos, agora), agora), signature = crypto.sign(null, Buffer.from(S.canonico(e)), privateKey).toString('hex');
+  const chave = await crypto.webcrypto.subtle.importKey('raw', publicKey.export({ type: 'spki', format: 'der' }).subarray(-32), { name: 'Ed25519' }, false, ['verify']);
+  const guardado = []; const w = Q.saudeCaixa({ fetch: async () => new Response(null, { status: 404 }) }, { chave: async () => chave, loja: () => ({ gravar: async (...x) => { guardado.push(x); return true; }, ultimo: async () => null }), dono: async () => false, gerenteIndividual: async () => false });
+  const r = await w.fetch(new Request('https://x.test/api/caixa-saude/ingest', { method: 'POST', body: JSON.stringify({ envelope: e, signature }) }), {}, {});
+  t('Q9 assinatura do supervisor confere na nuvem (canônico igual)', r.status === 200 && guardado.length === 1);
+}
+
 console.log(JSON.stringify({ ok, falhas }));
 process.exit(falhas.length ? 1 : 0);
