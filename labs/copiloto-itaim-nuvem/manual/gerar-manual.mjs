@@ -1,0 +1,136 @@
+// Manual operacional TATÁ Itaim (sem nenhum segredo). Uso: node gerar-manual.mjs  → MANUAL_OPERACIONAL_TATA_ITAIM.pdf
+// Segredos (códigos, e-mails de login, links das TVs) ficam só no arquivo privado, fora do Git.
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawnSync} from 'node:child_process';import {pathToFileURL,fileURLToPath} from 'node:url';
+const aqui=path.dirname(fileURLToPath(import.meta.url));
+const qrTmp=path.join(os.tmpdir(),'qr-local-'+process.pid+'.mjs');fs.copyFileSync(path.join(aqui,'..','assets','qr-local.js'),qrTmp);
+const {qrMatriz}=await import(pathToFileURL(qrTmp).href);fs.rmSync(qrTmp,{force:true});
+const STATUS=JSON.parse(fs.readFileSync(path.join(aqui,'status.json'),'utf8'));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qr=(t,px=118)=>{const m=qrMatriz(t),n=m.size+8;let r='';for(let y=0;y<m.size;y++)for(let x=0;x<m.size;x++)if(m.dark(y,x))r+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${r}"/></svg>`};
+const APP='https://tata-delivery-os.tata-selecao.workers.dev',OP=APP+'/operacao-real#/copiloto?unidade=ITAIM&menu=',RIDER='https://tata-entregas-itaim.tata-selecao.workers.dev/rider-mobile/';
+const c=s=>`<code>${esc(s)}</code>`;
+const linha=(...t)=>'<tr>'+t.map(x=>`<td>${x}</td>`).join('')+'</tr>';
+
+const css=`@page{size:A4;margin:13mm 14mm}body{font:10.5pt/1.42 "Segoe UI",system-ui,Arial;color:#111}h1{font-size:20pt;margin:0}h2{font-size:13.5pt;margin:20px 0 6px;padding-bottom:3px;border-bottom:2px solid #111;page-break-after:avoid}h3{font-size:11pt;margin:12px 0 4px;page-break-after:avoid}table{border-collapse:collapse;width:100%;margin:4px 0 8px}td,th{border:1px solid #aaa;padding:4px 6px;vertical-align:top;text-align:left}th{background:#eee}tr{page-break-inside:avoid}code{font:9pt Consolas,monospace;word-break:break-all;background:#f2f2f2;padding:0 3px}.ok{color:#075}.pend{color:#a40;font-weight:600}.no{color:#b00;font-weight:600}.box{border:2px solid #111;padding:8px 10px;margin:8px 0}.qrs{display:flex;gap:18px;margin:6px 0}.qrs div{text-align:center;font-size:9pt}ol,ul{margin:4px 0 6px;padding-left:20px}li{margin:2px 0}small{color:#444}`;
+let h=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Manual operacional TATÁ Itaim</title><style>${css}</style><body>
+<h1>TATÁ Itaim — manual operacional do DeliveryOS</h1>
+<small>Versão de ${esc(STATUS.data)}. Endereços conferidos em ${esc(STATUS.conferido)}. Este manual não tem senha, código nem link de TV: esses ficam no arquivo privado do César (<b>ACESSOS_PRIVADOS_TATA_ITAIM.pdf</b>).</small>
+<div class="box"><b>Em uma frase:</b> a equipe trabalha como sempre no Gestor de Pedidos e no Teknisa; o DeliveryOS lê, organiza e mostra.
+Nenhum Pronto e nenhum aviso de sacolas sai sozinho. Entregas fica no caixa; as TVs de produção abrem por link; o motoboy usa o app do aparelho vinculado.</div>
+
+<h2>1. Endereços (conferidos)</h2>
+<table><tr><th>O quê</th><th>Endereço</th><th>Quem abre</th><th>Conferido</th></tr>
+${linha('<b>DeliveryOS</b> (entrada)',c(APP),'Todos com conta ativa','<span class=ok>200</span>')}
+${linha('Estação TATÁ (hub Operação)',c(OP+'operacao'),'Gerência','<span class=ok>exige login (401 sem login)</span>')}
+${linha('Salão',c(OP+'salao'),'Gerência','idem')}
+${linha('Delivery',c(OP+'delivery'),'Gerência','idem')}
+${linha('Gerência (Central de gestão)',c(OP+'gestao'),'Gerência','idem')}
+${linha('SAC na nuvem',c(OP+'atendimento'),'Gerência','idem')}
+${linha('Etiquetas (atalho)',c(OP+'etiquetas'),'Gerência','idem')}
+${linha('TVs da produção (links e QR)',c(OP+'tvs'),'Só o César','idem')}
+${linha('Entregas em rota (nuvem)',c(APP+'/operacao-real#/entregas?unidade=ITAIM'),'Gerência','idem')}
+${linha('<b>Entregas</b> e <b>Console do Líder</b>','Atalho <b>Entregas</b> no caixa ('+c('http://127.0.0.1:5195/console/')+')','Operador, Líder, Gerente (cada um com o seu código)','<span class=ok>200 no caixa; 4 perfis entram</span>')}
+${linha('<b>Copiloto do caixa</b> (Agora, impressões, sacolas)',c('http://127.0.0.1:5397/'),'Equipe no caixa','<span class=ok>no ar no caixa</span>')}
+${linha('<b>SAC do caixa</b>',c('http://127.0.0.1:5397/sac'),'Equipe no caixa','<span class=ok>200</span>')}
+${linha('<b>Aplicativo dos motoboys</b>',c(RIDER),'Motoboy, aparelho vinculado','<span class=ok>200</span>')}
+${linha('<b>Sushi 1, Sushi 2, Sushi 3, Cozinha, Painel dos motoboys</b>',c(APP+'/tv#t=')+' + código de cada TV (arquivo privado)','A própria TV, sem login','<span class=ok>5/5 códigos válidos</span>')}
+${linha('Academia',c('https://tata-academia-jogo.vercel.app/'),'Equipe (acesso próprio)','<span class=ok>200</span>')}
+${linha('Escalas',c('https://lideres.tatasushi.tech/compliance/kpis/rh/escalas.html'),'Portal Líderes (acesso próprio)','<span class=ok>200</span>')}
+${linha('Comunicados',c('https://lideres.tatasushi.tech/compliance/kpis/rh/comunicacao.html'),'Portal Líderes','<span class=ok>200</span>')}
+${linha('Refeitório',c('https://lideres.tatasushi.tech/compliance/kpis/tatahouse/cardapio.html'),'Portal Líderes','<span class=ok>200</span>')}
+${linha('Etiquetas — TATÁ OS oficial',c('https://tata-os-p10-production.vercel.app/'),'Equipe','<span class=ok>200</span>')}
+</table>
+<small>Academia, Escalas, Comunicados e Refeitório também aparecem no grupo “Casa Tatá” do hub Operação e da Central de gestão. Cada um pede o próprio acesso; nenhum dado de escala entra no DeliveryOS.</small>
+<div class="qrs"><div>${qr(APP)}<br>DeliveryOS</div><div>${qr(RIDER)}<br>App dos motoboys</div><div>${qr('https://tata-os-p10-production.vercel.app/')}<br>TATÁ OS (etiquetas)</div><div>${qr('https://tata-academia-jogo.vercel.app/')}<br>Academia</div></div>
+
+<h2>2. Perfis e acessos — como está hoje</h2>
+<table><tr><th>Perfil</th><th>Onde entra</th><th>Como entra</th><th>Pode</th><th>Situação</th></tr>
+${linha('<b>Gerência</b> (César)','DeliveryOS completo na nuvem','E-mail e senha pessoais','Tudo: Operação, Salão, Delivery, Gestão, SAC, Etiquetas, TVs, Motoboys, Entregas em rota; aprova acessos em '+c('/usuarios'),'<span class=ok>ativo</span>')}
+${linha('<b>Líder do Delivery</b>','Entregas, no caixa','Código “Líder” (arquivo privado)','Despachar, acompanhar e <b>encerrar viagem com motivo</b>','<span class=ok>ativo</span>')}
+${linha('<b>Gerente da loja</b>','Entregas, no caixa','Código “Gerente”','Igual ao Líder','<span class=ok>ativo</span>')}
+${linha('<b>Operadores</b> (expedição / atendimento)','Entregas, Copiloto e SAC no caixa; tela Atendimento na nuvem','Código “Operador” no Entregas; conta coletiva Atendimento na nuvem','Despachar e acompanhar; Pronto e aviso pelo gesto; SAC. <b>Não</b> encerra viagem','<span class=ok>ativo</span>')}
+${linha('<b>Motoboys</b>','App dos motoboys','Aparelho vinculado (sem senha)','Saída, entrega, retorno; GPS só em viagem','<span class=ok>ativo</span> (aparelho já vinculado)')}
+${linha('<b>Delivery</b> (estação coletiva)','Tela Atendimento na nuvem','Conta Atendimento','Comanda ↔ código iFood dos pedidos em produção','<span class=ok>ativo</span> (pela conta Atendimento)')}
+${linha('<b>Salão</b> (estação coletiva)','—','—','—','<span class=pend>sem conta ativa</span> (ver §6.4)')}
+${linha('Sushi, Bar (estações); Binho, Cinthia (gerência)','—','—','—','<span class=pend>sem conta ativa</span> (ver §6.4)')}
+${linha('TVs de produção e painel dos motoboys','A própria TV','Link com código, uma vez','Só ver','<span class=ok>ativo</span>')}
+</table>
+<small>Senhas: o DeliveryOS não guarda nenhuma. Quem esqueceu a senha usa ${c(APP+'/recuperar-senha')} com o próprio e-mail. A conta coletiva da Gerência é bloqueada por desenho: gerência entra sempre com conta pessoal.</small>
+
+<h2>3. O que cada um faz no turno</h2>
+<h3>Operador / caixa</h3><ol>
+<li><b>Pronto:</b> marque Pronto no Gestor de Pedidos, como sempre. O DeliveryOS lê esse clique. Não marque de novo em outra tela.</li>
+<li><b>Aviso de sacolas:</b> quando quiser avisar, use o gesto de um toque no Copiloto (painel no Agora ou em Praças; também “pronto 1234” digitado ou falado preenche o painel). A quantidade vem preenchida como <b>prevista</b> (2 a 9). Confira e envie. Há 6 segundos para cancelar.</li>
+<li>Na tela, <b>prevista</b>, <b>conferida</b> e <b>aviso enviado</b> aparecem separadas. Prevista não é conferida.</li>
+<li><b>Impressões:</b> as sete opções e os ícones de bolha do Agora continuam iguais.</li>
+<li><b>SAC:</b> cada conversa mostra a situação do pedido no Gestor. “Pedido não identificado” = sem pedido único; confira no Gestor. “Leitura parcial” = a lista do Gestor não foi lida até o fim; role a lista.</li>
+<li><b>Entregas:</b> despache e acompanhe pelo atalho Entregas com o código de Operador.</li></ol>
+<h3>Líder do Delivery e Gerente</h3><ul>
+<li>Entram no Entregas com o próprio código. Só eles veem <b>Encerrar viagem</b>, sempre com motivo; o nome do perfil fica gravado na linha do tempo.</li>
+<li>Encerramento administrativo <b>não</b> confirma entrega: a tela diz isso. Use só quando a viagem de fato acabou e o app não fechou.</li></ul>
+<h3>Motoboy</h3><ul><li>Abre o app no aparelho vinculado e segue o fluxo: saída, entrega, retorno. O GPS só liga durante a viagem.</li>
+<li>Aparelho novo ou trocado: o app mostra “ID deste aparelho” e “Código de vínculo”. Mande os dois ao César; o vínculo é um ato administrativo no caixa.</li></ul>
+<h3>Produção (Sushi, Cozinha)</h3><ul><li>As TVs só mostram. Ninguém toca nelas no turno. Tela com aviso de código: chame a gerência (§4).</li></ul>
+<h3>Assistente e Foco (Gerência)</h3><ul><li>O histórico cresce sozinho pela ponte do caixa, sem tela aberta. As médias são reais; sem dado, a tela diz que não há dado.</li></ul>
+<h3>Etiquetas</h3><ul><li>O atalho abre o TATÁ OS oficial. A impressão física depende do agente de impressão do TATÁ OS, que está desligado; a impressão sanitária não foi ativada.</li></ul>
+
+<h2>4. Equipamentos</h2>
+<h3>Monitor touch ligado ao caixa (Delivery)</h3><ol>
+<li>No navegador do caixa, abra o <b>Copiloto</b> em ${c('http://127.0.0.1:5397/')} e deixe em tela cheia (F11). É onde ficam Agora, impressões, bolhas, Pronto e aviso.</li>
+<li>Abra o atalho <b>Entregas</b> em outra janela e entre com o código de Operador.</li>
+<li>SAC: ${c('http://127.0.0.1:5397/sac')}. Esses três endereços só abrem no próprio caixa.</li></ol>
+<h3>Monitor touch em outro computador</h3><ul>
+<li>Delivery: entre em ${c(APP)} com a conta <b>Atendimento</b>. Abre a tela Atendimento (comanda ↔ código iFood).</li>
+<li>Salão: <span class=pend>hoje não há conta de Salão ativa</span> (§6.4). Não use a conta pessoal do César num monitor coletivo: ela dá poder de gerência (aprovar acessos, ver códigos das TVs) a quem estiver na frente.</li></ul>
+<h3>Quatro Smart TVs da produção e painel dos motoboys</h3><ol>
+<li>Na TV, abra o navegador.</li>
+<li>Digite o link da TV (arquivo privado) <b>ou</b> leia o QR do arquivo privado no celular e abra o mesmo link na TV. Um link por TV: Sushi 1 (Combinados + Duplas), Sushi 2 (Enrolados), Sushi 3 (Sushi Quentes), Cozinha 1, Painel dos motoboys.</li>
+<li>Deixe em tela cheia. O código fica guardado na TV; não precisa repetir, nem fazer login.</li>
+<li>TV trocada, aviso de código ou link perdido: o César abre <b>Gerência → TVs da produção → Mostrar links e QR Codes</b> e reabre o link na TV.</li></ol>
+
+<h2>5. Automações: exatamente como funcionam</h2>
+<table><tr><th></th><th>Pronto</th><th>Aviso de sacolas</th></tr>
+${linha('<b>O que aciona</b>','O clique de Pronto que a equipe já dá no Gestor (medido: 233 de 240 pedidos em 07/12). O DeliveryOS lê esse evento.','O gesto de um toque do operador no Copiloto, na hora que ele escolher (antes, durante ou depois da expedição).')}
+${linha('<b>Sai sozinho?</b>','<b>Não.</b> Nada é marcado pronto por previsão de tempo, comanda fechada no Teknisa ou motoboy na loja (Q-037).','<b>Não.</b> A quantidade vem como <b>prevista</b>; o operador confere e envia (Q-038). Não existe conferência física automática.')}
+${linha('<b>Gesto no Copiloto</b>','Opcional: “pronto 1234” faz o robô clicar o Pronto do próprio Gestor, conferindo antes a loja e o pedido; 6 s para cancelar; nunca repete.','Sempre disponível, 2 a 9 sacolas; 6 s para cancelar; nunca repete.')}
+${linha('<b>Chave automática</b>','<b>Desligada</b> desde '+esc(STATUS.chave)+'.','<b>Desligada</b> desde '+esc(STATUS.chave)+'.')}
+${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão humano continua. A tela pede “Já está feito” ou “Não foi feito”.','Igual.')}
+</table>
+<p><b>Ligar ou desligar.</b> O gesto humano não depende de chave. A chave automática fica desligada porque não existe hoje um sinal físico real de “pedido pronto” nem de “sacolas conferidas”; ligá-la sem esse sinal seria disparar por suposição. Se um dia esse sinal existir, quem liga é o César, no caixa: ${c('node C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\chave-automacoes.cjs ligar')} (desligar: ${c('… desligar')}; ver estado: ${c('… conferir')}). Vale na ação seguinte, sem reiniciar nada.</p>
+
+<h2>6. Pendências humanas — passo a passo</h2>
+<h3>6.1 Regularizar a viagem antiga (Líder ou Gerente) — <span class=pend>a fazer</span></h3>
+<p>É uma viagem de 04/12 (${c('TR-9f4bb7b8…')}), em rota, com 1 entrega, sem GPS e sem nenhum evento depois da saída. Conferida ainda aberta em ${esc(STATUS.conferido)}. Ela é a única coisa que trava a ficha de Entregas.</p><ol>
+<li><b>Antes, pergunte ao motoboy.</b> Se ele entregou, o melhor caminho é ele confirmar a entrega no próprio app; a viagem segue o fluxo normal e nada mais precisa ser feito.</li>
+<li>Se não dá para saber ou não houve entrega: no caixa, abra <b>Entregas</b> e entre com o código <b>Líder</b> (ou Gerente).</li>
+<li>Em <b>02 · Acompanhar → Viagens da casa</b>, toque a viagem. Ela abre em <b>Ver viagem em foco</b>, estado “Em rota”.</li>
+<li>Toque <b>Encerrar viagem</b>. Abre um painel; nada é enviado ainda.</li>
+<li>Escreva o motivo real (mínimo 10 letras), por exemplo: “viagem de 04/12 sem GPS e sem confirmação, fechada na conferência de 07/12”.</li>
+<li>Marque <b>“Entendo que isto não confirma nenhuma entrega”</b> e toque <b>Confirmar</b>.</li>
+<li>Pronto: a viagem passa a “Encerramento administrativo · não confirma entrega · por lider-itaim”. A entrega fica como estava, porque nada foi confirmado.</li></ol>
+<h3>6.2 Ficha de Entregas — <span class=pend>automática depois do 6.1</span></h3>
+<p>Ninguém precisa fazer nada. Toda madrugada entre 00h05 e 00h30, até ${esc(STATUS.fichaAte)}, o caixa confere: loja fechada, <b>zero viagens ativas</b> e nada pendente de sincronizar. Com as três condições, instala a ficha; se faltar uma, tenta na madrugada seguinte. Se a viagem antiga continuar aberta até ${esc(STATUS.fichaAte)}, ou se o caixa for reiniciado antes, essa tentativa automática para e precisa ser rearmada.</p>
+<h3>6.3 Permissão da outbox (César) — <span class=pend>a fazer, 1 minuto</span></h3>
+<p><b>Para quê:</b> o serviço do Entregas passa a contar os itens pendentes de envio (coluna ${c('state')} de ${c('platform.outbox')}), sem ler o conteúdo nem poder escrever. Hoje essa contagem falha por falta de permissão.</p><ol>
+<li>No caixa, abra o Explorador de Arquivos e cole na barra de endereço: ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\infra')}</li>
+<li>Dê dois cliques em <b>Conceder leitura minima da outbox</b>.</li>
+<li>Quando pedir, digite a senha do dono do banco (${c('deliveryos_owner')}). Ela não aparece na tela e não fica gravada.</li>
+<li>A janela confere sozinha: a contagem tem de passar, ler o conteúdo tem de ser recusado e escrever tem de ser recusado. Resultado esperado: <b>PROVADO</b>. Se aparecer “NADA FOI ALTERADO”, a senha não foi aceita.</li>
+<li><b>Desfazer</b> (se quiser voltar): dois cliques em <b>Desfazer leitura minima da outbox</b>, na mesma pasta.</li></ol>
+<p><small>O que roda: ${c('GRANT SELECT (state) ON platform.outbox TO deliveryos_itaim_critical')}, numa transação que aborta se o papel ficar com qualquer outra permissão na tabela. Desfazer: ${c('REVOKE SELECT (state) ON platform.outbox FROM deliveryos_itaim_critical')}. Só o banco ${c('deliveryos_itaim_operacional_stage')} do caixa.</small></p>
+<h3>6.4 Contas da nuvem para Salão, Líder e demais (decisão do César) — <span class=pend>pendente</span></h3>
+<p>O cadastro existe (${c('/cadastro')} → ${c('/acesso')} → aprovação do César em ${c('/usuarios')}, que ativa a conta), mas a versão publicada só aceita login e cadastro de dois e-mails: o do César e o da conta Atendimento. Qualquer outro e-mail recebe “Acesso ainda não liberado. Procure a gerência.”. Abrir para outras contas é uma decisão de acesso do César (Q-039), e muda o app publicado; não foi feita. Até lá, Salão, Sushi, Bar, Binho e Cinthia não têm conta, e o DeliveryOS completo abre só com a conta do César.</p>
+<h3>6.5 Salão</h3><p>${STATUS.salao}</p>
+
+<h2>7. Se algo parar</h2><ul>
+<li><b>Entregas e o acesso HTTPS do motoboy</b> se recuperam sozinhos pelas tarefas do caixa. O NetBird não é mais necessário.</li>
+<li><b>Leitor do Delivery</b>: se parar, o supervisor do leitor reinicia sozinho. Ele dorme às 23h05 por desenho; isso não é queda.</li>
+<li><b>Tela do DeliveryOS diz “sem dado”</b>: é verdade, não erro. O sistema nunca preenche com estimativa.</li>
+<li><b>Nada de laboratório nem instalação no caixa durante o expediente.</b></li></ul>
+</body></html>`;
+const html=path.join(aqui,'MANUAL_OPERACIONAL_TATA_ITAIM.html'),pdf=path.join(aqui,'MANUAL_OPERACIONAL_TATA_ITAIM.pdf');
+fs.writeFileSync(html,h);
+const perfil=path.join(os.tmpdir(),'manual-nav-'+process.pid);
+const r=spawnSync(process.env.NAV||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--disable-gpu','--no-first-run','--disable-extensions','--no-pdf-header-footer','--user-data-dir='+perfil,'--print-to-pdf='+pdf,pathToFileURL(html).href],{windowsHide:true,timeout:90000});
+try{fs.rmSync(perfil,{recursive:true,force:true,maxRetries:5,retryDelay:500})}catch{}
+console.log('nav',r.status,fs.existsSync(pdf)?'pdf '+fs.statSync(pdf).size+' bytes':'SEM PDF');

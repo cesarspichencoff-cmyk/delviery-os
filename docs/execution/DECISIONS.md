@@ -2627,3 +2627,56 @@ Medido no caixa entre 00h18 e 01h30 SP, com a loja parada (portão `lojaParada`)
 
 **Agendado, não visto nesta escrita:** a instalação do Salão às 05h20–05h35 SP (`janela-salao-0712.v2`, pid 20876, com
 o laboratório PASSOU 4 → 0 e todas as condições).
+
+## D114 — 2026-12-07 — Pacote de uso da equipe: acessos reais, chave automática alinhada à Q-037/Q-038, portão de contas
+
+Pedido do César (07/12, madrugada): um pacote único para pôr a equipe a usar o ecossistema — perfis, links, equipamentos,
+automações, pendências, manual em PDF e um arquivo privado de acessos. Sem funcionalidade nova.
+
+**Entregue.**
+- Manual sem segredo: `labs/copiloto-itaim-nuvem/manual/` (`gerar-manual.mjs` → HTML e PDF; `status.json` traz só datas e
+  o resultado do Salão).
+- Arquivo privado de acessos: gerado no computador do César, em `%LOCALAPPDATA%\TATA\EstacaoTataR6\` (fora do Git e do
+  OneDrive). Os códigos do Entregas vieram do caixa cifrados (AES-256-GCM, chave RSA-OAEP de uso único, apagada depois);
+  nenhum valor passou pela conversa nem por arquivo versionado.
+
+**Medido antes de escrever (nada suposto).**
+- Endereços públicos: 16 conferidos. Entrada, login, cadastro, recuperar senha, TV, app do motoboy, Academia, Escalas,
+  Comunicados, Refeitório e TATÁ OS dão 200. `/acesso`, `/usuarios` e `/operacao-real` dão 401 sem login, como devem.
+- No caixa: console Entregas 200, SAC 200, Copiloto 302 (redireciona para a tela).
+- TVs: os 5 códigos do cofre passam em `GET /api/tv/quadro` (200), cada um na sua tela (Sushi 1, 2, 3, Cozinha 1,
+  Motoboys). Controle: código inválido dá 401.
+- Entregas 5195: os 4 perfis entram pelo mesmo `POST /api/session` da tela (operador, motoboy interno, gerente, líder).
+  Controle: código inválido dá 401.
+- A viagem antiga `TR-9f4bb7b8…` continua `em_rota`, com 1 entrega e `pending_sync` 0. É a única ativa.
+
+**Achado 1: o DeliveryOS completo abre só para o César.** Na linhagem publicada, `worker-session-r101-cadeia` autoriza
+`/operacao-real` só para a conta `cesar` (gerência individual). A conta Atendimento cai na tela Atendimento
+(`atendimento-real-r74`); outro setor ativo cairia na página de estação.
+
+**Achado 2: o portão inicial aceita dois e-mails.** `firebase-initial-gate-r101` admite login, cadastro e recuperação só
+para o e-mail do César e o da conta Atendimento. O fluxo de aprovação existe e está vivo no D1 (gatilhos
+`request_guard`, `request_review_guard`, `request_review_apply`, `request_log`: aprovar em `/usuarios` ativa a conta).
+Mas nenhum outro e-mail chega a pedir acesso. As contas Salão, Sushi, Bar, Delivery coletiva, Binho e Cinthia seguem
+`pending_activation`.
+- Abrir o portão é decisão de acesso e muda o app publicado: **Q-039** (`PAUSE`).
+- Não foi feita nenhuma ativação, nem por SQL direto. A ferramenta de ativação planejada antes não foi construída: o
+  gatilho já ativa na aprovação.
+
+**Achado 3: a chave automática contradizia a Q-037/Q-038.** O `config.json` das ações da 5397 estava com
+`prontoAutomatico: true` e `avisoAutomatico: true`, ligados em 06/12 (D107). Nada disparava só porque o gatilho da tela
+nunca encontra `data-completo` (D111).
+- A tela, porém, agenda o aviso sozinha quando há sacolas conferidas ≥ 2. Uma aba de bancada com conferência mandaria
+  aviso sem gesto, contra a resposta da Q-038.
+- **Desligadas as duas chaves** (07/12 ~02h15 SP), com backup, escrita atômica e os demais campos conferidos iguais.
+  Ferramenta: `claude-0612/chave-automacoes.cjs conferir|desligar|ligar|reverter`.
+- O núcleo só consulta essas chaves em `automatico()`. O gesto humano (`direto`/`confirmar`) não passa por elas. Lidas a
+  cada ação, sem reinício.
+- **Alternativa recusada:** deixar ligadas e escrever no manual "nada sai sozinho". Seria uma garantia sustentada pela
+  ausência de um atributo, não pela decisão.
+
+**Não feito / não provado.**
+- Os QR Codes não foram lidos por máquina: não há decodificador aqui, e não foi baixado nenhum pacote. Eles saem do
+  mesmo gerador que o app usa na Gerência, e o link vai escrito ao lado.
+- Os monitores touch não têm registro de onde estão. O manual instrui por tipo de aparelho (ligado ao caixa ou não), sem
+  supor.
