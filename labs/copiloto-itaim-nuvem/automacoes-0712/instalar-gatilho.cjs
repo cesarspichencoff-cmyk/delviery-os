@@ -2,7 +2,7 @@
 // Instalador do gatilho pelo evento do Gestor (07/12/2026). No caixa, em claude-0612\gatilho-0712\:
 //   node instalar-gatilho.cjs testar     monta núcleo/http com o patch numa pasta temporária e prova (com CONTROLE vermelho
 //                                        contra o núcleo instalado); grava TESTE_GATILHO.json com os SHA testados
-//   node instalar-gatilho.cjs aplicar    só com teste APROVADO dos MESMOS SHA, loja fechada (23h30–05h00 SP, 5298 parada):
+//   node instalar-gatilho.cjs aplicar    só com teste APROVADO dos MESMOS SHA, loja fechada (23h30–05h00 SP, núcleo parado):
 //                                        backup → cópia → node --check → chaves ligadas → reinício oficial → saúde;
 //                                        qualquer falha de saúde → reverter sozinho
 //   node instalar-gatilho.cjs reverter   devolve núcleo, http e config do backup e reinicia (mesmo reinício oficial)
@@ -109,7 +109,11 @@ function restaurar() { for (const f of ['nucleo-acoes-itaim.cjs', 'nucleo-http-i
 async function aplicar() {
   const t = JSON.parse(fs.readFileSync(TESTE, 'utf8')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gat-apl-')), shas = montar(dir);
   if (t.veredito !== 'APROVADO' || JSON.stringify(t.shas) !== JSON.stringify(shas)) throw Error('TESTE_NAO_CORRESPONDE');
-  const h = hm(); if (!(h >= 2330 || h < 500)) throw Error('FORA_DA_JANELA ' + h); if (await escuta(5298)) throw Error('LOJA_ABERTA_5298');
+  // Loja fechada = janela 23h30–05h00 SP E núcleo parado (sem pedido em curso, nada a conferir). Até 05/12 a 5298 se
+  // desligava às 23h05 e servia de sinal; desde 05/12 ela roda sem encerramento programado (estado-5298.json:
+  // "sem_encerramento_programado"), então "5298 escutando" deixou de significar loja aberta. Mesmo critério da janela do Salão.
+  const h = hm(); if (!(h >= 2330 || h < 500)) throw Error('FORA_DA_JANELA ' + h);
+  const parado = await get('/nucleo/estado'); if (!(parado.status === 200 && !parado.j.pedido && Array.isArray(parado.j.aConferir) && parado.j.aConferir.length === 0)) throw Error('LOJA_EM_MOVIMENTO');
   fs.mkdirSync(BK, { recursive: true });
   const bk = {}; for (const f of ['nucleo-acoes-itaim.cjs', 'nucleo-http-itaim.cjs']) { fs.copyFileSync(path.join(D, f), path.join(BK, f)); bk[f] = sha(fs.readFileSync(path.join(BK, f))); } fs.copyFileSync(CFG, path.join(BK, 'config.json')); bk.config = sha(fs.readFileSync(path.join(BK, 'config.json')));
   reg('backup', bk);

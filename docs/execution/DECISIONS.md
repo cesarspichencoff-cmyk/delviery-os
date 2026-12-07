@@ -2744,3 +2744,53 @@ entradas temporárias foram apagadas.
 
 **Alternativa recusada:** ampliar o `authorize` da n para os setores. A mesma função abre o canal de ações e os links das
 TVs, então daria poder do dono a todos.
+
+## D116 — 2026-12-07 — Reboot do caixa: 5298 religada (recibo da Q-031); gatilho e Salão agendados para a noite, não feitos
+
+O caixa ficou desligado de cerca de 04h03 a 10h38 SP de 07/12. Isso tirou do ar as janelas da madrugada (gatilho até 05h00,
+Salão 05h20–05h35) e todas as vigias noturnas.
+
+**5298 (leitura do Gestor que alimenta o Copiloto e a 5397): reproduzido, corrigido, observado.**
+- Sintoma: `ECONNREFUSED` no expediente. As duas recuperações que já existem tentaram 12 vezes, até o limite do dia:
+  `vigia-robo` → `reader-5298-recovery` 6/6, e `acordar-5298` 6/6. O `estado-5298.json` não mudou, porque o processo
+  morria antes de gravar.
+- Causa provada (`conferir-5298.cjs`): a conferência de partida do `servir-5298.cjs` recusa 2 arquivos de 24, os dois da
+  Academia de sacolas (`embalagem-academia.js` e `.json`), trocados em 06/12 08h19Z pela instalação aprovada da Q-031.
+  O recibo `instalacao.json` ficou com os SHAs anteriores, iguais aos do `q031-rollback/manifesto.json`. A 5298 em memória
+  continuou servindo até o reboot.
+- Correção (`religar-5298.cjs`), só se valessem as três condições:
+  - os dois arquivos atuais são byte a byte os do estágio da Q-031;
+  - o recibo tem os SHAs de antes da Q-031;
+  - nenhuma outra divergência.
+  Antes de mexer, cópia do recibo. Escrita atômica, com a marca `ajuste_q031`. Depois o lançador existente sem extração e
+  espera de 200. Se não subir, o recibo antigo volta.
+- Resultado: `servindo` às 15h39Z (12h39 SP). As recuperações automáticas voltam a funcionar em qualquer reboot futuro.
+- O histórico do Teknisa (`atualizar-historico.ps1`) não rodou: no expediente, só o servidor.
+
+**Gatilho das automações: AGENDADO para 07/12 ≥23h35, NÃO instalado.**
+- `TESTE_GATILHO.json` APROVADO (05h45Z), base conferida às 12h42: núcleo, http e gatilho com os mesmos SHAs. As chaves
+  seguem desligadas.
+- Achado que impediria a instalação: o portão "loja fechada" do `instalar-gatilho.cjs` usava "5298 parada". Desde 05/12 a
+  5298 roda sem encerramento programado (`"sem_encerramento_programado"`), então o portão recusaria para sempre.
+- Novo portão: janela 23h30–05h00 E núcleo parado (`/nucleo/estado` sem pedido e `aConferir` vazio). É o mesmo critério da
+  janela do Salão. O resto do instalador não mudou.
+- Cópia no caixa idêntica à do repositório: SHA `b2128fcc…`; o anterior, `073fb1da…`, fica em `.antes-portao-0712`.
+- O `noite-0712.cjs` (oculto, lançado por `.vbs`) roda `aplicar` a partir de 23h35. Com `LOJA_EM_MOVIMENTO`, tenta de novo
+  a cada 10 min até 04h30. Qualquer outro erro: para e registra em `RESULTADO_GATILHO_NOITE.json`.
+
+**Salão: AGENDADO para 08/12 05h20–05h35, NÃO instalado.**
+- `janela-salao-0812.cjs` (SHA `d593d392…`) é a v2 com a data trocada e sem laboratório novo.
+- O laboratório de 06/12 23h45 PASSOU: original rasgou 4 vezes, estável 0. O módulo tem o mesmo SHA (`6b3ae6e0…`), e o
+  portão c confere isso.
+- A segunda execução do laboratório, às 23h50, falhou (`NativeCommandError`) por correr sobre a raiz da primeira. Ela não
+  sobrescreveu o `RESULTADO_LAB_ESTAVEL.json`.
+- `--diagnostico` às 12h41: `base_ok` true; Delivery RUNNING com 0 falhas; Salão fresco; ponte 10/10 aceita.
+- Portões, backup, medição e reversão são os da v2.
+
+**Ficha:** a vigia (`aguardar-ficha.cjs`) só age até 09h45. O mesmo `noite-0712.cjs` a relança às 00h05 de 08/12 a 14/12.
+Antes, apaga a trava só se ela for anterior ao boot.
+
+**Limite declarado:** se o caixa desligar de novo, o `noite-0712.cjs` morre com ele. Não foi posto na inicialização do
+Windows, para não criar uma configuração permanente nova.
+
+**Alternativa recusada:** relaxar a conferência de partida da 5298. Ela pegou exatamente a deriva que devia pegar.
