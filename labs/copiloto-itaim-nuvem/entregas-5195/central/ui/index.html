@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ENTREGAS · Central de acompanhamento</title>
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/central/vendor/leaflet.css" />
+  <link rel="stylesheet" href="/central/central.css" />
+</head>
+<body>
+  <header class="c-top shell-deep">
+    <div class="c-brand">TATÁ <span>Itaim</span></div>
+    <div class="c-title"><p class="label-meta">Entregas</p><h1>Central de acompanhamento</h1></div>
+    <div class="c-meta">
+      <span id="cClock" class="mono"></span>
+      <span id="cSync" class="c-sync" role="status">Conectando…</span>
+      <button type="button" id="cTiles" class="c-toggle" aria-pressed="false" title="Usa os mapas do OpenStreetMap pela internet">Mapa detalhado</button>
+      <a class="c-back" href="/console/">Console</a>
+    </div>
+  </header>
+
+  <main class="c-surface" id="cSurface" data-focus="none">
+    <section class="c-rail" aria-labelledby="cRailTitle">
+      <p class="label-meta" id="cRailTitle">Na rua agora</p>
+      <ol id="cTrips" class="c-trips" aria-live="polite"></ol>
+      <p id="cCalm" class="c-calm" hidden>Nenhuma viagem na rua agora.<br /><span>Quando um motoboy sair, ele aparece aqui e no mapa.</span></p>
+      <div class="c-learn" aria-labelledby="cLearnTitle">
+        <p class="label-meta" id="cLearnTitle">Aprendizado das viagens</p>
+        <p id="cLearn" class="c-learn-text">—</p>
+      </div>
+      <p class="c-privacy">Localização só durante a viagem de trabalho. Ao encerrar, ficam apenas tempo, distância e desempenho — sem trajeto, endereço ou cliente.</p>
+    </section>
+
+    <div class="c-map-wrap">
+      <div id="cMap" class="c-map" role="application" aria-label="Mapa das viagens do Itaim"></div>
+      <div class="c-legend" aria-hidden="true">
+        <span><i class="lg lg-trail"></i>percorrido</span>
+        <span><i class="lg lg-pred"></i>previsto pelas ruas</span>
+        <span><i class="lg lg-gap"></i>sem sinal (não é parada)</span>
+        <span><i class="lg lg-stop"></i>parada observada</span>
+      </div>
+    </div>
+
+    <aside class="c-detail" id="cDetail" aria-labelledby="cDetailName" hidden>
+      <button type="button" class="c-close" id="cClose" aria-label="Fechar detalhes">×</button>
+      <p class="label-meta" id="cDetailState"></p>
+      <h2 id="cDetailName" tabindex="-1"></h2>
+      <p class="sub-human" id="cDetailSignal"></p>
+      <dl class="c-facts" id="cFacts"></dl>
+      <p class="label-meta">Próximas entregas</p>
+      <ol class="c-stops" id="cStops"></ol>
+      <p class="c-suggest" id="cSuggest" hidden></p>
+      <p class="c-basis" id="cBasis"></p>
+      <div id="cObserved"></div>
+    </aside>
+  </main>
+  <noscript>A central precisa de JavaScript.</noscript>
+  <script src="/central/vendor/leaflet.js"></script>
+  <script type="module" src="/central/central.js"></script>
+</body>
+</html>

@@ -15,7 +15,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const qr=(txt,px=140)=>{const m=qrMatriz(txt),n=m.size+8;let r='';for(let y=0;y<m.size;y++)for(let x=0;x<m.size;x++)if(m.dark(y,x))r+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${r}" fill="#000"/></svg>`};
 const APP='https://tata-delivery-os.tata-selecao.workers.dev',OP=APP+'/operacao-real#/copiloto?unidade=ITAIM&menu=',RIDER='https://tata-entregas-itaim.tata-selecao.workers.dev/rider-mobile/',E5195='http://127.0.0.1:5195/console/';
 const c=s=>`<code>${esc(s)}</code>`;
-const TROCA_5195='07/12/2026, 15h31';
+const TROCA_5195=STATUS.codigos_trocados_em;
 
 // TVs (links já validados contra /api/tv/quadro).
 const links=fs.readFileSync(path.join(cofre,'LINKS_TVS_ITAIM.txt'),'utf8');
@@ -48,7 +48,7 @@ let h=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Acessos pr
 <p class="aviso">PRIVADO. Não imprimir em área comum, não mandar por WhatsApp ou e-mail aberto, não fotografar. Quem tem um código abaixo age com aquele perfil. Código vazado: avise para trocar.</p>
 <h2>Como entrar — vale para todos</h2>
 <p><b>DeliveryOS na nuvem:</b> ${c(APP)}. Login com e-mail e senha da própria pessoa; <b>nenhuma senha está guardada aqui nem no DeliveryOS</b>. Esqueceu: ${c(APP+'/recuperar-senha')}. Cada perfil tem <b>um</b> e-mail. Quem ainda não tem conta faz o primeiro acesso e pede o perfil; <b>só o César aprova</b>, em ${c(APP+'/usuarios')}. A conta ativa abre direto no menu do seu setor, em leitura: ninguém além do César dispara ação, vê os links das TVs ou aprova acessos. Contas de setor e da gerência ficam conectadas por até 7 dias no mesmo aparelho.</p>
-<p><b>No caixa</b> (só abrem no próprio caixa): Copiloto ${c('http://127.0.0.1:5397/')} · SAC ${c('http://127.0.0.1:5397/sac')} · Entregas ${c(E5195)} (cada perfil com o seu código).</p>`;
+<p><b>No caixa</b> (só abrem no próprio caixa): Copiloto ${c('http://127.0.0.1:5397/')} · SAC ${c('http://127.0.0.1:5397/sac')} · Entregas ${c(E5195)} (cada perfil com o seu código) · Central de acompanhamento ${c('http://127.0.0.1:5195/central/')} (Operador, Líder e Gerente, com o mesmo código; motoboy não).</p>`;
 
 const sec=(titulo,corpo)=>`<div class="setor"><h2>${titulo}</h2>${corpo}</div>`;
 h+=sec('1. Gerência',`<h3>César (dono)</h3>${ficha([['Link',c(APP)],['Usuário',situacao('cesar')],['Como entra','E-mail e senha pessoais.'],['Pode','Tudo: operação, Salão, Delivery, Gestão, SAC, Etiquetas, Motoboys, Entregas em rota; <b>aprova acessos</b> em '+c(APP+'/usuarios')+'; mostra os <b>links e QR das TVs</b> (Gestão → TVs).'],['Entregas (caixa)','Perfil <b>Gerente</b>: usuário '+c(perfil5195('gerente').actor_id)+' · código '+c(perfil5195('gerente').token)+'. Encerra viagem com motivo.']])}

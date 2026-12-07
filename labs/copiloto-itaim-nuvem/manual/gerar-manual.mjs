@@ -17,7 +17,7 @@ let h=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Manual ope
 <small>Versão de ${esc(STATUS.data)}. Endereços conferidos em ${esc(STATUS.conferido)}. Este manual não tem senha, código nem link de TV: esses ficam no arquivo privado do César (<b>ACESSOS_PRIVADOS_TATA_ITAIM.pdf</b>).</small>
 <div class="box"><b>Em uma frase:</b> a equipe trabalha como sempre no Gestor de Pedidos e no Teknisa; o DeliveryOS lê, organiza e mostra.
 ${esc(STATUS.automacoes_resumo)} Cada setor entra no DeliveryOS com a própria conta, aprovada pelo César. Entregas fica no caixa; as TVs de produção abrem por link; o motoboy usa o app do aparelho vinculado.</div>
-<div class="box"><b>Códigos do Entregas trocados em 07/12/2026, 15h31.</b> Os quatro códigos (Atendimento/Operador, Filho, Gerente e Líder) mudaram por segurança; as permissões de cada um continuam as mesmas. Os códigos antigos não entram mais. Quem estava com o Entregas aberto toca <b>Sair</b> e entra com o código novo; o Filho faz o mesmo no app dos motoboys. Os códigos novos estão só no arquivo privado do César; o arquivo de códigos que existia no caixa foi esvaziado.</div>
+<div class="box"><b>Códigos do Entregas trocados em ${esc(STATUS.codigos_trocados_em)}.</b> Os quatro códigos (Atendimento/Operador, Filho, Gerente e Líder) mudaram por segurança; as permissões de cada um continuam as mesmas. Os códigos antigos não entram mais. Quem estava com o Entregas aberto toca <b>Sair</b> e entra com o código novo; o Filho faz o mesmo no app dos motoboys. Os códigos novos estão só no arquivo privado do César; o arquivo de códigos que existia no caixa foi esvaziado.</div>
 
 <h2>1. Endereços (conferidos)</h2>
 <table><tr><th>O quê</th><th>Endereço</th><th>Quem abre</th><th>Conferido</th></tr>
@@ -33,6 +33,7 @@ ${linha('Etiquetas (atalho)',c(OP+'etiquetas'),'Contas ativas','idem')}
 ${linha('TVs da produção (links e QR)',c(OP+'tvs'),'Só o César','idem')}
 ${linha('Entregas em rota (nuvem)',c(APP+'/operacao-real#/entregas?unidade=ITAIM'),'Contas ativas','idem')}
 ${linha('<b>Entregas</b> e <b>Console do Líder</b>','Atalho <b>Entregas</b> no caixa ('+c('http://127.0.0.1:5195/console/')+')','Operador, Líder, Gerente (cada um com o seu código)','<span class=ok>200 no caixa; 4 perfis entram</span>')}
+${linha('<b>Central de acompanhamento</b> (mapa das viagens)','Link <b>Central no mapa</b> no Entregas ('+c('http://127.0.0.1:5195/central/')+')','Operador, Líder, Gerente (o mesmo código do Entregas); motoboy não','<span class="'+(STATUS.central_ok?'ok':'pend')+'">'+esc(STATUS.central_estado)+'</span>')}
 ${linha('<b>Copiloto do caixa</b> (Agora, impressões, sacolas)',c('http://127.0.0.1:5397/'),'Equipe no caixa','<span class=ok>no ar no caixa</span>')}
 ${linha('<b>SAC do caixa</b>',c('http://127.0.0.1:5397/sac'),'Equipe no caixa','<span class=ok>200</span>')}
 ${linha('<b>Aplicativo dos motoboys</b>',c(RIDER),'Motoboy, aparelho vinculado','<span class=ok>200</span>')}
@@ -83,7 +84,14 @@ ${linha('TVs (Sushi 1-3, Cozinha, Motoboys)','Link de cada TV (arquivo privado)'
 <h3>Líder do Delivery e Gerente</h3><ul>
 <li>Entram no Entregas com o próprio código. Só eles veem <b>Encerrar viagem</b>, sempre com motivo; o nome do perfil fica gravado na linha do tempo.</li>
 <li>Encerramento administrativo <b>não</b> confirma entrega: a tela diz isso. Use só quando a viagem de fato acabou e o app não fechou.</li></ul>
-<h3>Motoboy</h3><ul><li>Abre o app no aparelho vinculado e segue o fluxo: saída, entrega, retorno. O GPS só liga durante a viagem.</li>
+<h3>Central de acompanhamento (Gerência e Expedição)</h3><ul>
+<li>No Entregas, toque <b>Central no mapa</b> (ou abra ${c('http://127.0.0.1:5195/central/')} no caixa, já com o código). À esquerda, quem está na rua; no mapa, a loja, os destinos numerados e a rota pelas ruas.</li>
+<li>Toque um motoboy para ver a viagem inteira: há quanto tempo está na rua, próximas entregas com horário previsto, volta prevista à TATÁ, distância que falta, última atualização e atrasos. Toque de novo, no ×, ou Esc para fechar. O mapa se atualiza sozinho a cada 8 s sem mudar o zoom nem a posição que você escolheu.</li>
+<li><b>Como ler:</b> linha cheia escura = trajeto percorrido (GPS real); tracejado verde = caminho previsto pelas ruas; tracejado cinza = <b>sem sinal — não é parada</b>; losango = parada observada (2 min ou mais no mesmo lugar, com sinal). “Passou do previsto” = o plano de saída já venceu e não há posição para recalcular; a central não inventa hora.</li>
+<li><b>Sequência sugerida:</b> quando outra ordem economiza 2 min ou mais, a central mostra. É só sugestão; a decisão é da equipe. Os tempos são do motor de rotas, sem trânsito ao vivo; depois de 5 viagens reais em cada recorte (região, horário, número de entregas) passam a ser ajustados pelo que de fato aconteceu.</li>
+<li><b>GPS:</b> ${esc(STATUS.gps_estado)}</li>
+<li><b>Privacidade:</b> só Gerência e Expedição abrem a central; o painel dos motoboys na TV continua só informativo, sem endereço nem trajeto. Encerrada a viagem, ficam só tempo, distância e desempenho, sem coordenada, endereço, cliente ou nome.</li></ul>
+<h3>Motoboy</h3><ul><li>Abre o app no aparelho vinculado e segue o fluxo: saída, entrega, retorno. ${esc(STATUS.gps_motoboy)}</li>
 <li>Aparelho novo ou trocado: o app mostra “ID deste aparelho” e “Código de vínculo”. Mande os dois ao César; o vínculo é um ato administrativo no caixa.</li></ul>
 <h3>Produção (Sushi, Cozinha)</h3><ul><li>As TVs só mostram. Ninguém toca nelas no turno. Tela com aviso de código: chame a gerência (§4).</li></ul>
 <h3>Assistente e Foco (Gerência)</h3><ul><li>O histórico cresce sozinho pela ponte do caixa, sem tela aberta. As médias são reais; sem dado, a tela diz que não há dado.</li></ul>
