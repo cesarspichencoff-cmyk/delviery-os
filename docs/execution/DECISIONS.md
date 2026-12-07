@@ -2915,3 +2915,44 @@ ou WhatsApp configurado no caixa; a nuvem não tem rota de alerta). Fica para o 
 
 **Alternativas recusadas:** mostrar os códigos ao César na conversa (é o vazamento de novo); trocar só os vazados de
 uma vez sem conferir os antigos (troca sem prova); mandar aviso por e-mail inventado ou por canal novo.
+
+## D119 — 2026-12-07 — Saúde do caixa na Gestão (revisão q), avisos com impacto, e-mail indisponível pelos mecanismos existentes
+
+Pedido do César (07/12, fim da tarde): avisos de falha crítica persistente pelo e-mail da Gerência e pelos mecanismos
+existentes; estado de saúde discreto na Gerência do app; aviso só com impacto operacional (leitor indisponível, perda
+prolongada de comunicação, automações indisponíveis, falha no app dos motoboys, recuperação malsucedida), com problema,
+horário, impacto, tentativa e situação, e aviso de restabelecimento; nada por oscilação; sem infraestrutura paga nem
+serviço externo novo; se o e-mail não existir pelos mecanismos atuais, fica o indicador.
+
+**E-mail: indisponível pelos mecanismos existentes.** Nenhum código do sistema envia e-mail (sem SMTP, sem binding de
+envio no Worker, sem serviço de mensagens); o único e-mail que sai é o do Firebase (confirmação e senha), que não leva
+texto livre. Criar envio seria serviço novo. Decisão do próprio pedido: fica o indicador na Gestão.
+
+**Indicador na Gestão — revisão 07/12-q `7fdf5085` no ar (rollback `a61f2e40`, a p), 07/12 17h59.**
+- `servidor/saude-caixa-q.mjs`, camada na frente da p. `POST /api/caixa-saude/ingest`: retrato assinado com a MESMA
+  chave Ed25519 da ponte (`READER_BRIDGE_PUBLIC_KEY`), envelope fechado, emitido há ≤ 2 min, sequência estritamente
+  crescente; guarda só o último no D1 (`caixa_saude_q`, criada no primeiro retrato). `GET /api/gerencia/saude-caixa`:
+  dono pela porta do canal de ações da o (como as TVs) ou gerência individual ativa; 401 anônimo, 403 outro site.
+  Sem notícia por 15 min → `SEM_NOTICIA`: a perda de comunicação é decidida na nuvem.
+- `assets/surfaces/saude-caixa.js`: no topo da Gestão, "Caixa: tudo funcionando · conferido às …"; com problema,
+  problema, desde, impacto, recuperação e situação; "Caixa sem comunicação" quando a nuvem não recebe. Some quando volta.
+- Publicação pelo roteiro da p (trava, cabeça = no ar, servidor/assets conferidos, 24 suítes no pacote, smoke, TV,
+  estação, portão, linhagem). Prova: `qa/saude-caixa-q.test.mjs` **33/33**, **15 mutantes vermelhos**.
+- **Ponta a ponta observada:** passada do supervisor às 18h02 → nuvem 200 → linha no D1 com 8 componentes, 0 problemas.
+  A tela logada da Gestão **não foi vista** por mim (sem credencial de gerência); coberta pelo teste do cartão real.
+
+**Supervisor `ecca9f65` no caixa (07/12 18h01, backup `.antes-d119`).**
+- `criticosDe`: só falha com impacto, por categoria — leitor (5298 no horário da loja, Salão, Delivery), comunicação
+  (ponte), automações (5397, vigia do robô), motoboys (5195, 5196), recuperação (partida divergente, reversão do gatilho
+  não conferida, Salão em erro, supervisor falhando). Cada uma com problema, desde, impacto, tentativa e situação.
+- Oscilação não avisa: crítico só com 30 min fora ou as 12 tentativas do dia esgotadas (regra do D118, mantida).
+  `FALHA` uma vez, `AINDA_EM_FALHA` no máximo a cada 24 h, `NORMALIZADO` uma vez.
+- Retrato assinado a cada passada (`loadKey` da ponte, DPAPI do usuário do caixa); falha no envio nunca derruba a passada.
+- Prova: `qa/supervisor-itaim.test.mjs` **65/65** (Q1–Q9, inclusive assinatura do supervisor conferida pela camada real
+  da nuvem); mutantes **13/13** vermelhos.
+
+**Não observado (agendado, não feito):** gatilho a partir de 07/12 23h35; Salão em 08/12 05h20–05h35; um aviso real
+de falha; a linha da Gestão vista numa sessão de gerência.
+
+**Alternativas recusadas:** enviar e-mail pelo conector Gmail desta sessão (não é mecanismo do sistema e pararia com a
+sessão); serviço de e-mail transacional (serviço externo novo); avisar a cada passada fora (oscilação).
