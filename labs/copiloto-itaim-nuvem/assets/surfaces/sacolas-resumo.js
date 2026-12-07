@@ -36,12 +36,12 @@ export function resumoSacolas(v,now=__agoraLeitura()){
 }
 
 const linha=(rotulo,n)=>n?'<li>'+esc(rotulo)+': <strong>'+esc(n)+'</strong></li>':'';
-export function sacolasResumoView(v,now=__agoraLeitura()){
+export function sacolasResumoView(v,now=__agoraLeitura(),confirmadas=null){
  const x=resumoSacolas(v,now);
  if(!x)return '<section class="real-card" data-sacolas-resumo><h2>Sacolas</h2><p>Sem lista de pedidos nesta leitura. Nenhuma previsão nem confirmação a mostrar.</p></section>';
  const r=x.regra,e=x.encaixe;
  return '<section class="real-card" data-sacolas-resumo><h2>Sacolas · só previsão</h2>'
-  +'<p data-sacolas-confirmado><strong>Confirmado na montagem: sem registro.</strong> A contagem física das sacolas não chega ao sistema; tudo abaixo é previsão para conferir na bancada.</p>'
+  +(confirmadas instanceof Map&&confirmadas.size?'<p data-sacolas-confirmado><strong>Confirmado pela equipe hoje: '+esc(confirmadas.size)+' '+(confirmadas.size===1?'pedido':'pedidos')+'</strong> (aviso de sacolas enviado pelo canal do caixa): '+[...confirmadas].slice(-8).map(([c,n])=>'#'+esc(c)+' · '+esc(n)+' sacolas').join(' · ')+'. Os demais seguem só previsão.</p>':'<p data-sacolas-confirmado><strong>Confirmado na montagem: sem registro.</strong> A contagem física das sacolas não chega ao sistema; tudo abaixo é previsão para conferir na bancada. Conferiu? Use “Avisar sacolas” acima: o aviso confirmado passa a contar aqui.</p>')
   +'<h3>Previsão pela regra de montagem · '+esc(x.ativos)+' pedidos ativos</h3><ul>'
   +linha('1 sacola',r.uma)+linha('2 ou mais sacolas (latas ou garrafas)',r.duas_ou_mais)+(r.separacao?'<li>Quente e frio separados dentro da sacola, sacolas externas a medir no balcão: <strong>'+esc(r.separacao)+'</strong>'+(x.separacao_simula_2_ou_mais?' · o encaixe simula 2 ou mais sacolas em '+esc(x.separacao_simula_2_ou_mais):'')+'</li>':'')+linha('Regras divergentes',r.divergentes)+linha('Sem regra aplicável',r.sem_regra)+'</ul>'
   +'<h3>Encaixe simulado das caixas</h3><ul>'

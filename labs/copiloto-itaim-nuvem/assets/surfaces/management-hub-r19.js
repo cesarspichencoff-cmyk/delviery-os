@@ -1,6 +1,10 @@
 // Navigation only: no new source, permission, action or operational claim.
 const href=q=>'#/copiloto?unidade=ITAIM&menu='+q;
 const operation = [
+ // Estação TATÁ (R7, 07/12): os módulos que já existem, num grupo só, para o monitor touch. Só navegação.
+ ['Estação TATÁ', [
+  ['Agora · Foco do turno', href('agora')], ['Praças', href('pracas')], ['Montagem · bancada', href('boqueta')], ['Impressões', href('imprimir')], ['Gerência', href('gestao')], ['TVs da produção', href('tvs')]
+ ]],
  ['Atendimento', [
   ['Salão', href('salao')], ['Pedidos do delivery', href('delivery')], ['Prazos', href('atrasos')], ['Atendimento ao cliente · SAC', href('atendimento')]
  ]],
