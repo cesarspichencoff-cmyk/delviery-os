@@ -2794,3 +2794,64 @@ Antes, apaga a trava só se ela for anterior ao boot.
 Windows, para não criar uma configuração permanente nova.
 
 **Alternativa recusada:** relaxar a conferência de partida da 5298. Ela pegou exatamente a deriva que devia pegar.
+
+## D117 — 2026-12-07 — Supervisor permanente do caixa, instalação que atualiza a conferência, aviso de sacolas pelas contas da equipe (revisão p)
+
+Pedido do César (07/12, a partir de `2fde6208`, "MISSÃO FINAL"): recuperação automática definitiva no Windows pelo
+Agendador existente, sem processos temporários; instalação que atualiza a conferência de partida sem desligar guarda;
+instalações nas janelas programadas sem laboratório novo; cada setor fazendo o próprio trabalho sem a conta pessoal do
+César, com aprovação da Gerência e permissão individual; manual e arquivo privado atualizados.
+
+**Recuperação: supervisor permanente registrado e OBSERVADO rodando (07/12 13h49).**
+- Tarefa `DeliveryOS-Itaim-Supervisor` (oculta: `wscript //B` → `supervisor-itaim.vbs` → `node supervisor-itaim.cjs`),
+  no logon e a cada 5 minutos. Passada sem memória: estado em `supervisor\estado.json`, log em `supervisor.log`.
+- Confere sete componentes: por porta a vigia do robô do Gestor (5395), o núcleo (5397), o leitor 5298, o Entregas
+  (5195) e o gateway HTTPS (5196); por frescor a ponte e o leitor do Salão. Religa **pelos caminhos que já existiam**
+  (a vigia de inicialização, que religa 5397 e 5298; as tarefas de recuperação do Entregas, do gateway, da ponte e do
+  Salão), com os limites de tentativa deles. Não cria processo duplicado: só religa o que está fora.
+- Em toda passada confere a partida da 5298 contra `instalacao.json`: a deriva que derrubou o caixa em 07/12 (D116)
+  passa a aparecer no mesmo dia, não no reboot seguinte.
+- Assume as janelas que eram de processos temporários: gatilho (23h35–04h30, `instalar-gatilho.cjs aplicar`, 3 falhas
+  = espera a noite seguinte), Salão (lança `janela-salao-auto.cjs` entre 05h00 e 05h30; instala só 05h20–05h35 com os
+  portões da v2; trava e resultado próprios) e ficha (00h05–09h30). O `noite-0712.cjs` e as vigias temporárias foram
+  aposentados (`aposentar-temporarios.cjs`); nada na inicialização aponta para eles.
+- Prova: `qa/supervisor-itaim.test.mjs` 40/40. Não houve reboot para testar (expediente).
+
+**Integridade das instalações: o instalador atualiza a conferência no mesmo passo.**
+- `caixa-supervisor/manifesto-partida.cjs` `escrever(destino, buf, origem)`: grava o arquivo e a linha dele no
+  `instalacao.json` de forma atômica, com cópia em `claude-0612\manifestos-backup`, e confere depois. A guarda de partida
+  da 5298 não foi relaxada.
+- O instalador da Q-031 (`sacolas-q031/instalar-q031-caixa.cjs`, caixa = repositório `89cb43ea…`) passou a gravar por
+  ele na instalação e na reversão. O modelo segue testável sem o caixa (`Q031_TESTE_D`).
+
+**Aviso de sacolas pelas contas da equipe: revisão 07/12-p no ar, `a61f2e40` (rollback `cc7656bc`, a o).**
+- `servidor/acoes-setores-p.mjs`, camada na frente da o: só os quatro caminhos `/api/actions/*`. Conta Delivery ativa e
+  gerência individual (Binho, Cinthia) recebem o canal **só com AVISO**: confirmar e consultar conferem o tipo gravado; o
+  autor (`por`) vai no registro. César, Atendimento e quem não é elegível seguem para a o sem mudança.
+- **O Pronto continua no Gestor, sem ação duplicada:** sem PRONTO na capacidade, o adaptador responde 422 "nesta conta o
+  Pronto é dado no Gestor" e a tela diz isso. O aviso pela conta da equipe é o gesto humano "Conferi N sacolas"; a
+  previsão exata do motor nunca vira conferida.
+- Mesma chave de ligação (`APP_R84_ENABLE`), mesmo armazenamento, nenhum segredo, tabela ou binding novo.
+- Prova antes: `qa/acoes-setores-p.test.mjs` 38/38, 14/14 mutantes vermelhos (um cego achado e apertado: a tela exige
+  "Gestor" no motivo e nenhuma escrita). Prova depois: `RECIBO_REVISAO_0712_P.json`, 16 conferências, incluindo cinco
+  rotas originais iguais, TVs na sua praça, estação R6 íntegra e portão com `/usuarios` e ações 401 para anônimo.
+- Impressões são do navegador e funcionam em qualquer conta ativa; Salão, Sushi e Bar não têm ação no iFood.
+
+**Acessos: os da revisão o preservados; manual e arquivo privado regenerados (14h06).**
+- Contas no D1 às 14h10: César e Atendimento ativas; Salão, Sushi, Bar, Delivery, Binho e Cinthia
+  `pending_activation`; Gerência coletiva bloqueada. Nenhum e-mail inventado, nenhuma conta ativada por mim.
+- `ACESSOS_PRIVADOS_TATA_ITAIM.pdf` e `MANUAL_OPERACIONAL_TATA_ITAIM.pdf` no cofre local
+  (`%LOCALAPPDATA%\TATA\EstacaoTataR6`). Os códigos dos perfis da 5195 vieram cifrados (RSA-OAEP + AES-GCM);
+  envelope, chave de transporte e entradas temporárias apagados.
+- **Incidente declarado:** ao abrir o envelope, o resumo que eu imprimi não reconheceu o formato `users` e mostrou os
+  quatro códigos dos perfis da 5195 na saída da sessão (arquivo local da sessão neste computador; nada em área
+  pública). A 5195 só escuta em 127.0.0.1 do caixa. Trocar esses quatro códigos fica como ação recomendada.
+
+**Não observado (agendado, não feito):** gatilho a partir de 07/12 23h35; Salão em 08/12 05h20–05h35; ficha presa à
+viagem humana TR-9f4bb7b8; primeiro aviso real por conta de equipe.
+
+**Limites declarados:** se o caixa desligar no meio da medição do Salão, a instalação fica e a reversão automática por
+piora não acontece. Alertas do supervisor ficam só no `estado.json` (nenhum envio).
+
+**Alternativas recusadas:** pôr o `noite-0712.cjs` na inicialização (seria mais um temporário permanente); desligar ou
+afrouxar a conferência de partida; dar PRONTO às contas da equipe (duplicaria o Pronto do Gestor).

@@ -50,11 +50,11 @@ ${STATUS.nota_caixa?'<p class="box"><b>Atenção:</b> '+esc(STATUS.nota_caixa)+'
 <p>Cada perfil tem <b>um</b> e-mail (pessoal, ou o do setor para a estação coletiva). O usuário de cada um, quando a conta já está ativa, está no arquivo privado. Contas de setor e da gerência ficam conectadas até 7 dias no mesmo aparelho; quem não tem conta ativa fica no máximo 1 hora e só vê a tela de pedir acesso.</p>
 <table><tr><th>Setor / perfil</th><th>Link</th><th>Como entra</th><th>Pode</th><th>Não pode</th><th>Situação (${esc(STATUS.conferido_contas)})</th></tr>
 ${linha('<b>César</b> (gerência, dono)',c(APP),'E-mail e senha pessoais','Tudo; <b>aprova acessos</b> em '+c('/usuarios')+'; links e QR das TVs; Entregas como Gerente','—','<span class=ok>ativa</span>')}
-${linha('<b>Binho, Cinthia</b> (gerência individual)',c(OP+'gestao'),'Conta pessoal (pedir “Binho · Gerência” / “Cinthia · Gerência”)','Operação real em leitura + Gestão (histórico, ações do dia)','Aprovar acessos, links das TVs, disparar ações','<span class=pend>'+esc(STATUS.contas.binho)+' / '+esc(STATUS.contas.cinthia)+'</span>')}
+${linha('<b>Binho, Cinthia</b> (gerência individual)',c(OP+'gestao'),'Conta pessoal (pedir “Binho · Gerência” / “Cinthia · Gerência”)','Operação real em leitura + Gestão (histórico, ações do dia); <b>aviso de sacolas</b> pelo canal','Aprovar acessos, links das TVs, Pronto pelo canal (é no Gestor)','<span class=pend>'+esc(STATUS.contas.binho)+' / '+esc(STATUS.contas.cinthia)+'</span>')}
 ${linha('<b>Salão</b> (estação coletiva)',c(OP+'salao'),'Conta do setor (pedir “Salão”)','Operação real em leitura, hub do Salão','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.salao)+'</span>')}
 ${linha('<b>Sushi</b> (estação coletiva)',c(OP+'agora'),'Conta do setor (pedir “Sushi”)','Operação real em leitura; TVs do Sushi pelo link','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.sushi)+'</span>')}
 ${linha('<b>Bar</b> (estação coletiva)',c(OP+'agora'),'Conta do setor (pedir “Bar”)','Operação real em leitura','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.bar)+'</span>')}
-${linha('<b>Delivery</b> (estação coletiva)',c(OP+'delivery'),'Conta do setor (pedir “Delivery”)','Operação real em leitura, Delivery, ações do dia','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.delivery)+'</span>')}
+${linha('<b>Delivery</b> (estação coletiva)',c(OP+'delivery'),'Conta do setor (pedir “Delivery”)','Operação real em leitura, Delivery, ações do dia; <b>aviso de sacolas</b> pelo canal (“Conferi N sacolas”)','Gestão, aprovar, TVs, Pronto pelo canal (é no Gestor)','<span class=pend>'+esc(STATUS.contas.delivery)+'</span>')}
 ${linha('<b>Atendimento</b> (estação do Delivery)',c(APP),'Conta Atendimento (existente)','Tela Atendimento: comanda ↔ código iFood','O resto do DeliveryOS','<span class=ok>ativa</span>')}
 ${linha('<b>Líder do Delivery</b>','Entregas no caixa','Código “Líder” (arquivo privado)','Despachar, acompanhar, <b>encerrar viagem com motivo</b>','—','<span class=ok>ativo</span>')}
 ${linha('<b>Gerente da loja</b>','Entregas no caixa','Código “Gerente”','Igual ao Líder','—','<span class=ok>ativo</span>')}
@@ -68,6 +68,7 @@ ${linha('TVs (Sushi 1-3, Cozinha, Motoboys)','Link de cada TV (arquivo privado)'
 <li>Entra com e-mail e senha. Aparece só <b>Solicitar acesso</b>: escolhe o perfil (Salão, Sushi, Bar, Delivery, Binho · Gerência, Cinthia · Gerência) e envia.</li>
 <li><b>César</b> abre ${c(APP+'/usuarios')}, confere o e-mail e toca <b>Aprovar</b> (ou Recusar). Só a conta do César aprova; isso é regra do banco, não da tela.</li>
 <li>A pessoa sai e entra de novo: abre direto no menu do setor.</li></ol>
+<p><b>Aviso de sacolas pelas contas da equipe</b> (desde a revisão 07/12-p): com a conta <b>Delivery</b> ativa, ou a de <b>Binho</b> ou <b>Cinthia</b>, o toque <b>Conferi N sacolas</b> (2 a 9) na ficha do pedido manda o aviso ao cliente pelo mesmo canal do caixa que o César usa: o caixa revalida o pedido e não repete aviso já enviado. O <b>Pronto</b> continua no Gestor: nessas contas a ficha não oferece o botão e diz isso. Impressões são do navegador e funcionam em qualquer conta ativa. Salão, Sushi e Bar não têm ação no iFood.</p>
 <small>Senhas: o DeliveryOS não guarda nenhuma. Esqueceu: ${c(APP+'/recuperar-senha')}. Perfil já ocupado não pode ser pedido de novo; a conta coletiva da Gerência é bloqueada por desenho.</small>
 
 <h2>3. O que cada um faz no turno</h2>
@@ -127,7 +128,7 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <li>Marque <b>“Entendo que isto não confirma nenhuma entrega”</b> e toque <b>Confirmar</b>.</li>
 <li>Pronto: a viagem passa a “Encerramento administrativo · não confirma entrega · por lider-itaim”. A entrega fica como estava, porque nada foi confirmado.</li></ol>
 <h3>6.2 Ficha de Entregas — <span class=pend>automática depois do 6.1</span></h3>
-<p>Ninguém precisa fazer nada. Toda madrugada entre 00h05 e 00h30, até ${esc(STATUS.fichaAte)}, o caixa confere: loja fechada, <b>zero viagens ativas</b> e nada pendente de sincronizar. Com as três condições, instala a ficha; se faltar uma, tenta na madrugada seguinte. Se a viagem antiga continuar aberta até ${esc(STATUS.fichaAte)}, ou se o caixa for reiniciado antes, essa tentativa automática para e precisa ser rearmada.</p>
+<p>Ninguém precisa fazer nada. Toda madrugada, entre 00h05 e 09h30, o supervisor do caixa confere a cada 5 minutos: loja fechada, <b>zero viagens ativas</b> e nada pendente de sincronizar. Com as três condições, instala a ficha (com backup e retorno automático); se faltar uma, tenta na passada seguinte. Não há data-limite e reiniciar o caixa não interrompe: a tarefa volta sozinha no logon. O supervisor nunca encerra viagem.</p>
 <h3>6.3 Permissão da outbox (César) — <span class=pend>a fazer, 1 minuto</span></h3>
 <p><b>Para quê:</b> o serviço do Entregas passa a contar os itens pendentes de envio (coluna ${c('state')} de ${c('platform.outbox')}), sem ler o conteúdo nem poder escrever. Hoje essa contagem falha por falta de permissão.</p><ol>
 <li>No caixa, abra o Explorador de Arquivos e cole na barra de endereço: ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\infra')}</li>
@@ -142,7 +143,9 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 
 <h2>7. Se algo parar</h2><ul>
 <li><b>Entregas e o acesso HTTPS do motoboy</b> se recuperam sozinhos pelas tarefas do caixa. O NetBird não é mais necessário.</li>
-<li><b>Leitor do Delivery</b>: se parar, o supervisor do leitor reinicia sozinho. Ele dorme às 23h05 por desenho; isso não é queda.</li>
+<li><b>Supervisor do caixa</b> (tarefa ${c('DeliveryOS-Itaim-Supervisor')}, oculta, no logon e a cada 5 min): confere Copiloto 5397, leitura do Gestor 5298, vigia, Entregas, acesso HTTPS, ponte, leitores do Salão e do Delivery. Religa só pelos caminhos que já existem (no máximo 12 vezes por dia por componente, 15 min entre tentativas), nunca mata processo e nunca reinicia o computador. Em toda passada confere também a partida da 5298, para uma divergência aparecer na hora e não só no próximo reinício. Estado em ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\supervisor\\estado.json')}.</li>
+<li><b>Caixa desligado ou reiniciado</b>: ligue e entre no Windows com o usuário de sempre. Em poucos minutos tudo volta sozinho; instalação pendente acontece na próxima janela segura.</li>
+<li><b>Leitor do Delivery</b>: se parar, o supervisor do leitor reinicia sozinho.</li>
 <li><b>Tela do DeliveryOS diz “sem dado”</b>: é verdade, não erro. O sistema nunca preenche com estimativa.</li>
 <li><b>Nada de laboratório nem instalação no caixa durante o expediente.</b></li></ul>
 </body></html>`;
