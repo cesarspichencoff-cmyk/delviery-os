@@ -2422,3 +2422,45 @@ localmente (`qrcode` 1.5.4, MIT) e some em 10 min. Nenhum código nos assets. Pr
 
 **Publicação:** versão `f43606b3` (rollback `407aec84`), 14 checagens no recibo, linhagem registrada; `/api/gerencia/tvs`
 anônimo → 401 em produção.
+
+## D111 — 2026-12-06 — Revisão 07/12-m: o gesto da equipe chega à 5397, sacolas confirmadas e histórico que cresce sozinho
+
+**Onde o fluxo parava (provado, não suposto):**
+- `app_action_r84` no D1 tem **zero linhas**, desde sempre, com o caixa em batimento.
+- A ficha do Copiloto (`/`), que tinha o gesto, lê `/api/copiloto`. Na nuvem, essa rota devolve fixture de
+  demonstração; e quem tem a sessão autorizada é redirecionado para `/operacao-real`.
+- O gatilho automático da 5397 (`nucleo-tela-itaim.js`) só roda numa aba da bancada local, e nenhuma tela da loja
+  estava conectada a `:5397` (só conexões do próprio caixa). O livro de ações não tem linha nova desde 03/12, embora
+  o núcleo diga que as automações estão ligadas.
+- Na operação real, o painel R84 ficava fora do Agora, só oferecia "Duas sacolas" e pedia um "Confirmar" à parte.
+
+**Correção, na tela que a equipe já usa:**
+- O painel aparece também no Agora e em Praças.
+- "pronto 1234" (digitado ou falado) preenche o painel.
+- O aviso aceita de 2 a 9 sacolas, já com a previsão da Academia.
+- Depois que o caixa prova o pedido, a confirmação sai sozinha em 5 s; "Cancelar" dentro da janela deixa a
+  preparação expirar, e nada é executado.
+- `UNCERTAIN` segue congelando o painel.
+- **Alternativa recusada:** gatilho automático sem gesto (por tempo ou por conclusão da comanda no Teknisa). O núcleo
+  exige conferência (`completo` / `montagem`), e inventar esse evento seria Pronto sem fato.
+
+**Sacolas:** o CONFIRMADO vem de `/api/acoes/hoje`, avisos `SENT`/`ALREADY_SENT` do canal, separado da previsão.
+Sem aviso confirmado, continua "sem registro".
+
+**Histórico:**
+- A tabela aditiva `desempenho_dia` guarda uma linha por dia com os tempos de comanda medidos, separados por turno:
+  - comanda;
+  - praça exclusiva;
+  - produto em comanda de item único, como referência **indireta**.
+- A gravação sai da mesma leitura que a tela recebe, no máximo a cada 10 min e só se o resumo mudou.
+- Foco e Assistente comparam com os dias anteriores do mesmo turno, com mínimo de 6 comandas em 2 dias e faixa
+  p25–p75. A frase diz de onde vem o típico.
+- Só o Delivery iFood tem início e pronto nesta fonte; o salão não entra.
+
+**Estação TATÁ:** o hub de Operação ganha o grupo "Estação TATÁ" (Agora, Praças, Montagem, Impressões, Gerência, TVs),
+só com navegação. "Etiquetas TATÁ OS" não tem fonte localizada e fica fora.
+
+**Publicação:** versão `7d21c3bb` (rollback `f43606b3`), 15 checagens no recibo. Testes:
+- `qa/gesto-historico.test.mjs` **37/37**;
+- as 15 suítes anteriores verdes no pacote;
+- rotas novas: 401 anônimo e 403 vindo de outro site.
