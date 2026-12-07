@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: decisions
   superseded_by: null
-  atualizado_em: "2026-12-06"
+  atualizado_em: "2026-12-07"
   state_basis: 953a3fb
 ---
 
@@ -2464,3 +2464,77 @@ só com navegação. "Etiquetas TATÁ OS" não tem fonte localizada e fica fora.
 - `qa/gesto-historico.test.mjs` **37/37**;
 - as 15 suítes anteriores verdes no pacote;
 - rotas novas: 401 anônimo e 403 vindo de outro site.
+
+## D112 — 2026-12-07 — Revisão 07/12-n, noite de 06→07/12: instalações reais, perfis ativos, histórico pelo receptor, etiquetas e o limite da automação
+
+**Instalações noturnas: causa de nenhuma ter rodado.** O portão "loja fechada" de todos os scripts noturnos era a 5298
+sem escutar. A 5298 é o `servir-5298.cjs`, que não fecha: em produção, o portão nunca passa.
+- A troca foi pelo sinal real: hora SP entre 23h10 e 05h40 **e** núcleo 5397 sem pedido e sem nada a conferir.
+- Foi aplicada em nove scripts, com backup `*.antes-portao` e checagem de sintaxe; os que estavam rodando foram
+  relançados (`ATIVACAO_NOITE.jsonl`, passos `portao_corrigido*`).
+
+**Resultados reais da noite (caixa, 07/12):**
+
+| Item | Resultado |
+|---|---|
+| Reinício K da 5397 | 23h46, ponte R84 `CONNECTED`, saúde `suficiente pronto/aviso` |
+| Salão, laboratório estável | **PASSOU**: 4 → 0 linhas rasgadas, máx. 308 ms. Instala só em 07/12 05h20–05h35, com os portões completos. Efeito colateral do relançamento: o vigia repetiu o laboratório, a repetição falhou antes de gravar e o PASSOU de 02:45Z ficou intacto |
+| Encerramento seguro, teste noturno | **REPROVADO** em E10: a linha do tempo não traz o ator da sessão. O instalador não roda; nada foi instalado |
+| Perfis Gerente/Líder (P3) | Primeira tentativa revertida pelo próprio orquestrador. Causa: `abrir-entregas-itaim.cjs` exigia `users.length===2` (`CONFIG_INCOMPATIVEL`) |
+| Leitor V3 (P4) e histórico de itens | em andamento |
+
+**Perfis Gerente/Líder: ativos e comprovados.**
+- A config emitida em 06/12 foi reconstruída **sem credencial nova**: SHA-256 `21087c16…`, igual byte a byte ao
+  `config_sha_depois` da auditoria; os dois tokens conferem com `token_sha256_12`.
+- O lançador ganhou uma correção estreita: os dois usuários originais continuam exigidos nas mesmas posições; podem
+  entrar até dois extras, só `gerente`/`lider_delivery`, com id válido, token de 43 caracteres e ids únicos. Backup em
+  `.antes-perfis`; reverte sozinho se algo falhar.
+- 5195 saudável (`real`, `postgres`, GPS desligado). `POST /api/session`: gerente-itaim → 200 `gerente`, lider-itaim
+  → 200 `lider_delivery`, token falso → 401.
+- O fechamento de viagem continua humano e com motivo, e só depois do teste E10.
+
+**Automação "verdadeira" de Pronto e aviso: o limite medido, não contornado.**
+- O gatilho automático da 5397 procura `.bancada-pedido[data-completo="true"]`, e **nenhum arquivo da 5397 produz esse
+  atributo**. O livro não tem nenhum registro `volumes:`; o último registro é de 03/12.
+- Eventos existentes, medidos em 06/12 (257 pedidos iFood):
+  - Teknisa: o status de item `IDSTPRCOMVEN` já nasce "4", e a comanda abre e fecha cerca de 0,5 min depois do
+    CONFIRMED, uns 30 min antes do Pronto;
+  - iFood: o motoboy chega (`ARRIVED_AT_ORIGIN`) em média 7 min antes do Pronto;
+  - a equipe já marca `READY_TO_PICKUP` no Gestor em 247 de 257 pedidos.
+- A regra de sacolas da Academia declara `physical:null` e `action_authorized:false`.
+- Conclusão: **não existe evento operacional válido que prove o pedido fisicamente pronto, nem a quantidade
+  conferida de sacolas.** Disparar Pronto ou aviso a partir de qualquer um deles seria fato inventado, e a proteção
+  `conferencia_incompleta` do núcleo existe exatamente para recusar isso.
+- **Alternativa recusada:** Pronto pela comanda fechada no Teknisa, pelo motoboy na loja ou pelo tempo; aviso pela
+  regra mínima da Academia.
+- A automação real depende de um sinal físico novo, decisão do César: **Q-037**, `PAUSE`. O gesto da m continua como
+  alternativa, não como obrigação.
+
+**Histórico pelo receptor (revisão n).**
+- Depois de cada `POST /api/reader-detail/ingest` aceito, a nuvem relê a **mesma** leitura vigente (`detailReceiver` +
+  cadeia + adaptador v125, como no ar) e grava `desempenho_dia`. Regras: no máximo a cada 10 min, só se mudou, em
+  `waitUntil`, e nunca altera nem derruba a ingestão.
+- Antes: a tabela estava **vazia**; a rota da m só gravava com tela do dono aberta, o que não aconteceu.
+- Provado com pacote real assinado pelo receptor real: 125 comandas, igual ao que a tela mede.
+- Tempo individual de produção continua inexistente na fonte: produto = referência indireta pelo tempo da comanda.
+  Aviso enviado continua separado de sacola conferida.
+
+**Etiquetas.**
+- Versão vigente do TATÁ OS identificada pelo que está servido em `tata-os-p10-production.vercel.app`, shell P18:
+  - `index.html` sha256 `e9084870…`;
+  - `production-shell.js` sha256 `32f1c534…`;
+  - `p10-receiving-surface.js` sha256 `a89b72d5…`.
+- O projeto Vercel não está na conta conectada, então o commit não foi mapeado.
+- Funcionalidades oficiais no ar: recebimento real com etiqueta (ADMIN), treinamento de etiquetas sem efeito e
+  rastreabilidade (Raio-X).
+- Integração: item "Etiquetas" na navegação comum das estações do Salão e do Delivery e atalho na Estação TATÁ, **só
+  passagem**, sem parâmetro, em aba nova, sem cadastro nem regra copiados.
+- A impressão física depende do agente local do TATÁ OS: a tarefa `TATA-PrintAgent-Itaim` está **desabilitada** e não
+  foi tocada (infraestrutura do projeto independente).
+
+**Publicação.**
+- Versão `82bbdc23` (rollback `7d21c3bb`), 15 checagens no recibo e 17 suítes no pacote, incluindo
+  `qa/receptor-etiquetas-n.test.mjs` **28/28**.
+- Smoke `[200,303,401,405,403]` antes = depois; estação R6 íntegra.
+- **Não comprovado:** a primeira linha de `desempenho_dia` gravada pelo receptor em produção sai no almoço de 07/12,
+  quando houver pedido pronto no dia.
