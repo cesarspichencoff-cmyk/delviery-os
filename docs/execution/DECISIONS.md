@@ -2680,3 +2680,67 @@ nunca encontra `data-completo` (D111).
   mesmo gerador que o app usa na Gerência, e o link vai escrito ao lado.
 - Os monitores touch não têm registro de onde estão. O manual instrui por tipo de aparelho (ligado ao caixa ou não), sem
   supor.
+
+## D115 — 2026-12-07 — Acesso da equipe por setor no ar (Q-039); gatilho das automações escrito e não instalado
+
+Pedido do César (07/12, a partir de `769f98a8`): corrigir o acesso da equipe (perfis Salão, Sushi, Bar, Delivery, Gerência,
+Binho, Cinthia; pedido por e-mail com aprovação da Gerência; estações coletivas com acesso próprio; sem permissão
+administrativa indevida), pôr as automações para funcionar pelo evento operacional mais simples, e entregar os acessos por
+setor num arquivo privado.
+
+**Q-039 respondida e publicada: revisão 07/12-o, versão `cc7656bc` (rollback `82bbdc23`, a n).**
+- Uma camada na frente da n (`servidor/acesso-setores-o.mjs`). César e Atendimento seguem para a n sem mudança.
+- Login, primeiro acesso e recuperação aceitam qualquer e-mail. Ficam as travas do portão: mesma origem, formulário,
+  12 tentativas por IP a cada 5 min na mesma tabela, corpo ≤ 4 KB. A identidade exige e-mail confirmado no Firebase.
+- Sem conta ativa, a pessoa só vê `/acesso` e pede um perfil. Só o César aprova. Isso vem dos gatilhos do D1
+  (`request_guard`, `request_review_guard`, `request_review_apply`), lidos do banco publicado antes de escrever.
+  Regras: um e-mail por perfil, perfil ocupado não se pede, gerência coletiva bloqueada.
+- Conta ativa lê a operação real (`somente_leitura`, sem autoridade operacional), com o menu do setor. Gerência individual
+  (Binho, Cinthia) vê também a Gestão: histórico de desempenho e ações do dia. Delivery vê as ações do dia. A leitura
+  reusa o mesmo código da n (`createFinalCandidate`), sem dado de cliente no contrato.
+- Continuam só do César, na n, onde outra identidade é anônima (401): canal de ações (Pronto/aviso), links das TVs,
+  `/usuarios`, bancada, Pronto por voz, ingestão.
+- **Sessão das estações coletivas** (`servidor/sessoes-equipe-o.mjs`). O registro da n só renovava a sessão do César;
+  as outras caíam em até 1 h, e um monitor do Salão pediria login a cada hora. Na camada o, conta ativa de setor e
+  gerência individual passam a ter a mesma sessão de 7 dias, renovável. O César fica de fora dessa variante: a sessão
+  dele continua na n. Aprovar ou bloquear derruba a sessão antiga (`session_version`).
+- A estação abre pelo link do setor. Não foi publicada outra versão só para mudar a tela de entrada.
+- Prova antes:
+  - `qa/acesso-setores-o.test.mjs`: 93/93, com o cadastro real e um D1 em memória que reproduz os gatilhos;
+    14 mutantes vermelhos e 2 equivalentes declarados (a segunda trava é real: cadastro r101 e CHECK do D1);
+  - `qa/sessoes-equipe-o.test.mjs`: 14/14 em SQLite real; o controle é o registro da n, que não dá 7 dias ao Salão;
+  - ensaio do publicador com as 21 suítes verdes no pacote real.
+- Prova depois (recibo `RECIBO_REVISAO_0712_O.json`, 16 conferências):
+  - cinco rotas originais iguais; TVs 5/5 na sua tela; Gerência das TVs 401/403; ações e histórico 401/403;
+  - Estação R6 íntegra (503 `SOURCE_UNAVAILABLE` sem leitura, como esperado de madrugada);
+  - portão: um endereço reservado `.invalid` chega ao Firebase (200, nenhuma conta, nenhum envio); outra origem 403;
+    `/usuarios` 401 e canal de ações 401 para anônimo; linhagem registrada.
+- Junto foi para a nuvem a lista do SAC da D113 (`surfaces/sac-list-r114.js`, pedido pelo id do Gestor), que já estava no
+  caixa. Testada no pacote: SAC 17/17 e 43/43.
+- Nenhum e-mail foi inventado e nenhuma conta foi ativada. As seis contas seguem `pending_activation` até a pessoa (ou o
+  setor) pedir e o César aprovar.
+
+**Automações: gatilho pelo evento do Gestor escrito; teste disparado no caixa com resultado NÃO lido; NÃO instalado.**
+- `automacoes-0712/gatilho-gestor-itaim.cjs`:
+  - Pronto = o Pronto que a equipe já dá no Gestor (READY_TO_PICKUP), só registrado no livro e nunca repetido;
+  - aviso = no mesmo Pronto, se o motor de sacolas publicou quantidade exata de 2 a 9 para aquele pedido, pelo
+    `automatico()` do núcleo, marcado como `PREVISTA_EXATA`, nunca como conferida;
+  - leitura velha, "mínimo", pedido antigo, cancelado ou de uma sacola não disparam.
+- `instalar-gatilho.cjs`:
+  - `testar` roda E1–E12 sobre cópias corrigidas do núcleo, com controle vermelho no núcleo instalado;
+  - `aplicar` só roda na janela da loja fechada, faz backup, religa as duas chaves, reinicia pelo caminho oficial e
+    confere a saúde, revertendo sozinho;
+  - `reverter`.
+- **Não instalado.** O teste foi disparado no caixa, e o caixa saiu do ar por volta das 04h03 SP, antes de o
+  resultado ser lido: o Desktop Commander deu offline e o app dos motoboys 503. Às 05h00 a janela fechou. As chaves seguem
+  desligadas, o gesto humano vale. Próxima janela: 07/12, 23h30.
+
+**Salão:** instalação programada no caixa para 05h20–05h35. Com o caixa fora do ar, o resultado **não foi observado**.
+
+**Arquivo privado por setor:** `manual/gerar-acessos-privados.mjs` (sem segredo; lê o cofre e nunca imprime valor) gera
+`ACESSOS_PRIVADOS_TATA_ITAIM.pdf` no cofre do César: link, usuário, como entrar e o que pode, um setor por página. Os
+códigos do Entregas vieram do PDF privado anterior, porque o caixa estava fora do ar. A lista de contas veio do D1. As
+entradas temporárias foram apagadas.
+
+**Alternativa recusada:** ampliar o `authorize` da n para os setores. A mesma função abre o canal de ações e os links das
+TVs, então daria poder do dono a todos.

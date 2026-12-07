@@ -16,19 +16,21 @@ let h=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Manual ope
 <h1>TATÁ Itaim — manual operacional do DeliveryOS</h1>
 <small>Versão de ${esc(STATUS.data)}. Endereços conferidos em ${esc(STATUS.conferido)}. Este manual não tem senha, código nem link de TV: esses ficam no arquivo privado do César (<b>ACESSOS_PRIVADOS_TATA_ITAIM.pdf</b>).</small>
 <div class="box"><b>Em uma frase:</b> a equipe trabalha como sempre no Gestor de Pedidos e no Teknisa; o DeliveryOS lê, organiza e mostra.
-Nenhum Pronto e nenhum aviso de sacolas sai sozinho. Entregas fica no caixa; as TVs de produção abrem por link; o motoboy usa o app do aparelho vinculado.</div>
+${esc(STATUS.automacoes_resumo)} Cada setor entra no DeliveryOS com a própria conta, aprovada pelo César. Entregas fica no caixa; as TVs de produção abrem por link; o motoboy usa o app do aparelho vinculado.</div>
 
 <h2>1. Endereços (conferidos)</h2>
 <table><tr><th>O quê</th><th>Endereço</th><th>Quem abre</th><th>Conferido</th></tr>
-${linha('<b>DeliveryOS</b> (entrada)',c(APP),'Todos com conta ativa','<span class=ok>200</span>')}
-${linha('Estação TATÁ (hub Operação)',c(OP+'operacao'),'Gerência','<span class=ok>exige login (401 sem login)</span>')}
-${linha('Salão',c(OP+'salao'),'Gerência','idem')}
-${linha('Delivery',c(OP+'delivery'),'Gerência','idem')}
-${linha('Gerência (Central de gestão)',c(OP+'gestao'),'Gerência','idem')}
-${linha('SAC na nuvem',c(OP+'atendimento'),'Gerência','idem')}
-${linha('Etiquetas (atalho)',c(OP+'etiquetas'),'Gerência','idem')}
+${linha('<b>DeliveryOS</b> (entrada, login, primeiro acesso)',c(APP),'Todos; cada conta abre no menu do seu setor','<span class=ok>200</span>')}
+${linha('Pedir acesso',c(APP+'/acesso'),'Quem já confirmou o e-mail e ainda não tem conta','<span class=ok>exige login</span>')}
+${linha('Aprovar acessos',c(APP+'/usuarios'),'Só o César','<span class=ok>401 sem login</span>')}
+${linha('Salão (hub do Salão)',c(OP+'salao'),'Contas ativas (link do monitor do Salão)','<span class=ok>exige login</span>')}
+${linha('Agora (Sushi, Bar)',c(OP+'agora'),'Contas ativas','idem')}
+${linha('Operação / Estação TATÁ',c(OP+'operacao'),'Contas ativas','idem')}
+${linha('Delivery',c(OP+'delivery'),'Contas ativas (Delivery abre aqui)','idem')}
+${linha('Gestão',c(OP+'gestao'),'César, Binho, Cinthia','idem')}
+${linha('Etiquetas (atalho)',c(OP+'etiquetas'),'Contas ativas','idem')}
 ${linha('TVs da produção (links e QR)',c(OP+'tvs'),'Só o César','idem')}
-${linha('Entregas em rota (nuvem)',c(APP+'/operacao-real#/entregas?unidade=ITAIM'),'Gerência','idem')}
+${linha('Entregas em rota (nuvem)',c(APP+'/operacao-real#/entregas?unidade=ITAIM'),'Contas ativas','idem')}
 ${linha('<b>Entregas</b> e <b>Console do Líder</b>','Atalho <b>Entregas</b> no caixa ('+c('http://127.0.0.1:5195/console/')+')','Operador, Líder, Gerente (cada um com o seu código)','<span class=ok>200 no caixa; 4 perfis entram</span>')}
 ${linha('<b>Copiloto do caixa</b> (Agora, impressões, sacolas)',c('http://127.0.0.1:5397/'),'Equipe no caixa','<span class=ok>no ar no caixa</span>')}
 ${linha('<b>SAC do caixa</b>',c('http://127.0.0.1:5397/sac'),'Equipe no caixa','<span class=ok>200</span>')}
@@ -40,22 +42,33 @@ ${linha('Comunicados',c('https://lideres.tatasushi.tech/compliance/kpis/rh/comun
 ${linha('Refeitório',c('https://lideres.tatasushi.tech/compliance/kpis/tatahouse/cardapio.html'),'Portal Líderes','<span class=ok>200</span>')}
 ${linha('Etiquetas — TATÁ OS oficial',c('https://tata-os-p10-production.vercel.app/'),'Equipe','<span class=ok>200</span>')}
 </table>
+${STATUS.nota_caixa?'<p class="box"><b>Atenção:</b> '+esc(STATUS.nota_caixa)+'</p>':''}
 <small>Academia, Escalas, Comunicados e Refeitório também aparecem no grupo “Casa Tatá” do hub Operação e da Central de gestão. Cada um pede o próprio acesso; nenhum dado de escala entra no DeliveryOS.</small>
 <div class="qrs"><div>${qr(APP)}<br>DeliveryOS</div><div>${qr(RIDER)}<br>App dos motoboys</div><div>${qr('https://tata-os-p10-production.vercel.app/')}<br>TATÁ OS (etiquetas)</div><div>${qr('https://tata-academia-jogo.vercel.app/')}<br>Academia</div></div>
 
-<h2>2. Perfis e acessos — como está hoje</h2>
-<table><tr><th>Perfil</th><th>Onde entra</th><th>Como entra</th><th>Pode</th><th>Situação</th></tr>
-${linha('<b>Gerência</b> (César)','DeliveryOS completo na nuvem','E-mail e senha pessoais','Tudo: Operação, Salão, Delivery, Gestão, SAC, Etiquetas, TVs, Motoboys, Entregas em rota; aprova acessos em '+c('/usuarios'),'<span class=ok>ativo</span>')}
-${linha('<b>Líder do Delivery</b>','Entregas, no caixa','Código “Líder” (arquivo privado)','Despachar, acompanhar e <b>encerrar viagem com motivo</b>','<span class=ok>ativo</span>')}
-${linha('<b>Gerente da loja</b>','Entregas, no caixa','Código “Gerente”','Igual ao Líder','<span class=ok>ativo</span>')}
-${linha('<b>Operadores</b> (expedição / atendimento)','Entregas, Copiloto e SAC no caixa; tela Atendimento na nuvem','Código “Operador” no Entregas; conta coletiva Atendimento na nuvem','Despachar e acompanhar; Pronto e aviso pelo gesto; SAC. <b>Não</b> encerra viagem','<span class=ok>ativo</span>')}
-${linha('<b>Motoboys</b>','App dos motoboys','Aparelho vinculado (sem senha)','Saída, entrega, retorno; GPS só em viagem','<span class=ok>ativo</span> (aparelho já vinculado)')}
-${linha('<b>Delivery</b> (estação coletiva)','Tela Atendimento na nuvem','Conta Atendimento','Comanda ↔ código iFood dos pedidos em produção','<span class=ok>ativo</span> (pela conta Atendimento)')}
-${linha('<b>Salão</b> (estação coletiva)','—','—','—','<span class=pend>sem conta ativa</span> (ver §6.4)')}
-${linha('Sushi, Bar (estações); Binho, Cinthia (gerência)','—','—','—','<span class=pend>sem conta ativa</span> (ver §6.4)')}
-${linha('TVs de produção e painel dos motoboys','A própria TV','Link com código, uma vez','Só ver','<span class=ok>ativo</span>')}
+<h2>2. Acessos por setor</h2>
+<p>Cada perfil tem <b>um</b> e-mail (pessoal, ou o do setor para a estação coletiva). O usuário de cada um, quando a conta já está ativa, está no arquivo privado. Contas de setor e da gerência ficam conectadas até 7 dias no mesmo aparelho; quem não tem conta ativa fica no máximo 1 hora e só vê a tela de pedir acesso.</p>
+<table><tr><th>Setor / perfil</th><th>Link</th><th>Como entra</th><th>Pode</th><th>Não pode</th><th>Situação (${esc(STATUS.conferido_contas)})</th></tr>
+${linha('<b>César</b> (gerência, dono)',c(APP),'E-mail e senha pessoais','Tudo; <b>aprova acessos</b> em '+c('/usuarios')+'; links e QR das TVs; Entregas como Gerente','—','<span class=ok>ativa</span>')}
+${linha('<b>Binho, Cinthia</b> (gerência individual)',c(OP+'gestao'),'Conta pessoal (pedir “Binho · Gerência” / “Cinthia · Gerência”)','Operação real em leitura + Gestão (histórico, ações do dia)','Aprovar acessos, links das TVs, disparar ações','<span class=pend>'+esc(STATUS.contas.binho)+' / '+esc(STATUS.contas.cinthia)+'</span>')}
+${linha('<b>Salão</b> (estação coletiva)',c(OP+'salao'),'Conta do setor (pedir “Salão”)','Operação real em leitura, hub do Salão','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.salao)+'</span>')}
+${linha('<b>Sushi</b> (estação coletiva)',c(OP+'agora'),'Conta do setor (pedir “Sushi”)','Operação real em leitura; TVs do Sushi pelo link','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.sushi)+'</span>')}
+${linha('<b>Bar</b> (estação coletiva)',c(OP+'agora'),'Conta do setor (pedir “Bar”)','Operação real em leitura','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.bar)+'</span>')}
+${linha('<b>Delivery</b> (estação coletiva)',c(OP+'delivery'),'Conta do setor (pedir “Delivery”)','Operação real em leitura, Delivery, ações do dia','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.delivery)+'</span>')}
+${linha('<b>Atendimento</b> (estação do Delivery)',c(APP),'Conta Atendimento (existente)','Tela Atendimento: comanda ↔ código iFood','O resto do DeliveryOS','<span class=ok>ativa</span>')}
+${linha('<b>Líder do Delivery</b>','Entregas no caixa','Código “Líder” (arquivo privado)','Despachar, acompanhar, <b>encerrar viagem com motivo</b>','—','<span class=ok>ativo</span>')}
+${linha('<b>Gerente da loja</b>','Entregas no caixa','Código “Gerente”','Igual ao Líder','—','<span class=ok>ativo</span>')}
+${linha('<b>Operadores</b>','Entregas, Copiloto e SAC no caixa','Código “Operador”','Despachar e acompanhar; Pronto e aviso pelo gesto; SAC','Encerrar viagem','<span class=ok>ativo</span>')}
+${linha('<b>Motoboys</b>',c(RIDER),'Aparelho vinculado (sem senha)','Saída, entrega, retorno; GPS só em viagem','—','<span class=ok>ativo</span>')}
+${linha('TVs (Sushi 1-3, Cozinha, Motoboys)','Link de cada TV (arquivo privado)','Uma vez, sem login','Só ver','—','<span class=ok>5/5</span>')}
 </table>
-<small>Senhas: o DeliveryOS não guarda nenhuma. Quem esqueceu a senha usa ${c(APP+'/recuperar-senha')} com o próprio e-mail. A conta coletiva da Gerência é bloqueada por desenho: gerência entra sempre com conta pessoal.</small>
+<h3>Como uma pessoa ou um setor ganha acesso (e só o César libera)</h3><ol>
+<li>Abre ${c(APP)}, toca <b>Primeiro acesso</b>, usa o próprio e-mail (ou o do setor) e uma senha de 12 ou mais caracteres.</li>
+<li>Confirma o e-mail pelo link que chega na caixa de entrada.</li>
+<li>Entra com e-mail e senha. Aparece só <b>Solicitar acesso</b>: escolhe o perfil (Salão, Sushi, Bar, Delivery, Binho · Gerência, Cinthia · Gerência) e envia.</li>
+<li><b>César</b> abre ${c(APP+'/usuarios')}, confere o e-mail e toca <b>Aprovar</b> (ou Recusar). Só a conta do César aprova; isso é regra do banco, não da tela.</li>
+<li>A pessoa sai e entra de novo: abre direto no menu do setor.</li></ol>
+<small>Senhas: o DeliveryOS não guarda nenhuma. Esqueceu: ${c(APP+'/recuperar-senha')}. Perfil já ocupado não pode ser pedido de novo; a conta coletiva da Gerência é bloqueada por desenho.</small>
 
 <h2>3. O que cada um faz no turno</h2>
 <h3>Operador / caixa</h3><ol>
@@ -81,7 +94,8 @@ ${linha('TVs de produção e painel dos motoboys','A própria TV','Link com cód
 <li>SAC: ${c('http://127.0.0.1:5397/sac')}. Esses três endereços só abrem no próprio caixa.</li></ol>
 <h3>Monitor touch em outro computador</h3><ul>
 <li>Delivery: entre em ${c(APP)} com a conta <b>Atendimento</b>. Abre a tela Atendimento (comanda ↔ código iFood).</li>
-<li>Salão: <span class=pend>hoje não há conta de Salão ativa</span> (§6.4). Não use a conta pessoal do César num monitor coletivo: ela dá poder de gerência (aprovar acessos, ver códigos das TVs) a quem estiver na frente.</li></ul>
+<li>Salão: entre com a conta <b>Salão</b> (§2) e abra ${c(OP+'salao')}. Fica conectado até 7 dias. Nunca use a conta pessoal do César num monitor coletivo: ela dá poder de gerência (aprovar acessos, ver códigos das TVs) a quem estiver na frente.</li>
+<li>Sushi e Bar: conta do setor, ${c(OP+'agora')}.</li></ul>
 <h3>Quatro Smart TVs da produção e painel dos motoboys</h3><ol>
 <li>Na TV, abra o navegador.</li>
 <li>Digite o link da TV (arquivo privado) <b>ou</b> leia o QR do arquivo privado no celular e abra o mesmo link na TV. Um link por TV: Sushi 1 (Combinados + Duplas), Sushi 2 (Enrolados), Sushi 3 (Sushi Quentes), Cozinha 1, Painel dos motoboys.</li>
@@ -91,12 +105,16 @@ ${linha('TVs de produção e painel dos motoboys','A própria TV','Link com cód
 <h2>5. Automações: exatamente como funcionam</h2>
 <table><tr><th></th><th>Pronto</th><th>Aviso de sacolas</th></tr>
 ${linha('<b>O que aciona</b>','O clique de Pronto que a equipe já dá no Gestor (medido: 233 de 240 pedidos em 07/12). O DeliveryOS lê esse evento.','O gesto de um toque do operador no Copiloto, na hora que ele escolher (antes, durante ou depois da expedição).')}
-${linha('<b>Sai sozinho?</b>','<b>Não.</b> Nada é marcado pronto por previsão de tempo, comanda fechada no Teknisa ou motoboy na loja (Q-037).','<b>Não.</b> A quantidade vem como <b>prevista</b>; o operador confere e envia (Q-038). Não existe conferência física automática.')}
+${linha('<b>Sai sozinho?</b>',esc(STATUS.pronto_sozinho),esc(STATUS.aviso_sozinho))}
 ${linha('<b>Gesto no Copiloto</b>','Opcional: “pronto 1234” faz o robô clicar o Pronto do próprio Gestor, conferindo antes a loja e o pedido; 6 s para cancelar; nunca repete.','Sempre disponível, 2 a 9 sacolas; 6 s para cancelar; nunca repete.')}
-${linha('<b>Chave automática</b>','<b>Desligada</b> desde '+esc(STATUS.chave)+'.','<b>Desligada</b> desde '+esc(STATUS.chave)+'.')}
 ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão humano continua. A tela pede “Já está feito” ou “Não foi feito”.','Igual.')}
 </table>
-<p><b>Ligar ou desligar.</b> O gesto humano não depende de chave. A chave automática fica desligada porque não existe hoje um sinal físico real de “pedido pronto” nem de “sacolas conferidas”; ligá-la sem esse sinal seria disparar por suposição. Se um dia esse sinal existir, quem liga é o César, no caixa: ${c('node C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\chave-automacoes.cjs ligar')} (desligar: ${c('… desligar')}; ver estado: ${c('… conferir')}). Vale na ação seguinte, sem reiniciar nada.</p>
+<h3>Automação pelo evento do Gestor — situação: <span class=pend>${esc(STATUS.automacoes_estado)}</span></h3>
+<p>Decisão do César (07/12): as automações funcionam pelo evento operacional válido mais simples. O gatilho foi escrito sobre o motor que já existe na 5397, sem nova bateria supervisionada:</p><ul>
+<li><b>Pronto:</b> o evento é o Pronto que a equipe já dá no Gestor. O DeliveryOS só <b>registra</b> esse Pronto no livro (origem Gestor). O robô <b>nunca</b> clica de novo o que o Gestor já tem.</li>
+<li><b>Aviso de sacolas:</b> no mesmo Pronto (fim real da montagem), se o motor de sacolas publicou para aquele pedido uma quantidade <b>exata</b> de 2 a 9, o núcleo agenda o aviso automático, com janela de cancelamento, revalidação e livro. Fica registrado como <b>previsto exato</b>, nunca como conferido. Com “mínimo”, “a conferir”, uma sacola, leitura velha, pedido cancelado ou antigo: nada sai, o gesto continua.</li>
+<li>Pedido cujo Pronto é anterior à instalação nunca dispara (sem acúmulo).</li></ul>
+<p>${esc(STATUS.automacoes_detalhe)}</p>
 
 <h2>6. Pendências humanas — passo a passo</h2>
 <h3>6.1 Regularizar a viagem antiga (Líder ou Gerente) — <span class=pend>a fazer</span></h3>
@@ -118,8 +136,8 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <li>A janela confere sozinha: a contagem tem de passar, ler o conteúdo tem de ser recusado e escrever tem de ser recusado. Resultado esperado: <b>PROVADO</b>. Se aparecer “NADA FOI ALTERADO”, a senha não foi aceita.</li>
 <li><b>Desfazer</b> (se quiser voltar): dois cliques em <b>Desfazer leitura minima da outbox</b>, na mesma pasta.</li></ol>
 <p><small>O que roda: ${c('GRANT SELECT (state) ON platform.outbox TO deliveryos_itaim_critical')}, numa transação que aborta se o papel ficar com qualquer outra permissão na tabela. Desfazer: ${c('REVOKE SELECT (state) ON platform.outbox FROM deliveryos_itaim_critical')}. Só o banco ${c('deliveryos_itaim_operacional_stage')} do caixa.</small></p>
-<h3>6.4 Contas da nuvem para Salão, Líder e demais (decisão do César) — <span class=pend>pendente</span></h3>
-<p>O cadastro existe (${c('/cadastro')} → ${c('/acesso')} → aprovação do César em ${c('/usuarios')}, que ativa a conta), mas a versão publicada só aceita login e cadastro de dois e-mails: o do César e o da conta Atendimento. Qualquer outro e-mail recebe “Acesso ainda não liberado. Procure a gerência.”. Abrir para outras contas é uma decisão de acesso do César (Q-039), e muda o app publicado; não foi feita. Até lá, Salão, Sushi, Bar, Binho e Cinthia não têm conta, e o DeliveryOS completo abre só com a conta do César.</p>
+<h3>6.4 Contas da equipe — <span class=pend>cada pessoa ou setor pede; o César aprova</span></h3>
+<p>Desde ${esc(STATUS.versao_nuvem_em)} o app aceita o primeiro acesso de qualquer e-mail confirmado (Q-039, versão ${esc(STATUS.versao_nuvem)}). Ninguém inventou e-mail: as contas Salão, Sushi, Bar, Delivery, Binho e Cinthia continuam esperando que a pessoa (ou o setor) faça o primeiro acesso e peça o perfil (§2). Cada aprovação é do César, em ${c(APP+'/usuarios')}.</p>
 <h3>6.5 Salão</h3><p>${STATUS.salao}</p>
 
 <h2>7. Se algo parar</h2><ul>
