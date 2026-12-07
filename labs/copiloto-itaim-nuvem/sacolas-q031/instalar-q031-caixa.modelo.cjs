@@ -12,6 +12,11 @@ const ESP = __ESPERADO__;
 const PONTE = __PONTE__;
 const MONTAR = __MONTAR__;
 const sha = t => createHash('sha256').update(t).digest('hex');
+// 07/12 (D117): a 5298 confere cada arquivo de copiloto/ contra instalacao.json ao ligar. Trocar o json ou o adaptador
+// sem atualizar a linha dele deixou a 5298 sem subir no reinício de 07/12. Por isso os dois vão pelo manifesto de
+// partida (grava, atualiza a linha, confere; devolve tudo se a conferência falhar). Sem o módulo no caixa: para.
+const PARTIDA = process.env.Q031_TESTE_D ? null : require('C:/Users/Tata/DeliveryOS-Ensaio/claude-0612/supervisor/manifesto-partida.cjs');
+const gravar = (destino, buf, origem) => PARTIDA ? PARTIDA.escrever(path.resolve(destino), buf, origem) : fs.writeFileSync(destino, buf);
 const D = process.env.Q031_TESTE_D || 'C:/Users/Tata/DeliveryOS-ReaderV3-Preflight/Revisao-Copiloto-Relatorios-20261120/copiloto/dist'; // variável só para o teste no Foxxy
 const LAB = process.env.Q031_TESTE_LAB || 'C:/Users/Tata/DeliveryOS-V124-Integracao-Lab';
 const VIVO = { json: D + '/data/academia/embalagem-academia.json', adaptador: D + '/src/product/viewmodels/embalagem-academia.js', leitor: LAB + '/academia-sacolas-v124.mjs', ponte: LAB + '/ponte-nomes-academia-q031.mjs' };
@@ -73,14 +78,14 @@ if (modo === 'preparar') {
   for (const k of ['json', 'adaptador', 'leitor']) { const t = fs.readFileSync(VIVO[k]); manifesto[k] = { caminho: VIVO[k], sha256: sha(t) }; fs.writeFileSync(path.join(BK, k), t); }
   manifesto.ponte = { caminho: VIVO.ponte, existia: fs.existsSync(VIVO.ponte) };
   fs.writeFileSync(path.join(BK, 'manifesto.json'), JSON.stringify({ em: new Date().toISOString(), ...manifesto }, null, 1));
-  fs.copyFileSync(ST.ponte, VIVO.ponte); fs.copyFileSync(ST.json, VIVO.json); fs.copyFileSync(ST.adaptador, VIVO.adaptador);
+  fs.copyFileSync(ST.ponte, VIVO.ponte); gravar(VIVO.json, fs.readFileSync(ST.json), 'q031 instalar'); gravar(VIVO.adaptador, fs.readFileSync(ST.adaptador), 'q031 instalar');
   fs.copyFileSync(path.join(STAGE, 'leitor-para-instalar.mjs'), VIVO.leitor);
   const depois = smoke(VIVO.leitor), erros = confere(depois);
   console.log(JSON.stringify({ ok: erros.length === 0, modo, depois, divergencias: erros, backup: BK }));
   process.exit(erros.length ? 1 : 0);
 } else if (modo === 'reverter') {
   const man = JSON.parse(fs.readFileSync(path.join(BK, 'manifesto.json'), 'utf8'));
-  for (const k of ['json', 'adaptador', 'leitor']) { const t = fs.readFileSync(path.join(BK, k)); if (sha(t) !== man[k].sha256) falha('backup corrompido: ' + k); fs.writeFileSync(man[k].caminho, t); if (sha(fs.readFileSync(man[k].caminho)) !== man[k].sha256) falha('restauração não confere: ' + k); }
+  for (const k of ['json', 'adaptador', 'leitor']) { const t = fs.readFileSync(path.join(BK, k)); if (sha(t) !== man[k].sha256) falha('backup corrompido: ' + k); gravar(man[k].caminho, t, 'q031 reverter'); if (sha(fs.readFileSync(man[k].caminho)) !== man[k].sha256) falha('restauração não confere: ' + k); }
   if (!man.ponte.existia && fs.existsSync(VIVO.ponte)) fs.rmSync(VIVO.ponte);
   fs.renameSync(BK, BK + '-revertido-' + Date.now());
   console.log(JSON.stringify({ ok: true, modo, restaurados: ['json', 'adaptador', 'leitor'] }));

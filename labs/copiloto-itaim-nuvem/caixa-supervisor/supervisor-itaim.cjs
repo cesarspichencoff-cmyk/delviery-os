@@ -1,0 +1,171 @@
+'use strict';
+// Supervisor do caixa (César, 07/12: "recuperação automática definitiva", pelo Agendador de Tarefas que já existe).
+// Uma passada curta no logon e a cada 5 min (tarefa DeliveryOS-Itaim-Supervisor: oculta, sem instância dupla). Não fica
+// processo esperando: o que tem de acontecer numa janela acontece na passada que cai dentro dela, mesmo depois de reboot.
+//  1. Componentes: só religa pelo caminho que já existe — a vigia do robô (que religa robô, 5397 e 5298) pelo mesmo .vbs
+//     da pasta Inicializar; Entregas, gateway HTTPS, ponte e leitor do Salão pelas próprias tarefas (schtasks /Run).
+//     Nunca mata processo, nunca reinicia o computador. Fora há 2 passadas seguidas, 15 min entre tentativas, 12 por dia.
+//  2. Integridade de partida: confere o manifesto da 5298 em toda passada. Divergência vira ALERTA na hora.
+//  3. Instalações pendentes, só nas janelas, pelos instaladores que já fazem backup, saúde e reversão:
+//     gatilho 23h35–04h30 (núcleo parado; tenta de novo a cada passada enquanto a loja se mexe);
+//     Salão 05h00–05h30 lança a janela (que instala só entre 05h20 e 05h35 com todos os portões e mede depois);
+//     ficha 00h05–09h30 (só com a console ociosa; nunca encerra viagem).
+// Estado: supervisor\estado.json. Log só de mudanças e ações: supervisor\supervisor.log.
+const fs = require('fs'), path = require('path'), os = require('os'), net = require('net'), cp = require('child_process');
+const A = 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612', S = path.join(A, 'supervisor');
+const D = 'C:\\Users\\Tata\\DeliveryOS-ReaderV3-Preflight\\Ensaio-Copiloto-d5282034';
+const V = 'C:\\Users\\Tata\\DeliveryOS-V124-Integracao-Lab';
+const SVC = 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\itaim-dispatch-service-20261204';
+const STARTUP_VIGIA = 'C:\\Users\\Tata\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\DeliveryOS-robo-vigia.vbs';
+const LOG = path.join(S, 'supervisor.log'), EST = path.join(S, 'estado.json'), TRAVA = path.join(S, 'supervisor.lock');
+const ATV = path.join(A, 'ATIVACAO_NOITE.jsonl'), RES_SALAO = path.join(A, 'RESULTADO_JANELA_SALAO.json');
+
+// ── Decisões puras (testadas em qa/supervisor-itaim.test.mjs) ──
+const COMPONENTES = [
+  { id: 'vigia_robo', porta: 5395, religar: { vbs: STARTUP_VIGIA } },
+  { id: 'copiloto_5397', porta: 5397, observa: 'a vigia religa' },
+  { id: 'leitor_5298', porta: 5298, observa: 'a vigia religa das 10h30 às 23h00' },
+  { id: 'entregas_5195', porta: 5195, religar: { tarefa: 'DeliveryOS-Itaim-Entregas-Recuperacao' } },
+  { id: 'gateway_5196', porta: 5196, religar: { tarefa: 'DeliveryOS-Itaim-Entregas-HTTPS-Recuperacao' } },
+];
+const FRESCOR = [
+  { id: 'ponte', maxMin: 15, religar: { tarefa: 'DeliveryOS-Itaim-Bridge' } },
+  { id: 'leitor_salao', maxMin: 10, religar: { tarefa: 'TATA-ITAIM-SalaoLiveShadow-V113' } },
+  { id: 'leitor_delivery', maxMin: 5, observa: 'serviço do leitor; só alerta' },
+];
+/** c = estado anterior do componente; podeReligar = existe caminho de religar já instalado. */
+function decidirReligar(c = {}, { fora, agora, uptimeS, podeReligar = true }) {
+  if (!fora) return { acao: 'nada', fora: 0, tentativas: c.tentativas || 0, dia: c.dia, ultima: c.ultima };
+  const dia = new Date(agora).toISOString().slice(0, 10), tent = c.dia === dia ? (c.tentativas || 0) : 0, n = (c.fora || 0) + 1;
+  const base = { fora: n, tentativas: tent, dia, ultima: c.ultima };
+  if (!podeReligar) return { ...base, acao: 'so_alerta' };
+  if (uptimeS < 240) return { ...base, acao: 'aguardar_inicializacao' };
+  if (n < 2) return { ...base, acao: 'confirmar' };
+  if (tent >= 12) return { ...base, acao: 'limite_do_dia' };
+  if (c.ultima && agora - c.ultima < 15 * 60000) return { ...base, acao: 'intervalo' };
+  return { ...base, acao: 'religar', tentativas: tent + 1, ultima: agora };
+}
+const noiteDe = ({ dia, hm }) => hm >= 1200 ? dia : new Date(Date.parse(dia + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+function decidirGatilho(g = {}, { dia, hm, instalado }) {
+  if (instalado) return { acao: 'nada', final: g.final || 'INSTALADO' };
+  if (g.final) return { acao: 'nada' };
+  if (!(hm >= 2335 || hm < 430)) return { acao: 'esperar' };
+  const noite = noiteDe({ dia, hm });
+  if (g.noite === noite && (g.falhas || 0) >= 3) return { acao: 'esperar_proxima_noite' };
+  return { acao: 'aplicar', noite };
+}
+function classificarGatilho(linhas) {
+  const erro = linhas.find(x => x.passo === 'GATILHO_erro'), saude = linhas.find(x => x.passo === 'GATILHO_saude'), rev = linhas.find(x => x.passo === 'GATILHO_revertido_por_saude');
+  if (rev) return { final: 'REVERTIDO_POR_SAUDE' };
+  if (saude?.ok === true) return { final: 'INSTALADO_E_SAUDAVEL' };
+  if (erro && /LOJA_EM_MOVIMENTO|FORA_DA_JANELA/.test(erro.erro)) return { repetir: true, motivo: erro.erro };
+  if (erro && /TESTE_NAO_CORRESPONDE/.test(erro.erro)) return { final: 'TESTE_NAO_CORRESPONDE' };
+  return { falha: erro?.erro || 'SEM_RESULTADO' };
+}
+function decidirSalao({ hm, resultado, rodando }) {
+  const e = resultado?.estado || null;
+  if (e && /^INSTALADO/.test(e)) return { acao: 'nada', final: e };
+  if (e && (/DESFEITO/.test(e) || e === 'ERRO')) return { acao: 'nada', final: e };
+  if (rodando) return { acao: 'nada' };
+  if (hm >= 500 && hm <= 530) return { acao: 'lancar', arquivar: Boolean(e) };
+  return { acao: 'esperar' };
+}
+function decidirFicha(f = {}, { hm }) {
+  if (f.final) return 'nada';
+  return hm >= 5 && hm < 930 ? 'checar' : 'esperar';
+}
+module.exports = { decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, noiteDe, COMPONENTES, FRESCOR };
+if (require.main !== module) return;
+
+// ── Execução ──
+fs.mkdirSync(S, { recursive: true });
+const bootMs = Date.now() - os.uptime() * 1000;
+const vivo = (arq, maxMs) => { try { const p = Number(fs.readFileSync(arq, 'utf8')); const st = fs.statSync(arq); if (!p || st.mtimeMs < bootMs || (maxMs && Date.now() - st.mtimeMs > maxMs)) return false; process.kill(p, 0); return true; } catch { return false; } };
+if (vivo(TRAVA, 70 * 60000)) process.exit(0);
+fs.writeFileSync(TRAVA, String(process.pid));
+const log = x => { try { if (fs.existsSync(LOG) && fs.statSync(LOG).size > 5e6) fs.renameSync(LOG, LOG + '.1'); } catch {} fs.appendFileSync(LOG, new Date().toISOString() + ' ' + x + '\n'); };
+const sp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(Date.now()); const g = t => f.find(x => x.type === t).value; return { dia: g('year') + '-' + g('month') + '-' + g('day'), hm: Number(g('hour') + g('minute')) }; };
+const ler = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+const escuta = porta => new Promise(r => { const s = net.connect({ host: '127.0.0.1', port: porta }); s.setTimeout(2000); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); s.on('timeout', () => { s.destroy(); r(false); }); });
+const oculto = (cmd, args, cwd) => { const p = cp.spawn(cmd, args, { cwd, detached: true, stdio: 'ignore', windowsHide: true }); p.on('error', () => {}); p.unref(); return p.pid; };
+const rodarTarefa = nome => { const r = cp.spawnSync('schtasks.exe', ['/Run', '/TN', nome], { windowsHide: true, encoding: 'latin1', timeout: 30000 }); return r.status; };
+const idadeMin = ms => Number.isFinite(ms) ? Math.round((Date.now() - ms) / 60000) : null;
+function frescor(id) {
+  try {
+    if (id === 'ponte') { const f = path.join(V, 'health-r90-' + new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + '.jsonl'); const t = fs.readFileSync(f, 'utf8').trimEnd().split('\n').pop(); return JSON.parse(t).at; }
+    if (id === 'leitor_salao') return Date.parse(ler('C:\\Users\\Tata\\TATA-ITAIM-SALAO-ANALISE\\salao-live-v113-shadow\\latest.json', {}).observed_at);
+    if (id === 'leitor_delivery') return Date.parse(ler('C:\\ProgramData\\TataComandaReader\\state\\reader-heartbeat-v1.json', {}).written_at);
+  } catch {}
+  return NaN;
+}
+const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde).toString('utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
+
+(async () => {
+  const est = ler(EST, {}), agora = Date.now(), t = sp(), uptimeS = os.uptime();
+  est.componentes = est.componentes || {}; est.alertas = [];
+  try {
+    // 1. Componentes por porta
+    for (const c of COMPONENTES) {
+      const ok = await escuta(c.porta), ant = est.componentes[c.id] || {};
+      const d = decidirReligar(ant, { fora: !ok, agora, uptimeS, podeReligar: Boolean(c.religar) });
+      const novo = { ok, porta: c.porta, fora: d.fora, tentativas: d.tentativas, dia: d.dia, ultima: d.ultima, em: new Date(agora).toISOString() };
+      if (d.acao === 'religar') {
+        if (c.religar.vbs) novo.religado_pid = oculto('wscript.exe', ['//B', '//Nologo', c.religar.vbs], path.dirname(c.religar.vbs));
+        else novo.religado_codigo = rodarTarefa(c.religar.tarefa);
+        log('RELIGAR ' + c.id + ' ' + JSON.stringify({ tentativa: d.tentativas, pid: novo.religado_pid, codigo: novo.religado_codigo }));
+      }
+      if (!ok && c.observa && !(c.id === 'leitor_5298' && (t.hm < 1030 || t.hm >= 2300))) est.alertas.push(c.id + ' fora (' + c.observa + ')');
+      if (ant.ok !== ok) log('COMPONENTE ' + c.id + ' ' + (ok ? 'no ar' : 'FORA'));
+      est.componentes[c.id] = novo;
+    }
+    // 1b. Frescor de quem roda por tarefa
+    for (const f of FRESCOR) {
+      const ms = frescor(f.id), idade = idadeMin(ms), velho = !(idade !== null && idade <= f.maxMin), ant = est.componentes[f.id] || {};
+      const r = decidirReligar(ant, { fora: velho, agora, uptimeS, podeReligar: Boolean(f.religar) });
+      const novo = { ok: !velho, idade_min: idade, em: new Date(agora).toISOString(), fora: r.fora, tentativas: r.tentativas, dia: r.dia, ultima: r.ultima };
+      if (r.acao === 'religar') { novo.religado_codigo = rodarTarefa(f.religar.tarefa); log('RELIGAR ' + f.id + ' idade ' + idade + ' min, tarefa ' + f.religar.tarefa + ' codigo ' + novo.religado_codigo); }
+      if (velho && f.observa) est.alertas.push(f.id + ' sem batimento há ' + idade + ' min');
+      if (ant.ok !== novo.ok) log('FRESCOR ' + f.id + ' ' + (novo.ok ? 'em dia' : 'VELHO ' + idade + ' min'));
+      est.componentes[f.id] = novo;
+    }
+    // 2. Integridade de partida
+    const integ = require(path.join(S, 'manifesto-partida.cjs')).conferir();
+    for (const m of integ) if (!m.ok) est.alertas.push('PARTIDA_QUEBRARIA ' + m.id + ': ' + JSON.stringify(m.divergentes || m.erro));
+    if (JSON.stringify(integ) !== JSON.stringify(est.integridade?.resultado)) log('INTEGRIDADE ' + JSON.stringify(integ));
+    est.integridade = { resultado: integ, em: new Date(agora).toISOString() };
+    // 3a. Gatilho
+    const instalado = fs.existsSync(path.join(D, 'gatilho-gestor-itaim.cjs'));
+    const g = est.gatilho || {}, dg = decidirGatilho(g, { ...t, instalado });
+    if (dg.final && !g.final) { est.gatilho = { ...g, final: dg.final, em: new Date().toISOString() }; log('GATILHO ' + dg.final); }
+    if (dg.acao === 'aplicar') {
+      const antes = fs.existsSync(ATV) ? fs.statSync(ATV).size : 0;
+      const r = cp.spawnSync(process.execPath, [path.join(A, 'gatilho-0712', 'instalar-gatilho.cjs'), 'aplicar'], { cwd: path.join(A, 'gatilho-0712'), encoding: 'utf8', windowsHide: true, timeout: 15 * 60000 });
+      const c = classificarGatilho(novasLinhas(antes).filter(x => String(x.passo).startsWith('GATILHO_')));
+      const base = { ...g, noite: dg.noite, falhas: g.noite === dg.noite ? (g.falhas || 0) : 0, ultima: new Date().toISOString(), codigo: r.status };
+      est.gatilho = c.final ? { ...base, final: c.final } : c.repetir ? { ...base, aguardando: c.motivo } : { ...base, falhas: base.falhas + 1, erro: c.falha };
+      if (!c.repetir || g.aguardando !== c.motivo) log('GATILHO aplicar ' + JSON.stringify(est.gatilho));
+      if (c.final) fs.writeFileSync(path.join(A, 'RESULTADO_GATILHO_NOITE.json'), JSON.stringify({ estado: c.final, em: new Date().toISOString(), por: 'supervisor' }, null, 1));
+    }
+    // 3b. Salão
+    const res = ler(RES_SALAO, null), rodando = vivo(path.join(A, 'janela-salao-auto.lock'));
+    const ds = decidirSalao({ hm: t.hm, resultado: res, rodando });
+    if (ds.final) est.salao = { final: ds.final, em: est.salao?.em || new Date().toISOString() };
+    if (ds.acao === 'lancar') {
+      if (ds.arquivar) fs.renameSync(RES_SALAO, RES_SALAO.replace(/\.json$/, '.' + Date.now() + '.json'));
+      const pid = oculto(process.execPath, [path.join(A, 'janela-salao-auto.cjs')], A);
+      est.salao = { lancado: new Date().toISOString(), pid }; log('SALAO janela lançada pid ' + pid);
+    }
+    // 3c. Ficha
+    const fi = est.ficha || {};
+    if (decidirFicha(fi, t) === 'checar') {
+      const inst = a => { const r = cp.spawnSync(process.execPath, [path.join(SVC, 'install-order-brief-20261205.cjs'), ...a], { cwd: SVC, encoding: 'utf8', windowsHide: true, timeout: 180000 }); const o = (r.stdout || '').trim().split('\n').pop() || ''; let j = null; try { j = JSON.parse(o); } catch {} return { code: r.status, j, o: o.slice(0, 300) }; };
+      const c = inst([]);
+      if (c.j?.state === 'IDLE_READY_FOR_INSTALL') { const i = inst(['--install']); est.ficha = { final: i.j?.state || 'SEM_ESTADO', saida: i.o, em: new Date().toISOString() }; log('FICHA instalar ' + JSON.stringify(est.ficha)); }
+      else if (c.j?.state === 'STAGE_READY_INSTALL_DEFERRED') { if (fi.ativas !== c.j.active) log('FICHA aguardando: ' + c.o); est.ficha = { ...fi, ativas: c.j.active, pendentes: c.j.pending, em: new Date().toISOString() }; }
+      else { est.ficha = { final: 'ESTADO_INESPERADO', saida: c.o, em: new Date().toISOString() }; log('FICHA parou: ' + c.o); }
+    }
+  } catch (e) { est.alertas.push('ERRO_SUPERVISOR ' + e.message); log('ERRO ' + e.stack); }
+  est.passada = { em: new Date(agora).toISOString(), sp: t, uptime_min: Math.round(uptimeS / 60), duracao_ms: Date.now() - agora };
+  const tmp = EST + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(est, null, 1)); fs.renameSync(tmp, EST);
+  try { fs.rmSync(TRAVA); } catch {}
+})();

@@ -53,7 +53,8 @@ export function avaliarPronto(o, chave, { pedidoAtual, capacidade }) {
   if (capacidade.loja !== "ITAIM") return { pode: false, bloqueado: true, ...ident, assistido, motivo: "A capacidade autorizada é de outra loja (" + capacidade.loja + ")." };
   const acao = capacidade.acoes?.[p.modalidade];
   if (!acao) return { pode: false, bloqueado: true, ...ident, assistido,
-    motivo: "Modalidade “" + p.modalidade + "”: pronto não é a ação dela (a saída física é outro evento)." };
+    motivo: capacidade.pronto_no_gestor ? "Nesta conta o canal envia só o aviso de sacolas: o Pronto é dado no Gestor."
+      : "Modalidade “" + p.modalidade + "”: pronto não é a ação dela (a saída física é outro evento)." };
   if (p.etapa !== "em preparo") return { pode: false, ...ident, motivo: p.etapa.startsWith("pronto") ? "Já está pronto no iFood." : "Etapa “" + p.etapa + "”: pronto não se aplica." };
   if (!p.revisao_gestor) return { pode: false, ...ident, motivo: "Sem revisão do pedido nesta leitura: o visto não teria a que versão se prender." };
   const revisao = p.revisao_gestor;

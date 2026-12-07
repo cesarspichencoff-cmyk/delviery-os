@@ -35,8 +35,11 @@ export function criarAdaptadorR84({ request = (...a) => globalThis.fetch(...a), 
     capVoo = (async () => {
       try {
         const v = await chamar("capability");
+        // 07/12-p: contas da equipe (Delivery, gerência individual) recebem types ["AVISO"]: o canal envia o aviso de
+        // sacolas e o Pronto fica no Gestor. Sem `types` (formato antigo) vale o de antes.
+        const pronto = !Array.isArray(v.types) || v.types.includes("PRONTO");
         cap = v.enabled === true && v.unit === "ITAIM"
-          ? { autorizado: true, loja: "ITAIM", acoes: { "entrega iFood": ACAO_PRONTO, retirada: ACAO_PRONTO }, motivo: null, canal: "R84" }
+          ? { autorizado: true, loja: "ITAIM", acoes: pronto ? { "entrega iFood": ACAO_PRONTO, retirada: ACAO_PRONTO } : {}, motivo: null, canal: "R84", ...(pronto ? {} : { pronto_no_gestor: true }) }
           : { autorizado: false, loja: "ITAIM", acoes: {}, motivo: "O caixa não está conectado ao canal agora: faça à mão no Gestor." };
       } catch (e) {
         cap = { autorizado: false, loja: "ITAIM", acoes: {}, motivo: e?.status === 401 ? "Esta tela não tem a sessão que autoriza ações no iFood." : "Canal do caixa indisponível agora: faça à mão no Gestor." };
@@ -84,7 +87,10 @@ export function criarAdaptadorR84({ request = (...a) => globalThis.fetch(...a), 
     canal: "R84",
     capacidade() { if (clock() - capEm > capacidadeMs) void atualizarCapacidade(); return cap; },
     atualizarCapacidade,
-    async enviar({ codigo, idempotencia }) { return executar({ tipo: "PRONTO", codigo, idempotencia }); },
+    async enviar({ codigo, idempotencia }) {
+      if (cap.pronto_no_gestor) return { status: 422, motivo: "nesta conta o Pronto é dado no Gestor" };
+      return executar({ tipo: "PRONTO", codigo, idempotencia });
+    },
     async consultar({ chave }) {
       const o = leitura ? await leitura() : null;
       const xs = (o?.pedidos ?? []).filter(p => p.chave_gestor === chave);
