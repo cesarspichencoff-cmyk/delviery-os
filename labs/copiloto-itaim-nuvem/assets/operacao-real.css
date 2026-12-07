@@ -504,3 +504,34 @@ body.ds>main.org .salon-picker-praca>div{display:flex;flex-wrap:wrap;gap:6px}
 body.ds>main.org a.salon-pick{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;box-sizing:border-box;border-radius:10px;border:2px solid #9b917f;background:#e3dbcc;color:#413d35;font-size:17px;font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums}
 body.ds>main.org a.salon-pick[data-estado="abertura_candidata"]{background:#39745d;border-color:#d1e4d7;color:#fffaf0}
 body.ds>main.org a.salon-pick:focus-visible{outline:3px solid #f2c06d;outline-offset:2px}
+
+/* Missão final 06/12: impressão rápida por praça na Agora — ícone pequeno, alvo de 44 px acima da bolinha, nunca sobre ela. */
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__imprimir,.menu-itaim .fluxo__imprimir{display:inline-flex;align-items:center;justify-content:center;width:44px;height:36px;margin:0 auto 2px;border-radius:10px;color:#b4e8c4;opacity:.85;text-decoration:none;flex:0 0 auto;touch-action:manipulation}
+body.ds>main.org .menu-itaim .fluxo__imprimir:hover,body.ds>main.org .menu-itaim .fluxo__imprimir:focus-visible{opacity:1;background:rgba(180,232,196,.12);outline:2px solid #b4e8c4;outline-offset:1px}
+body.ds>main.org .menu-itaim .fluxo__imprimir svg{width:18px;height:18px}
+@media print{.fluxo__imprimir{display:none!important}}
+.bilhete__produto{margin:6px 0 2px}.bilhete__totais{margin:2px 0 6px;padding-left:16px}
+
+/* Missão final 06/12: Foco do Delivery — o que merece atenção agora, discreto quando está tudo dentro do esperado. */
+body.ds>main.org .foco-delivery{margin:10px 0 12px;padding:12px 14px;border-radius:14px}
+body.ds>main.org .foco-delivery__rotulo{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a6d6b5;margin-bottom:4px}
+body.ds>main.org .foco-delivery[data-foco-delivery=ok]{border-color:#3c4c40;opacity:.9}
+body.ds>main.org .foco-delivery[data-foco-delivery=ok] p{margin:2px 0;font-size:14px}
+body.ds>main.org .foco-delivery[data-foco-delivery=sem-leitura]{border:1px dashed #8a7b4a}
+body.ds>main.org .foco-delivery__lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+body.ds>main.org .foco-delivery__lista li a{display:flex;flex-direction:column;gap:2px;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid #4b594b;background:#19251e;text-decoration:none}
+body.ds>main.org .foco-delivery__lista li[data-nivel=critico] a{border-color:#e07a5f;background:#2b1a16}
+body.ds>main.org .foco-delivery__lista li[data-nivel=atencao] a{border-color:#d9b44a}
+body.ds>main.org .foco-delivery__lista strong{font-size:16px}
+body.ds>main.org .foco-delivery__lista span{font-size:14px;color:#d5ddd6}
+body.ds>main.org .foco-delivery__ritmo{margin:8px 0 2px;font-size:13px}
+body.ds>main.org .foco-delivery small{display:block;margin-top:6px;font-size:11.5px;opacity:.75}
+@media print{.foco-delivery{display:none!important}}
+
+/* Missão final 06/12: Gerência · TVs da produção (links + QR Code). */
+body.ds>main.org .gerencia-tvs__grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:10px 0}
+body.ds>main.org .gerencia-tv{border:1px solid #45584a;border-radius:12px;padding:12px;background:#19251e;text-align:center;min-width:0}
+body.ds>main.org .gerencia-tv h3{font-size:15px;margin:0 0 8px}
+body.ds>main.org .gerencia-tv__qr{display:block;margin:0 auto;width:168px;height:168px;border-radius:6px}
+body.ds>main.org .gerencia-tv__link{font-size:12px;overflow-wrap:anywhere;margin:8px 0 0}
+body.ds>main.org .gerencia-tvs button{min-height:48px;padding:8px 16px;border-radius:10px;font-weight:650}

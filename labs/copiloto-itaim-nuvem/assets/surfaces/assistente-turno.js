@@ -9,6 +9,7 @@ import {agora as __agoraLeitura} from './relogio-leitura.js';
 //  - Contadores de uso (aberto × dispensado) ficam no aparelho, por dia, para revisão — não para esconder crítico.
 import {turnoSignals} from './turno-alertas.js';
 import {modeloExpedicao} from './expedicao-agora.js';
+import {inteligenciaMedias,sugestoes} from './inteligencia-medias.js';
 const DAY=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(t);
 const KEY='tata-assistente-turno-v2';
 const NIVEL={critico:0,atencao:1,info:2};
@@ -32,6 +33,10 @@ export function candidatos(v,now){
  const by=Object.fromEntries((s??[]).map(y=>[y.id,y]));
  for(const y of by['sacolas']?.list??[])add('sacolas','info','sacolas:'+y.code,0,y.id+' vai em '+y.detail.replace(' de referência','')+' pela regra de montagem. Confira na bancada antes de chamar o motoboy.',{menu:'agora',sinal:'sacolas'});
  const q=by['so-quentes']?.list?.length??0;if(q>=5)add('so-quentes','info','so-quentes',Math.floor(q/5),q+' pedidos só de quentes em preparo agora. Sushi Quentes e Cozinha tendem a apertar.',{menu:'agora',sinal:'so-quentes'});
+ // Médias do turno (missão final 06/12): desvio e melhora por praça e por produto, risco de atraso e gargalo.
+ let m=[];try{m=sugestoes(inteligenciaMedias(v,now))}catch{}
+ const jaTem=new Set(out.map(c=>c.key.split(':')[1]));
+ for(const c of m){if(c.kind==='risco-atraso'&&jaTem.has(c.key.split(':')[1]))continue;add(c.kind,c.nivel,c.key,Math.max(0,c.degrau),c.text,c.alvo)}
  return out.sort((a,b)=>NIVEL[a.nivel]-NIVEL[b.nivel]||b.degrau-a.degrau);
 }
 
@@ -52,7 +57,8 @@ export function createAssistant(){
   save(s);hide();if(msg)nota(msg)}
  function irPara(alvo){
   if(alvo.menu==='rua'){location.hash='#/copiloto?unidade=ITAIM&menu=rua';setTimeout(()=>{const el=alvo.code&&document.querySelector('[data-exp-code="'+CSS.escape(alvo.code)+'"]');if(el){el.closest('details')?.setAttribute('open','');el.scrollIntoView({behavior:'smooth',block:'center'})}},400);return}
-  const d=document.getElementById('turno-sinal-'+alvo.sinal);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'})}else location.hash='#/copiloto?unidade=ITAIM&menu=agora'}
+  if(alvo.menu==='pracas'){location.hash='#/copiloto?unidade=ITAIM&menu=pracas&area='+encodeURIComponent(alvo.area);return}
+  const d=alvo.sinal&&document.getElementById('turno-sinal-'+alvo.sinal);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'})}else location.hash='#/copiloto?unidade=ITAIM&menu=agora'}
  function show(c,now){const el=host();shown=c;el.dataset.nivel=c.nivel;
   el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><div class="tata-assistente__texto"><small data-nivel-rotulo></small><p></p></div><div><button type="button" data-a="ver">Ver</button><button type="button" data-a="ok" aria-label="Dispensar aviso">Ok</button></div>';
   el.querySelector('[data-nivel-rotulo]').textContent=ROTULO[c.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');

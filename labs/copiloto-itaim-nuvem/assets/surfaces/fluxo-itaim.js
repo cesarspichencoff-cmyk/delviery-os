@@ -264,7 +264,10 @@ export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copil
   const station=p?.stations.get(id),known=station?.orders>0,c=usableCommercial?reference.counts.get(id):null,seen=!p&&c&&c.units>0;
   const label=known?(p.stale?'itens na última leitura':'itens em preparo'):seen?(reference.stale?'itens registrados na última leitura':'itens registrados'):
    p?(p.stale?'sem itens na última leitura':'sem itens na amostra'):commercial?'sem itens confirmados':'sem leitura';
-  return '<div class="fluxo__praca" data-intensidade="'+intens[i]+'"><span class="fluxo__haste" aria-hidden="true"></span>'+
+  // Impressão rápida da praça (missão final 06/12): ícone pequeno acima da bolinha, alvo de toque próprio de 44 px, que NÃO
+  // fica sobre a bolinha; leva ao resumo da praça com imprimir=1 e imprime exatamente o que esse resumo mostra.
+  const imprimir='<a class="fluxo__imprimir" data-imprimir-praca="'+esc(id)+'" href="'+esc(rotaItaim(route,{menu:'pracas',area:id,imprimir:'1'}))+'" aria-label="Imprimir a lista de '+esc(nome)+'" title="Imprimir '+esc(nome)+'">'+'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 3h10v5H7zM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 7v3h6v-3zm8-5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>'+'</a>';
+  return '<div class="fluxo__praca" data-intensidade="'+intens[i]+'">'+imprimir+'<span class="fluxo__haste" aria-hidden="true"></span>'+
    celula({...base(id,'nucleo',nome,'pracas',id),numero:known?station.units:seen?c.units:'—',unidade:label,
     observed:!!(known||seen),alerta:'conferir na comanda',
     nota:known?station.orders+' '+(station.orders===1?'pedido':'pedidos'):seen?(c.unknown?'parcial · qtd. a conferir':'leitura comercial parcial'):''})+
