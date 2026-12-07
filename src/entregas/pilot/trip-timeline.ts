@@ -29,6 +29,11 @@ export interface TimelineEntry {
   shadow: boolean;
   /** Marca a distinção que mais confunde: chegada não é entrega. */
   confirms_delivery: boolean;
+  /**
+   * Responsável autenticado que o SERVIDOR gravou no evento (a sessão de quem agiu, nunca um nome vindo da página).
+   * Ausente quando o evento não tem ator (ex.: detecção do sistema).
+   */
+  actor_id?: string;
 }
 
 /**
@@ -92,6 +97,7 @@ export function buildTripTimeline(events: readonly DomainEvent[]): TimelineEntry
         object_id: e.object_id,
         shadow: payload.shadow === true || payload.mode === "shadow",
         confirms_delivery: CONFIRMING_EVENTS.has(e.event_type),
+        ...(typeof e.actor_id === "string" && e.actor_id ? { actor_id: e.actor_id } : {}),
       };
     });
 }

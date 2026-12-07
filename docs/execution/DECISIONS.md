@@ -2538,3 +2538,92 @@ sem escutar. A 5298 é o `servir-5298.cjs`, que não fecha: em produção, o por
 - Smoke `[200,303,401,405,403]` antes = depois; estação R6 íntegra.
 - **Não comprovado:** a primeira linha de `desempenho_dia` gravada pelo receptor em produção sai no almoço de 07/12,
   quando houver pedido pronto no dia.
+
+## D113 — 2026-12-07 — Madrugada final de 07/12: leitor por recuperação, E10, SAC pelo id do Gestor, Entregas sem NetBird, outbox e Q-037
+
+Medido no caixa entre 00h18 e 01h30 SP, com a loja parada (portão `lojaParada`) e scripts ocultos.
+
+**Leitor Delivery V1: instalado por recuperação.**
+- A guarda antiga era circular: exigia o leitor v2 saudável para trocar o leitor v2 doente (15 `WATCHER_EXIT_1` seguidos).
+- Trocada, só para este ato (`leitor-lab/recuperar-leitor-v1.cjs`), por guardas de recuperação:
+  - prova da V1 com os 5 critérios e o SHA do manifesto;
+  - SHA da v2 e da config;
+  - serviço `Running` e supervisor vivo (heartbeat < 30 s, sem fatal ou bloqueio);
+  - integridade da v2 verificada e checkpoint em JSON legível;
+  - loja parada e lote corrente vazio.
+- Antes da troca, backup de config, v2 e checkpoint, conferido por SHA, com a contagem de eventos.
+- Sucesso exigido: 2 lotes OK seguidos com o SHA da V1 em 6 min, checkpoint legível e eventos sem redução. Senão, devolve
+  a config e, se preciso, o checkpoint.
+- **Resultado: INSTALADO às 04:08:03Z.**
+  - 2 lotes OK, 20 consultas, 0 erros;
+  - eventos 35145 → 35145;
+  - rollback em `leitor-lab/rollback-recuperacao-2026-12-07T04-05-56-659Z`.
+- Nenhuma variante nova: a V3z segue reprovada pelo critério estrito, que não foi alterado.
+
+**Encerramento seguro + E10: instalado.**
+- O responsável autenticado (`actor_id` da sessão, já gravado pelo servidor em `closeTripManual`) passou a aparecer na
+  linha do tempo: `src/entregas/pilot/trip-timeline.ts` e o JS compilado do build da loja (backup `.antes-e10`).
+- Teste noturno **APROVADO**: 11/11 com controle vermelho.
+- Primeira instalação **revertida sozinha**: o lançador oficial confere a release (18 arquivos, SHA-256) e recusou o
+  console novo (`ARQUIVOS_ALTERADOS`). A guarda estava certa.
+- Segunda passada (`entregas/instalar-e10-release.cjs`):
+  - a release precisava estar íntegra antes;
+  - só a entrada `console.js` mudou (`806465513c9c` → `2a515ad4081e`) e só porque é o arquivo testado do staging;
+  - as outras 17 entradas batem intactas; backup `.antes-e10`.
+- 5195 reaberta pelo lançador oficial: `real` e `postgres`, console servido = testado, prova de perfis com código 0.
+- **Regularização de viagem antiga:** o botão de encerramento, com motivo obrigatório, aparece só para Líder e Gerente.
+  Nenhuma viagem foi encerrada por script. A ficha de Entregas (P5) segue no orquestrador e só instala com zero viagens
+  ativas.
+
+**SAC: conversa ↔ pedido pelo id do pedido no Gestor.**
+- O canal do chat traz o id interno do pedido, que o leitor local do Gestor resolve para `codigo_curto` e o contexto:
+  último evento, horários (confirmado, pronto, entregador na loja, saiu, no destino, concluído, cancelado), previsão,
+  número de itens e entrega por.
+- Nunca saem nome de item, cliente ou texto.
+- Id ambíguo (dois códigos) ou ausente fica "Pedido não identificado". Conversa de outro dia fica sem contexto.
+  Horário futuro não aparece.
+- Vínculo declarado (`vinculo: 'gestor'`) só onde há pedido; `contagens.vinculadas` e `sem_vinculo` ficam explícitas.
+  Leitura parcial continua dita como parcial.
+- Testes: `qa/sac-vinculo-gestor.test.mjs` 17/17, sac-chat 43/43, sac-memória 18/18, sac-loja 35/35, mutantes 19/19 e
+  9/9.
+- **Instalado na 5397** (`sac-0712/aplicar-sac-0712.cjs`: SHA antes e depois, backup, `node --check`, manifesto, R84
+  `IDLE`).
+- Prova no ar: núcleo 200 e `/api/sac/chat` 200. As 49 conversas lidas eram de outros dias, logo 0 vinculadas, que é o
+  comportamento certo.
+- **Não comprovado:** a primeira conversa do dia vinculada sai no próximo serviço.
+- A tela da nuvem (`sac-list-r114.js`) não foi republicada.
+
+**Entregas: recuperação sem NetBird.**
+- `recuperar-entregas-itaim.cjs` exigia o endereço NetBird e gravava `RECOVERY_BLOCKED` mesmo com o acesso de campo
+  vigente (HTTPS: túnel Cloudflare existente → gateway loopback 5196) saudável.
+- Agora:
+  - **sem NetBird**, vale o HTTPS se o watchdog dele é recente e saudável e a guarda da 5196 responde 404. Se não
+    estiver, roda o `recover-field-https.cjs` existente e confere de novo; só então bloqueia;
+  - **com NetBird**, nada mudou.
+- Backup `.antes-netbird`. Prova real: `HEALTHY`, nada reiniciado, NetBird ausente.
+- Nenhuma regra de gateway ou túnel foi afrouxada. Nenhuma infraestrutura nova ou paga.
+
+**`permission denied for table outbox`: causa achada, correção preparada, não aplicada.**
+- Identidade: o runtime crítico do Itaim conecta como `deliveryos_itaim_critical` (pgpass próprio) no banco
+  `deliveryos_itaim_operacional_stage`.
+- O papel só lê `identity.*` e `platform.schema_migration`. `platform.outbox` tem ACL vazia (dono `deliveryos_owner`).
+- O `/ready` do crítico chama `pendingCount()` (`SELECT count(*) … WHERE state='pending'`): 1.492 negações desde 04/12,
+  uma a cada 2 min.
+- Concessão mínima preparada: `GRANT SELECT (state) ON platform.outbox TO deliveryos_itaim_critical`. É uma coluna, sem
+  payload e sem escrita, e a transação aborta se sair disso.
+- Verificador como o próprio crítico: hoje dá **vermelho** (controle medido).
+- **Falta:** a senha do dono, que não está acessível a esta execução e não foi procurada. Ação humana:
+  `claude-0612/infra/Conceder leitura minima da outbox.cmd`.
+
+**Q-037: respondida pela operação.**
+- O Pronto já tem evento humano real: o clique de Pronto no Gestor (`READY_TO_PICKUP` em 233 de 240 pedidos do leitor
+  local). O Pronto da 5397 é esse mesmo clique (`authorized-ready-2202.cjs`).
+- O DeliveryOS lê, não duplica. O gesto R84 fica opcional.
+- Nada vira pronto por tempo, por comanda fechada ou por motoboy na loja.
+- O aviso de sacolas tem momento (o mesmo Pronto, ou o gesto antes, durante ou depois da expedição), mas não tem
+  quantidade conferida fisicamente. Isso virou uma decisão objetiva, **Q-038** (`PAUSE`), com a recomendação mais
+  simples.
+- **Alternativa recusada:** inventar uma confirmação física, ou marcar pronto por previsão.
+
+**Agendado, não visto nesta escrita:** a instalação do Salão às 05h20–05h35 SP (`janela-salao-0712.v2`, pid 20876, com
+o laboratório PASSOU 4 → 0 e todas as condições).

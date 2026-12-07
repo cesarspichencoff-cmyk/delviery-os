@@ -36,6 +36,17 @@ return {canais,gaveta_aberta:gaveta,lista_sem_proxima:fim===false};})()`;
 const hhmm = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const diaSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 
+// 07/12: o pedido vinculado pelo UUID do canal leva o CONTEXTO do próprio Gestor (situação, horários dos eventos,
+// previsão, quantidade de itens). Nunca nome, telefone, endereço ou texto; tudo do leitor local, nada sai do caixa.
+const EVENTOS_SAC = { confirmado: 'CONFIRMED', pronto: 'READY_TO_PICKUP', entregador_na_loja: 'ARRIVED_AT_ORIGIN', saiu: 'DISPATCHED', no_destino: 'ARRIVED_AT_DESTINATION', concluido: 'CONCLUDED', cancelado: 'CANCELLED' };
+function contextoPedido(p) {
+  const horarios = {};
+  for (const [n, k] of Object.entries(EVENTOS_SAC)) { const x = Date.parse(p?.eventos?.[k]); if (Number.isSafeInteger(x) && x > 0) horarios[n] = x; }
+  const prev = Date.parse(p?.entrega_prevista);
+  return { ultimo_evento: typeof p?.ultimo_evento === 'string' && /^[A-Z_]{3,40}$/.test(p.ultimo_evento) ? p.ultimo_evento : null, horarios,
+    entrega_prevista: Number.isSafeInteger(prev) && prev > 0 ? prev : null, itens: Array.isArray(p?.itens) ? p.itens.length : null,
+    entrega_por: p?.entrega_por === 'IFOOD' ? 'ifood' : p?.entrega_por === 'MERCHANT' ? 'loja' : null };
+}
 /** Pura: valor da página + pedidos do leitor local → formato de robo-gestor.mensagens(). */
 function deMemoria(v, pedidosLocais, now = Date.now()) {
   if (!v || typeof v !== 'object' || v.erro) return { cobertura: 'indisponivel', motivo: 'memoria_indisponivel' };
@@ -44,15 +55,16 @@ function deMemoria(v, pedidosLocais, now = Date.now()) {
   for (const p of Array.isArray(pedidosLocais) ? pedidosLocais : []) {
     const id = String(p?.id_interno || '').toLowerCase(), c = String(p?.codigo_curto ?? '');
     if (!id || !/^\d{4}$/.test(c)) continue;
-    porId.set(id, porId.has(id) && porId.get(id) !== c ? null : c);
+    porId.set(id, porId.has(id) && porId.get(id)?.codigo !== c ? null : { codigo: c, pedido: p });
   }
   const hoje = diaSP.format(now);
   const lista = v.canais.map(c => {
-    const cods = [...new Set((Array.isArray(c?.ids) ? c.ids : []).map(i => porId.get(String(i).toLowerCase())).filter(Boolean))];
+    const achados = (Array.isArray(c?.ids) ? c.ids : []).map(i => porId.get(String(i).toLowerCase())).filter(Boolean);
+    const cods = [...new Set(achados.map(x => x.codigo))];
     const t = Number(c?.criado_em), temHora = Number.isSafeInteger(t) && t > 0 && t <= now + 60_000;
     const antiga = temHora ? diaSP.format(t) !== hoje : true;
     const autor = c?.tipo === 'admin' ? 'ifood' : c?.loja === true ? 'loja' : c?.tipo ? 'cliente' : 'desconhecido';
-    return { codigo: cods.length === 1 ? cods[0] : '', hora: temHora && !antiga ? hhmm.format(t) : null, antiga, autor,
+    return { codigo: cods.length === 1 ? cods[0] : '', pedido: cods.length === 1 ? contextoPedido(achados[0].pedido) : null, hora: temHora && !antiga ? hhmm.format(t) : null, antiga, autor,
       nao_lidas: Number.isSafeInteger(c?.nao_lidas) && c.nao_lidas >= 0 ? c.nao_lidas : 0, trecho: autor === 'cliente' && typeof c?.trecho === 'string' ? c.trecho : '' };
   });
   return { cobertura: 'leitura', origem: 'memoria', lista, lido_em: new Date(now).toISOString(), loja: v.loja ?? null,
@@ -88,4 +100,4 @@ function criarLeitorMemoria({ porta = 9333, dir = __dirname, pedidos = () => req
     return deMemoria({ ...(v.canais || {}), loja: v.loja }, locais, agora());
   };
 }
-module.exports = { deMemoria, criarLeitorMemoria, EXPR_CANAIS };
+module.exports = { deMemoria, criarLeitorMemoria, EXPR_CANAIS, contextoPedido };
