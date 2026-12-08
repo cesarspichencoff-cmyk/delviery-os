@@ -6,7 +6,8 @@
 // Nunca é impressa, gravada em outro lugar nem passada por argumento ou variável de ambiente.
 //   node kit-com-dono-do-lab.cjs conferir   → só leitura: a senha do laboratório abre o banco do Itaim?
 //   node kit-com-dono-do-lab.cjs aplicar    → o mesmo ato do "Ativar banco do GPS.cmd" (portão, backup, 0013, ...)
-// Teste: --raiz DIR --kit ARQ.
+//   node kit-com-dono-do-lab.cjs reverter   → o mesmo do "Desfazer banco do GPS.cmd"
+// Teste: --raiz DIR --kit ARQ --cofre-mod ARQ.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const modo = process.argv[2];
@@ -24,15 +25,25 @@ function achar(dir, prof, out = []) {
   return out;
 }
 
+// D125: a senha do dono saiu do disco em claro e mora no cofre DPAPI (cofre-dono.cjs). Ele vem primeiro; o arquivo do
+// laboratório só vale enquanto o cofre não existir. `reverter` é o "Desfazer banco do GPS" (o kit recusa sozinho se o
+// GPS estiver ligado ou houver ponto guardado; --apagar-pontos é a única opção repassada).
+const COFRE_MOD = arg('cofre-mod', path.join(RAIZ, 'cofre-dono', 'cofre-dono.cjs'));
 function main() {
-  if (!['conferir', 'aplicar'].includes(modo)) { console.log('uso: node kit-com-dono-do-lab.cjs conferir|aplicar'); return 2; }
-  const achados = achar(RAIZ, 3);
-  if (achados.length !== 1) { console.log(`NADA FOI ALTERADO: esperado 1 ${NOME} do laboratório em ${RAIZ}, achados ${achados.length}.`); return 2; }
-  let senha;
-  try { senha = JSON.parse(fs.readFileSync(achados[0], 'utf8')).admin; } catch { senha = undefined; }
-  if (typeof senha !== 'string' || !/^[0-9a-f]{32,128}$/.test(senha)) { console.log('NADA FOI ALTERADO: o arquivo do laboratório não tem o campo do dono no formato gerado pela preparação.'); return 2; }
-  console.log(`Dono do banco pela preparação do laboratório: ${path.dirname(achados[0])} (valor não exibido).`);
-  const r = cp.spawnSync(process.execPath, [KIT, modo], { cwd: path.dirname(KIT), input: senha + '\n', stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true });
+  if (!['conferir', 'aplicar', 'reverter'].includes(modo)) { console.log('uso: node kit-com-dono-do-lab.cjs conferir|aplicar|reverter [--apagar-pontos]'); return 2; }
+  let senha, origem;
+  if (fs.existsSync(COFRE_MOD)) {
+    try { senha = require(COFRE_MOD).lerDono(); origem = 'cofre DPAPI ' + path.dirname(COFRE_MOD); } catch (e) { console.log('NADA FOI ALTERADO: o cofre do dono não abriu (' + String(e.message).slice(0, 80) + ').'); return 2; }
+  } else {
+    const achados = achar(RAIZ, 3);
+    if (achados.length !== 1) { console.log(`NADA FOI ALTERADO: esperado 1 ${NOME} do laboratório em ${RAIZ}, achados ${achados.length}.`); return 2; }
+    try { senha = JSON.parse(fs.readFileSync(achados[0], 'utf8')).admin; } catch { senha = undefined; }
+    origem = 'preparação do laboratório ' + path.dirname(achados[0]);
+  }
+  if (typeof senha !== 'string' || !/^[0-9a-f]{32,128}$/.test(senha)) { console.log('NADA FOI ALTERADO: o campo do dono não está no formato gerado pela preparação.'); return 2; }
+  console.log(`Dono do banco pelo ${origem} (valor não exibido).`);
+  const extra = modo === 'reverter' && process.argv.includes('--apagar-pontos') ? ['--apagar-pontos'] : [];
+  const r = cp.spawnSync(process.execPath, [KIT, modo, ...extra], { cwd: path.dirname(KIT), input: senha + '\n', stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true });
   senha = null;
   return r.status === null ? 1 : r.status;
 }

@@ -3261,3 +3261,93 @@ não, apontar o responsável e o procedimento de recuperação, sem redefinir se
 **Não feito.** O GPS da 5195 não foi ligado: falta a Q-040 (termo), o religamento com a loja parada e o aceite do motoboy.
 A janela que o César abriu às 02h43 ficou no prompt; com qualquer senha errada ela só recusa. Manual regenerado (§6.3
 feito; estado do GPS atualizado).
+
+### D125 — Senha do dono do banco em cofre DPAPI; ativação do GPS preparada num ato só, com as confirmações jurídicas para o César (08/12/2026, 03h–07h SP)
+
+**Pedido do César.**
+- Concluir a última etapa do GPS.
+- Proteger a senha administrativa existente com cofre DPAPI e permissões restritas, sem trocá-la, sem expô-la e sem
+  perder os meios legítimos de recuperação e manutenção.
+- Manter no máximo 24 h para a coordenada detalhada.
+- Deixar só as confirmações jurídicas e o aceite do motoboy.
+- Preservar serviços, acessos, supervisor e banco.
+- Não abrir frente nova.
+
+**Cofre do dono** (`entregas-5195/cofre-dono/`, instruções em `INSTRUCOES-COFRE-DONO.md`):
+- `cofre-dono.cjs` (`dcc6584009f35083`) selou o campo do dono por DPAPI do usuário `Tata`, que roda todos os serviços
+  e tarefas do DeliveryOS (os demais rodam como SISTEMA).
+  - Cofre em `ROOT\cofre-dono\dono-55436.dpapi`, com ACL restrita.
+  - O valor abre igual ao original (sha16 `f666d16aad60489a`), e `conferir` entra como dono.
+- **Cópia de recuperação no Foxxy**: envelope RSA-3072 + AES-256-GCM de uso único (880 bytes), aberto direto no cofre
+  DPAPI do César (`recuperacao-foxxy.cjs abrir`).
+  - `conferir`: mesmo sha16.
+  - Chave privada e envelope apagados.
+- Só depois das duas cópias conferidas: `retirar-claro f666d16aad60489a`.
+  - O campo do dono saiu de `private-local.json`; os outros 6 campos ficaram intactos.
+  - `pg-password.txt` foi apagado e a ACL de `private-local.json` ficou restrita.
+- Conferência final:
+  - `cofre_abre`, `dono_entra`, `acl_cofre_restrita` e `acl_laboratorio_restrita`: verdadeiros;
+  - `claro_no_laboratorio` e `pwfile_existe`: falsos.
+- **Nenhuma senha foi trocada nem impressa.**
+- **Quem lia o campo:** só ferramentas de manutenção e de laboratório. Cada uma lê
+  `path.join(__dirname,'private-local.json')`, e só existe a cópia da raiz. Nenhum serviço em execução o lê.
+- **Manutenção preservada:** `com-dono.cjs` (`634f7cc38d13919f`) injeta o campo **em memória**, por
+  `injetar-dono.cjs`, na leitura daquele arquivo.
+  - `prova-manutencao.cjs`: sem injeção, `campo_dono_visivel:false`; com injeção, entra como superusuário e
+    `em_recuperacao:false`.
+  - `kit-com-dono-do-lab.cjs` (`5b5660314c6df79c`) lê o cofre primeiro. Se o cofre existir e não abrir, recusa sem
+    procurar a senha em outro lugar. Teste 11/11 (Foxxy), `teste-cofre-dono.cjs` 13/13 (Foxxy).
+  - `kit-com-dono-do-lab.cjs conferir` pelo cofre: OK, ledger 13, 0013 já aplicada.
+- **Último recurso** (trust temporário + `ALTER ROLE`): documentado, **não feito**, e exige o César, porque troca a
+  senha.
+
+**Retenção de 24 h**, conferida, não alterada:
+- `CHECK (expires_at <= recorded_at + 24h)` em `platform.gps_detail_candidate`;
+- limpeza a cada 5 s, viva (376 passadas, 0 falhas, medido no caixa);
+- crítico só grava com batida da limpeza de até 30 s;
+- 0 pontos guardados.
+
+**Ativação preparada** (`entregas-5195/central/gps-ativacao/`, também no caixa, mesmo SHA; instruções em
+`INSTRUCOES.md`):
+- `ativacao-gps.cjs` (`8f04204acbd4235d`) troca **só** dois arquivos do caminho vivo, o lançador e a recuperação da
+  5195. Cada um é gerado do original com SHA-256 fixado, por substituições que casam exatamente uma vez. O original
+  fica guardado e volta byte a byte.
+  - A 5195 ligada lê um arquivo de flags próprio.
+  - O `gps-disabled.json` compartilhado (gateways, recuperação, laboratório) **nunca** muda.
+  - O segredo de leitura central ↔ crítico é gerado e selado por DPAPI, nunca impresso.
+- `Ligar GPS.cmd` só roda na janela da loja fechada, fora do Salão, e com o núcleo sem pedido. Pede ao César:
+  - CNPJ, com dígito conferido, e razão social;
+  - canal e quem atende, com `SIM`;
+  - prazo do histórico em dias: `0` recusa, porque `term.ts` exige prazo. A tela lembra a obrigação de `Q-015`;
+  - `LIGAR GPS`.
+
+  Em seguida:
+  - monta o termo, confere por `isPublishable` e mantém `detailed_point_days = 1`;
+  - publica e liga;
+  - reinicia a 5195 e o crítico;
+  - prova o resultado. Qualquer falha desfaz sozinha.
+- `Desligar GPS.cmd` volta tudo ao estado de hoje.
+- **Teste no caixa 22/22** (`teste-ativacao-gps.cjs`, `7e0e02a01169ed4c`), com cópias dos originais reais, DPAPI real
+  e as regras de termo instaladas. O caminho vivo não é tocado.
+- `conferir` real: `DESLIGADO`, os dois originais intactos, as versões ligadas passam em `node --check`, banco 0013,
+  limpeza 24 h viva e crítico mínimo.
+- O termo-base é o blob do Git (`b00eaa49…`, LF). Pendências dele, em `pendingFields`: `effective_date`,
+  `operational_event_days` e `approved`, que o ato preenche.
+
+**Serviços preservados** (07h SP, só leitura):
+- supervisor 8/8;
+- 5195 `/api/health` 200, `ok` e `gps_production:false`;
+- 5397, 5298, 8185 e 5395 respondem 200;
+- 5196 responde em loopback;
+- `kit-0013 verificar` `ok` (limpeza com 3 s de idade, crítico mínimo);
+- `gps-disabled.json` com `false`.
+
+Arquivos de rascunho removidos do caixa. Manual regenerado (estado do GPS).
+
+**Não feito, e por quê.**
+- O GPS **não** foi ligado. As confirmações jurídicas do termo são do César (`Q-040`): controlador, canal e prazo
+  do histórico.
+- O aceite é do motoboy.
+- **Não provado:**
+  - o reinício real com o GPS ligado, que só acontece no ato e tem reversão;
+  - a tela bloqueada e o aparelho físico.

@@ -1,0 +1,42 @@
+{
+  "_aviso": "TERMO DEFINITIVO DO ITAIM, AINDA NAO PUBLICAVEL (approved=false, D120). Preenchido em 07/12/2026 com os dados que o Cesar recuperou e informou nesta data; a decisao de 01/11 (LIBERACAO_V1, termo aprovado) fica preservada e os prazos sao os de 07/12 (detalhado 24 h; historico da operacao preservado, sem exclusao automatica prometida). Antes de publicar, o Cesar confirma os itens de _confirmar_antes_de_publicar e o arquivo publicado vira copia deste com approved=true e effective_date. O piloto recusa termo com approved=false (src/entregas/consent/term.ts). Nada aqui foi inventado: a fonte de cada campo esta em _fontes.",
+  "_confirmar_antes_de_publicar": [
+    "Identidade juridica: o CNPJ 23.894.533/0001-60 foi informado como CANDIDATO da matriz. Confirmar se o controlador dos dados dos motoboys do Itaim e a matriz (este CNPJ) ou o estabelecimento da Rua Joao Cachoeira, 278 (outro CNPJ, de filial).",
+    "Razao social exatamente como no cartao CNPJ: TATA SUSHI COMERCIO DE ALIMENTOS LTDA.",
+    "Responsavel pelo canal: proposto 'Gerencia do TATA Itaim'. Confirmar que a Gerencia atende pedidos de dados pelo telefone (11) 3078-2006 e sabe o que fazer com eles.",
+    "Retenção dos registros da operação (sem posição): o César decidiu em 07/12 preservar a integridade do histórico e NÃO prometer exclusão automática, porque o platform.event_log é append-only e nenhum mecanismo apaga evento por prazo (Q-015). O texto diz isso. O validador do produto (term.ts) exige um número em retention.operational_event_days para publicar; ele fica 0 (pendente) até a política de retenção do histórico ser confirmada. Isso trava a publicação de propósito.",
+    "Vigência: effective_date = data efetiva de ativação, preenchida no dia em que o termo for disponibilizado no app, depois da confirmação jurídica."
+  ],
+  "_fontes": {
+    "legal_name": "informado pelo Cesar em 07/12/2026; LIBERACAO_V1 linha 91 registra a razao social 'TATA Sushi' no termo de 01/11",
+    "cnpj": "informado pelo Cesar em 07/12/2026 como candidato da matriz",
+    "endereco": "informado pelo Cesar em 07/12/2026",
+    "contact_channel": "informado pelo Cesar em 07/12/2026; fonte oficial indicada por ele: https://tatasushi.com.br/politicas-de-privacidade/ (nao aberta por esta execucao)",
+    "contact_owner": "proposto pelo Cesar em 07/12/2026",
+    "retention": "detalhado até 24 h: autorizado pelo César em 07/12/2026; registros da operação: preservar o histórico sem prometer exclusão automática, decisão do César em 07/12/2026 (substitui os 90 dias informados antes no mesmo dia)",
+    "access_roles": "vocabulario de term.ts; na central (central-mapa.ts) gerencia_autorizada = gerente e despacho_autorizado = lider_delivery e operador_expedicao"
+  },
+  "version": "itaim-2026-12-07-v2",
+  "material_version": "minuta-2026-11-15-r2+itaim-2026-12-07",
+  "unit_id": "ITAIM",
+  "title": "Termo de uso da localização do celular nas entregas",
+  "body": "Quando você sai para uma entrega pelo aplicativo Entregas, o aplicativo usa a localização do seu celular para a equipe do despacho acompanhar a entrega em andamento, ajudar se algo der errado e registrar o percurso daquela viagem.\n\nA localização só é coletada durante uma viagem sua que está em rota ou voltando para a loja. Ela começa quando o sistema confirma a saída da viagem (tocar no botão não basta) e para quando a viagem termina. Fora de uma viagem, nada é coletado. Sem o seu aceite deste termo neste celular, ou sem a sua permissão de localização no celular, nada é coletado. Enquanto a coleta está ligada, o celular mostra uma notificação fixa avisando.\n\nO que é registrado: a posição do celular e a precisão do sinal; quando o celular informa, também a velocidade, a direção e a altitude; o horário em que a posição foi medida, o horário em que chegou ao sistema, e se ela foi guardada sem internet. Tudo fica ligado à viagem e ao aparelho autorizado. Sem internet, as posições ficam guardadas no celular e são enviadas quando a conexão volta.\n\nO horário do celular não é tomado como certo: o sistema compara com o horário do servidor. Se o relógio do celular estiver adiantado, a posição é guardada como chegou, marcada como horário suspeito, e o sistema usa o horário do servidor para saber se ela é recente.\n\nPosição que o celular marca como simulada (aplicativo de localização falsa) é recusada. Posição fora de uma viagem sua, neste aparelho, também é recusada.\n\nA localização não confirma sozinha que a entrega foi feita nem que o cliente recebeu o pedido. Falta de sinal não é tratada como parada.\n\nVocê pode parar a coleta quando quiser, desligando a permissão de localização do aplicativo nas configurações do celular. Para retirar o seu aceite, ou pedir informação, correção ou eliminação dos seus dados, use o canal indicado abaixo.\n\nQuem vê: a gerência, a liderança do delivery e a expedição da loja, cada pessoa com o seu próprio acesso. O painel coletivo dos motoboys não mostra o seu percurso nem endereços.\n\nPor quanto tempo: os pontos detalhados do percurso ficam guardados por até 24 horas e são apagados automaticamente. Se a eliminação automática parar de funcionar, o sistema deixa de guardar novas posições até ela voltar. Os registros da operação — saída, entrega, volta, horários e o aparelho usado — não guardam a sua posição; eles fazem parte do histórico da operação da loja e não são apagados automaticamente. Depois que a viagem termina, ficam apenas números da operação sem posição, endereço nem nome — tempo, distância e desempenho de cada viagem —, usados para calcular as médias da loja.\n\nResponsável pelos dados: TATA SUSHI COMERCIO DE ALIMENTOS LTDA, CNPJ 23.894.533/0001-60, Rua João Cachoeira, 278, São Paulo. Dúvidas e pedidos sobre os seus dados: telefone (11) 3078-2006, atendido pela Gerência do TATÁ Itaim.",
+  "effective_date": "[[PENDENTE]]",
+  "controller": {
+    "legal_name": "TATA SUSHI COMERCIO DE ALIMENTOS LTDA",
+    "cnpj": "23.894.533/0001-60",
+    "contact_channel": "telefone (11) 3078-2006",
+    "contact_owner": "Gerência do TATÁ Itaim"
+  },
+  "retention": {
+    "operational_event_days": 0,
+    "detailed_point_days": 1,
+    "after_expiry": "delete"
+  },
+  "access_roles": [
+    "despacho_autorizado",
+    "gerencia_autorizada"
+  ],
+  "language": "pt-BR",
+  "approved": false
+}

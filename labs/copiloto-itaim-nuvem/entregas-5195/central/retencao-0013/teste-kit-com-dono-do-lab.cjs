@@ -9,10 +9,10 @@ fs.writeFileSync(kit, `const readline=require('readline');const fs=require('fs')
 const p='Senha do dono do banco (deliveryos_owner), não aparece na tela: ';
 const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:true});
 rl._writeToOutput=(s)=>{if(s.startsWith(p))rl.output.write(p);};
-rl.question(p,(r)=>{rl.close();fs.writeFileSync(${JSON.stringify(path.join(T, 'recebido'))},process.argv[2]+':'+r);console.log('KIT_FALSO_OK');});`);
+rl.question(p,(r)=>{rl.close();fs.writeFileSync(${JSON.stringify(path.join(T, 'recebido'))},process.argv.slice(2).join(' ')+':'+r);console.log('KIT_FALSO_OK');});`);
 const senha = c.randomBytes(32).toString('hex');
 const lab = (nome, conteudo) => { const d = path.join(T, 'raiz', nome); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'private-local.json'), conteudo); };
-const rodar = (modo) => { try { fs.unlinkSync(path.join(T, 'recebido')); } catch { } const r = cp.spawnSync(process.execPath, [W, modo, '--raiz', path.join(T, 'raiz'), '--kit', kit], { encoding: 'utf8' }); return { st: r.status, out: r.stdout + r.stderr, rec: fs.existsSync(path.join(T, 'recebido')) ? fs.readFileSync(path.join(T, 'recebido'), 'utf8') : null }; };
+const rodar = (modo, ...mais) => { try { fs.unlinkSync(path.join(T, 'recebido')); } catch { } const r = cp.spawnSync(process.execPath, [W, modo, ...mais, '--raiz', path.join(T, 'raiz'), '--kit', kit, '--cofre-mod', path.join(T, 'cofre', 'cofre-dono.cjs')], { encoding: 'utf8' }); return { st: r.status, out: r.stdout + r.stderr, rec: fs.existsSync(path.join(T, 'recebido')) ? fs.readFileSync(path.join(T, 'recebido'), 'utf8') : null }; };
 let ok = 0, n = 0; const p = (nome, cond) => { n++; if (cond) ok++; console.log((cond ? 'ok   ' : 'FALHA') + ' ' + nome); };
 try {
   let r = rodar('conferir');
@@ -26,11 +26,23 @@ try {
   p('conferir: a senha não aparece na saída', !r.out.includes(senha) && r.out.includes('valor não exibido'));
   r = rodar('aplicar');
   p('aplicar: a senha certa chega ao kit e não aparece', r.st === 0 && r.rec === 'aplicar:' + senha && !r.out.includes(senha));
-  r = rodar('reverter');
-  p('modo fora de conferir/aplicar: recusa', r.st === 2 && r.rec === null);
+  r = rodar('destruir');
+  p('modo fora de conferir/aplicar/reverter: recusa', r.st === 2 && r.rec === null);
+  r = rodar('reverter', '--apagar-pontos');
+  p('reverter: repassa só --apagar-pontos', r.st === 0 && r.rec === 'reverter --apagar-pontos:' + senha);
+  r = rodar('aplicar', '--apagar-pontos');
+  p('aplicar nunca repassa --apagar-pontos', r.st === 0 && r.rec === 'aplicar:' + senha);
   lab('outra-copia', JSON.stringify({ admin: senha }));
   r = rodar('aplicar');
   p('dois arquivos do laboratório: recusa (ambíguo), kit não roda', r.st === 2 && r.rec === null);
+  const doCofre = c.randomBytes(32).toString('hex');
+  fs.mkdirSync(path.join(T, 'cofre'), { recursive: true });
+  fs.writeFileSync(path.join(T, 'cofre', 'cofre-dono.cjs'), `module.exports={lerDono:()=>${JSON.stringify(doCofre)}};`);
+  r = rodar('conferir');
+  p('cofre DPAPI existe: vem dele, mesmo com o laboratório ambíguo, e não aparece', r.st === 0 && r.rec === 'conferir:' + doCofre && !r.out.includes(doCofre) && r.out.includes('cofre DPAPI'));
+  fs.writeFileSync(path.join(T, 'cofre', 'cofre-dono.cjs'), `module.exports={lerDono:()=>{throw Error('DPAPI indisponível')}};`);
+  r = rodar('aplicar');
+  p('cofre que não abre: recusa, kit não roda (não cai para outro lugar)', r.st === 2 && r.rec === null);
 } finally { fs.rmSync(T, { recursive: true, force: true }); }
 console.log(ok === n ? `APROVADO ${ok}/${n}` : `REPROVADO ${ok}/${n}`);
 process.exitCode = ok === n ? 0 : 1;

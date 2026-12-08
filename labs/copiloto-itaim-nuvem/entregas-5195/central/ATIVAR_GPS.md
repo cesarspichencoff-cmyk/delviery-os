@@ -10,7 +10,18 @@ das coordenadas detalhadas. A parte de código está pronta: a central já lê o
 **Ligar a coleta ainda depende de três atos humanos.** Enquanto eles não acontecem, a central declara "GPS de viagem
 desligado" e prevê só pelo plano de saída.
 
-## Ordem
+> **Atualização de 08/12 (D125).** Os passos 2 e 3 abaixo estão feitos ou automatizados:
+> - **Banco:** aplicado em 08/12 (D124).
+> - **Retenção:** a limpeza de 24 h está viva.
+> - **Senha do dono:** está no cofre DPAPI (`../cofre-dono/INSTRUCOES-COFRE-DONO.md`).
+> - **Passos 1 e 3:** viraram um ato só, `gps-ativacao\Ligar GPS.cmd` (`gps-ativacao/INSTRUCOES.md`). Ele pede ao
+>   César só as confirmações jurídicas do termo, ou seja, controlador, canal e prazo do histórico. Depois publica o
+>   termo, liga a 5195 e prova o resultado, com reversão automática.
+>
+> Falta: **(a)** esse ato do César, **(b)** o aceite do motoboy e **(c)** a prova no aparelho físico. O histórico
+> abaixo fica como registro do caminho.
+
+## Ordem (histórico de 07/12)
 
 1. **Termo**: preenchido em `docs/entregas/pilot/termo-localizacao-itaim-v1.json` com os dados de 07/12, mas não
    publicável (`approved=false`, `Q-040`). O César confirma três coisas (a vigência será a data efetiva de ativação):
