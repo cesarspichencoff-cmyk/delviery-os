@@ -3583,3 +3583,194 @@ Os seis assets alterados respondem 401 sem login, como na r: o conteúdo servido
 - reconstruir a previsão por hora a partir do diário: duplicaria o motor preditivo e inventaria precisão;
 - mudar o servidor para entregar o estado do pedido: ele já vinha na leitura; seria tocar o Worker sem necessidade;
 - esconder o aviso por tempo: o César pediu remoção no mesmo ciclo, sem temporizador.
+
+### D129 — Assistente Tatá com a Kai: identidade, inteligência e painel; revisão 08/12-t `3aae82ad` no ar (08/12/2026, 14h21 SP)
+
+**Pedido do César (08/12, missão final do Assistente):**
+- a tartaruga da TATÁ Academia como identidade do Assistente, recuperada dos arquivos originais, viva e discreta;
+- os motores existentes conversando entre si: preparo, prontos, expedição, prazos, praças, motoboys, montagem, demanda e
+  previsão, sem motor novo, sem dependência nova e sem coordenada de motoboy;
+- interpretar e recomendar ações proporcionais, e reconhecer quando nada precisa ser feito;
+- perguntas em linguagem natural, respostas curtas e determinísticas;
+- reconstrução visual profunda, movimento com propósito, sem piscar, sem perder pergunta, foco ou rolagem;
+- o visual aprovado das notificações e a correção da revisão s intactos.
+
+**Identidade (Kai):**
+- Os seis bustos TATÁ Core da Academia (`tata-academia/assets/kai`), byte a byte: sha256 e tamanho iguais aos do
+  `_manifest.json` da Academia. O foco do rosto (fx/fy) é o medido pela Academia em `data/kai-system.json`, e cada
+  estado usa a expressão do contrato de estados dela:
+  - disponível = neutro;
+  - atenção = concentrado;
+  - conferir = pensativo;
+  - orientar = confiante;
+  - conclusão = feliz.
+  Nenhum pixel novo. Não se achou um original com fundo transparente: os bustos entram com recorte redondo.
+- **Entrega por módulo e canvas, não por imagem.** O handler de arquivos do Worker publicado só entrega .js, .css e
+  .html, e a CSP de `/operacao-real` (sem `img-src`) recusa imagem `data:` e `blob:`. Isso foi lido no código do
+  Worker, não observado logado no ar.
+  - Cada expressão vai num módulo `surfaces/kai/arte-<expressão>.js`, com os mesmos bytes em base64, gerado por
+    `kai-origem/gerar-artes.mjs`.
+  - O módulo é decodificado com `createImageBitmap` e desenhado num canvas.
+  - Cada módulo só é baixado quando a expressão é usada.
+  - O canvas é desenhado no tamanho de exibição (60 px no topo e 89 px no painel, vezes a densidade da tela, nunca acima
+    da arte nativa), com suavização alta: o navegador encolhendo 2–3× a arte inteira serrilhava os brilhos dos olhos
+    (comparação ampliada antes e depois).
+- Movimento só por CSS, em transform e opacity: respiração no disponível, piscar raro, reação curta ao entrar em
+  atenção, conferir, indicar e uma celebração única. Com movimento reduzido, nada se mexe; sem leitura, a Kai fica
+  apagada e parada.
+
+**Inteligência (só assets; reaproveita os motores):**
+- `modeloExpedicao`, `inteligenciaMedias`, `turnoSignals`, `modeloSetorial`, o ciclo de vida da s e
+  `/api/previsao-diaria`.
+- Uma síntese única da operação abre o painel e governa as respostas.
+  - **Defeito achado pela auditoria de coerência e reproduzido:** com a síntese crítica, "O que merece minha atenção
+    agora?" ainda podia dizer "Nada pedindo intervenção". Corrigido.
+  - Crítico vem antes de atenção. Ninguém diz "tudo em ordem" com problema na tela.
+  - A auditoria dá 0 contradições em 6 cenários × 12 perguntas e em 5 cenários × 4 setores.
+- Atraso de produção (pedido em preparo) separado de atraso de expedição (pronto parado sem entregador). Entregador
+  esperando pedido em preparo é aperto na produção, não falta de motoboy.
+- Ritmo de entrada × saída: "mesmo ritmo, mas a produção está atrasada" ou "entrou mais do que ficou pronto". A previsão
+  diária nunca vira previsão por hora.
+- Praça que segura, montagem e embalagens do dia, o que mudou desde que esta tela abriu, comparação com o habitual
+  declarada como limite onde o histórico não sustenta.
+- 12 perguntas e texto livre por regras simples; a tela mostra qual pergunta foi entendida.
+- Perguntas sugeridas pelos problemas desta leitura e pelo setor:
+  - a Produção não recebe prontos parados;
+  - o Salão não recebe a logística do delivery;
+  - Delivery e Gerência recebem tudo.
+- Nenhuma latitude ou longitude entra em resposta (teste).
+
+**Integração: o que está ligado de verdade (conferido antes de publicar, a pedido do César):**
+- **Central de Entregas: PARCIAL.**
+  - O que chega à nuvem: o resumo das viagens próprias em curso (`dispatch_overview`: nome do entregador, estado,
+    paradas e entregues). Esse resumo vem pelo leitor do caixa, sem coordenadas, e a nuvem só o aceita com até 2 min de
+    idade. Na leitura real gravada havia 1 viagem ("Filho em rota").
+  - O que **não** chega: motoboys próprios livres, previsão de retorno e capacidade de expedição da Central. O Assistente
+    diz isso como limite.
+  - Trazer esses dados exige mudar o leitor e a ponte do caixa (laboratório noturno) e uma decisão do César. Fica fora
+    desta revisão. O César autorizou em 08/12 a opção "só contagens e horários previstos de retorno, sem coordenadas"
+    (Q-042); a execução está em D130 (Worker 08/12-u + ponte do caixa à noite).
+- **A TV dos motoboys não é a Central.** "Entregadores esperando pedido em preparo", "prontos parados" e "na loja" vêm da
+  TV de motoboys do Gestor (sinais do iFood e do Gestor): é leitura real, mas não é integração com a Central de Entregas.
+- **Motor preditivo: PARCIAL.**
+  - Previsão diária: o motor a publica todo dia no D1. Uma consulta só de leitura em 08/12 achou os dias de 03 a 08/12;
+    a de hoje foi emitida às 05h30, modelo R86, `authority:false`, 452 linhas.
+  - O pacote real de hoje passa no validador do Assistente e vira "Previsão do dia (modelo R86, emitida às 05:30)", com
+    borda tracejada, só em "O que devo antecipar?". Nunca vira meta nem previsão por hora.
+  - Não observado: o navegador logado chamando `/api/previsao-diaria` no ar.
+  - A referência intradiária por janela (`setorial`) e o `forecast` da leitura vieram `null` na leitura real
+    gravada: estão ligados no código, mas não foram exercidos com dado real.
+  - Não existe previsão de retorno de motoboy.
+- **Montagem (Academia): ligada.** A regra de sacolas (`turnoSignals`) e as embalagens do dia (`gestor_daily`) foram
+  exercidas na leitura real. O `packaging_advice` não é usado (simulação/revisão).
+- **Copiloto: ligado.** O Assistente vive na tela do Copiloto e usa os motores dela, sem duplicá-los.
+
+**Painel (reconstrução):** três composições foram capturadas com a mesma leitura real:
+- **A**: folha escura à direita (escolhida);
+- **B**: cartão creme central na linguagem do balão;
+- **C**: falas em balões com indicadores em pílulas.
+
+A venceu: mantém a operação visível ao lado e não confunde o painel com o balão de aviso. B cobria o centro e disputava
+com o balão creme aprovado. C somava caixas.
+
+No painel, a síntese e o "Fazer" vêm primeiro, depois os sinais e a resposta. As perguntas sugeridas ficam junto do campo.
+
+**Defeitos vistos nas capturas e corrigidos:**
+- reabrir mantinha rolagem 60 e "Todas as perguntas" aberto (teste vermelho antes);
+- um separador "·" ficava solto;
+- o anel de foco aparecia cortado.
+
+Atualização durante a interação: a resposta não é reescrita sem mudança, e a pergunta digitada, o foco e a rolagem ficam.
+
+**Notificações:** o balão e o ciclo de vida da s não mudaram. Nenhum seletor do balão foi tocado no CSS: o diff é todo
+de `.tata-kai`, `#tata-perguntar` e `#tata-conversa`. Nenhum temporizador entrou na remoção de aviso resolvido: o
+pedido que ficou pronto sai do balão e do painel na leitura seguinte e não volta (teste de tela).
+
+**Leitura real gravada (05/12, 21h06 SP, sábado), respostas conferidas:**
+- crítico "Aperto na produção — 7 entregadores esperando pedido em preparo";
+- tempo: preparo com mediana de 34 min (54 prontos na última hora), expedição com mediana de 2 min (10 saídas): o tempo
+  está no preparo;
+- demanda: 31 entraram e 28 ficaram prontos em 30 min, "mesmo ritmo, mas a produção está atrasada";
+- motoboys: "o aperto está na produção, não nos motoboys";
+- montagem com as embalagens de hoje em 270 pedidos conhecidos;
+- comparação por dia da semana declarada como limite.
+
+A leitura prova as respostas sobre um turno real gravado. Ela não prova a tela no ar.
+
+**Prova:**
+- `tata-kai` **65/65** com a Academia ao vivo. No pacote, sem a raiz da Academia, deu 42/42 e a conferência ao vivo foi
+  declarada PULADA.
+- `tata-conversa` **311/311** com a leitura real.
+- `mutantes-tata-conversa` **36/36 mortos** + controle verde. O mutante que tirava a ordenação crítico→atenção era cego
+  e passou a morrer com um cenário próprio.
+- `tata-conversa-tela` **129/129** com Playwright em 1024 × 768 com toque, 375 × 812 com toque e 1440 × 900:
+  - Kai desenhada a partir dos bytes;
+  - nenhum .webp buscado, só os módulos usados;
+  - alvos de 48 px ou mais (56 px no touch) e texto de 14 px ou mais;
+  - 12 perguntas e texto livre;
+  - atualização sem reescrita e sem perder foco nem rolagem;
+  - pronto sai do balão e do painel;
+  - sem leitura: Kai ausente e nenhum número;
+  - movimento reduzido sem animação;
+  - 0 erros e 0 escritas.
+- Sem regressão:
+  - `estacao-touch-tela` 67/67;
+  - `qa-tata` 20/20;
+  - `tata-revisao` 13/13 e mutantes 8/8;
+  - `assistente-ciclo` 28/28;
+  - `qa-toque` idêntico ao da s em alvos abaixo de 48 px (10/10/11) e em texto abaixo de 14 px (103/97/113).
+
+**Kai fora da bancada (conferido antes de publicar):**
+- **CSP de produção:** a página foi servida com a CSP exata de `/operacao-real` e os assets com os cabeçalhos do Worker
+  (`nosniff` incluído), lidos do pacote publicado. No Chromium e no WebKit, a Kai foi desenhada nos dois tamanhos e a
+  camada de piscar também, com zero erros.
+  - As 28 violações de `font-src data:` são **anteriores e iguais na s**: `tokens/organismo-fonts.css` embute fontes
+    que a CSP recusa, então no ar o texto cai na fonte substituta. Isso é achado pré-existente e não foi corrigido nesta
+    revisão, porque mexe na tipografia de todas as áreas e na CSP do Worker. O César autorizou a correção em 08/12
+    (Q-043); a execução está em D130 (Worker 08/12-u, com captura antes e depois de todas as áreas).
+  - Com a CSP aplicada (Chromium 1024 × 768 e WebKit iPhone), o painel mantém o desenho com a fonte substituta: títulos um
+    pouco mais largos que a Spectral da bancada, sem corte. As capturas de estados foram feitas sem a CSP, com as fontes
+    embutidas que o ar não carrega.
+- **Safari:** o WebKit do Playwright (motor do Safari 26.5) no Windows, com tela e toque de iPhone (390 × 844, densidade 3).
+  - A Kai foi desenhada a partir dos bytes: 180 px no topo e 230 px no painel.
+  - O painel abriu dentro da tela; a pergunta livre e o Esc funcionaram; com movimento reduzido, nenhuma animação.
+  - Nenhum .webp foi buscado; zero erros de página. Os únicos 404 foram APIs que o servidor de bancada não serve.
+  - Isso **não é** o Safari de um iPhone físico.
+- **Fluidez:** Chromium com CPU 1× e 6× mais lenta, 10 s por janela, painel fechado.
+  - A Kai animada custou cerca de 6 ms (1×) e 30 ms (6×) a mais de tarefa a cada 10 s.
+  - O recálculo de estilo foi igual com e sem animação, e não houve layout: a animação roda no compositor.
+  - Uma primeira medição com laço por quadro mostrou recálculo a cada quadro. Era artefato do próprio laço, confirmado
+    por um controle mínimo (0 recálculos) e pela medição sem laço.
+  - Com o painel aberto, a diferença ficou dentro do ruído das atualizações da leitura.
+
+**Publicação:** `revisao-0812-t/publicar.mjs`, mesmas travas da s, mais o teste da Kai.
+- Ensaio e publicação com 28 suítes verdes.
+- Pacote `70f1454e`, igual ao da r e da s: o servidor não mudou.
+- Ficou no ar às 14h21 SP, com smoke `[200,303,401,405,403]` antes e depois e TV (5 praças), Gerência, ações, histórico, saúde do caixa, estação R6 e portão conferidos; publicada às 14h21, antes da janela das 15h, por ordem do César ("Pode publicar agora").
+- Rollback: `wrangler versions deploy 909707c8-9bb8-4683-8fc5-dc0c859aec6d@100% --config wrangler.revisao-0812-s.json`.
+
+Os assets alterados respondem 401 sem login, como na s: o conteúdo servido não foi comparado de fora.
+
+**Não observado:**
+- a Kai carregada numa sessão logada no ar: os módulos respondem 401 anônimo, como todo asset protegido, e nenhuma sessão
+  humana foi usada aqui. O pós-deploy só registra o 401;
+- motoboys livres, previsão de retorno e capacidade de expedição da Central: não chegam à nuvem;
+- a previsão do dia lida pelo navegador logado no ar;
+- a referência intradiária (`setorial`) com dado real;
+- um turno real com a Kai;
+- a tela num iPhone, Android, Touch Salão, Touch Delivery ou monitor 4:3 físicos (só emulados no Playwright, com toque);
+- a tela logada na produção;
+- desempenho medido num computador da loja;
+- navegador sem `createImageBitmap`: a moldura fica sem a arte (decisão, não testada num aparelho assim);
+- comparação por dia da semana (histórico desde 06/12);
+- motoboys próprios livres e retorno: não existem na nuvem, ficam na Central do caixa;
+- "o que mudou" só cobre o que a tela viu desde que foi aberta.
+
+As capturas de estados usam fixtures sintéticas: provam a interface, não a operação.
+
+**Alternativas recusadas:**
+- servir .webp ou liberar `img-src data:` na CSP: seria tocar o Worker ou afrouxar a CSP só para uma imagem;
+- redesenhar a tartaruga: o César pediu a original;
+- IA paga para conversar;
+- previsão por hora derivada da diária;
+- composições B e C.
