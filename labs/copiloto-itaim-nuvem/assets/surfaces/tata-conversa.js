@@ -111,11 +111,14 @@ export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',p
  const pracas=(med?.acumulo??[]).map(a=>{const r=med.pracas.find(x=>x.id===a.id);const desde=desdePior.get(a.id)??null;
   return {id:a.id,nome:a.rotulo,comandas:a.comandas,unidades:a.unidades,maisAntiga:a.maisAntiga,relacao:r?.relacao??'sem_base',agora:r?.agora??null,base:r?.base??null,fonte:r?.fonte??null,dias:r?.dias??null,
    piorHaMin:desde===null?null:Math.round((now-desde)/60000)}}).sort((a,b)=>b.unidades-a.unidades);
- const proprias=exp?.rota.proprias??null;
+ const proprias=exp?.rota.proprias??null,dov=proprias===null?null:v?.dispatch_overview??null,comVolta=!!dov&&Object.hasOwn(dov,'riders_registered');
  const logistica={fonteMotoboys:exp?.fontes.motoboys??null,naLoja:(exp?.naLoja.length??0)+(exp?.agir.filter(a=>a.tipo==='esperando'||a.tipo==='entregar').length??0),
   esperandoPreparo:[...(exp?.agir??[]),...(exp?.naLoja??[])].filter(a=>a.tipo==='esperando'),entregar:[...(exp?.agir.filter(a=>a.tipo==='entregar')??[]),...(exp?.naLoja.filter(a=>a.tipo==='entregar')??[])],
   prontosParados:exp?.prontos.filter(a=>a.nivel==='atencao')??[],prontos:exp?.prontos??[],ifoodRota:exp?.rota.ifood??null,resumo:exp?.resumo??null,
-  proprias:proprias===null?null:proprias.map(t=>({nome:t.rider||'Motoboy',estado:t.state,paradas:t.stops,entregues:t.delivered}))};
+  proprias:proprias===null?null:proprias.map(t=>({nome:t.rider||'Motoboy',estado:t.state,paradas:t.stops,entregues:t.delivered,
+   volta:comVolta&&Number.isSafeInteger(t.return_at)?t.return_at:null,baseVolta:comVolta&&['gps','plano','plano_vencido'].includes(t.return_basis)?t.return_basis:null})),
+  // Q-042: a Central do caixa manda só a hora prevista de volta (com a base) e quantos motoboys da casa estão cadastrados.
+  comVolta,cadastrados:comVolta&&Number.isSafeInteger(dov.riders_registered)?dov.riders_registered:null};
  const montagem={sacolas:sinal('sacolas'),itemUnico:sinal('item-unico'),soQuentes:sinal('so-quentes')};
  const setorial=s=>{try{const m=modeloSetorial(v,s,{agora:now});return m&&m.rows.length?m:null}catch{return null}};
  const hoje=diaSP(now),gd=v.gestor_daily,od=v.operational_daily,sl=v.salao;
@@ -346,7 +349,12 @@ const R={
    else if(pp>=2)out.push(acao('Pode faltar entregador: '+pp+' prontos sem entregador há 10 min ou mais'+(p30>=3?' e mais ~'+p30+' ficando prontos em 30 min':'')+'. Se forem de entrega própria, avalie chamar mais motoboys ou acionar o Entregas; se forem iFood, confirme a chegada do entregador no Gestor.'));
    else if(pp===1)out.push(acao('Atenção a um pronto sem entregador; ainda não indica falta de motoboy.'));
    else out.push(fato('Nenhum pronto esperando entregador agora'+(p30>=4?', mas ~'+p30+' devem ficar prontos em 30 min: confira quem está disponível.':': por enquanto não falta entregador.')))}
-  out.push(limite('A nuvem não vê quantos motoboys próprios estão livres nem a hora de retorno; a Central do caixa mostra isso.'));
+  if(L.comVolta&&L.proprias){
+   for(const t of L.proprias){if(t.baseVolta==='plano_vencido')out.push(limite(t.nome+' passou da volta prevista pelo plano de saída; a Central ainda não tem hora nova.'));
+    else if(t.volta!==null)out.push(estimativa(t.nome+' deve voltar por volta das '+hora(t.volta)+(t.baseVolta==='gps'?' (Central: posição real e ruas).':' (Central: plano de saída).')))}
+   if(L.cadastrados!==null)out.push(fato('Motoboys da casa: '+plural(L.cadastrados,'cadastrado','cadastrados')+'; '+plural(L.proprias.length,'viagem própria aberta','viagens próprias abertas')+'.'));
+   out.push(limite('A Central não registra quem está no turno: quem não está em viagem não é, só por isso, motoboy livre.'))}
+  else out.push(limite('A nuvem não vê quantos motoboys próprios estão livres nem a hora de retorno; a Central do caixa mostra isso.'));
   return out},
  antecipar(pan){
   const out=[];
