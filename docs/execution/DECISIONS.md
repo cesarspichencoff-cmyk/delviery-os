@@ -3127,3 +3127,44 @@ Nada disso foi forçado nem simulado. A vigia `vigia-5195-agora.cjs` (pid 30892)
 5. `transporte-0712n.cjs abrir`, no Foxxy;
 6. `gerar-acessos-privados.mjs`;
 7. `gerar-manual.mjs`.
+
+**Retomada às 02h02 de 08/12** (caixa de volta no Desktop Commander; a máquina estava ligada desde 07/12 às 10h38 e só a
+conexão tinha caído):
+- SHA do instalador na caixa igual ao do repositório.
+- 2ª tentativa às 05h02Z: passou do `node --check`, mas foi revertida na prova HTTP `console com o link da central`
+  (9/10 provas ok). O desfazer funcionou de novo.
+  - Causa reproduzida: o servidor passa a `transformHtml` o caminho **pedido** (`/console/`, que é o que a equipe abre),
+    não o arquivo resolvido, e o trecho do link só reagia a `/console/index.html`.
+  - O teste do instalador não cobria isso. Ganhou a prova `link da central no caminho real /console/`, que reprovou no código
+    de antes (`console:false, index:true, outra:false`).
+  - Correção: só a condição do link passou a ser `/console/` ou `/console/index.html`. Texto e layout ficaram iguais.
+  - O link de "Leitura de comandas" (`operatorRuntime`) tem o mesmo defeito, anterior a esta decisão; ficou intocado.
+- **Central INSTALADA às 05h04Z (02h04 SP)**:
+  - teste APROVADO 18/18 e provas HTTP 10/10, com o link no console e o motoboy barrado (403);
+  - 0 viagens, health 200 com `source_mode: real`, `storage_backend: postgres` e `gps_production: false`.
+  - Nenhum `central-indicadores.jsonl` existe na caixa: a viagem de TESTE não virou indicador.
+- **Códigos TROCADOS às 05h05Z (02h05 SP)**:
+  - `trocar --autorizado-agora`: novos 4/4, antigos sem ator 4/4 e o aviso no lugar do txt de códigos.
+  - Envelope de 1260 bytes, sha16 `ed8cf11158b95843`. Lido em blocos de 8 hex (não pelo modo `hex`, que apagaria antes de
+    conferir), conferido igual no Foxxy e aberto no cofre (`ABERTO_NO_COFRE`, chave privada apagada).
+  - Depois disso, envelope, pública e saída apagados na caixa.
+- **Perfis conferidos**: os hashes curtos dos 4 códigos são iguais no cofre e na caixa. Os quatro entram em `/api/snapshot`
+  (200); `/api/central/mapa` dá 200 para operador, gerente e líder e 403 para o motoboy; código inválido dá 401.
+- **Cofre, arquivo privado e manual**:
+  - `gerar-acessos-privados.mjs` lê as contas da nuvem por `SELECT` (sem custo) direto no cofre, cifra os códigos por DPAPI
+    e apaga as duas entradas em claro;
+  - o PDF tem os 4 códigos e o aviso "trocados em 08/12/2026, 02h05";
+  - `status.json` foi atualizado (data, troca, `central_ok`) e o manual regenerado: versão de 08/12, nenhum texto antigo.
+- **Supervisor às 05h10Z**: os 8 componentes ok, sem alertas, integridade da 5298 24/24, nuvem 200, gatilho INSTALADO e
+  Salão INSTALADO_E_MEDIDO.
+
+**Achado — ficha de pedido (P5) não pode instalar como está.** À 00h05 SP o supervisor achou zero viagens e chamou
+`install-order-brief-20261205.cjs --install`. O instalador recusou com `Manifest mismatch` e não mexeu em nada.
+- Causa: o `console.js` de 07/12 (E10, `80646551 → 2a515ad4`) só foi registrado no grupo `files` do manifesto.
+- O pacote da ficha foi montado sobre o servidor de 05/12: ele substituiria o servidor (`830c19f3` contra `e13a31e1` no
+  disco) e mais 6 arquivos, apagando a Central e o que veio depois.
+- A recusa protegeu a caixa. Instalar a P5 exige remontar o pacote sobre a base atual, o que é reconstrução e fica com o
+  César (não feito).
+
+**Limpeza**: 46 scripts e saídas temporárias de D121/D122 foram movidos para `central\_arquivo-d121-d122`; nenhum processo
+temporário segue vivo.

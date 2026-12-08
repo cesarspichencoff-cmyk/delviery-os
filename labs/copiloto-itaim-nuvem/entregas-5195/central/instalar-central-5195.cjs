@@ -86,7 +86,7 @@ const tsRota = (ind) => jsRota(ind)
   .replace('(0, platform_location_client_1.fetchCanonicalTripGps)', 'fetchCanonicalTripGps').replace('actor: a,', 'actor: a as ActorContext,')
   .replace('canonicalRoutePoints(c.body.points, tripId)', 'canonicalRoutePoints(c.body.points, tripId) as never')
   .replace('(0, node_fs_1.appendFileSync)', 'appendFileSync').replace('(0, device_api_1.buildRouteAudit)', 'buildRouteAudit').replace('role: a.role,', 'role: a.role as never,');
-const LINK = (ind, q) => `${ind}if (pathname === "/console/index.html") { ${MARCA}\n${ind}    out = out.replace('<a href="#focus-title">Ver viagem em foco</a></nav>', '<a href="#focus-title">Ver viagem em foco</a><a href="/central/">Central no mapa</a></nav>')\n${ind}        .replace("O mapa da rota ainda não está ligado.", 'O mapa ao vivo está na <a href="/central/">central de acompanhamento</a>.');\n${ind}}\n`;
+const LINK = (ind, q) => `${ind}if (pathname === "/console/" || pathname === "/console/index.html") { ${MARCA}\n${ind}    out = out.replace('<a href="#focus-title">Ver viagem em foco</a></nav>', '<a href="#focus-title">Ver viagem em foco</a><a href="/central/">Central no mapa</a></nav>')\n${ind}        .replace("O mapa da rota ainda não está ligado.", 'O mapa ao vivo está na <a href="/central/">central de acompanhamento</a>.');\n${ind}}\n`;
 
 function umaVez(txt, ancora) { return txt.split(ancora).length === 2; }
 function patchJs(t) {
@@ -152,6 +152,10 @@ async function testar() {
   for (const f of Object.values(NOVOS)) p('staging presente ' + path.basename(f), fs.existsSync(f));
   const js = patchJs(fs.readFileSync(JS, 'utf8')), ts = patchTs(fs.readFileSync(TS, 'utf8'));
   p('patch JS aplicável', js.ok, js.motivo); p('patch TS aplicável', ts.ok, ts.motivo);
+  // D122: o servidor passa a transformHtml o caminho pedido (a equipe abre /console/), não o arquivo resolvido.
+  const navTeste = '<nav><a href="#focus-title">Ver viagem em foco</a></nav>';
+  const temLink = (pn) => new Function('out', 'pathname', LINK('') + 'return out;')(navTeste, pn).includes('href="/central/"');
+  p('link da central no caminho real /console/', temLink('/console/') && temLink('/console/index.html') && !temLink('/outra/'), { console: temLink('/console/'), index: temLink('/console/index.html'), outra: temLink('/outra/') });
   if (js.ok) { const tmp = path.join(A, 'servidor-teste.tmp.js'); fs.writeFileSync(tmp, js.txt); const c = spawnSync(process.execPath, ['--check', tmp], { encoding: 'utf8', windowsHide: true }); fs.unlinkSync(tmp); p('JS com patch passa node --check', c.status === 0, (c.stderr || '').slice(0, 200)); }
   const veredito = provas.every((x) => x.ok) ? 'APROVADO' : 'REPROVADO';
   const r = { em: new Date().toISOString(), veredito, provas, arquivos: Object.fromEntries(Object.entries(NOVOS).map(([k, f]) => [k, fs.existsSync(f) ? sha(f) : null])), servidor_js: sha(JS), servidor_ts: sha(TS) };
