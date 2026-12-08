@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: lessons
   superseded_by: null
-  atualizado_em: "2026-11-01"
+  atualizado_em: "2026-12-08"
   state_basis: 953a3fb
 ---
 
