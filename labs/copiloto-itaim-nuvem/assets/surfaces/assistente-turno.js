@@ -10,6 +10,11 @@ import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {turnoSignals} from './turno-alertas.js';
 import {modeloExpedicao} from './expedicao-agora.js';
 import {inteligenciaMedias,sugestoes} from './inteligencia-medias.js';
+import {criarMemoriaCiclo,limparLeitura,avisoEncerrado} from './ciclo-pedido.js';
+// 08/12: ciclo de vida (ciclo-pedido.js). Os motores recebem a leitura sem o que já passou de fase; no fim, nenhum aviso
+// de pedido encerrado sai (pronto apaga preparo; despachado apaga expedição; concluído/cancelado apaga tudo), e a memória
+// do dia impede que leitura antiga ressuscite. Avisos parecidos se juntam; avisos de expedição informativos só no setor
+// que expede (Delivery, Gerência).
 const DAY=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(t);
 const KEY='tata-assistente-turno-v2';
 const NIVEL={critico:0,atencao:1,info:2};
@@ -18,8 +23,13 @@ const SEGURAR_ATENCAO_MS=20*60_000;
 function load(now){try{const s=JSON.parse(localStorage.getItem(KEY)??'null');if(s&&s.day===DAY(now))return s}catch{}return {day:DAY(now),seen:{},seguidas:{},mudo:{},segura:{},uso:{}}}
 const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 
-/** Candidatos a aviso, já com nível, chave estável e degrau de piora. Exportado para teste. */
-export function candidatos(v,now){
+const codigoDe=c=>c.alvo?.code&&c.alvo.menu==='rua'&&/^[0-9A-Za-z]{1,12}$/.test(c.alvo.code)?c.alvo.code:/^(esperando|entregar|pronto|preparo|sacolas|risco-atraso):/.test(c.key)?c.key.split(':')[1]:null;
+const SO_EXPEDICAO=new Set(['conferir-saida','sacolas']);
+export const LOTE_PREPARO=3;
+/** Candidatos a aviso, já com nível, chave estável e degrau de piora. Exportado para teste.
+ *  estados: Map do ciclo de vida (ciclo-pedido.js); setor: 'delivery' | 'producao' | 'salao' | 'gerencia' | null. */
+export function candidatos(v0,now,estados=null,{setor=null}={}){
+ const v=estados?limparLeitura(v0,estados):v0;
  const x=modeloExpedicao(v,now),out=[];
  const add=(kind,nivel,key,degrau,text,alvo)=>out.push({kind,nivel,key,degrau,text,alvo});
  if(x){
@@ -37,11 +47,17 @@ export function candidatos(v,now){
  let m=[];try{m=sugestoes(inteligenciaMedias(v,now))}catch{}
  const jaTem=new Set(out.map(c=>c.key.split(':')[1]));
  for(const c of m){if(c.kind==='risco-atraso'&&jaTem.has(c.key.split(':')[1]))continue;add(c.kind,c.nivel,c.key,Math.max(0,c.degrau),c.text,c.alvo)}
- return out.sort((a,b)=>NIVEL[a.nivel]-NIVEL[b.nivel]||b.degrau-a.degrau);
+ let vivos=out.filter(c=>!(estados&&avisoEncerrado(c.kind,codigoDe(c),estados)));
+ if(setor&&setor!=='delivery'&&setor!=='gerencia')vivos=vivos.filter(c=>!(c.nivel==='info'&&SO_EXPEDICAO.has(c.kind)));
+ // Consolidar: 3 ou mais pedidos além do prazo viram um aviso só, com o mais atrasado à frente.
+ const lote=vivos.filter(c=>c.kind==='preparo');
+ if(lote.length>=LOTE_PREPARO){const pior=[...lote].sort((a,b)=>b.degrau-a.degrau)[0];
+  vivos=vivos.filter(c=>c.kind!=='preparo');vivos.push({kind:'preparo-lote',nivel:'atencao',key:'preparo-lote',degrau:lote.length,text:lote.length+' pedidos em preparo além do prazo. O mais atrasado: '+pior.text,alvo:{menu:'rua',code:null},codigos:lote.map(codigoDe)})}
+ return vivos.sort((a,b)=>NIVEL[a.nivel]-NIVEL[b.nivel]||b.degrau-a.degrau);
 }
 
-export function createAssistant(){
- let shown=null,timer=null,pendentes=0,ultimo=null,api=null;
+export function createAssistant({ciclo=criarMemoriaCiclo(),setor=()=>null}={}){
+ let shown=null,timer=null,pendentes=0,ultimo=null,api=null,estados=null;
  const host=()=>{let el=document.getElementById('tata-assistente');if(!el){el=document.createElement('aside');el.id='tata-assistente';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;document.body.appendChild(el)}return el};
  // O balão nunca cobre a navegação: a página ganha folga embaixo enquanto ele está aberto.
  const folga=on=>{const el=document.getElementById('tata-assistente');document.body.style.paddingBottom=on&&el&&!el.hidden?(el.offsetHeight+24)+'px':''};
@@ -70,8 +86,8 @@ export function createAssistant(){
   update(v,now,fresh){
    ultimo=fresh?[v,now,fresh]:null;
    if(!fresh){if(shown)hide();return}
-   const s=load(now);
-   const vivos=candidatos(v,now).filter(c=>{const visto=s.seen[c.key];
+   const s=load(now);estados=ciclo.observar(v,now);
+   const vivos=candidatos(v,now,estados,{setor:setor()}).filter(c=>{const visto=s.seen[c.key];
     if(visto!==undefined&&c.degrau<=visto)return false;          // já dispensado e não piorou
     if(c.nivel==='critico')return true;                            // crítico nunca é silenciado
     if(s.mudo[c.kind])return false;                                 // informativo silenciado hoje
@@ -81,7 +97,9 @@ export function createAssistant(){
    if(shown){const ainda=vivos.find(c=>c.key===shown.key);if(!ainda){hide()}else if(NIVEL[vivos[0].nivel]<NIVEL[shown.nivel]){hide()}else{const r=document.querySelector('#tata-assistente [data-nivel-rotulo]');if(r)r.textContent=ROTULO[shown.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');return}}
    if(vivos[0])show(vivos[0],now);
   },
-  clear(){hide()}
+  clear(){hide()},
+  estados:()=>estados,
+  ciclo
  };
 }
 

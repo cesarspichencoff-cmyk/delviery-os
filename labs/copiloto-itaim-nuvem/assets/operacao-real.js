@@ -9,7 +9,15 @@ import {sacolasResumoView} from './surfaces/sacolas-resumo.js';
 import {criarContinuidade,avisoVigencia} from './surfaces/continuidade-lista.js';
 const continuidade=criarContinuidade();
 import {createAssistant,revisaoAvisosView,reativarTipo} from './surfaces/assistente-turno.js';
-const assistant=createAssistant();
+import {limparLeitura} from './surfaces/ciclo-pedido.js';
+import {setorDoMenu} from './surfaces/tata-conversa.js';
+import {ligarConversa} from './surfaces/tata-conversa-ui.js';
+// 08/12: a Tatá sabe o setor (pelo menu aberto) e o ciclo de vida dos pedidos; o Foco usa a mesma leitura sem os pedidos
+// que já passaram de fase (pronto não aparece como preparo, despachado não aparece como pronto parado).
+const setorAtual=()=>setorDoMenu(params().get('menu')??(location.hash.startsWith('#/entregas')?'entregas':'agora'));
+const assistant=createAssistant({setor:setorAtual});
+const conversa=ligarConversa({assistant,setor:setorAtual});
+const focoCiclo=v=>{try{return limparLeitura(v,assistant.ciclo.observar(v,__agoraLeitura()))}catch{return v}};
 import {stations as agoraStations,stationSummary,stationSummaryView} from './surfaces/agora-praca-resumo.js';
 import {crossingsR93} from './surfaces/pracas-cruzamentos-r93.js';
 import {createLastGood} from './surfaces/last-good-r88.js';
@@ -83,7 +91,7 @@ function focusView(v){
   :(g.openOrders?g.openOrders+(g.openOrders===1?' comanda aberta':' comandas abertas'):'Nenhuma comanda aberta nesta leitura')+(()=>{const rv=productionChecks(v),ok=rv&&rv.coverage===false&&rv.physicalQueue===null&&rv.actionAuthorized===false&&Array.isArray(rv.groups),gs=ok?rv.groups.filter(x=>Number.isFinite(x.knownUnits)&&x.knownUnits>0).sort((a,b)=>b.knownUnits-a.knownUnits):[],m=gs[0],nomes={combinados:'Combinados',duplas:'Duplas',enrolados:'Enrolados',enrolados_quentes:'Sushi Quentes',cozinha_quentes:'Cozinha'};return (ok&&rv.unique>0?' · '+rv.unique+' no caminho das praças':'')+(m?' · '+(nomes[m.station]??m.station)+' concentra '+m.knownUnits+(m.knownUnits===1?' item':' itens'):'')})()+(g.multiStationOrders?' · '+g.multiStationOrders+' com mais de uma praça':'');
  const diag=Array.isArray(r.diagnostico)?r.diagnostico:[];
  const stat=(name,value)=>'<li><span>'+esc(name)+'</span><strong>'+esc(value??'—')+'</strong></li>';
- return agoraMap(v)+focoDelivery(v,__agoraLeitura(),prontosParados(v))+'<details id="agora-prioridade" class="real-card"><summary>Detalhes da prioridade</summary><section class="real-focus real-agora" data-foco="'+esc(f.id)+'"><div class="agora-3">'+
+ return agoraMap(v)+(vc=>focoDelivery(vc,__agoraLeitura(),prontosParados(vc)))(focoCiclo(v))+'<details id="agora-prioridade" class="real-card"><summary>Detalhes da prioridade</summary><section class="real-focus real-agora" data-foco="'+esc(f.id)+'"><div class="agora-3">'+
   '<div class="agora-3__item"><span class="agora-3__rotulo">Acontecendo</span><p>'+esc(acontecendo)+'</p></div>'+
   '<div class="agora-3__item agora-3__item--atencao"><span class="agora-3__rotulo">Merece atenção</span><h2>'+esc(f.title)+'</h2><p>'+esc(f.why.replace(/^1 códigos externos aparecem/,'1 código externo aparece').replace(/^1 revisões têm/,'1 revisão tem'))+'</p></div>'+
   '<div class="agora-3__item"><span class="agora-3__rotulo">Ação · '+esc(f.owner)+'</span><div class="focus-actions"><a href="'+esc(href(f.route)+(f.area?'&area='+encodeURIComponent(f.area):'')+ (f.ref?'&ref='+encodeURIComponent(f.ref):'')+filter)+'">Conferir agora <span aria-hidden="true">›</span></a><details id="focus-check"><summary>Como conferir</summary><p>'+esc(f.check)+'</p></details></div></div></div>'+
@@ -212,7 +220,7 @@ function renderBase(){clearTimeout(revisionExpiry);revisionExpiry=null;const p=p
 $('pronto-rapido').hidden=!['agora','pracas','delivery','boqueta','sacolas','volumes'].includes(menu)&&p.get('voz')!=='local';$('pronto-voz').hidden=$('pronto-status').hidden=p.get('voz')!=='local';for(const a of document.querySelectorAll('.real-nav a')){const navMenu=a.hash.startsWith('#/entregas')?'entregas':new URLSearchParams(a.hash.split('?')[1]??'').get('menu');const active=navMenu===menu||(navMenu==='operacao'&&['salao','delivery','pracas','preparo','boqueta','motoboys','rua','entregas','atendimento','composicao','sacolas','volumes','atrasos'].includes(menu))||(navMenu==='gestao'&&['previsao','relatorios','imprimir','fontes'].includes(menu));if(active){a.setAttribute('aria-current','page');const nav=a.parentElement;if(nav&&nav.scrollWidth>nav.clientWidth+1&&(a.offsetLeft<nav.scrollLeft||a.offsetLeft+a.offsetWidth>nav.scrollLeft+nav.clientWidth))nav.scrollLeft=Math.max(0,a.offsetLeft-8)}else a.removeAttribute('aria-current')}if(['gestao','operacao','tvs','etiquetas'].includes(menu)&&!p.has('tela')){loadBancadaFocus(null,null,null,false);preserveDetails(content,(menu==='gestao'?cartaoSaude():'')+managementHub(v,menu)+(menu==='gestao'||menu==='tvs'?cartaoTVs():''));return}if(menu==='atendimento'){preserveDetails(content,sacManagementView(v));return}if(menu!=='agora'||p.get('bancada')!=='lab'||p.has('tela'))loadBancadaFocus(null,null,null,false);
  if(menu==='preparo'&&!p.has('tela')){preserveDetails(content,restoredPreparo(v,p.get('area')));return}if(menu==='entregas'&&!p.has('tela')){preserveDetails(content,restoredRoad(v?.dispatch_overview)+lastGoodR88.view(v,__agoraLeitura(),'entregas'));return}if(menu==='boqueta'&&!p.has('tela')){mountBancada(content,v,p.get('ref'));return}
  if(menu==='agora'&&!p.has('tela')&&(!v||(!collectionWindow()&&!hasCurrentObservation(v)&&!organismCommercial(v)))){const map=sessionUnavailable||exiting?'':agoraMap(v);
- const parts=map+focoDelivery(v,__agoraLeitura(),prontosParados(v))+attentionStrip(v)+noCurrentData(v)+lastGoodR88.view(v);
+ const parts=map+(vc=>focoDelivery(vc,__agoraLeitura(),prontosParados(vc)))(focoCiclo(v))+attentionStrip(v)+noCurrentData(v)+lastGoodR88.view(v);
  if(p.get('bancada')==='lab')preserveDetails(content,parts);else updateAgora(content,overviewToday(v)+parts);return}if(menu==='agora'&&!p.has('tela')){const opened=$('real-limits')?.open??false;const lab=p.get('bancada')==='lab',h=focusView(v)+lastGoodR88.view(v)+(lab?'<section class="real-card"><h3>Vistos da bancada · laboratório</h3><div id="bancada-foco-lab"></div></section>':'');if(lab){if(!content.querySelector('#bancada-foco-lab')||content.dataset.bancadaFocusHtml!==h){content.innerHTML=h;content.dataset.bancadaFocusHtml=h;}loadBancadaFocus($('bancada-foco-lab'),v,focoReal(v).focus,true)}else {loadBancadaFocus(null,null,null,false);updateAgora(content,overviewToday(v)+h.replace('<details id="agora-prioridade"',attentionStrip(v)+'<details id="agora-prioridade"'));}if($('real-limits'))$('real-limits').open=opened;return}
  if(menu==='previsao'&&!p.has('tela')){preserveDetails(content,forecastView(v));return}
  if(menu==='imprimir'&&!p.has('tela')){preserveDetails(content,selectivePrint.view(v));return}
@@ -269,6 +277,7 @@ function render(){
  clearTimeout(staleTimer);if(v&&!stale&&age!==null)staleTimer=setTimeout(render,Math.max(1000,STALE_LABEL_MS-age+500));
  else if(v&&stale)staleTimer=setTimeout(render,15000);
  try{assistant.update(v,lens??real,!stale)}catch{}
+ try{conversa.atualizar(v,lens??real,!stale)}catch{}
 }
 let staleTimer=null;
 const clockS=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(t);
