@@ -538,3 +538,45 @@ body.ds>main.org .gerencia-tvs button{min-height:48px;padding:8px 16px;border-ra
 
 /* 07/12-q saúde do caixa na Gestão: discreta quando está tudo bem */
 .saude-caixa{margin:0 0 10px}.saude-caixa--ok{opacity:.75}.saude-caixa--alerta{border:1px solid currentColor;border-radius:8px;padding:8px 12px}.saude-caixa--alerta ul{margin:6px 0 0;padding-left:18px}
+
+/* 08/12 Gerência · Estações e Telas (gerencia-tvs.js) */
+.estacoes-telas__grupo{margin-top:18px;padding-top:12px;border-top:1px solid #303a32;min-width:0}
+.estacoes-telas__grupo h3{font-size:16px;font-weight:650;margin:0 0 4px}
+.estacoes-telas__grupo>p{font-size:14px;color:#c9cec4;margin:0 0 10px}
+.estacoes-telas .gerencia-tvs__grade{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+body.ds>main.org .gerencia-tv.estacao-tela{text-align:left;display:flex;flex-direction:column}
+body.ds>main.org .estacao-tela .gerencia-tv__qr{margin:0 0 4px}
+.estacao-tela h4{font-size:17px;margin:0 0 2px}
+.estacao-tela__abre{font-size:14px;color:#bacbbd;margin:0 0 10px}
+.estacoes-telas .gerencia-tv__link{font-size:14px}
+.estacao-tela__acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.estacoes-telas .estacao-tela__copiar{min-height:48px;padding:8px 18px;border:1px solid #547a58;border-radius:10px;background:#1d3325;color:inherit;font:inherit;font-weight:650;cursor:pointer}
+.estacao-tela__copiar:focus-visible{outline:2px solid #b4e8c4;outline-offset:2px}
+.estacao-tela__copiado{font-size:14px;color:#b4e8c4}
+.estacao-tela__passos{margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.45;color:#d8dcd2}
+.estacao-tela__oculto{margin:4px 0 0;padding:18px 12px;border:1px dashed #45584a;border-radius:8px;text-align:center;font-size:14px;color:#c9cec4}
+.estacoes-telas .gerencia-tvs__abrir{margin:2px 0 4px}
+#estacao-touch-status{margin:0;font-size:14px;font-weight:650;color:#b4e8c4}
+.real-session #estacao-touch-alternar{min-height:48px;text-align:left}
+
+/* Modo estação touch (estacao-touch.js): monitor 4:3, 1024 × 768, só no aparelho que ligou. Só apresentação.
+   Prefixo body.ds.estacao-touch>main.org para vencer as regras da tela normal sem mexer nelas. Texto mínimo de 14 px:
+   as regras de tela normal com 10–13 px são listadas aqui e sobem para 14 px só neste modo (!important só no tamanho). Ficam fora, como no piso de 06/12: o selo da marca e os rótulos internos do diagrama de
+   fluxo (.fluxo__*, célula de largura fixa: a 14 px o texto sai do círculo). */
+body.ds.estacao-touch{font-size:17px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.ds.estacao-touch>main.org{max-width:none;padding:10px 18px 40px}
+body.ds.estacao-touch>main.org .real-header h1{font-size:28px;margin:2px 0}
+body.ds.estacao-touch>main.org .real-nav{position:sticky;top:0;z-index:20;background:#0a0c0b}
+body.ds.estacao-touch>main.org .real-nav a:not(#_){min-height:60px;font-size:18px!important} /* :not(#_) só para vencer o piso de 14 px (#real-status no :is) */
+body.ds.estacao-touch>main.org .real-header-tools>details>summary,body.ds.estacao-touch>main.org .real-session-menu>summary{min-height:56px;font-size:16px;padding:0 10px}
+body.ds.estacao-touch>main.org .real-session-menu .real-session{min-width:260px;font-size:16px}
+body.ds.estacao-touch>main.org .real-session a,body.ds.estacao-touch>main.org .real-session button{min-height:56px;font-size:16px;display:flex;align-items:center}
+body.ds.estacao-touch>main.org button{min-height:56px}
+body.ds.estacao-touch>main.org .management-hub .management-links>a{min-height:60px;font-size:16px}
+body.ds.estacao-touch>main.org .management-hub .management-links>a strong{font-size:17px}
+body.ds.estacao-touch>main.org .work-links a{min-height:56px}
+body.ds.estacao-touch>main.org #real-search input{min-height:56px;font-size:18px;width:min(460px,100%)}
+body.ds.estacao-touch>main.org a.fluxo__imprimir{min-width:48px;min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+body.ds.estacao-touch>main.org .gerencia-tv__link a{display:inline-block;min-height:48px;padding:12px 0;font-size:14px}
+body.ds.estacao-touch>main.org :is(.real-session,.real-notice,#real-status,.real-scope>summary,.turn-journey>small,.turn-muted,a.turn-link small,.real-more-nav nav a,.real-focus small,.real-focus p,.focus-actions>a,.focus-actions>details,.real-summary .real-grid>div small,.sac-state small,.real-agora>small,.agora-3__rotulo,.agora-diag,.real-diagnostico p,.sac-regra,.turn-diagnostico,.sac-conversas small,.sac-limite,.salon-floor-title small,.salon-map-note,.salon-legend,.salon-table-top span,.salon-table-metrics small,.salon-attention p,.salon-attention li span,.salon-attention small,.salon-chronology small,.salon-actor-info p,.salon-team li p,.hot-observation p,.hot-grid table,.foco-delivery__rotulo,.or-caption,.or-grid p,.or-grid b,.sv-head strong,.tata-assistente__texto small){font-size:14px!important}
+body.ds.estacao-touch #tata-assistente small{font-size:14px}
