@@ -1,4 +1,4 @@
-# TATÁ Central — mapa, manual, versões e limites (revisão 08/12-v)
+# TATÁ Central — mapa, manual, versões e limites (revisões 08/12-v e 08/12-w)
 
 Missão de consolidação do ecossistema TATÁ (César, 08/12/2026). Este arquivo é a entrega de referência: o que existe,
 onde mora, quem é dono de cada dado, como entrar, como voltar atrás e o que **não** ficou provado.
@@ -11,14 +11,14 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
 ## 1. Mapa da arquitetura
 
 ```
-                 tata-delivery-os (Cloudflare Worker, linhagem única q → u → v)
+                 tata-delivery-os (Cloudflare Worker, linhagem única q → u → v → w)
   login de sempre (Firebase, porta da u) ──► "/" de quem já entrou ──► /central?inicio=1   [v]
                                                                           │
               aparelho em modo estação touch (salvo no navegador) ◄───────┤ segue direto para a estação do setor
                                                                           ▼
   ┌──────────────────────────── TATÁ Central (/central) ─────────────────────────────┐
-  │ Inteligência TATÁ (Kai): lê /api/operacao-real a cada 30 s e, só para gestão,      │
-  │ /api/previsao-diaria a cada 10 min. Não escreve em nada.                          │
+  │ Inteligência TATÁ (Kai): lê /api/operacao-real a cada 30 s e, só com o módulo     │
+  │ Previsões, /api/previsao-diaria a cada 10 min. Não escreve em nada.  [w: módulos] │
   │                                                                                   │
   │ Operação                               Gestão e inteligência (dono e gerência)    │
   │  Delivery OS  → /operacao-real (Agora) │  Gestão     → menu=gestao                │
@@ -32,6 +32,8 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
   Computador do caixa (127.0.0.1, nunca exposto): Entregas 5195 + Central de acompanhamento,
   Copiloto 5397, SAC, leitura do Gestor 5298, TATÁ Caixa (R15 18998 / app de teste 19009).
   Ponte assinada caixa → nuvem: só contagens e horários (nenhuma coordenada).
+  /central/usuarios  [w]: administração de usuários e acessos, só o dono. Cada mudança é um evento em
+  acesso_eventos (D1, só acrescenta) aplicado por gatilho na mesma transação.
 ```
 
 ### Sistemas e autoridade
@@ -53,19 +55,54 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
 
 Nenhum dado de um sistema é copiado para outro. A Central só leva a pessoa ao endereço que já existia.
 
-### Perfis e cartões (cortados no servidor, antes de a página sair)
+### Acessos por pessoa (w): três camadas, sem cartão fixo por perfil
 
-| Perfil | Cartões |
+O perfil principal dá o **padrão**; o César mostra ou retira módulos **por pessoa** em `/central/usuarios`. O banco guarda
+só a diferença (`acesso_modulos`: mostrar/retirar); "voltar ao padrão" apaga a diferença.
+
+| Perfil (padrão inicial = os cartões da v) | Módulos |
 |---|---|
-| Dono (César) | todos os 13, inclusive Estações e Telas e “Usuários e acessos” |
-| Gerência individual (Binho, Cinthia) | 12 (sem Estações e Telas, sem Usuários) |
-| Atendimento | nenhum: a conta Atendimento só tem a tela própria (comanda ↔ código iFood), que continua sendo a `/` dela; quem abre `/central` volta para essa tela |
-| Delivery | Delivery OS (abre no menu Delivery), Entregas, TATÁ OS, Academia |
-| Salão | Delivery OS, Salão, TATÁ OS, Academia |
-| Sushi, Bar | Delivery OS, TATÁ OS, Academia |
+| Dono (César) | todos os 13, sempre — não editável, inclusive Estações e Telas e "Usuários e acessos" |
+| Gerência individual (Binho, Cinthia) | os 12 editáveis |
+| Estação Delivery | Delivery OS, Entregas, TATÁ OS, Academia |
+| Estação Salão | Delivery OS, Salão, TATÁ OS, Academia |
+| Estações Sushi e Bar | Delivery OS, TATÁ OS, Academia |
+| Atendimento | nenhum: a conta Atendimento só tem a tela própria; na administração só se pode desativar, reativar ou encerrar as sessões dela |
 | Sem sessão | nenhum: volta para o login |
 
-Mostrar um cartão **não concede acesso**: cada destino continua decidindo. A Gerência coletiva segue bloqueada.
+Gestão, Relatórios e TATÁ Caixa só podem ser mostrados para gerência individual (a guarda do D1 recusa para estação
+coletiva). Mudar uma conta de gerência para estação apaga esses três da diferença.
+
+| Camada | Onde é decidida | Para os módulos desta nuvem | Para apps de login próprio |
+|---|---|---|---|
+| 1. Visibilidade no menu | Central (`/central`), no servidor | o cartão só sai se o módulo está na lista efetiva | idem |
+| 2. Autorização efetiva | **no servidor, inclusive pelo endereço direto** | `/operacao-real` e `/api/operacao-real` exigem um módulo de operação; `/api/previsao-diaria` exige Previsões; `/historico` exige Relatórios; `/api/historico/desempenho` exige Gestão ou Relatórios; `/api/acoes/hoje` exige Gestão (ou Delivery OS na estação Delivery). Recusa = 403 | **não**: esconder o cartão não tira o acesso — a página diz isso e dá o caminho de administração |
+| 3. Permissões internas | dentro de cada app | leitura, sem autoridade operacional (Pronto, avisos, TVs e ingestão seguem só do dono) | as do próprio app |
+
+Os dados da operação (`/api/operacao-real`) saem **cortados por lista branca** para conta de equipe: metadado sempre;
+`dispatch_overview` só com Entregas; `salao` só com Salão; o resto do Delivery OS só com Delivery OS; chave nova e não
+classificada fica fora até alguém classificá-la. `ETag`, `Last-Modified` e `Content-Length` saem da resposta cortada.
+A Kai e a página usam a mesma lista de módulos (`data-modulos`), então a Kai não fala de módulo que a pessoa não tem.
+
+**Onde administrar o que não é desta nuvem** (investigado em 08/12; nenhum tem integração segura comprovada):
+
+| App | Como a autorização funciona hoje | Caminho de administração |
+|---|---|---|
+| TATÁ OS | papéis (Admin, RT, Operador) no banco do próprio TATÁ OS; não há tela de usuários publicada | no TATÁ OS (H1 em espera em outra sessão) |
+| Academia | apelido + PIN | `tata-academia-jogo.vercel.app/gerencia.html` |
+| Reservas | login único da equipe no app | `tatasushireservas.vercel.app/login` |
+| Avaliações | página pública; `/admin` pelo Cloudflare Access | Zero Trust › Access › Applications |
+| Portal Líderes | portão próprio | `lideres.tatasushi.tech` (a raiz responde 404; as páginas internas abrem) |
+| TATÁ House | PIN por função | no próprio House |
+| TATÁ Caixa | exclusivo do computador do caixa | no caixa — nada abre pela internet, com ou sem o cartão |
+
+**Administração (`/central/usuarios`, só o dono; outra pessoa é mandada à Central, e POST de outra pessoa é 403):**
+criar e aprovar usuário (nome curto + perfil + e-mail; a pessoa entra com o login de sempre e o Firebase confirma o
+e-mail — nenhuma senha passa por aqui), aprovar ou recusar pedido pendente, ativar conta pendente com e-mail, mudar o
+perfil principal, mostrar/retirar módulo, voltar ao padrão, desativar e reativar, encerrar as sessões, e o histórico
+(eventos de acesso + auditoria de pedidos). Desativar, mudar perfil e encerrar sessões sobem a `session_version` e
+apagam as sessões da conta — o mesmo mecanismo que a n e a o já respeitam. Estações touch coletivas, aparelhos
+vinculados, acesso dos motoboys e códigos das TVs não passam por aqui e não mudaram.
 
 ## 2. Identidade: o que é único e o que não é
 
@@ -111,7 +148,8 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
   - caixa × canais;
   - clima × demanda;
   - histórico × mudanças.
-- **Corte por perfil:** quem não tem o cartão de Entregas ou de Salão não recebe item nem link desses módulos.
+- **Corte por módulo (w):** a Kai recebe a lista efetiva de módulos da pessoa. Sem Entregas, Salão, Delivery OS ou
+  Previsões, não há item, link nem previsão desses módulos — e o servidor também não entrega esses dados.
 - **Nunca escreve em nada.** Se falhar, só a Kai fica ausente: a operação não para.
 
 ## 4. Manual curto
@@ -123,6 +161,9 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 - **Delivery OS:** o menu de cima agora é **Central · Agora · Operação**. Gestão, TVs e Etiquetas saíram do menu de
   cima e da Estação TATÁ, e entram pela Central. Os endereços antigos (`menu=gestao`, `menu=tvs`, `menu=etiquetas`)
   continuam funcionando.
+- **Usuários e acessos (só o César):** Central › Gestão › Usuários e acessos (`/central/usuarios`). Cada conta mostra
+  estado, perfil, e-mail, sessões ativas e a tabela de módulos (no menu / acesso / dentro do app). Cada botão grava um
+  evento; nada é apagado do histórico.
 - **TATÁ Caixa:** só no computador do caixa. A Central só avisa onde ele fica.
 - **Se a Central falhar:** ela responde “Central indisponível agora” com o link da operação. O login e a operação não
   dependem dela.
@@ -132,10 +173,15 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Item | Valor |
 |---|---|
 | Base no ar antes | u `2a29dff9-2f70-463c-bb4e-4ad171d8908b` |
-| Revisão nova | v (versão: ver o recibo `RECIBO_REVISAO_0812_V.json` no lab e a D133) |
-| Volta | `wrangler versions deploy 2a29dff9-2f70-463c-bb4e-4ad171d8908b@100% --config wrangler.revisao-0812-u.json` |
+| Revisão v (Central) | versão no recibo `RECIBO_REVISAO_0812_V.json` do lab; estado na D133 |
+| Volta da v | `wrangler versions deploy 2a29dff9-2f70-463c-bb4e-4ad171d8908b@100% --config wrangler.revisao-0812-u.json` |
+| Migração da w | `revisao-0812-w/migrar.mjs` aplica `acessos-w.sql` (2 tabelas + 4 gatilhos, só acrescenta); recibo `MIGRACAO_ACESSOS_W.json` |
+| Revisão w (acessos) | versão no recibo `RECIBO_REVISAO_0812_W.json`; estado na D134 |
+| Volta da w | `wrangler versions deploy <versão da v>@100% --config wrangler.revisao-0812-v.json` (as tabelas novas podem ficar: a v não as lê) |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
+| Testes dos acessos | `qa/acessos-w.test.mjs` 86/86 (DDL real de produção, gatilhos em SQLite, camada do Worker, Central, administração, Kai); `qa/mutantes-acessos-w.cjs` 35/35 |
+| Ensaio da migração | numa cópia local do esquema real: MIGRATED, esquema existente idêntico (13 objetos, mesmo hash), segunda execução ALREADY_PRESENT, estado parcial recusado |
 | Tela | bancada local `qa/central-v-tela.mjs` em 1024×768 e celular, com 7 perfis e o encaminhamento da estação |
 
 ## 6. Limitações reais (não escondidas)
@@ -145,7 +191,10 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    ar é sem sessão: login, modelo nunca cru e arquivos 401. A tela com sessão está provada na bancada, com o corpo
    real da operação.
 3. **Contas de equipe** (Salão, Sushi, Bar, Delivery, Binho, Cinthia) seguem `pending_activation`. A correção dos
-   arquivos para equipe está pronta e testada, mas só se prova quando o César aprovar a primeira conta.
+   arquivos para equipe e o corte por módulo estão prontos e testados, mas só se provam no ar quando o César ativar a
+   primeira conta pela administração.
+3b. **Acessos por pessoa só valem nesta nuvem.** Nos apps de login próprio, esconder o cartão não tira o acesso, e a
+   página diz isso. Integrar a autorização deles exige integração segura e comprovada em cada um — não existe hoje.
 4. **TATÁ Caixa:**
    - R59, CP73, Gerencial V17 e um “borderô novo” aprovado **não têm registro neste computador**. Podem estar só no
      caixa ou em conversa, e não inventei nenhum.

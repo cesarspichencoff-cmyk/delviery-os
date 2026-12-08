@@ -10,6 +10,9 @@ const ESTACAO={'touch-salao':['salao','/operacao-real#/copiloto?unidade=ITAIM&me
 const ROTULO={observado:'Observado',derivado:'Derivado',estimativa:'Estimativa',previsao:'Previsão',hipotese:'Hipótese',recomendacao:'Sugestão'};
 const LEITURA_MS=30000,PREVISAO_MS=600000;
 const perfil=document.body.dataset.perfil||null,gestao=perfil==='dono'||perfil==='gerencia';
+// Revisão w: a lista de módulos efetivos da pessoa (a mesma que o servidor impõe). Sem ela, o corte fixo por perfil.
+const modulos=typeof document.body.dataset.modulos==='string'?new Set(document.body.dataset.modulos.split(' ').filter(Boolean)):null;
+const comPrevisao=modulos?modulos.has('previsoes'):gestao;
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const interno=u=>typeof u==='string'&&u.startsWith('/')&&!u.startsWith('//');
@@ -46,7 +49,7 @@ function desenhar(r){
 }
 
 async function lerPrevisao(now){
- if(!gestao||now-previsaoEm<PREVISAO_MS)return;
+ if(!comPrevisao||now-previsaoEm<PREVISAO_MS)return;
  previsaoEm=now;
  try{const r=await fetch('/api/previsao-diaria',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(8000)});previsao=r.ok?await r.json():null}catch{previsao=null}
 }
@@ -61,7 +64,7 @@ async function ler(){
   const a=aceitar(ultima,nova,Date.now());
   if(a.aceita)ultima=nova;
   // Repetida ou fora de ordem: fica a última aceita (uma leitura velha nunca desfaz um Pronto já lido).
-  desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao}));
+  desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao,modulos}));
  }catch{
   desenhar({estado:'sem_leitura',kai:'ausente',titulo:'Sem leitura atual da operação',detalhe:'Os aplicativos seguem funcionando. Confira no Gestor.',itens:[],cruzamentos:[],sem_fonte:[]});
  }finally{lendo=false;agendar()}

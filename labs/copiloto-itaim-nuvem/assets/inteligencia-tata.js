@@ -19,7 +19,8 @@ const ORIGEM_MOTOR='Motor preditivo';
 const hhmm=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);
 const BASE_VOLTA={gps:'pelo GPS da viagem',plano:'pelo plano da viagem'};
 const GESTAO=new Set(['dono','gerencia']);
-// Mesmo corte dos cartões (central-cartoes-v.mjs): a leitura não mostra módulo nem link que o perfil não tem no menu.
+// Mesmo corte dos cartões: a leitura não mostra módulo nem link que a pessoa não tem. Com a lista de módulos efetivos da
+// pessoa (revisão w: data-modulos, a mesma que o servidor impõe), vale a lista; sem ela, o corte fixo por perfil da v.
 const COM_ENTREGAS=new Set(['dono','gerencia','delivery']),COM_SALAO=new Set(['dono','gerencia','salao']);
 const DESTINO={agora:'/operacao-real#/copiloto?unidade=ITAIM&menu=agora',entregas:'/operacao-real#/entregas?unidade=ITAIM',expedicao:'/operacao-real#/copiloto?unidade=ITAIM&menu=rua',previsoes:'/operacao-real#/copiloto?unidade=ITAIM&menu=previsao',salao:'/operacao-real#/copiloto?unidade=ITAIM&menu=salao'};
 
@@ -53,10 +54,11 @@ const item=(id,modulo,classe,texto,origem,atualizado_em,extra={})=>({id,modulo,c
  * Leitura da Central. v = corpo de /api/operacao-real (ou null); z = corpo de /api/previsao-diaria (ou null).
  * Retorna sempre um objeto: com problema na leitura, estado 'sem_leitura' e nenhuma afirmação sobre a operação.
  */
-export function leituraCentral(v,now,{perfil=null,z=null}={}){
- const gestao=GESTAO.has(perfil);
+export function leituraCentral(v,now,{perfil=null,z=null,modulos=null}={}){
+ const M=modulos instanceof Set?modulos:null;
+ const gestao=M?M.has('gestao'):GESTAO.has(perfil),comEntregas=M?M.has('entregas'):COM_ENTREGAS.has(perfil),comSalao=M?M.has('salao'):COM_SALAO.has(perfil),comDelivery=M?M.has('delivery-os'):true,comPrevisao=M?M.has('previsoes'):gestao;
  const base={schema:SCHEMA,unidade:'ITAIM',gerado_em:now,perfil,itens:[],cruzamentos:[],sem_fonte:gestao?SEM_FONTE.map(([id,cruzamento,motivo])=>({id,cruzamento,motivo})):[]};
- let prev=null;try{prev=gestao&&z?previsaoDoDia(z,now):null}catch{prev=null}
+ let prev=null;try{prev=comPrevisao&&z?previsaoDoDia(z,now):null}catch{prev=null}
  let pan;try{pan=panorama(v,now,{previsaoDia:prev})}catch{pan={semLeitura:true,observado:null}}
  if(prev)base.itens.push(item('previsao-dia','Previsões','previsao','Previsão do dia ('+prev.modelo+'), emitida às '+hhmm(prev.emitida)+': '+[prev.delivery?'delivery ≈ '+Math.round(prev.delivery.total)+' itens':null,prev.salao?'salão ≈ '+Math.round(prev.salao.total)+' itens':null].filter(Boolean).join(' · ')+'.',ORIGEM_MOTOR+' '+prev.modelo,prev.emitida,{limites:['Previsão diária: não vira previsão por hora.'],destino:DESTINO.previsoes}));
  if(!pan||pan.semLeitura){
@@ -66,14 +68,14 @@ export function leituraCentral(v,now,{perfil=null,z=null}={}){
  const s=sintese(pan),t=v.observed_at;
  const out={...base,estado:s.estado,kai:kaiDaOperacao(s.estado),titulo:s.titulo,detalhe:s.detalhe,observado_em:t,turno:pan.turno??null};
  // Operação (Delivery OS): os problemas do Assistente são regra sobre o observado; a ação é a que ele já recomenda.
- for(const p of s.problemas.slice(0,3)){
+ for(const p of comDelivery?s.problemas.slice(0,3):[]){
   out.itens.push(item('op-'+p.id,'Delivery OS','derivado',p.titulo+'. '+p.detalhe,ORIGEM_ASSISTENTE,t));
   if(p.acao)out.itens.push(item('acao-'+p.id,'Delivery OS','recomendacao',p.acao,ORIGEM_ASSISTENTE,t,{destino:DESTINO.agora}));
  }
  const L=pan.logistica??{};
  // Entregas: viagens próprias em rota e volta prevista (estimativa da Central do caixa; nunca coordenada).
  const proprias=Array.isArray(L.proprias)?L.proprias:null;
- if(proprias&&COM_ENTREGAS.has(perfil)){
+ if(proprias&&comEntregas){
   const emRota=proprias.filter(x=>x.estado==='em_rota');
   out.itens.push(item('entregas-rota','Entregas','observado',emRota.length===1?'1 viagem própria em rota.':emRota.length+' viagens próprias em rota.',ORIGEM_CENTRAL,t,{destino:DESTINO.entregas}));
   const voltas=emRota.filter(x=>Number.isSafeInteger(x.volta)&&BASE_VOLTA[x.baseVolta]).sort((a,b)=>a.volta-b.volta);
@@ -84,11 +86,11 @@ export function leituraCentral(v,now,{perfil=null,z=null}={}){
   if(esperando>0&&voltas.length)out.cruzamentos.push(item('delivery-entregas',['Delivery OS','Entregas'].join(' × '),'derivado',(esperando===1?'1 entregador esperando':esperando+' entregadores esperando')+' pedido em preparo; a próxima volta de motoboy da casa está prevista às '+hhmm(voltas[0].volta)+'.',ORIGEM_ASSISTENTE+' e '+ORIGEM_CENTRAL,t,{limites:['Lado a lado, sem relação de causa.','A volta é estimativa.'],destino:DESTINO.expedicao}));
  }
  const prontosParados=Array.isArray(L.prontosParados)?L.prontosParados.length:0;
- if(prontosParados>0)out.itens.push(item('expedicao-prontos','Delivery OS','derivado',(prontosParados===1?'1 pedido pronto parado':prontosParados+' pedidos prontos parados')+' aguardando saída.',ORIGEM_ASSISTENTE,t,{destino:DESTINO.expedicao}));
+ if(comDelivery&&prontosParados>0)out.itens.push(item('expedicao-prontos','Delivery OS','derivado',(prontosParados===1?'1 pedido pronto parado':prontosParados+' pedidos prontos parados')+' aguardando saída.',ORIGEM_ASSISTENTE,t,{destino:DESTINO.expedicao}));
  // Salão × produção compartilhada: os dois números lado a lado (a cozinha é a mesma); sem estimar efeito.
  // A contagem em preparo só vale com a lista de produção LIDA nesta leitura: lista não lida não é "zero em preparo".
  const sal=pan.salao,emPreparo=pan.producaoLida===true&&Array.isArray(pan.emPreparo)?pan.emPreparo.length:null;
- if(sal&&Number.isSafeInteger(sal.mesas)&&sal.mesas>0&&Number.isSafeInteger(emPreparo))out.cruzamentos.push(item('salao-producao','Salão × Delivery OS','observado','Salão com '+sal.mesas+(sal.mesas===1?' mesa':' mesas')+(Number.isSafeInteger(sal.pessoas)&&sal.pessoas>0?' e '+sal.pessoas+' pessoas':'')+' enquanto o delivery tem '+emPreparo+(emPreparo===1?' pedido':' pedidos')+' em preparo.',ORIGEM_OPERACAO,t,{limites:['Mesma cozinha; o efeito de um sobre o outro não é medido.'],...(COM_SALAO.has(perfil)?{destino:DESTINO.salao}:{})}));
+ if(sal&&Number.isSafeInteger(sal.mesas)&&sal.mesas>0&&Number.isSafeInteger(emPreparo))out.cruzamentos.push(item('salao-producao','Salão × Delivery OS','observado','Salão com '+sal.mesas+(sal.mesas===1?' mesa':' mesas')+(Number.isSafeInteger(sal.pessoas)&&sal.pessoas>0?' e '+sal.pessoas+' pessoas':'')+' enquanto o delivery tem '+emPreparo+(emPreparo===1?' pedido':' pedidos')+' em preparo.',ORIGEM_OPERACAO,t,{limites:['Mesma cozinha; o efeito de um sobre o outro não é medido.'],...(comSalao?{destino:DESTINO.salao}:{})}));
  // Pedidos do dia (Gestor) ao lado da previsão do dia (itens): unidades diferentes, não se comparam.
  const gd=pan.gestorDia;
  if(gestao&&gd&&Number.isSafeInteger(gd.total))out.itens.push(item('pedidos-dia','Delivery OS','observado','Pedidos do dia no Gestor: '+gd.total+(Number.isSafeInteger(gd.almoco)&&Number.isSafeInteger(gd.jantar)?' (almoço '+gd.almoco+', jantar '+gd.jantar+')':'')+'.',ORIGEM_OPERACAO,t,{limites:prev?['A previsão conta itens; aqui são pedidos: não se comparam.']:[]}));
