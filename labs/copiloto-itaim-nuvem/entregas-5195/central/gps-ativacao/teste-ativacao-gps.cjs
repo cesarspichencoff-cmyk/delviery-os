@@ -34,6 +34,8 @@ try {
   p('ligar na janela do Salão (05h20): recusa, nada muda', r.st === 2 && /fora da janela/.test(r.o) && intocado());
   r = rodar('ligar', '--cand', CAND, '--agora', NOITE, '--respostas', respostas({ historico_dias: 0 }));
   p('histórico sem prazo: recusa (term.ts), nada muda', r.st === 2 && /histórico da operação/.test(r.o) && intocado());
+  r = rodar('ligar', '--cand', CAND, '--agora', NOITE, '--respostas', respostas({ historico_dias: '5 anos' }));
+  p('prazo em palavras ("5 anos"): recusa explicando que é só o número de dias, nada muda', r.st === 2 && /só o número de dias/.test(r.o) && intocado());
   r = rodar('ligar', '--cand', CAND, '--agora', NOITE, '--respostas', respostas({ controlador: { legal_name: 'TATA SUSHI COMERCIO DE ALIMENTOS LTDA', cnpj: '23.894.533/0001-61', contact_channel: 'telefone (11) 3078-2006', contact_owner: 'Gerência do TATÁ Itaim' } }));
   p('CNPJ com dígito errado: recusa, nada muda', r.st === 2 && /CNPJ inválido/.test(r.o) && intocado());
   r = rodar('ligar', '--cand', CAND, '--agora', NOITE, '--respostas', respostas({ final: 'sim' }));
@@ -44,7 +46,7 @@ try {
   p('lançador diferente do original medido: recusa, nada é gerado', r.st === 2 && /ARQUIVO_ALTERADO/.test(r.o) && !fs.existsSync(path.join(SVC, 'gps-itaim-ligado.json')));
   fs.copyFileSync(path.join(SVC_REAL, ARQS[0]), path.join(SVC, ARQS[0]));
 
-  r = rodar('ligar', '--cand', CAND, '--agora', NOITE, '--respostas', respostas({}));
+  r = rodar('ligar', '--cand', CAND, '--agora', NOITE, '--respostas', respostas({ historico_dias: '1825 dias' }));
   const termo = fs.existsSync(path.join(SVC, 'termo-gps-itaim-publicado.json')) ? JSON.parse(fs.readFileSync(path.join(SVC, 'termo-gps-itaim-publicado.json'), 'utf8')) : null;
   p('ligar na madrugada com as confirmações: LIGADO', r.st === 0 && /"estado":"LIGADO"/.test(r.o));
   p('termo publicado: publicável pelas regras instaladas, vigência = dia em SP, 24 h do ponto mantidas', !!termo && term.isPublishable(termo) && termo.effective_date === '2026-12-09' && termo.retention.detailed_point_days === 1 && termo.retention.operational_event_days === 1825 && termo.approved === true && /guardados por até 1825 dias/.test(termo.body) && !/não são apagados automaticamente/.test(termo.body));

@@ -80,6 +80,16 @@ function lerBase() {
   ok(sha256(t) === BASE_SHA256, 'termo-base diferente do que está no Git (docs/entregas/pilot/termo-localizacao-itaim-v1.json)');
   return JSON.parse(t);
 }
+// Prazo do histórico: só um número inteiro de dias, com "dias" opcional ("1825" ou "1825 dias"). Qualquer outra coisa
+// ("5 anos", "sem prazo", vazio) não é convertida por palpite: recusa com a explicação. 0 é a recusa consciente.
+function lerDias(v) { const m = /^\s*(\d{1,4})\s*(dias?)?\s*\.?\s*$/i.exec(String(v == null ? '' : v)); return m ? Number(m[1]) : NaN; }
+function exigirDias(v) {
+  const n = lerDias(v);
+  ok(!Number.isNaN(n), 'prazo do histórico não entendido: digite só o número de dias, por exemplo 1825 (5 anos) ou 90; nada foi publicado');
+  ok(n > 0, 'histórico sem prazo (0): o termo não é publicável pelas regras do produto (term.ts); histórico da operação precisa de prazo em dias; nada foi publicado');
+  ok(n <= 3650, 'prazo do histórico da operação: inteiro de 1 a 3650 dias');
+  return n;
+}
 function cnpjValido(c) {
   const d = String(c).replace(/\D/g, '');
   if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
@@ -112,8 +122,7 @@ function montarTermo(base, r, agora) {
     ok(t.body.split(antes[campo]).length === 2, 'o texto não cita o valor anterior de ' + campo + ' exatamente uma vez');
     t.body = t.body.replace(antes[campo], t.controller[campo]);
   }
-  const n = Number(r.historico_dias);
-  ok(Number.isInteger(n) && n > 0 && n <= 3650, 'prazo do histórico da operação: inteiro de 1 a 3650 dias');
+  const n = exigirDias(r.historico_dias);
   ok(t.body.split(FRASE_HISTORICO).length === 2, 'o texto do histórico mudou: frase esperada ausente');
   t.body = t.body.replace(FRASE_HISTORICO, `eles fazem parte do histórico da operação da loja e são guardados por até ${n} dias.`);
   t.retention.operational_event_days = n;
@@ -206,8 +215,8 @@ async function perguntar(base) {
   diz('   O termo só é publicável com um prazo em dias (regra do produto, term.ts). HOJE NADA APAGA esse histórico por prazo:');
   diz('   o event_log é append-only (Q-015). Publicar N dias cria a obrigação de existir essa eliminação antes do dia N.');
   diz('   Se o histórico precisa ficar sem prazo, responda 0: nada é publicado e a decisão volta ao produto.');
-  r.historico_dias = Number(await q('   Prazo do histórico da operação, em dias (definido pelo jurídico): '));
-  if (!(r.historico_dias > 0)) { rl.close(); throw Error('histórico sem prazo: termo não publicável pelas regras do produto'); }
+  diz('   Digite só o número de dias (por exemplo 1825 para 5 anos, ou 90). Palavras como "anos" não são convertidas.');
+  try { r.historico_dias = exigirDias(await q('   Prazo do histórico da operação, em dias (definido pelo jurídico): ')); } catch (e) { rl.close(); throw e; }
   r.confirmacoes.push(`obrigação de eliminar o histórico da operação em até ${r.historico_dias} dias reconhecida`);
   diz('4) Pontos detalhados do percurso: até 24 h, apagados automaticamente (já provado no banco). Vigência: hoje.');
   r.final = await q('\nPara publicar o termo e ligar a coleta, digite exatamente LIGAR GPS: ');

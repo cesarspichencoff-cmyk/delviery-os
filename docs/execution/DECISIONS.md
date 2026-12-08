@@ -3351,3 +3351,52 @@ Arquivos de rascunho removidos do caixa. Manual regenerado (estado do GPS).
 - **Não provado:**
   - o reinício real com o GPS ligado, que só acontece no ato e tem reversão;
   - a tela bloqueada e o aparelho físico.
+
+### D126 — Conferência pós-"Ligar GPS": o ato foi RECUSADO no prazo do histórico; nada mudou; pergunta do passo 3 sem ambiguidade (08/12/2026, 07h40 SP)
+
+**O César informou que concluiu a ativação.** O registro do caixa mostra o contrário.
+- `ativacao-gps.jsonl`, às 10h34Z (07h34 SP): `{"passo":"ligar","estado":"RECUSADO","erro":"histórico sem prazo: termo não publicável pelas regras do produto"}`.
+- Conferido às 10h36Z, sem nada alterado:
+  - nenhum arquivo de ativação existe (flags próprias, termo publicado, cofre de leitura, leitor, originais guardados);
+  - `/api/health` da 5195: 200, com `gps_production`, `term_publishable` e `dispatch_location_read_configured`
+    em `false`;
+  - `gps-disabled.json` continua `false`;
+  - `conferir` dá `DESLIGADO`, com os dois originais intactos.
+- **O GPS não está ligado.** Não há ponto de GPS para a Central receber.
+
+**A Central e os serviços** (só leitura, 10h36Z):
+- Central `/central/` 200; `/api/central/mapa` 401 sem sessão, como desenhado.
+- Supervisor: os 8 componentes ok, sem alertas e com integridade da 5298 ok. A ficha está `INSTALADO_INTEGRADO` (D123);
+  o `FAILED` de 03h05Z no log é anterior à reconciliação da D123.
+- 5397, 5298, 8185 e 5395: 200. 5196 responde.
+- `kit-0013 verificar` ok: limpeza com 2 s de idade, crítico mínimo.
+- Endereços públicos conferidos do Foxxy:
+  - DeliveryOS 200; `/acesso` e `/usuarios` 401 sem login, como desenhado;
+  - app dos motoboys 200;
+  - TATÁ OS, Academia, Escalas, Comunicados e Refeitório 200.
+
+**Por que recusou, e o que mudou.** A mensagem era a mesma para quatro respostas diferentes, e a resposta digitada
+não é registrada:
+- `0`, que é a recusa consciente, prevista na tela;
+- vazio;
+- "1825 dias";
+- "5 anos".
+
+Agora:
+- `ativacao-gps.cjs` (`916c63ce34ed65ae`) aceita só um número inteiro de dias, com "dias" opcional;
+- palavras ("5 anos", "sem prazo") recusam com "digite só o número de dias", sem conversão por palpite;
+- `0` recusa dizendo que o histórico sem prazo não é publicável (`term.ts`, Preservation Set: não alterado).
+
+O teste no caixa (`teste-ativacao-gps.cjs`, `3641dce3cb475904`) passou **23/23**, com o caso novo "5 anos" e o
+termo ligado com "1825 dias". O caminho vivo não foi tocado, e `conferir` deu `DESLIGADO`.
+
+**Manual regenerado** com o estado real do GPS e da Central.
+- `ACESSOS_PRIVADOS_TATA_ITAIM.pdf` (cofre do Foxxy, D123, 05h30Z) segue sendo o vigente para acessos, e não muda
+  nada de acesso desde então.
+- Regenerá-lo exige de novo o arquivo de contas, que é apagado por desenho.
+
+**Pendente, só do César e do motoboy:**
+- refazer "Ligar GPS.cmd" com um prazo numérico definido pelo jurídico, ou decidir que o histórico fica sem prazo
+  (então o GPS não liga pelas regras do produto: `Q-040`);
+- o aceite do motoboy;
+- a prova numa viagem real e no aparelho físico.
