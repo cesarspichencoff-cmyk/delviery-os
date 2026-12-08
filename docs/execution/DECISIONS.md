@@ -3859,3 +3859,116 @@ originais e `--desfazer`.
 - chamar de "livres" os cadastrados sem viagem;
 - criar conta própria da ponte na 5195 para a auditoria (seria criar identidade nova sem pedido);
 - mandar ETA por parada ou distância restante (passa do que foi autorizado).
+
+### D131 — Ponte da Q-042 instalada agora, por autorização do César; GPS ligado desde 07h59; ponte corrigida para não pôr leitura de máquina na auditoria de rota (08/12/2026, 16h02–16h40 SP)
+
+**Autorização do César (08/12, depois das 15h50):** "Reavalie a restrição de horário da instalação da ponte. Autorizo a
+intervenção agora, desde que seja tecnicamente segura, com backup, rollback imediato e sem comprometer a operação.
+Aproveite o intervalo entre os turnos, se ainda estiver disponível."
+- É uma exceção pontual à regra "sem laboratório no caixa no expediente" (06/12).
+- Só troca dois arquivos do lab da ponte, sem reiniciar nenhum serviço.
+- Foi feita entre os turnos. O log de saúde da ponte mostra o Delivery fora de serviço das 15h00 às 18h00 em 07/12 e em
+  08/12.
+
+**Instalação (16h02 SP):**
+- Pacote com SHA-256: `pacote.json` `56e1b168…`, `desempacotar.cjs` `723082c7…`. Os dois conferem no caixa por
+  `certutil`.
+- Ensaio numa cópia: os dois arquivos do lab estavam ORIGINAL; autoteste 7/7.
+- `--instalar`: cópia dos originais ao lado (`.antes-central-volta-0812`) e escrita atômica.
+- `--conferir`: formato antigo, 0 viagens próprias abertas, sem coordenada.
+- A janela seguinte da ponte foi aceita: às 19:03Z, resumo incluído e detalhe 200 aceito.
+
+**Achado: o GPS de viagem está ligado desde 07h59 SP.**
+- O registro `ativacao-gps.jsonl` do caixa diz: 10:59:27Z, passo "ligar", LIGADO, termo `itaim-2026-12-08-v3`,
+  histórico de 90 dias.
+- A prova da ativação passou em todos os itens: console real, GPS na 5195, termo publicável, leitura da Central, crítico
+  pronto, banco e limpeza.
+- Às 16h15, `/api/health` da 5195 respondeu 200 com `gps_production`, `term_publishable` e
+  `dispatch_location_read_configured` verdadeiros.
+- `kit-0013 verificar` deu ok: limpeza viva com 3 s de idade e crítico mínimo.
+- A D130 ("hoje o GPS de viagem está desligado") e o manual estavam errados. Ficam corrigidos aqui e no manual.
+- O ato foi do César, pela `Ligar GPS.cmd`: a Q-040 foi respondida por ele.
+- O termo publicado diz 90 dias de histórico, e hoje nada apaga evento por data. Esta é uma obrigação com data: antes de
+  08/03/2027.
+
+**Defeito da ponte v1, reproduzido e corrigido (16h10 SP):**
+- **Causa:** cada janela da ponte é um processo novo. A v1 só deixava de ler a Central depois de ver `gps_active` na
+  resposta.
+  - Então, com o GPS ligado e uma viagem própria aberta, a primeira leitura de cada janela entraria na auditoria de rota
+    em nome da conta de operador de expedição, sem ninguém ter olhado.
+  - Seria no máximo 1 registro a cada 10 min por viagem: `buildRouteAudit`, pela Central da 5195.
+- **Não aconteceu.** A v1 só lê a Central com viagem própria aberta, e as conferências de 19:02Z e 19:10Z deram 0 viagens
+  abertas.
+- **Correção (v2, `a43c8de0…`):** antes da Central, a ponte lê `/api/health` da 5195, que não usa sessão e fica fora da
+  auditoria.
+  - Só segue se vier `gps_production === false`.
+  - Saúde fora do ar, ou resposta sem o campo, também não segue.
+- **Teste:** `qa/central-fontes-u.test.mjs` 45/45, com 3 casos novos, cada um num processo novo:
+  - GPS ligado na saúde;
+  - saúde fora do ar;
+  - saúde sem o campo.
+- **Controle:** com a v1, 40/45 (os 3 casos novos e 2 sequências de chamadas).
+- **Instalador (`5a370817…`):** aceita a v1 como ANTERIOR.
+  - Ensaio local numa pasta falsa: v1 → v2, repetir, desfazer e reinstalar.
+  - No caixa:
+    - ensaio: antes NOVO/ANTERIOR, autoteste 7/7;
+    - `--instalar`: depois NOVO/NOVO;
+    - `--conferir` ok.
+- **Rollback:** `--desfazer` volta os dois originais byte a byte (as cópias `.antes` são as de 16h02). Para voltar o
+  Worker para a t, desfazer a ponte primeiro (D130).
+
+**Consequência, dita como é:**
+- Com o GPS ligado, a volta prevista e os cadastrados não chegam à nuvem.
+- O Assistente mantém o limite de antes ("a Central do caixa mostra isso").
+- A Central do caixa mostra a volta prevista, pela posição real.
+- Para a Kai receber a volta com o GPS ligado, é preciso uma conta própria da ponte na 5195: papel de leitura da Central,
+  identificada como "ponte" na auditoria.
+- Criar essa identidade e reiniciar a 5195 para carregá-la é decisão do César: Q-044, com `default_behavior` PAUSE (a
+  ponte não lê a Central com o GPS ligado).
+
+**Conferência geral, só leitura (16h00–16h30 SP), sem repetir os testes das revisões r–u:**
+- **Supervisor:** 8/8 componentes ok:
+  - vigia 5395, núcleo 5397, leitor 5298, Entregas 5195 e gateway 5196;
+  - ponte, leitor do Salão e leitor do Delivery.
+
+  Também deu 0 alertas, integridade da 5298 ok e nuvem 200. Estados das instalações: gatilho INSTALADO, Salão
+  INSTALADO_E_MEDIDO, ficha INSTALADO_INTEGRADO.
+- **Ponte:**
+  - log de saúde de 08/12: 2.439 passadas, 2.428 aceitas;
+  - Delivery lido das 11h00 às 15h00 (BOTH); Salão o dia todo;
+  - em 07/12, o Delivery foi lido das 11h00 às 15h00 e das 18h00 às 23h20;
+  - às 19:11Z, uma janela saiu com `passed:false`, com o detalhe aceito e o mesmo diagnóstico das vizinhas; às 19:13Z
+    voltou a `passed:true`.
+- **Nuvem:**
+  - smoke `[200,303,401,405,403]`, igual ao de antes;
+  - `/tv` 200;
+  - `/acesso`, `/usuarios` e `/gerencia` 401 sem sessão.
+- **Automações iFood (5397):**
+  - Pronto e aviso automáticos ligados, vínculo verdadeiro, nenhuma suspensa.
+  - Gatilho do Gestor, desde 21h31 de 07/12:
+    - 4.492 ciclos;
+    - 116 Prontos dados no Gestor e registrados (origem GESTOR, CONFIRMADO; o robô não repete);
+    - 1 aviso agendado;
+    - 115 sem previsão exata de 2 a 9 sacolas (o gesto segue humano);
+    - 0 recusas.
+  - O único aviso automático (22h39 de 07/12) FALHOU com `robo: sem_detalhe`. Nada foi enviado, e o botão humano segue
+    disponível.
+  - **Correção de registro:** no código (`ativar-automacoes.cjs`), a suspensão por tipo acontece por INCERTO aberto ou
+    por identidade divergente nas últimas 24 h. FALHOU não suspende; a D107 dizia "FALHOU ou INCERTO".
+- **SAC:** `/sac` 200.
+- **Motor preditivo:**
+  - A previsão diária (R86, emitida todo dia no D1) é a integração com dado real.
+  - A referência intradiária `setorial` é um retrato congelado que só vale para 30/11
+    (`antecipacao-r29-adapter`: `target 2026-11-30`), por isso vem `null` todo dia. Não é integração faltando.
+  - Previsão por hora ou por janela não existe no motor e seria desenvolvimento novo.
+
+**Não observado:**
+- ponto de GPS real chegando: depende do aceite do termo v3 no app e de viagem real;
+- aviso automático enviado com sucesso: até agora, 1 tentativa, que falhou sem efeito;
+- página logada no ar.
+
+**Alternativas recusadas:**
+- ler a Central com o GPS ligado pela conta de operador de expedição: a auditoria diria que uma pessoa viu a rota;
+- usar o perfil de gerente ou de líder para a ponte: é a mesma falsidade, com nome de cargo;
+- calcular a volta pelo plano dentro da ponte: duplicaria o motor da Central;
+- reiniciar a 5195 agora para criar a conta sem decisão do César.
