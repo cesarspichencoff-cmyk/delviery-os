@@ -1,14 +1,16 @@
 'use strict';
-// Perguntar à Tatá e ciclo de vida dos avisos, na tela (08/12), com a fixture SINTÉTICA de qa-tata.cjs.
-// Em 1024 × 768 com toque (monitor 4:3), 375 × 812 com toque (celular) e 1440 × 900: botão no topo com ≥ 48 px, janela
-// dentro da tela, alvos ≥ 48 px, texto ≥ 14 px, sem rolagem horizontal, cada pergunta responde, previsão do motor preditivo
-// com borda tracejada (nunca como fato), resposta igual não é reescrita (sem piscar), Esc fecha e devolve o foco, setor pelo
-// menu. Ciclo: quando o iFood diz READY_TO_PICKUP para o 1234 (que a lista do Gestor ainda mostra em preparo), o balão
-// deixa de falar dele na leitura seguinte e não volta na outra. Nenhuma escrita sai (POST abortado).
+// Assistente Tatá na tela (08/12, revisão t), com a fixture SINTÉTICA de qa-tata.cjs: prova a interface, não a operação.
+// Em 1024 × 768 com toque (monitor 4:3), 375 × 812 com toque (celular) e 1440 × 900: a Kai no topo como botão ≥ 48 px
+// (≥ 56 na estação touch), o painel dentro da tela, alvos ≥ 48 px, texto ≥ 14 px, sem rolagem lateral; a síntese do turno
+// aparece primeiro, com a Kai no estado da operação; as perguntas sugeridas e as doze perguntas respondem; a previsão do
+// motor preditivo sai tracejada (nunca como fato); leitura nova não reescreve o que não mudou, não troca as sugestões e
+// não mexe no texto digitado, no foco nem na rolagem; Esc devolve o foco; o balão aprovado não muda; o ciclo de vida vale
+// no balão e no painel (Pronto do iFood tira o 1234, leitura antiga não o ressuscita); sem leitura a Kai se apaga e nada
+// diz "tudo bem"; com movimento reduzido nada se anima. Nenhuma escrita sai (POST abortado), nenhum erro de página.
 //   node qa/tata-conversa-tela.cjs <assets> [pasta-capturas]
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'C:/Users/italo/deliveryos-android-opus-review-20261020/node_modules/playwright');
 const fs=require('fs'),path=require('path');
-const root=path.resolve(process.argv[2]||'assets'),shots=process.argv[3];
+const root=path.resolve(process.argv[2]||'assets'),shots=process.argv[3];if(shots)fs.mkdirSync(shots,{recursive:true});
 const src=fs.readFileSync(path.join(__dirname,'qa-tata.cjs'),'utf8'),ini=src.indexOf('const T0='),fim=src.indexOf('(async()=>');
 const {T0,fixture}=new Function('require','path','fs',src.slice(ini,fim).replace("let mode='ok',writes=0;const errors=[];",'')+';return {T0,fixture}')(require,path,fs);
 const O='http://127.0.0.1:8307',BASE=O+'/operacao-real#/copiloto?unidade=ITAIM&menu=';
@@ -16,80 +18,140 @@ let ok=0,n=0;const t=(nome,c,extra)=>{n++;if(c)ok++;else console.log('FALHA '+no
 const dia=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(T0);
 const previsao={today:dia,requested:dia,requestedIssued:null,versions:[],history:[],guide:null,forecast:{schema:'tata.forecast.app.v1',unit:'ITAIM',target:dia,authority:false,issued:T0-3600_000,model:'R85',
  rows:[{channel:'delivery',family:'Hot rolls',qty:40,sku:'1',name:'x',base:1},{channel:'delivery',family:'Temaki',qty:25,sku:'2',name:'y',base:1}],channels:{delivery:{total:65,count:2,cutoff:null},salon:{total:99,count:1,cutoff:null}}}};
-const medirDialogo=()=>{const d=document.getElementById('tata-conversa');if(!d)return null;const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
- const peq=[...d.querySelectorAll('button,input,a[href]')].filter(vis).map(e=>{const r=e.getBoundingClientRect();return {e:(e.dataset.q||e.dataset.c||e.tagName),w:Math.round(r.width),h:Math.round(r.height)}}).filter(x=>x.w<48||x.h<48);
- let menores=[];const tw=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let x;while((x=tw.nextNode())){if(!x.textContent.trim())continue;const el=x.parentElement;if(!vis(el))continue;const f=parseFloat(getComputedStyle(el).fontSize);if(f<14)menores.push(el.tagName+' '+f)}
- const r=d.getBoundingClientRect();
- return {aberta:d.open,dentro:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,rolagemInterna:d.scrollWidth>d.clientWidth+1,peq,menores,
+const TIPO=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.webp')?'image/webp':p.endsWith('.png')?'image/png':'application/octet-stream';
+const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return null;const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'};
+ const peq=[...d.querySelectorAll('button,input,a[href],summary')].filter(vis).map(e=>{const r=e.getBoundingClientRect();return {e:(e.dataset.q||e.dataset.c||e.tagName),w:Math.round(r.width),h:Math.round(r.height)}}).filter(x=>x.w<48||x.h<48);
+ const menores=[];const tw=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let x;while((x=tw.nextNode())){if(!x.textContent.trim())continue;const el=x.parentElement;if(!vis(el))continue;const f=parseFloat(getComputedStyle(el).fontSize);if(f<14)menores.push(el.tagName+' '+f+' '+x.textContent.slice(0,20))}
+ const r=d.getBoundingClientRect(),campo=d.querySelector('[data-c=livre]').getBoundingClientRect(),kai=d.querySelector('.tata-kai');
+ return {aberta:d.open,estado:d.dataset.estado,dentro:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,largura:Math.round(r.width),rolagemLateral:d.scrollWidth>d.clientWidth+1||d.querySelector('[data-c=corpo]').scrollWidth>d.querySelector('[data-c=corpo]').clientWidth+1,
+  campoVisivel:campo.top>=0&&campo.bottom<=innerHeight+1,peq,menores,
+  sintese:d.querySelector('[data-c=titulo]').textContent,detalhe:d.querySelector('[data-c=detalhe]').textContent,fazer:d.querySelector('[data-c=fazer]').hidden?'':d.querySelector('[data-c=fazer]').textContent,
+  estadoTxt:d.querySelector('[data-c=estado]').textContent,contexto:d.querySelector('[data-c=contexto]')?.textContent??'',sinais:[...d.querySelectorAll('[data-c=sinais]>div')].map(x=>x.querySelector('dt').textContent+'='+x.querySelector('dd').textContent),
+  sugestoes:[...d.querySelectorAll('[data-c=sugestoes] [data-q]')].map(b=>b.dataset.q),
   titulo:d.querySelector('[data-c=resposta] h3')?.textContent??null,tipos:[...d.querySelectorAll('[data-c=resposta] li')].map(li=>li.dataset.tipo),
-  contexto:d.querySelector('[data-c=contexto]')?.textContent??'',pressionada:d.querySelector('[data-q][aria-pressed=true]')?.dataset.q??null,foco:document.activeElement?.dataset?.q??document.activeElement?.id??null,
+  pressionada:d.querySelector('nav [data-q][aria-pressed=true]')?.dataset.q??null,foco:document.activeElement?.dataset?.q??document.activeElement?.id??null,
   tracejada:[...d.querySelectorAll('li[data-tipo=previsao]')].every(li=>getComputedStyle(li).borderTopStyle==='dashed'),nPrev:d.querySelectorAll('li[data-tipo=previsao]').length,
-  texto:d.querySelector('[data-c=resposta]')?.textContent??''}};
+  kaiPainel:kai?.dataset.kai,kaiTopo:document.querySelector('#tata-perguntar .tata-kai')?.dataset.kai,
+  texto:d.querySelector('[data-c=resposta]')?.textContent??'',topo:d.querySelector('.tata-painel__topo').textContent}};
 (async()=>{const browser=await chromium.launch();let writes=0;const erros=[];
  try{
   for(const [w,h,toque] of [[1024,768,true],[375,812,true],[1440,900,false]]){
    const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:toque,deviceScaleFactor:1}),page=await ctx.newPage(),nome=w+'x'+h;
    await page.clock.install({time:new Date(T0)});page.on('pageerror',e=>erros.push(nome+': '+e.message.split('\n')[0]));
-   let pronto1234=false,previsoes=0,servidas=[];
-   await ctx.route('**/*',async route=>{const u=new URL(route.request().url()),p=u.pathname;
+   let modo=false,previsoes=0,servidas=[];const pedidos=[];
+   await ctx.route('**/*',async route=>{const u=new URL(route.request().url()),p=u.pathname;pedidos.push(p);
     if(route.request().method()!=='GET'){writes++;return route.abort()}
     if(u.origin!==O)return route.abort();
-    if(p==='/api/operacao-real'){const agora=await page.evaluate(()=>Date.now()),v=fixture(agora);
-     if(pronto1234==='ifood')v.delivery={status:'OBSERVED_PARTIAL',actions:false,orders:[{codigo_curto:'1234',prazo:{claim:'READY_TO_PICKUP',ready:agora-5000,latest:agora-5000,inicio:T0-38*60_000,kind:'PROVIDER_RECORDED_TIMING',deadline:null,physical:null},gestor:{classe:null,em:null,estado:'UNKNOWN',evento:null},observado_em:agora-2000,turno:'JANTAR',retido:false,itens:[]}]};
-     servidas.push(pronto1234);return route.fulfill({json:v})}
+    if(p==='/api/operacao-real'){servidas.push(modo);if(modo==='falha')return route.fulfill({status:503,json:{}});
+     const agora=await page.evaluate(()=>Date.now()),v=fixture(agora);
+     if(modo==='ifood')v.delivery={status:'OBSERVED_PARTIAL',actions:false,orders:[{codigo_curto:'1234',prazo:{claim:'READY_TO_PICKUP',ready:agora-5000,latest:agora-5000,inicio:T0-38*60_000,kind:'PROVIDER_RECORDED_TIMING',deadline:null,physical:null},gestor:{classe:null,em:null,estado:'UNKNOWN',evento:null},observado_em:agora-2000,turno:'JANTAR',retido:false,itens:[]}]};
+     return route.fulfill({json:v})}
     if(p==='/api/previsao-diaria'){previsoes++;return route.fulfill({json:previsao})}
     if(p.startsWith('/api/'))return route.fulfill({status:404,json:{}});
     const file=path.join(root,p==='/operacao-real'?'operacao-real.html':decodeURIComponent(p.slice(1)));
     if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
-    return route.fulfill({path:file,contentType:p==='/operacao-real'?'text/html':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.svg')?'image/svg+xml':'application/octet-stream'})});
-   const novaLeitura=async marca=>{pronto1234=marca;const antes=servidas.length;for(let i=0;i<60;i++){await page.clock.runFor(1000);await page.waitForTimeout(60);if(servidas.slice(antes).includes(marca))break}
-    await page.waitForTimeout(500);return {servida:servidas.slice(antes).includes(marca),leitura:await page.evaluate(()=>document.body.dataset.leitura)}};
-   await page.goto(BASE+'delivery');await page.waitForTimeout(1200);
-   const b=await page.evaluate(()=>{const e=document.getElementById('tata-perguntar');if(!e)return null;const r=e.getBoundingClientRect();return {w:r.width,h:r.height,dentro:r.right<=innerWidth+1&&r.left>=0,rolagem:document.documentElement.scrollWidth>innerWidth+1,rotulo:e.getAttribute('aria-label')}});
-   t(nome+': botão Perguntar no topo, ≥ 48 px, dentro da tela', b&&b.w>=48&&b.h>=48&&b.dentro&&b.rotulo==='Perguntar à Tatá',b);
-   t(nome+': sem rolagem horizontal com o botão', b&&!b.rolagem,b);
+    return route.fulfill({path:file,contentType:p==='/operacao-real'?'text/html':TIPO(p)})});
+   const novaLeitura=async marca=>{modo=marca;const antes=servidas.length;for(let i=0;i<60;i++){await page.clock.runFor(1000);await page.waitForTimeout(60);if(servidas.slice(antes).includes(marca))break}
+    await page.waitForTimeout(600);return {servida:servidas.slice(antes).includes(marca),leitura:await page.evaluate(()=>document.body.dataset.leitura)}};
+   const foto=async s=>{if(shots)await page.screenshot({path:path.join(shots,'tata-'+nome+'-'+s+'.png')})};
+   await page.goto(BASE+'delivery');await page.waitForTimeout(1500);
+   // Recolhido: a Kai no topo, viva e calada.
+   const b=await page.evaluate(()=>{const e=document.getElementById('tata-perguntar');if(!e)return null;const r=e.getBoundingClientRect(),k=e.querySelector('.tata-kai'),cv=k?.querySelector('.tata-kai__arte');
+    const px=cv?cv.getContext('2d').getImageData(cv.width>>1,cv.height>>1,1,1).data:[0,0,0,0];
+    return {w:r.width,h:r.height,dentro:r.right<=innerWidth+1&&r.left>=0&&r.top>=0,rolagem:document.documentElement.scrollWidth>innerWidth+1,rotulo:e.getAttribute('aria-label'),kai:k?.dataset.kai,oculta:k?.getAttribute('aria-hidden'),
+     arte:cv?.dataset.arte,tam:cv?cv.width+'x'+cv.height:null,carregada:px[3]>0,anima:document.getAnimations().filter(a=>a.effect?.target?.closest?.('#tata-perguntar')).length,aberta:document.getElementById('tata-conversa')?.open}});
+   t(nome+': Kai no topo como botão "Perguntar à Tatá", ≥ 48 px, dentro da tela', b&&b.w>=48&&b.h>=48&&b.dentro&&b.rotulo==='Perguntar à Tatá'&&b.oculta==='true',b);
+   t(nome+': arte da Kai desenhada a partir dos bytes da Academia (concentrada, quadro no tamanho de exibição)', b&&b.carregada&&b.arte==='concentrado'&&b.tam==='60x60',b);
+   t(nome+': nenhuma imagem buscada como arquivo; só os módulos das expressões usadas', !pedidos.some(u=>/\.webp/.test(u))&&pedidos.some(u=>/kai\/arte-concentrado\.js$/.test(u))&&!pedidos.some(u=>/kai\/arte-feliz\.js$/.test(u)),pedidos.filter(u=>/kai|webp/.test(u)));
+   t(nome+': recolhido, a Kai observa a operação (atenção → concentrada) e respira', b&&!b.aberta&&b.kai==='observe'&&b.anima>0,b);
+   t(nome+': sem rolagem horizontal com a Kai', b&&!b.rolagem,b);
    const balao0=await page.evaluate(()=>{const e=document.getElementById('tata-assistente');if(!e||e.hidden)return null;const s=getComputedStyle(e);return {texto:e.textContent,bg:s.backgroundColor,pos:s.position}});
    t(nome+': balão aprovado continua igual (creme/crítico, fixo) e avisa o 1234', balao0&&['rgb(234, 229, 217)','rgb(244, 214, 204)'].includes(balao0.bg)&&balao0.pos==='fixed'&&/1234/.test(balao0.texto),balao0);
-   await page.click('#tata-perguntar');await page.waitForTimeout(300);
-   let d=await page.evaluate(medirDialogo);
-   t(nome+': abre com "O que merece minha atenção agora?"', d?.aberta&&d.titulo==='O que merece minha atenção agora?'&&d.pressionada==='atencao'&&d.tipos.length>0,d);
-   t(nome+': janela dentro da tela, sem rolagem lateral', d.dentro&&!d.rolagemInterna,d);
-   t(nome+': alvos ≥ 48 px e texto ≥ 14 px na janela', !d.peq.length&&!d.menores.length,{peq:d.peq,menores:d.menores.slice(0,6)});
-   t(nome+': setor pelo menu (Delivery) e foco na pergunta', /Setor: Delivery/.test(d.contexto)&&d.foco==='atencao',d);
-   if(shots&&w!==1440)await page.screenshot({path:path.join(shots,'tata-conversa-'+nome+'-atencao.png')});
-   await page.waitForTimeout(400);
-   await page.click('[data-q=antecipar]');await page.waitForTimeout(300);d=await page.evaluate(medirDialogo);
-   t(nome+': previsão do dia lida do motor e marcada como previsão (tracejada)', previsoes>=1&&d.titulo.startsWith('O que antecipar')&&d.nPrev>=1&&d.tracejada&&/Previsão do dia \(modelo R85/.test(d.texto),{previsoes,d});
-   if(shots&&w!==1440)await page.screenshot({path:path.join(shots,'tata-conversa-'+nome+'-antecipar.png')});
-   for(const q of ['atraso','praca','priorizar','comparar','motoboys','montagem']){await page.click('[data-q='+q+']');await page.waitForTimeout(120);d=await page.evaluate(medirDialogo);
-    t(nome+': pergunta '+q+' responde com itens tipados', d.pressionada===q&&d.tipos.length>0&&d.tipos.every(x=>['fato','estimativa','previsao','acao','limite'].includes(x)),d)}
-   await page.fill('#tata-conversa-texto','Vamos precisar de mais motoboys?');await page.press('#tata-conversa-texto','Enter');await page.waitForTimeout(150);d=await page.evaluate(medirDialogo);
-   t(nome+': pergunta escrita cai em motoboys', d.titulo==='Vamos precisar de mais motoboys?'&&/retorno/.test(d.texto),d);
-   // Sem piscar: nova leitura com a mesma resposta não reescreve a área de resposta.
-   await page.evaluate(()=>{window.__mut=0;window.__html=document.querySelector('#tata-conversa [data-c=resposta]').innerHTML;new MutationObserver(m=>window.__mut+=m.length).observe(document.querySelector('#tata-conversa [data-c=resposta]'),{childList:true,subtree:true,characterData:true})});
-   await page.clock.runFor(16_000);await page.waitForTimeout(500);
-   const sp=await page.evaluate(()=>({mut:window.__mut,igual:document.querySelector('#tata-conversa [data-c=resposta]').innerHTML===window.__html,aberta:document.getElementById('tata-conversa').open}));
-   t(nome+': leitura nova com a mesma resposta não reescreve (sem piscar)', sp.aberta&&(sp.igual?sp.mut===0:sp.mut>0),sp);
-   await page.keyboard.press('Escape');await page.waitForTimeout(150);
-   const fe=await page.evaluate(()=>({aberta:document.getElementById('tata-conversa').open,foco:document.activeElement?.id}));
-   t(nome+': Esc fecha e devolve o foco ao botão', !fe.aberta&&fe.foco==='tata-perguntar',fe);
-   // Ciclo de vida na tela: o iFood diz pronto; a lista do Gestor e a TV de motoboys ainda mostram preparo.
+   await foto('recolhido');
+   // Aberto: síntese primeiro.
+   await page.click('#tata-perguntar');await page.waitForTimeout(500);
+   let d=await page.evaluate(medir);
+   t(nome+': abre com a síntese do turno antes de tudo', d?.aberta&&['atencao','critico'].includes(d.estado)&&d.sintese.length>3&&d.detalhe.length>10&&/^Fazer · /.test(d.fazer)&&d.estadoTxt!=='Sem leitura',d);
+   t(nome+': painel dentro da tela, sem rolagem lateral, campo de pergunta visível', d.dentro&&!d.rolagemLateral&&d.campoVisivel&&(w>640?d.largura<=470:d.largura>=w-1),d);
+   t(nome+': alvos ≥ 48 px e texto ≥ 14 px no painel', !d.peq.length&&!d.menores.length,{peq:d.peq,menores:d.menores.slice(0,6)});
+   t(nome+': contexto do setor (Delivery) e da leitura', /^ · leitura das \d\d:\d\d$|^Delivery · leitura das \d\d:\d\d$/.test(d.contexto)&&d.contexto.startsWith('Delivery'),d.contexto);
+   t(nome+': indicadores do Delivery, números sem quebra', d.sinais.length>=2&&d.sinais.every(s=>!/NaN|undefined|null/.test(s))&&/Motoboy esperando=1|Prontos parados=\d/.test(d.sinais.join('|')),d.sinais);
+   t(nome+': quatro perguntas sugeridas pelo que está acontecendo, foco na primeira', d.sugestoes.length===4&&new Set(d.sugestoes).size===4&&d.foco===d.sugestoes[0]&&!d.sugestoes.includes('atencao'),d);
+   t(nome+': resposta inicial "O que merece minha atenção agora?"', d.titulo==='O que merece minha atenção agora?'&&d.pressionada==='atencao'&&d.tipos.length>0,d);
+   t(nome+': Kai do painel concentrada/indicando, nunca feliz com problema', ['observe','point'].includes(d.kaiPainel)&&d.kaiTopo==='observe',d);
+   await foto('aberto');
+   // Pergunta sugerida.
+   const s0=d.sugestoes[0];await page.click('[data-c=sugestoes] [data-q='+s0+']');await page.waitForTimeout(250);d=await page.evaluate(medir);
+   t(nome+': pergunta sugerida responde e sai das sugestões', d.pressionada===s0&&d.tipos.length>0&&!d.sugestoes.includes(s0)&&d.sugestoes.length===4,d);
+   // Todas as perguntas.
+   await page.click('#tata-conversa summary');await page.waitForTimeout(200);
+   await page.click('nav [data-q=antecipar]');await page.waitForTimeout(400);d=await page.evaluate(medir);
+   t(nome+': previsão do dia lida do motor e marcada como previsão (tracejada)', previsoes>=1&&d.titulo.startsWith('O que')&&d.nPrev>=1&&d.tracejada&&/Previsão do dia \(modelo R85/.test(d.texto),{previsoes,d});
+   await foto('antecipar');
+   for(const q of ['problema','tempo','praca','priorizar','motoboys','mudou','demanda','comparar','atraso','montagem']){await page.click('nav [data-q='+q+']');await page.waitForTimeout(120);d=await page.evaluate(medir);
+    t(nome+': pergunta '+q+' responde com itens tipados', d.pressionada===q&&d.tipos.length>0&&d.tipos.every(x=>['fato','estimativa','previsao','acao','limite'].includes(x))&&!/undefined|NaN/.test(d.texto),d)}
+   await page.fill('#tata-conversa-texto','Vamos precisar de mais motoboys?');await page.press('#tata-conversa-texto','Enter');await page.waitForTimeout(200);d=await page.evaluate(medir);
+   t(nome+': pergunta escrita de outro jeito cai em motoboys e mostra o que foi perguntado', d.titulo==='Temos motoboys suficientes?'&&/Você perguntou: “Vamos precisar de mais motoboys\?”/.test(d.texto)&&/retorno/.test(d.texto),d);
+   await page.fill('#tata-conversa-texto','qual a senha do wi-fi?');await page.press('#tata-conversa-texto','Enter');await page.waitForTimeout(200);d=await page.evaluate(medir);
+   t(nome+': fora do repertório, não inventa', d.tipos.every(x=>x==='limite')&&d.tipos.length>0,d);
+   await page.click('nav [data-q=priorizar]');await page.waitForTimeout(200);
+   // Atualização durante a interação: nada que não mudou é reescrito; texto digitado, foco, rolagem e sugestões ficam.
+   await page.fill('#tata-conversa-texto','Qual praça');await page.focus('#tata-conversa-texto');
+   await page.evaluate(()=>{const c=document.querySelector('#tata-conversa [data-c=corpo]');c.scrollTop=Math.min(60,c.scrollHeight-c.clientHeight);window.__rol=c.scrollTop;
+    const d=document.getElementById('tata-conversa'),obs=(sel,k)=>{window[k]=0;new MutationObserver(m=>window[k]+=m.length).observe(d.querySelector(sel),{childList:true,subtree:true,characterData:true})};
+    window.__html=d.querySelector('[data-c=resposta]').innerHTML;window.__tit=d.querySelector('[data-c=titulo]').textContent;window.__sug=d.querySelector('[data-c=sugestoes]').innerHTML;
+    obs('[data-c=resposta]','__mr');obs('[data-c=titulo]','__mt');obs('[data-c=sugestoes]','__ms')});
+   const lt=await novaLeitura(false);await page.clock.runFor(16_000);await page.waitForTimeout(500);
+   const sp=await page.evaluate(()=>{const d=document.getElementById('tata-conversa'),c=d.querySelector('[data-c=corpo]');
+    return {aberta:d.open,mr:window.__mr,mt:window.__mt,ms:window.__ms,igualR:d.querySelector('[data-c=resposta]').innerHTML===window.__html,igualT:d.querySelector('[data-c=titulo]').textContent===window.__tit,
+     igualS:d.querySelector('[data-c=sugestoes]').innerHTML===window.__sug,valor:document.getElementById('tata-conversa-texto').value,foco:document.activeElement?.id,rol:c.scrollTop,rol0:window.__rol}});
+   t(nome+': controle: leituras novas chegaram com o painel aberto', lt.servida&&lt.leitura==='atual',lt);
+   t(nome+': leitura nova com a mesma resposta não reescreve (sem piscar)', sp.aberta&&(sp.igualR?sp.mr===0:sp.mr>0)&&(sp.igualT?sp.mt===0:sp.mt>0),sp);
+   t(nome+': sugestões não trocam de lugar durante a leitura', sp.igualS&&sp.ms===0,sp);
+   t(nome+': texto digitado, foco e rolagem ficam onde estavam', sp.valor==='Qual praça'&&sp.foco==='tata-conversa-texto'&&Math.abs(sp.rol-sp.rol0)<=1,sp);
+   await page.keyboard.press('Escape');await page.waitForTimeout(200);
+   const fe=await page.evaluate(()=>({aberta:document.getElementById('tata-conversa').open,foco:document.activeElement?.id,exp:document.getElementById('tata-perguntar').getAttribute('aria-expanded')}));
+   t(nome+': Esc recolhe e devolve o foco à Kai', !fe.aberta&&fe.foco==='tata-perguntar'&&fe.exp==='false',fe);
+   // Ciclo de vida: o iFood diz pronto; a lista do Gestor e a TV de motoboys ainda mostram preparo.
    const l1=await novaLeitura('ifood');t(nome+': controle: leitura com o Pronto do iFood servida e atual',l1.servida&&l1.leitura==='atual',l1);
    const b1=await page.evaluate(()=>{const e=document.getElementById('tata-assistente');return e&&!e.hidden?e.textContent:''});
    t(nome+': depois do Pronto, o balão não fala mais do 1234 na leitura seguinte', !/1234/.test(b1),b1);
    const l2=await novaLeitura(false);t(nome+': controle: leitura sem o iFood servida e atual',l2.servida&&l2.leitura==='atual',l2);
    const b2=await page.evaluate(()=>{const e=document.getElementById('tata-assistente');return e&&!e.hidden?e.textContent:''});
    t(nome+': leitura seguinte sem o iFood não ressuscita o aviso do 1234', !/1234/.test(b2),b2);
-   await page.click('#tata-perguntar');await page.waitForTimeout(200);d=await page.evaluate(medirDialogo);
-   t(nome+': na conversa, o 1234 também saiu de atenção', !/1234/.test(d.texto),d.texto);
-   await page.keyboard.press('Escape');
-   if(w===1024){await page.goto(BASE+'agora');await page.waitForTimeout(900);await page.click('#tata-perguntar');await page.waitForTimeout(200);d=await page.evaluate(medirDialogo);
-    t(nome+': no Agora, setor Produção', /Setor: Produção/.test(d.contexto),d.contexto);await page.keyboard.press('Escape');
-    await page.goto(BASE+'delivery&estacao=touch-delivery');await page.waitForTimeout(900);
-    const tb=await page.evaluate(()=>{const r=document.getElementById('tata-perguntar').getBoundingClientRect();return {h:r.height,touch:document.body.classList.contains('estacao-touch')}});
-    t(nome+': modo estação touch: botão com ≥ 56 px', tb.touch&&tb.h>=56,tb);
-    if(shots)await page.screenshot({path:path.join(shots,'tata-conversa-1024x768-touch-topo.png')})}
+   await page.click('#tata-perguntar');await page.waitForTimeout(300);d=await page.evaluate(medir);
+   t(nome+': no painel, o 1234 também saiu (síntese e resposta)', !/1234/.test(d.texto)&&!/1234/.test(d.topo),{texto:d.texto,topo:d.topo});
+   await page.keyboard.press('Escape');await page.waitForTimeout(100);
+   // Sem leitura: a Kai se apaga, nada de "tudo bem", nenhum número.
+   modo='falha';for(let i=0;i<70;i++){await page.clock.runFor(1000);await page.waitForTimeout(30)}await page.waitForTimeout(600);
+   await page.click('#tata-perguntar');await page.waitForTimeout(400);d=await page.evaluate(medir);
+   const ab=await page.evaluate(()=>{const d=document.getElementById('tata-conversa'),c=d.querySelector('[data-c=corpo]'),h=d.querySelector('[data-c=resposta] h3').getBoundingClientRect(),r=c.getBoundingClientRect();return {rol:c.scrollTop,todas:d.querySelector('.tata-painel__todas').open,h3:h.top>=r.top-1&&h.bottom<=r.bottom+1}});
+   t(nome+': reabrir começa do topo, com a lista completa recolhida', ab.rol===0&&!ab.todas&&ab.h3,ab);
+   t(nome+': sem leitura: estado próprio, Kai apagada, nenhum número, nada de normalidade', d.estado==='sem_leitura'&&d.kaiTopo==='ausente'&&d.kaiPainel==='ausente'&&!d.sinais.length&&!/tudo bem|fluindo|tranquil/i.test((d.topo+d.texto).replace(/Não dá para dizer que está tudo bem/g,'')),d);
+   await foto('sem-leitura');await page.keyboard.press('Escape');
+   const l3=await novaLeitura(false);await page.clock.runFor(3000);await page.waitForTimeout(600);
+   await page.click('#tata-perguntar');await page.waitForTimeout(400);d=await page.evaluate(medir);await page.keyboard.press('Escape');
+   t(nome+': leitura volta e a Kai segue o estado da operação', l3.servida&&d.estado!=='sem_leitura'&&d.kaiTopo===(['atencao','critico'].includes(d.estado)?'observe':'idle')&&d.sinais.length>0,{l3,estado:d.estado,kai:d.kaiTopo,sintese:d.sintese,detalhe:d.detalhe,sinais:d.sinais});
+   if(w===1440)console.log('depois da volta: '+d.estado+' · '+d.sintese+' — '+d.detalhe+' · '+d.sinais.join(' | ')+' · Kai '+d.kaiTopo);
+   if(w===1024){await page.goto(BASE+'agora');await page.waitForTimeout(1200);await page.click('#tata-perguntar');await page.waitForTimeout(300);d=await page.evaluate(medir);
+    t(nome+': no Agora, setor Produção, sem alerta que é só da expedição', d.contexto.startsWith('Produção')&&!/Prontos parados/.test(d.sinais.join('|')),d);await page.keyboard.press('Escape');
+    await page.goto(BASE+'delivery&estacao=touch-delivery');await page.waitForTimeout(1200);
+    const tb=await page.evaluate(()=>{const r=document.getElementById('tata-perguntar').getBoundingClientRect();return {h:r.height,w:r.width,touch:document.body.classList.contains('estacao-touch')}});
+    t(nome+': estação touch: Kai com ≥ 56 px', tb.touch&&tb.h>=56&&tb.w>=56,tb);
+    await page.click('#tata-perguntar');await page.waitForTimeout(400);d=await page.evaluate(medir);
+    t(nome+': estação touch: painel dentro da tela, alvos ≥ 48 px', d.dentro&&!d.peq.length&&!d.menores.length,d);
+    await foto('touch-delivery')}
    await ctx.close()}
+  // Movimento reduzido: nada se anima (Kai e painel).
+  const ctx=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'reduce'}),page=await ctx.newPage();await page.clock.install({time:new Date(T0)});
+  page.on('pageerror',e=>erros.push('reduzido: '+e.message.split('\n')[0]));
+  await ctx.route('**/*',async route=>{const u=new URL(route.request().url()),p=u.pathname;if(route.request().method()!=='GET'){writes++;return route.abort()}if(u.origin!==O)return route.abort();
+   if(p==='/api/operacao-real')return route.fulfill({json:fixture(await page.evaluate(()=>Date.now()))});if(p.startsWith('/api/'))return route.fulfill({status:404,json:{}});
+   const file=path.join(root,p==='/operacao-real'?'operacao-real.html':decodeURIComponent(p.slice(1)));if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+   return route.fulfill({path:file,contentType:p==='/operacao-real'?'text/html':TIPO(p)})});
+  await page.goto(BASE+'delivery');await page.waitForTimeout(1500);await page.click('#tata-perguntar');await page.waitForTimeout(400);
+  const an=await page.evaluate(()=>document.getAnimations().filter(a=>a.effect?.target?.closest?.('.tata-kai,#tata-conversa,#tata-perguntar')).map(a=>a.animationName||a.constructor.name));
+  t('movimento reduzido: Kai e painel não se animam', an.length===0,an);await ctx.close();
   t('nenhuma escrita saiu', writes===0,writes);
   t('nenhum erro de página', !erros.length,erros);
  }finally{await browser.close()}

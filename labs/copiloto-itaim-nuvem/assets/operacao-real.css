@@ -581,45 +581,139 @@ body.ds.estacao-touch>main.org .gerencia-tv__link a{display:inline-block;min-hei
 body.ds.estacao-touch>main.org :is(.real-session,.real-notice,#real-status,.real-scope>summary,.turn-journey>small,.turn-muted,a.turn-link small,.real-more-nav nav a,.real-focus small,.real-focus p,.focus-actions>a,.focus-actions>details,.real-summary .real-grid>div small,.sac-state small,.real-agora>small,.agora-3__rotulo,.agora-diag,.real-diagnostico p,.sac-regra,.turn-diagnostico,.sac-conversas small,.sac-limite,.salon-floor-title small,.salon-map-note,.salon-legend,.salon-table-top span,.salon-table-metrics small,.salon-attention p,.salon-attention li span,.salon-attention small,.salon-chronology small,.salon-actor-info p,.salon-team li p,.hot-observation p,.hot-grid table,.foco-delivery__rotulo,.or-caption,.or-grid p,.or-grid b,.sv-head strong,.tata-assistente__texto small){font-size:14px!important}
 body.ds.estacao-touch #tata-assistente small{font-size:14px}
 
-/* 08/12 · Perguntar à Tatá: botão discreto no topo e janela de perguntas. Mesma paleta creme do balão aprovado (que não muda).
-   Previsão com borda tracejada: nunca parece fato. Alvos ≥ 48 px, texto ≥ 14 px, sem animação com movimento reduzido. */
-#tata-perguntar{display:inline-flex;align-items:center;gap:6px;min-height:48px;min-width:48px;padding:0 10px;border:1px solid #444c43;border-radius:999px;background:transparent;color:#c9cec4;font:600 14px/1 system-ui;cursor:pointer}
-#tata-perguntar:hover,#tata-perguntar[aria-expanded=true]{border-color:#eae5d9;color:#eae5d9}
+/* 08/12-t · Assistente Tatá: a Kai (tartaruga da TATÁ Academia) no topo e o painel de copiloto. Os balões aprovados
+   (#tata-assistente) não são tocados aqui. Kai: recorte redondo pelo foco medido do rosto (mesma conta da Academia), luz
+   verde da Academia atrás; respirar, piscar, conferir, indicar e celebrar são o vocabulário da Academia, mais contidos.
+   Só transform/opacity animam; com movimento reduzido, nada se mexe. Painel escuro como o resto do Copiloto: poucas
+   linhas, nenhuma caixa à toa, previsão sempre tracejada, alvos ≥ 48 px (56 no touch), texto ≥ 14 px. */
+.tata-kai{position:relative;display:inline-block;flex:none;width:36px;height:36px;border-radius:50%;--kai-zoom:1.5;--kai-alvo-x:37;--kai-alvo-y:60;--kai-anel:rgba(240,214,152,.34);box-shadow:0 0 0 1.5px var(--kai-anel);transition:box-shadow .4s ease}
+.tata-kai[data-tam=retrato]{--kai-zoom:1.38;--kai-alvo-x:36;--kai-alvo-y:61;width:64px;height:64px;box-shadow:0 0 0 2px var(--kai-anel),0 10px 26px rgba(0,0,0,.35)}
+.tata-kai[data-tom=atencao]{--kai-anel:#e0a25a}
+.tata-kai[data-tom=critico]{--kai-anel:#ef8a6d}
+.tata-kai[data-tom=sem_leitura]{--kai-anel:rgba(154,167,176,.45)}
+.tata-kai__moldura{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#0d3d2c radial-gradient(circle at 50% 38%,rgba(58,132,104,.95) 0%,rgba(28,84,63,.88) 38%,rgba(13,61,44,1) 72%)}
+.tata-kai__corpo{position:absolute;inset:0}
+.tata-kai__corpo>canvas{position:absolute;inset:0;display:block;width:100%;height:100%;
+ translate:calc((var(--kai-alvo-x) - 50 - var(--kai-zoom)*(var(--kai-fx,33.1) - 50))*1%) calc((var(--kai-alvo-y) - 50 - var(--kai-zoom)*(var(--kai-fy,50.5) - 50))*1%);
+ scale:var(--kai-zoom);filter:saturate(1.16) brightness(1.05);user-select:none;-webkit-user-drag:none;pointer-events:none}
+.tata-kai__pisca{opacity:0}
+.tata-kai[data-kai=ausente] .tata-kai__moldura{filter:grayscale(.6) brightness(.72)}
+@keyframes tataKaiRespirar{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.4%)}}
+@keyframes tataKaiPiscar{0%,95.5%,100%{opacity:0}96.2%,97.8%{opacity:1}}
+@keyframes tataKaiConferir{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2%) rotate(2.2deg)}}
+@keyframes tataKaiIndicar{0%,100%{transform:translateX(0)}50%{transform:translateX(3.5%)}}
+@keyframes tataKaiCelebrar{0%,100%{transform:scale(1)}40%{transform:scale(1.07)}}
+@keyframes tataKaiReage{0%,100%{transform:translateY(0)}35%{transform:translateY(-8%)}65%{transform:translateY(1.5%)}}
+@keyframes tataKaiAnel{from{transform:scale(1);opacity:.8}to{transform:scale(1.5);opacity:0}}
+.tata-kai[data-kai=idle] .tata-kai__corpo{animation:tataKaiRespirar 5.2s ease-in-out infinite}
+.tata-kai[data-kai=idle] .tata-kai__pisca{animation:tataKaiPiscar 9.5s linear 2.5s infinite}
+.tata-kai[data-kai=observe] .tata-kai__corpo{animation:tataKaiRespirar 3.6s ease-in-out infinite}
+.tata-kai[data-kai=conference] .tata-kai__corpo{animation:tataKaiConferir 1.6s ease-in-out infinite}
+.tata-kai[data-kai=point] .tata-kai__corpo{animation:tataKaiIndicar 2.4s ease-in-out 2}
+.tata-kai[data-kai=confirm_success] .tata-kai__corpo{animation:tataKaiCelebrar .9s cubic-bezier(.3,.7,.3,1) 1}
+.tata-kai--reage .tata-kai__moldura{animation:tataKaiReage .62s cubic-bezier(.3,.7,.3,1) 1}
+.tata-kai--reage::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--kai-anel);animation:tataKaiAnel .9s ease-out 1 forwards;pointer-events:none}
+#tata-perguntar{display:inline-flex;align-items:center;gap:9px;min-height:48px;min-width:48px;box-sizing:border-box;padding:0 15px 0 6px;border:1px solid #39443b;border-radius:999px;background:rgba(242,235,217,.04);color:#ece6d6;font:600 15px/1 system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;transition:border-color .2s,background-color .2s;-webkit-tap-highlight-color:transparent}
+#tata-perguntar:hover,#tata-perguntar[aria-expanded=true]{border-color:#6f7c70;background:rgba(242,235,217,.08)}
 #tata-perguntar:focus-visible,#tata-conversa :focus-visible{outline:3px solid #d9b45a;outline-offset:2px}
 body.real-production-tv #tata-perguntar,body.real-motoboys-tv #tata-perguntar,body:has(.observed-report) #tata-perguntar{display:none}
-@media(max-width:420px){#tata-perguntar span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#tata-perguntar{padding:0 12px}}
-#tata-conversa{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:min(86vh,760px);margin:auto;padding:0;border:0;border-radius:16px;background:#eae5d9;color:#14140f;box-shadow:0 16px 48px rgba(0,0,0,.55);font:15px/1.4 system-ui;overflow:auto;overscroll-behavior:contain}
-#tata-conversa::backdrop{background:rgba(6,8,7,.62)}
-#tata-conversa[open]{animation:tata-conversa-entra .16s ease-out}
-@keyframes tata-conversa-entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#tata-conversa[open]{animation:none}}
-#tata-conversa .tata-conversa__topo{position:sticky;top:0;z-index:1;display:flex;gap:10px;align-items:center;padding:14px 14px 10px 16px;background:#eae5d9;border-bottom:1px solid #cfc8b8}
-#tata-conversa .tata-conversa__topo>div{flex:1;min-width:0}
-#tata-conversa h2{margin:0;font:700 18px/1.2 system-ui}
-#tata-conversa small{display:block;font-size:14px;opacity:.78}
-#tata-conversa button{min-height:48px;border-radius:10px;font:600 14px/1.25 system-ui;cursor:pointer}
-#tata-conversa [data-c=fechar]{min-width:72px;padding:0 12px;border:1px solid #14140f;background:transparent;color:#14140f}
-#tata-conversa .tata-conversa__perguntas{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 4px}
-#tata-conversa .tata-conversa__perguntas button{padding:6px 12px;border:1px solid #9f9a8c;background:#f6f2e9;color:#14140f;text-align:left}
-#tata-conversa .tata-conversa__perguntas button[aria-pressed=true]{background:#14140f;border-color:#14140f;color:#eae5d9}
-#tata-conversa form{padding:8px 16px 4px}
-#tata-conversa form label{display:block;font-size:14px;margin-bottom:4px;opacity:.8}
-#tata-conversa form>div{display:flex;gap:8px}
-#tata-conversa input{flex:1;min-width:0;min-height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #9f9a8c;border-radius:10px;background:#fff;color:#14140f;font:15px system-ui}
-#tata-conversa form button{padding:0 16px;border:0;background:#14140f;color:#eae5d9}
-#tata-conversa [data-c=resposta]{padding:4px 16px 8px}
-#tata-conversa h3.tata-conversa__outras{margin:6px 16px 0;padding-top:12px;border-top:1px solid #cfc8b8;font:700 14px/1.3 system-ui;opacity:.8}
-#tata-conversa h3{margin:10px 0 8px;font:700 16px/1.3 system-ui}
-#tata-conversa .tata-conversa__itens{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-#tata-conversa .tata-conversa__itens li{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:10px;background:#f6f2e9;border:1px solid #d8d1c1}
-#tata-conversa .tata-conversa__itens li>span{flex:none;min-width:86px;font:700 14px/1.2 system-ui;letter-spacing:.02em}
-#tata-conversa .tata-conversa__itens p{margin:0;flex:1}
-#tata-conversa li[data-tipo=acao]{background:#14140f;border-color:#14140f;color:#eae5d9}
-#tata-conversa li[data-tipo=estimativa]{border-left:5px solid #b97800}
-#tata-conversa li[data-tipo=previsao]{border:1px dashed #5b5548;background:transparent}
-#tata-conversa li[data-tipo=limite]{background:transparent;border-color:#cfc8b8;color:#3b3a33}
-#tata-conversa .tata-conversa__legenda{margin:10px 16px 16px;font-size:14px;opacity:.75}
-@media(max-width:520px){#tata-conversa{width:100vw;max-width:100vw;max-height:88vh;margin:auto 0 0;border-radius:16px 16px 0 0}#tata-conversa .tata-conversa__itens li{flex-direction:column;gap:4px}#tata-conversa .tata-conversa__itens li>span{min-width:0}}
+@media(max-width:420px){#tata-perguntar .tata-perguntar__rotulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#tata-perguntar{padding:0 5px}}
+#tata-conversa{position:fixed;inset:0 0 0 auto;box-sizing:border-box;width:min(468px,100vw);max-width:100vw;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-left:1px solid #26312a;border-radius:0;background:#0e1512;color:#ece6d6;font:15px/1.45 system-ui,sans-serif;box-shadow:-24px 0 60px rgba(0,0,0,.45);overflow:hidden;overscroll-behavior:contain}
+#tata-conversa[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;animation:tataPainelEntra .24s cubic-bezier(.2,.7,.2,1)}
+@keyframes tataPainelEntra{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes tataPainelSobe{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes tataRespostaEntra{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+#tata-conversa::backdrop{background:rgba(3,6,5,.46)}
+#tata-conversa .tata-painel__topo{padding:18px 16px 14px 20px;background:radial-gradient(130% 90% at 0% 0%,rgba(140,198,63,.10),rgba(140,198,63,0) 55%);border-bottom:1px solid #1f2a24}
+#tata-conversa .tata-painel__voz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start}
+#tata-conversa .tata-painel__fala{min-width:0;padding-top:1px}
+#tata-conversa .tata-painel__quem{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin:0 0 5px;font:600 14px/1.3 system-ui,sans-serif;color:#93a296;letter-spacing:.02em}
+#tata-conversa [data-c=estado]{display:inline-flex;align-items:center;gap:7px;color:#cfe3c2}
+#tata-conversa [data-c=estado]::before{content:'';width:8px;height:8px;border-radius:50%;background:#8cc63f}
+#tata-conversa[data-estado=atencao] [data-c=estado]{color:#f0b36a}#tata-conversa[data-estado=atencao] [data-c=estado]::before{background:#f0b36a}
+#tata-conversa[data-estado=critico] [data-c=estado]{color:#f5a089}#tata-conversa[data-estado=critico] [data-c=estado]::before{background:#ef8a6d}
+#tata-conversa[data-estado=sem_leitura] [data-c=estado],#tata-conversa[data-estado=parcial] [data-c=estado]{color:#b5c0c7}
+#tata-conversa[data-estado=sem_leitura] [data-c=estado]::before,#tata-conversa[data-estado=parcial] [data-c=estado]::before{background:transparent;box-shadow:inset 0 0 0 1.5px #9aa7b0}
+#tata-conversa h2{margin:0;font:500 24px/1.2 var(--org-serifa,Georgia,serif);color:#f4efe2;letter-spacing:-.01em;text-wrap:balance}
+#tata-conversa [data-c=detalhe]{margin:6px 0 0;font-size:15px;line-height:1.45;color:#c6cfc6;text-wrap:pretty}
+#tata-conversa .tata-painel__fazer{margin:10px 0 0;font:600 15px/1.4 system-ui,sans-serif;color:#b4e8c4}
+#tata-conversa [hidden]{display:none!important}
+#tata-conversa button{font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#tata-conversa .tata-painel__fechar{display:grid;place-items:center;width:48px;height:48px;margin:-8px -6px 0 0;padding:0;border:0;border-radius:50%;background:transparent;color:#aeb9ae;cursor:pointer}
+#tata-conversa .tata-painel__fechar:hover{background:rgba(242,235,217,.07);color:#f4efe2}
+#tata-conversa .tata-painel__sinais{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:12px 18px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(242,235,217,.07)}
+#tata-conversa .tata-painel__sinais:empty{display:none}
+#tata-conversa .tata-painel__sinais>div{display:flex;flex-direction:column;min-width:0}
+#tata-conversa .tata-painel__sinais dd{order:-1;margin:0 0 3px;font:600 26px/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#f4efe2;white-space:nowrap}
+#tata-conversa .tata-painel__sinais dt{font:500 14px/1.25 system-ui,sans-serif;color:#93a296}
+#tata-conversa .tata-painel__sinais [data-tom=atencao] dd{color:#f0b36a}
+#tata-conversa .tata-painel__sinais [data-tom=critico] dd{color:#f5a089}
+#tata-conversa .tata-painel__corpo{min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 20px 22px;scrollbar-width:thin;scrollbar-color:#34413a transparent}
+#tata-conversa .tata-painel__resposta--nova{animation:tataRespostaEntra .22s ease-out}
+#tata-conversa .tata-painel__resposta h3{margin:16px 0 12px;font:italic 500 19px/1.3 var(--org-serifa,Georgia,serif);color:#e9e2cf}
+#tata-conversa .tata-resposta__voce{margin:16px 0 -6px;font-size:14px;color:#93a296;overflow-wrap:anywhere}
+#tata-conversa .tata-conversa__itens{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+#tata-conversa .tata-conversa__itens li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:baseline}
+#tata-conversa .tata-conversa__itens li>span{font:600 14px/1.4 system-ui,sans-serif;color:#93a296}
+#tata-conversa .tata-conversa__itens li>span[data-rep]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#tata-conversa .tata-conversa__itens li>p{grid-column:2}
+#tata-conversa .tata-conversa__itens p{margin:0;font-size:15.5px;line-height:1.5;color:#e4e0d4;overflow-wrap:anywhere}
+#tata-conversa li[data-tipo=fato]>span{color:#d8d2c2}
+#tata-conversa li[data-tipo=acao]>span{color:#b4e8c4}
+#tata-conversa li[data-tipo=acao] p{color:#f4efe2;font-weight:600}
+#tata-conversa li[data-tipo=estimativa]>span{color:#9fcfbe}
+#tata-conversa li[data-tipo=previsao]{margin:0 -12px;padding:9px 12px;border:1px dashed rgba(217,201,168,.55);border-radius:12px}
+#tata-conversa li[data-tipo=previsao]>span{color:#d9c9a8}
+#tata-conversa li[data-tipo=limite]>span{color:#7f8c83}
+#tata-conversa li[data-tipo=limite] p{color:#a9b3aa}
+#tata-conversa .tata-painel__sugestoes,#tata-conversa .tata-conversa__perguntas{display:flex;flex-wrap:wrap;gap:8px}
+#tata-conversa .tata-painel__sugestoes{margin:0 0 10px}
+#tata-conversa .tata-painel__sugestoes:empty{display:none}
+#tata-conversa .tata-painel__sugestoes button{min-height:48px;padding:8px 15px;border:1px solid rgba(180,232,196,.22);border-radius:24px;background:rgba(180,232,196,.06);color:#d6eedd;font:500 15px/1.25 system-ui,sans-serif;cursor:pointer;transition:background-color .15s,border-color .15s}
+#tata-conversa .tata-painel__sugestoes button:hover{background:rgba(180,232,196,.12);border-color:rgba(180,232,196,.4)}
+#tata-conversa .tata-conversa__perguntas button{min-height:48px;padding:10px 16px;border:1px solid rgba(242,235,217,.12);border-radius:24px;background:rgba(242,235,217,.05);color:#ece6d6;font:500 15px/1.3 system-ui,sans-serif;text-align:left;cursor:pointer;transition:background-color .15s,border-color .15s}
+#tata-conversa .tata-conversa__perguntas button:hover{background:rgba(242,235,217,.1);border-color:rgba(242,235,217,.22)}
+#tata-conversa .tata-conversa__perguntas button[aria-pressed=true]{background:#ece6d6;border-color:#ece6d6;color:#101612}
+#tata-conversa .tata-painel__todas{margin-top:18px;padding-top:6px;border-top:1px solid rgba(242,235,217,.07)}
+#tata-conversa .tata-painel__todas>summary{display:flex;align-items:center;gap:8px;min-height:48px;font:600 15px/1.2 system-ui,sans-serif;color:#c9d2c6;cursor:pointer;list-style:none}
+#tata-conversa .tata-painel__todas>summary::-webkit-details-marker{display:none}
+#tata-conversa .tata-painel__todas>summary::after{content:'';width:8px;height:8px;margin-left:2px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+#tata-conversa .tata-painel__todas[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+#tata-conversa .tata-painel__fontes{margin-top:22px;padding-top:14px;border-top:1px solid rgba(242,235,217,.07)}
+#tata-conversa .tata-painel__fontes>p{margin:0 0 8px;font:600 14px/1.3 system-ui,sans-serif;color:#93a296;letter-spacing:.02em}
+#tata-conversa [data-c=fontes]{display:flex;flex-wrap:wrap;gap:6px 16px}
+#tata-conversa [data-c=fontes] span{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#c6cfc6}
+#tata-conversa [data-c=fontes] span::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#8cc63f}
+#tata-conversa [data-c=fontes] span[data-ok="0"]{color:#7f8c83}
+#tata-conversa [data-c=fontes] span[data-ok="0"]::before{background:transparent;box-shadow:inset 0 0 0 1.5px #6e7b74}
+#tata-conversa [data-c=fontes] span[data-ok="…"]::before{background:#d9b45a}
+#tata-conversa .tata-conversa__legenda{margin:16px 0 0;font-size:14px;line-height:1.5;color:#7f8c83}
+#tata-conversa .tata-conversa__legenda b{font-weight:600;color:#a9b3aa}
+#tata-conversa .tata-painel__campo{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px)) 20px;border-top:1px solid #1f2a24;background:#0e1512}
+#tata-conversa .tata-painel__linha{display:flex;gap:10px;align-items:center}
+#tata-conversa .tata-painel__campo label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#tata-conversa .tata-painel__campo input{flex:1;min-width:0;min-height:52px;box-sizing:border-box;padding:0 18px;border:1px solid rgba(242,235,217,.14);border-radius:26px;background:rgba(242,235,217,.05);color:#f4efe2;font:16px/1.2 system-ui,sans-serif}
+#tata-conversa .tata-painel__campo input::placeholder{color:#7f8c83}
+#tata-conversa .tata-painel__campo input:focus{border-color:#8cc63f;background:rgba(242,235,217,.08);outline:none}
+#tata-conversa .tata-painel__linha button{flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#b4e8c4;color:#0f2016;cursor:pointer}
+@media(max-width:640px){#tata-conversa{inset:0;width:100vw;height:100vh;height:100dvh;border-left:0;box-shadow:none}
+ #tata-conversa[open]{animation-name:tataPainelSobe}
+ #tata-conversa .tata-painel__topo{padding:calc(14px + env(safe-area-inset-top,0px)) 10px 12px 16px}
+ #tata-conversa .tata-kai[data-tam=retrato]{width:52px;height:52px}
+ #tata-conversa h2{font-size:22px}
+ #tata-conversa .tata-painel__sinais{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tata-conversa .tata-painel__corpo{padding:2px 16px 20px}
+ #tata-conversa .tata-conversa__itens li{grid-template-columns:minmax(0,1fr);gap:2px}
+ #tata-conversa .tata-conversa__itens li>p{grid-column:auto}
+ #tata-conversa .tata-painel__campo{padding-left:16px;padding-right:12px}
+ #tata-conversa .tata-painel__sugestoes{flex-wrap:nowrap;overflow-x:auto;margin:-6px -12px 4px -6px;padding:6px 12px 6px 6px;scrollbar-width:none}
+ #tata-conversa .tata-painel__sugestoes button{flex:none;white-space:nowrap}}
+@media(max-height:800px) and (min-width:641px){#tata-conversa .tata-painel__topo{padding-top:14px;padding-bottom:12px}#tata-conversa h2{font-size:22px}#tata-conversa .tata-painel__sinais{margin-top:12px;padding-top:12px}#tata-conversa .tata-painel__sinais dd{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.tata-kai,.tata-kai *,.tata-kai::after,#tata-conversa,#tata-conversa *{animation:none!important;transition:none!important}}
 @media print{#tata-perguntar,#tata-conversa{display:none!important}}
-body.ds.estacao-touch #tata-perguntar{min-height:56px;font-size:16px;padding:0 14px}
-body.ds.estacao-touch #tata-conversa button,body.ds.estacao-touch #tata-conversa input{min-height:56px;font-size:16px}
+body.ds.estacao-touch #tata-perguntar{min-height:56px;font-size:16px;padding:0 17px 0 8px}
+body.ds.estacao-touch #tata-perguntar .tata-kai{width:40px;height:40px}
+body.ds.estacao-touch #tata-conversa button,body.ds.estacao-touch #tata-conversa .tata-painel__todas>summary{min-height:56px;font-size:16px}
+body.ds.estacao-touch #tata-conversa .tata-painel__fechar{width:56px;height:56px}
+body.ds.estacao-touch #tata-conversa .tata-painel__campo input,body.ds.estacao-touch #tata-conversa .tata-painel__linha button{min-height:56px;height:56px}
+body.ds.estacao-touch #tata-conversa .tata-painel__linha button{width:56px}

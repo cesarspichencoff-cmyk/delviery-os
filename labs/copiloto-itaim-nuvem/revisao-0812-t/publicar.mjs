@@ -1,0 +1,142 @@
+// Publica a revisão 08/12-t sobre a s (909707c8), na linhagem única do Worker tata-delivery-os.
+//   Assistente Tatá com a Kai (César, 08/12, missão final): (1) identidade — a tartaruga Kai da TATÁ Academia (bustos TATÁ
+//   Core, byte a byte, com o foco medido do rosto e os estados do contrato da Academia), viva só por CSS em transform/opacity
+//   e parada com movimento reduzido; a arte vai em módulos .js (base64) desenhados em canvas, porque o Worker só entrega
+//   .js/.css/.html e a CSP da página recusa imagem data:/blob:. (2) Inteligência — síntese única da operação (crítico antes
+//   de atenção, sem "nada pedindo intervenção" com problema na tela), produção ≠ expedição, entregador esperando pedido em
+//   preparo, ritmo de entrada × saída, praça que segura, montagem do dia, o que mudou desde que a tela abriu, limites ditos
+//   como limite. (3) Painel reconstruído: síntese primeiro, sinais, perguntas sugeridas pela operação, campo acessível;
+//   atualização sem reescrever resposta nem perder pergunta, foco ou rolagem. O balão aprovado e o ciclo de vida da s não mudam.
+// Só assets: nenhum arquivo de servidor, segredo, binding, tabela ou serviço novo; o Worker é o da q (o mesmo da r e da s).
+// Mesmas travas da s: trava no D1 → cabeça = s = no ar → servidor do lab = s → assets = s + os 10 do Assistente/Kai → testes
+// da s + Kai → upload → bindings = s → deploy → smoke, TV, Gerência, rotas, saúde, estação, portão → linhagem. Falha depois
+// do deploy volta para a s só se a versão no ar ainda for a nossa.
+// Rollback manual: wrangler versions deploy 909707c8-9bb8-4683-8fc5-dc0c859aec6d@100% --config wrangler.revisao-0812-s.json
+// Uso: node publicar.mjs <lab> <pasta-copiloto-itaim-nuvem> <pasta-pacotes-reais> <api-body-real.json> <commit> [--ensaio]
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {createHash,randomBytes} from 'node:crypto';import {pathToFileURL} from 'node:url';
+const [lab,rep,reais,corpo,commit]=process.argv.slice(2),ENSAIO=process.argv.includes('--ensaio');
+assert(lab&&rep&&reais&&corpo&&/^[a-f0-9]{7,40}$/.test(commit??''),'uso: node publicar.mjs <lab> <copiloto> <reais> <api-body> <commit> [--ensaio]');
+const R=path.resolve(rep);
+const {criarGuarda}=await import(pathToFileURL(path.join(R,'linhagem','guarda-publicacao.mjs')).href);
+const I='909707c8-9bb8-4683-8fc5-dc0c859aec6d',ROT='revisao-0812-t',ALVO='tata-delivery-os',DB='delivery-os-itaim-access';
+const cfgI='wrangler.revisao-0812-s.json',cfg='wrangler.revisao-0812-t.json',dirI='revisao-0812-s-assets',dir='revisao-0812-t-assets',out='revisao-0812-t-bundle',receipt=ENSAIO?'ENSAIO_REVISAO_0812_T.json':'RECIBO_REVISAO_0812_T.json',segredos='segredos-0812-t.tmp.json';
+const ESPERADOS=['operacao-real.css','surfaces/kai/arte-concentrado.js','surfaces/kai/arte-confiante.js','surfaces/kai/arte-feliz.js','surfaces/kai/arte-neutro.js','surfaces/kai/arte-pensativo.js','surfaces/kai/arte-piscando.js','surfaces/tata-conversa-ui.js','surfaces/tata-conversa.js','surfaces/tata-kai.js']; // Assistente com a Kai: identidade, inteligência e painel
+const V125_SHA='38f47b7a41408989f0c8b7232e604d633c1134f7a4af92fddf53256b7ccc79ed',ADAPT='adaptadores-reais-v124.mjs';
+const NOVOS=[],MAIN='worker-revisao-0712-q.mjs'; // nenhum arquivo de servidor novo: o Worker é o da q (o mesmo da r e da s)
+const ORIGEM=f=>path.join(R,'servidor',f);
+const TELAS=['sushi-1','sushi-2','sushi-3','cozinha-1','motoboys'];
+const host='https://tata-delivery-os.tata-selecao.workers.dev',cli='C:/Users/italo/deliveryos-cloudflare-fixed-homologacao-20261123/node_modules/wrangler/bin/wrangler.js';
+const cofre=path.join(process.env.LOCALAPPDATA,'TATA','EstacaoTataR6'),cofreTV=path.join(cofre,'tv-codigos.dpapi.json'),linksTV=path.join(cofre,'LINKS_TVS_ITAIM.txt');
+const h=b=>createHash('sha256').update(b).digest('hex');
+const tree=d=>{const o={};for(const n of fs.readdirSync(d,{recursive:true}).sort()){const f=path.join(d,n);if(fs.statSync(f).isFile())o[n.split(path.sep).join('/')]=h(fs.readFileSync(f))}return o};
+const digest=t=>h(Object.keys(t).sort().map(k=>k+' '+t[k]).join('\n'));
+process.chdir(lab);
+function run(args,t=120000,c=cfg){const r=spawnSync(process.execPath,[cli,...args,'--config',c],{windowsHide:true,encoding:'utf8',timeout:t,maxBuffer:64000000,env:{...process.env,CI:'true',WRANGLER_SEND_METRICS:'false'}});if(r.status!==0)throw Error('wrangler '+args.slice(0,2).join(' ')+': '+(r.stderr||r.stdout||'').slice(-500));return r.stdout}
+const sql=async c=>JSON.parse(run(['d1','execute',DB,'--remote','--json','--command',c],120000,cfgI))[0]?.results??[];
+function current(){const d=JSON.parse(run(['deployments','list','--json'],120000,cfgI)).sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on))[0];assert.equal(d.versions.length,1,'deploy dividido no ar');assert.equal(d.versions[0].percentage,100);return d.versions[0].version_id}
+const bindings=id=>JSON.parse(run(['versions','view',id,'--json'],120000,cfgI)).resources.bindings;
+const smoke=()=>Promise.all(['/','/operacao-real','/api/operacao-real?unit_id=ITAIM','/api/reader-detail/ingest','/api/operacao-real?unit_id=OUTRA'].map(async u=>{const r=await fetch(host+u,{redirect:'manual',headers:u==='/operacao-real'?{Accept:'text/html'}:{},signal:AbortSignal.timeout(15000)});await r.body?.cancel();return r.status}));
+const estacao=async(sector,token,extra={})=>{const headers={Accept:'application/json',...extra};if(token)headers.Authorization='Bearer '+token;const r=await fetch(host+'/api/estacao-tata/operacional?sector='+sector,{headers,redirect:'manual',signal:AbortSignal.timeout(15000)});const b=await r.json().catch(()=>null);return {status:r.status,erro:b?.error??null}};
+const ps=(script,input)=>{const r=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-WindowStyle','Hidden','-Command',script],{input,windowsHide:true,encoding:'utf8',timeout:20000});if(r.status!==0||!r.stdout.trim())throw Error('DPAPI indisponível');return r.stdout.trim()};
+const dpapi=t=>ps('$s=ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()); $p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try{[Runtime.InteropServices.Marshal]::PtrToStringBSTR($p)}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p)}',t);
+const protege=t=>ps('ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()) -AsPlainText -Force | ConvertFrom-SecureString',t);
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',codigo=()=>{const b=randomBytes(16);return Array.from(b,x=>B32[x&31]).join('')};
+const teste=(f,args,env={})=>{const r=spawnSync(process.execPath,['--no-warnings',path.join(R,'qa',f),...args],{encoding:'utf8',windowsHide:true,timeout:400000,env:{...process.env,...env}});const ult=(r.stdout||'').trim().split('\n').pop();if(r.status!==0)throw Error('teste '+f+': '+ult);return ult};
+const hora=t=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t).replace(':',''));
+assert(!fs.existsSync(receipt),'recibo já existe: '+receipt);
+const rf=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0612_F.json','utf8')),ri=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0812_S.json','utf8'));
+assert.equal(ri.state,'PUBLISHED');assert.equal(ri.version,I);
+const dono='foxxy:'+ROT+':'+process.pid,g=criarGuarda({sql,alvo:ALVO,dono});
+const result={state:'CHECKING',rotulo:ROT,ensaio:ENSAIO,commit,base:I,inicio:new Date().toISOString(),checks:[]};
+const save=()=>fs.writeFileSync(receipt,JSON.stringify(result,null,2));const ok=n=>result.checks.push(n);
+let deployed=false,travada=false;const criados=[];
+const devolver=()=>{for(const f of criados)fs.rmSync(f,{force:true});result.lab_restaurado=true};
+try{
+ // 1. Linhagem e trava.
+ assert.equal((await g.cabeca())?.version_id,I,'cabeça da linhagem não é a s');
+ if(!ENSAIO){await g.adquirir(I);travada=true;ok('trava da linhagem adquirida no D1')}
+ assert.equal(current(),I,'versão no ar diferente da cabeça da linhagem: publicação por fora');ok('versão no ar = cabeça da linhagem (s)');
+ // 2. Servidor do lab = o da i.
+ for(const [f,x] of Object.entries(rf.servidor))if(!(f in ri.servidor))assert.equal(h(fs.readFileSync(f)),x,'servidor difere da f: '+f);
+ for(const [f,x] of Object.entries(ri.servidor))assert.equal(h(fs.readFileSync(f)),x,'servidor difere da s: '+f);
+ assert.equal(h(fs.readFileSync(ADAPT)),V125_SHA,'adaptador do lab não é o v125');
+ const ci=JSON.parse(fs.readFileSync(cfgI,'utf8'));assert.equal(ci.main,MAIN);assert.equal(ci.assets.directory,dirI);
+ for(const f of NOVOS)if(fs.existsSync(f))assert.equal(h(fs.readFileSync(f)),h(fs.readFileSync(ORIGEM(f))),'arquivo novo já existe no lab e difere: '+f);ok('servidor do lab = s');
+ // 3. Assets: i + exatamente os 8.
+ assert.equal(digest(tree(dirI)),ri.assets_digest,'assets da s mudaram no lab');const tn=tree(path.join(R,'assets')),ti=tree(dirI);
+ result.alterados=[...new Set([...Object.keys(tn),...Object.keys(ti)])].filter(k=>tn[k]!==ti[k]).sort();assert.deepEqual(result.alterados,ESPERADOS,'assets alterados inesperados');
+ const fecho=spawnSync(process.execPath,[path.join(R,'revisao-0712-k','fecho-tv.mjs'),'--conferir'],{encoding:'utf8',windowsHide:true});assert.equal(fecho.status,0,'fecho da TV desatualizado');result.fecho_tv=fecho.stdout.trim();
+ fs.rmSync(dir,{recursive:true,force:true});fs.cpSync(path.join(R,'assets'),dir,{recursive:true});result.assets_digest=digest(tree(dir));assert.equal(result.assets_digest,digest(tn));ok('assets = s + Assistente com a Kai; fecho da TV conferido');
+ // 4. Servidor t no lab: nenhum arquivo novo (NOVOS vazio); o da s fica intacto.
+ for(const f of NOVOS)if(!fs.existsSync(f)){fs.copyFileSync(ORIGEM(f),f);criados.push(f)}
+ result.servidor={...ri.servidor,...Object.fromEntries(NOVOS.map(f=>[f,h(fs.readFileSync(f))]))};assert.equal(h(fs.readFileSync('historico-desempenho.js')),tn['surfaces/historico-desempenho.js'],'módulo do histórico do servidor difere do da tela');ok('servidor t no lab = s (nenhum arquivo novo)');
+ // 5. Códigos das TVs: cofre DPAPI (gera uma vez; depois reaproveita). Só o hash vai à configuração.
+ fs.mkdirSync(cofre,{recursive:true});let cod;
+ assert(fs.existsSync(cofreTV),'cofre das TVs ausente');{const v=JSON.parse(fs.readFileSync(cofreTV,'utf8'));cod=Object.fromEntries(TELAS.map(k=>[k,dpapi(v[k])]))}
+ assert(TELAS.every(k=>/^[A-Z2-7]{16}$/.test(cod[k]))&&new Set(Object.values(cod)).size===TELAS.length,'códigos das TVs inválidos');
+ const mapa=Object.fromEntries(TELAS.map(k=>[k,h(cod[k])]));assert.equal(JSON.stringify(mapa),ci.vars.TV_TOKENS_SHA256,'cofre das TVs não bate com a s');ok('códigos das TVs do cofre = os publicados na s ('+TELAS.length+')');
+ const conf={...ci,main:MAIN,assets:{...ci.assets,directory:dir}};fs.writeFileSync(cfg,JSON.stringify(conf,null,2));
+ const vault=JSON.parse(fs.readFileSync(path.join(cofre,'station-tokens.dpapi.json'),'utf8'));
+ const tok={salao:dpapi(vault.salao),delivery:dpapi(vault.delivery)};assert.equal(h(tok.salao),ci.vars.STATION_SALAO_SHA256);assert.equal(h(tok.delivery),ci.vars.STATION_DELIVERY_SHA256);ok('tokens da estação batem com a configuração');
+ // 6. Pacote e testes obrigatórios.
+ fs.rmSync(out,{recursive:true,force:true});run(['deploy','--dry-run','--outdir',out],180000);const pac=path.join(lab,out,MAIN.replace(/\.mjs$/,'.js')),src=fs.readFileSync(pac,'utf8');result.pacote_sha256=h(src);
+ for(const x of ['tata-tv-quadro@1','MONTAGEM_','releituraProvada','nomeTeknisa','TV_TOKENS_SHA256','TV_CODIGOS_GERENCIA','/api/gerencia/tvs','/api/acoes/hoje','/api/historico/desempenho','desempenho_dia','/api/reader-detail/ingest','waitUntil','ACCESS_CHECK_UNAVAILABLE','htmlDoPerfil',"a.username<>'cesar'",'perfilComAviso','TIPOS_EQUIPE','/api/caixa-saude/ingest','/api/gerencia/saude-caixa','caixa_saude_q','deliveryos-itaim-caixa-saude@1'])assert(src.includes(x),'pacote sem '+x);
+ result.testes={releitura:teste('releitura-contrato.test.mjs',[lab,reais]),unificado:teste('unificado.test.mjs',[lab,pac,reais]),cadeia:teste('cadeia-integracao.mjs',[lab,reais]),vigente:teste('vigente-integracao.mjs',[lab,reais]),
+  continuidade:teste('continuidade.test.mjs',[dir]),prazos:teste('prazos-vigencia.test.mjs',[dir]),guarda:teste('guarda.test.mjs',[path.join(R,'linhagem')]),sacolas:teste('sacolas.test.mjs',[dir,corpo]),
+  tata_revisao:teste('tata-revisao.test.mjs',[dir]),expedicao:teste('expedicao.test.mjs',[dir,corpo]),nomes:teste('nomes-teknisa.test.mjs',[corpo]),acoes_r84:teste('acoes-r84.test.mjs',[dir]),tv:teste('tv-quadro.test.mjs',[dir,corpo]),agora_impressao_medias:teste('agora-impressao-medias.test.mjs',[dir,corpo]),gesto_historico:teste('gesto-historico.test.mjs',[dir,corpo]),casa_tata:teste('casa-tata.test.mjs',[dir]),receptor_etiquetas:teste('receptor-etiquetas-n.test.mjs',[dir,reais]),acesso_setores:teste('acesso-setores-o.test.mjs',[lab]),sessoes_equipe:teste('sessoes-equipe-o.test.mjs',[lab]),sac_vinculo:teste('sac-vinculo-gestor.test.mjs',[dir]),sac_chat:teste('sac-chat-r115.test.mjs',[dir]),acoes_setores_p:teste('acoes-setores-p.test.mjs',[lab,dir]),saude_caixa_q:teste('saude-caixa-q.test.mjs',[lab,dir],{SAUDE_SEM_MUTANTES:'1'}),estacoes_telas:teste('estacoes-telas.test.mjs',[dir]),assistente_ciclo:teste('assistente-ciclo.test.mjs',[dir]),tata_conversa:teste('tata-conversa.test.mjs',[dir,corpo]),mutantes_tata_conversa:teste('mutantes-tata-conversa.cjs',[dir,corpo]),tata_kai:teste('tata-kai.test.mjs',[dir])};
+ assert(!/PULADO/.test(result.testes.tv)&&!/PULADO/.test(result.testes.agora_impressao_medias)&&!/PULADO/.test(result.testes.gesto_historico)&&!/PULADO/.test(result.testes.receptor_etiquetas)&&!/PULADO/.test(result.testes.tata_conversa),'teste sem a leitura real');ok('testes obrigatórios verdes no pacote e nos assets copiados');
+ result.manifesto_sha256=h(JSON.stringify({servidor:rf.servidor,t:result.servidor,adaptador:V125_SHA,assets:result.assets_digest,pacote:result.pacote_sha256,config:h(fs.readFileSync(cfg))}));
+ result.antes=await smoke();assert.deepEqual(result.antes,[200,303,401,405,403]);
+ result.state='VERIFIED';save();
+ if(ENSAIO){devolver();result.state='ENSAIO_VERIFICADO';save();console.log(JSON.stringify({state:result.state,pacote:result.pacote_sha256,testes:result.testes}))}else{
+ // 7. Upload sem segredo novo (o da Gerência é herdado da s), bindings = s, deploy.
+ assert(await g.aindaMinha(),'trava perdida');assert.equal(current(),I);
+ const saida=run(['versions','upload','--tag',ROT,'--message',ROT+' '+commit+' '+result.manifesto_sha256.slice(0,16)],180000);
+ result.version=saida.match(/(?:Worker |Current )?Version ID:\s*([a-f0-9-]{36})/i)?.[1];assert(result.version,'upload sem id');save();
+ const bi=bindings(I),bn=bindings(result.version);
+ for(const b of bi){if(b.name==='ASSETS')continue;assert.deepEqual(bn.find(x=>x.name===b.name),b,'binding mudou: '+b.name)}
+ assert.deepEqual(bn.filter(b=>b.name!=='ASSETS'&&!bi.some(x=>x.name===b.name)).map(b=>b.name),[],'binding inesperado');assert(bn.some(b=>b.name==='TV_CODIGOS_GERENCIA'),'segredo da Gerência não herdado');ok('bindings = s (segredo da Gerência herdado)');
+ assert(await g.aindaMinha(),'trava perdida');assert.equal(current(),I,'publicação concorrente antes da promoção');
+ run(['versions','deploy',result.version+'@100%','--yes'],180000);deployed=true;assert.equal(current(),result.version);result.state='DEPLOYED';save();
+ await new Promise(r=>setTimeout(r,5000));
+ result.depois=await smoke();assert.deepEqual(result.depois,result.antes,'smoke mudou');ok('cinco rotas originais preservadas');
+ // 8. TV: página, fecho, código errado, cada código na sua praça. Nenhum código impresso.
+ const tvq=async c=>{const r=await fetch(host+'/api/tv/quadro',{headers:c?{Authorization:'Bearer '+c}:{},signal:AbortSignal.timeout(15000)});const b=await r.json().catch(()=>null);return {status:r.status,tela:b?.tela??null,mode:b?.mode??null,observed:Number.isSafeInteger(b?.v?.observed_at)}};
+ const pg=await fetch(host+'/tv',{signal:AbortSignal.timeout(15000)}),pgt=await pg.text();assert.equal(pg.status,200);assert(pg.headers.get('content-security-policy')?.includes("default-src 'none'"),'TV sem CSP');
+ const js=await fetch(host+'/tv/a/tv-quadro.js',{signal:AbortSignal.timeout(15000)});assert.equal(h(Buffer.from(await js.arrayBuffer())),tn['tv-quadro.js'],'tv-quadro.js servido difere');
+ const fora=await fetch(host+'/tv/a/acoes-navegador.js',{signal:AbortSignal.timeout(15000)});await fora.body?.cancel();assert.equal(fora.status,404,'arquivo fora do fecho servido');
+ const sem=await tvq(null),errado=await tvq('ZZZZZZZZZZZZZZZZ');assert.deepEqual([sem.status,errado.status],[401,403],'TV sem/errado');
+ result.tv={pagina:pg.status,csp:true,telas:{}};for(const k of TELAS){const x=await tvq(cod[k]);assert.equal(x.status,200,'TV '+k);assert.equal(x.tela,k);result.tv.telas[k]={mode:x.mode,leitura:x.observed}}
+ ok('TV: página com CSP, fecho servido, 401/403, cada código na sua praça');
+ const gq=async hd=>{const r=await fetch(host+'/api/gerencia/tvs',{headers:hd,redirect:'manual',signal:AbortSignal.timeout(15000)});await r.body?.cancel();return r.status};
+ result.gerencia={anonimo:await gq({}),outro_site:await gq({'Sec-Fetch-Site':'cross-site'})};assert.deepEqual([result.gerencia.anonimo,result.gerencia.outro_site],[401,403],'Gerência das TVs exposta');ok('Gerência das TVs: 401 anônimo, 403 outro site');
+ const nq=async(u,hd)=>{const r=await fetch(host+u,{headers:hd,redirect:'manual',signal:AbortSignal.timeout(15000)});await r.body?.cancel();return r.status};
+ result.rotas_m={acoes:[await nq('/api/acoes/hoje',{}),await nq('/api/acoes/hoje',{'Sec-Fetch-Site':'cross-site'})],historico:[await nq('/api/historico/desempenho',{}),await nq('/api/historico/desempenho',{'Sec-Fetch-Site':'cross-site'})]};
+ assert.deepEqual(result.rotas_m,{acoes:[401,403],historico:[401,403]},'rota nova exposta');ok('ações de hoje e histórico: 401 anônimo, 403 outro site');
+ const ing=async(m,b)=>{const r=await fetch(host+'/api/caixa-saude/ingest',{method:m,body:b,headers:b?{'Content-Type':'application/json'}:{},redirect:'manual',signal:AbortSignal.timeout(15000)});await r.body?.cancel();return r.status};
+ result.saude={leitura:[await nq('/api/gerencia/saude-caixa',{}),await nq('/api/gerencia/saude-caixa',{'Sec-Fetch-Site':'cross-site'})],ingestao:[await ing('GET'),await ing('POST','{}'),await ing('POST',JSON.stringify({envelope:{},signature:'0'.repeat(128)}))]};
+ assert.deepEqual(result.saude,{leitura:[401,403],ingestao:[405,400,400]},'saúde do caixa exposta ou aberta');ok('saúde do caixa: leitura 401/403, ingestão 405/400 sem assinatura');
+ // 9. Assets alterados servidos (rota protegida fica registrada como tal) e estação R6 íntegra.
+ result.servidos={};for(const k of ESPERADOS){const r=await fetch(host+'/'+k,{redirect:'manual',signal:AbortSignal.timeout(15000)});if(r.status===200){result.servidos[k]=h(Buffer.from(await r.arrayBuffer()))===tn[k]?'IGUAL':'DIFERENTE'}else{await r.body?.cancel();result.servidos[k]='HTTP '+r.status}}
+ assert(!Object.values(result.servidos).includes('DIFERENTE'),'asset servido difere do testado');
+ const e1=await estacao('salao',null),e2=await estacao('delivery',tok.salao),e3=await estacao('salao',tok.delivery),e4=await estacao('salao',tok.salao,{Origin:'https://e.invalid'});
+ assert.deepEqual([e1.status,e2.status,e3.status,e4.status],[401,403,403,403],'segurança da estação');
+ const s=await estacao('salao',tok.salao),d=await estacao('delivery',tok.delivery);for(const x of [s,d])assert(x.status===200||(x.status===503&&x.erro==='SOURCE_UNAVAILABLE'),'estação com token válido: '+x.status);
+ result.estacao={salao:s,delivery:d,hora_sp:hora(Date.now())};ok('estação R6 íntegra');
+ // 10. Portão: outro e-mail confirmado chega ao Firebase (endereço reservado .invalid: nenhuma conta, nenhum envio);
+ //     outra origem continua recusada; /usuarios e o canal de ações continuam fechados para anônimo.
+ const rec=async(origem)=>{const r=await fetch(host+'/recuperar-senha',{method:'POST',redirect:'manual',headers:{Origin:origem,'Content-Type':'application/x-www-form-urlencoded'},body:'email=sonda-portao%40exemplo.invalid',signal:AbortSignal.timeout(15000)});const t=await r.text();return {status:r.status,firebase:t.includes('Confira seu e-mail'),recusa:t.includes('Acesso ainda não liberado')}};
+ result.portao={aberto:await rec(host),outra_origem:(await rec('https://e.invalid')).status,usuarios:await nq('/usuarios',{}),acoes:await nq('/api/actions/capability',{})};
+ assert(result.portao.aberto.status===200&&result.portao.aberto.firebase&&!result.portao.aberto.recusa,'portão não abriu para outro e-mail');assert.equal(result.portao.outra_origem,403,'outra origem aceita');
+ assert(result.portao.usuarios!==200&&result.portao.acoes===401,'rota do dono aberta para anônimo');ok('portão: outro e-mail chega ao Firebase; outra origem 403; /usuarios e ações fechados');
+ await g.registrar({version:result.version,base:I,commit,manifesto:result.manifesto_sha256,rotulo:ROT});assert.equal((await g.cabeca()).version_id,result.version);ok('linhagem: nova cabeça registrada');
+ result.links_tv=linksTV;result.state='PUBLISHED';result.rollback=I;result.fim=new Date().toISOString();save();
+ console.log(JSON.stringify({state:result.state,version:result.version,rollback:I,portao:result.portao}));
+ }
+}catch(e){
+ result.erro=String(e.message).slice(0,800);
+ if(deployed){try{const now=current();if(now===result.version){run(['versions','deploy',I+'@100%','--yes'],120000,cfgI);result.state=current()===I?'ROLLED_BACK':'ROLLBACK_FAILED';}else{result.state='ROLLBACK_SKIPPED_FOREIGN';result.no_ar=now}}catch(r){result.state='ROLLBACK_FAILED';result.rollback_erro=String(r.message).slice(0,300)}}
+ else result.state=ENSAIO?'ENSAIO_REPROVADO':'NOT_PUBLISHED';
+ if(result.state!=='ROLLBACK_SKIPPED_FOREIGN'&&result.state!=='ROLLBACK_FAILED'){try{devolver()}catch{result.lab_restaurado=false}}
+ save();console.error(JSON.stringify({state:result.state,erro:result.erro}));process.exitCode=1;
+}finally{fs.rmSync(segredos,{force:true});if(travada)try{await g.liberar()}catch{}}
