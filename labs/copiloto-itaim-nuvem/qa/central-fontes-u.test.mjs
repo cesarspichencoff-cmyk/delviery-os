@@ -62,23 +62,33 @@ if (fs.existsSync(fonte)) {
   const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "u-fonte-"));
   fs.copyFileSync(path.join(raiz, "servidor", "dispatch-overview-itaim.mjs"), path.join(dir2, "dispatch-overview-itaim.mjs")); fs.copyFileSync(fonte, path.join(dir2, "fonte.mjs")); fs.writeFileSync(path.join(dir2, "package.json"), '{"type":"module"}');
   const req = createRequire(import.meta.url), nfs = req("node:fs"), ler = nfs.readFileSync, chamadas = [];
-  let snapAtual = snap, centralAtual = central, falha = false;
+  let snapAtual = snap, centralAtual = central, falha = false, saude = { ok: true, gps_production: false }, saudeFalha = false;
   nfs.readFileSync = (p, ...r) => String(p).endsWith("console-operacional.json") ? JSON.stringify({ unit_id: "ITAIM", bind: "127.0.0.1", port: 5195, source_mode: "real", users: [{ role: "operador_expedicao", token: "x".repeat(8) }] }) : ler(p, ...r);
   globalThis.fetch = async (url, opt) => { chamadas.push(new URL(url).pathname); if (falha && url.endsWith("/api/central/mapa")) throw new Error("rede");
-    const b = url.endsWith("/api/snapshot") ? snapAtual : centralAtual; return { ok: true, json: async () => JSON.parse(JSON.stringify(b)) }; };
+    if (url.endsWith("/api/health") && saudeFalha) throw new Error("rede");
+    const b = url.endsWith("/api/snapshot") ? snapAtual : url.endsWith("/api/health") ? saude : centralAtual; return { ok: true, json: async () => JSON.parse(JSON.stringify(b)) }; };
   const F = await import(pathToFileURL(path.join(dir2, "fonte.mjs")).href);
   const c0 = new Date(cap - 1000).toISOString(); centralAtual = { ...central, now: c0 };
   const a = await F.readDispatchOverview(cap);
-  t("ponte: com viagem aberta lê a Central e manda o formato novo", Object.hasOwn(a, "riders_registered") && chamadas.join() === "/api/snapshot,/api/central/mapa", { a, chamadas });
+  t("ponte: com viagem aberta lê a Central e manda o formato novo", Object.hasOwn(a, "riders_registered") && chamadas.join() === "/api/snapshot,/api/health,/api/central/mapa", { a, chamadas });
   chamadas.length = 0; const b = await F.readDispatchOverview(cap + 23_000);
   t("ponte: dentro de 1 min não relê a Central (usa a última)", chamadas.join() === "/api/snapshot" && Object.hasOwn(b, "riders_registered"), chamadas);
   chamadas.length = 0; snapAtual = { ...snap, trips: [snap.trips[2]] }; const c = await F.readDispatchOverview(cap + 70_000);
   t("ponte: sem viagem aberta não lê a Central", chamadas.join() === "/api/snapshot" && !Object.hasOwn(c, "riders_registered"), { c, chamadas });
   chamadas.length = 0; snapAtual = snap; falha = true; const d = await F.readDispatchOverview(cap + 140_000);
-  t("ponte: Central fora do ar → resumo de antes, sem erro", chamadas.join() === "/api/snapshot,/api/central/mapa" && d && !Object.hasOwn(d, "riders_registered"), { d, chamadas });
+  t("ponte: Central fora do ar → resumo de antes, sem erro", chamadas.join() === "/api/snapshot,/api/health,/api/central/mapa" && d && !Object.hasOwn(d, "riders_registered"), { d, chamadas });
   chamadas.length = 0; falha = false; centralAtual = { ...central, now: new Date(cap + 209_000).toISOString(), gps_active: true }; const e = await F.readDispatchOverview(cap + 210_000);
   chamadas.length = 0; centralAtual = { ...central, now: new Date(cap + 289_000).toISOString() }; const f2 = await F.readDispatchOverview(cap + 290_000);
   t("ponte: GPS de viagem ligado → para de ler a Central (auditoria de pessoas) e volta ao formato antigo", !Object.hasOwn(e, "riders_registered") && chamadas.join() === "/api/snapshot" && !Object.hasOwn(f2, "riders_registered"), { chamadas });
+  // D131: cada janela é um processo novo. Com o GPS ligado na saúde da 5195 (ou saúde fora do ar), a ponte não chama a
+  // Central nenhuma vez, porque a Central registra a leitura de rota na auditoria em nome da conta usada.
+  for (const [nome, s2, sf] of [["GPS ligado na saúde", { ok: true, gps_production: true }, false], ["saúde fora do ar", null, true], ["saúde sem o campo", { ok: true }, false]]) {
+    const G = await import(pathToFileURL(path.join(dir2, "fonte.mjs")).href + "?" + encodeURIComponent(nome));
+    chamadas.length = 0; saude = s2; saudeFalha = sf; centralAtual = { ...central, now: new Date(cap - 1000).toISOString() };
+    const g = await G.readDispatchOverview(cap);
+    t("ponte (processo novo): " + nome + " → nunca chama a Central e manda o formato de antes", !!g && !Object.hasOwn(g, "riders_registered") && chamadas.join() === "/api/snapshot,/api/health", { chamadas });
+  }
+  saude = { ok: true, gps_production: false }; saudeFalha = false;
   nfs.readFileSync = ler;
 }
 

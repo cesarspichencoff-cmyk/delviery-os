@@ -7,11 +7,23 @@ import {dispatchOverview} from './dispatch-overview-itaim.mjs';
 // posição, trilha, endereço e cliente ficam no caixa. Com o GPS de viagem ligado, a Central registra a leitura de rota na
 // auditoria em nome da conta usada: para não pôr leitura de máquina na auditoria de pessoas, a ponte deixa de ler a
 // Central quando ela responde gps_active, e o resumo volta ao formato antigo.
+// D131 (08/12): cada janela da ponte é um processo novo, então a memória de gps_active não sobrevive e a primeira leitura
+// de cada janela já entraria na auditoria. Antes da Central a ponte lê a saúde da 5195, que não passa pela auditoria, e
+// só segue com o GPS de viagem comprovadamente desligado (gps_production === false); saúde fora do ar também não segue.
 const central = {at: 0, body: null, gps: false};
+async function gpsOff() {
+  try {
+    const response = await fetch('http://127.0.0.1:5195/api/health', {redirect:'error', signal:AbortSignal.timeout(1500)});
+    if (!response.ok) return false;
+    const health = await response.json();
+    return health?.gps_production === false;
+  } catch { return false; }
+}
 async function readCentral(token, capturedAt, open) {
   if (!open || central.gps) return null;
   if (capturedAt - central.at < 60000) return central.body;
   central.at = capturedAt; central.body = null;
+  if (!(await gpsOff())) { central.gps = true; return null; }
   try {
     const response = await fetch('http://127.0.0.1:5195/api/central/mapa', {
       headers:{Authorization:'Bearer '+token}, redirect:'error', signal:AbortSignal.timeout(2200),
