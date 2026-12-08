@@ -3487,3 +3487,99 @@ pedido e da aprovação do César. A Atendimento continua existindo, só para a 
 - código ou token próprio no link do touch: substituiria a autenticação e daria acesso a quem tivesse o QR;
 - trocar o menu padrão do perfil no servidor: muda as permissões do setor;
 - aplicativo separado para a estação: outro app.
+
+### D128 — Assistente Tatá: ciclo de vida dos avisos e Perguntar à Tatá; revisão 08/12-s `909707c8` no ar (08/12/2026, 09h13 SP)
+
+**Pedido do César (08/12, missão final do Assistente):**
+- parar de avisar preparo de pedido já pronto, pelo estado real da fonte, no mesmo ciclo, sem piscar e sem ressuscitar;
+- transformar o Assistente em inteligência operacional (preventiva, prioridades, logística, montagem, gerencial);
+- poder perguntar à Tatá sobre a operação, de forma determinística e gratuita;
+- ligar o motor preditivo sem duplicá-lo;
+- notificações relevantes, consolidadas, sem previsão como fato, adaptadas ao setor;
+- preservar o visual aprovado do balão.
+
+**Causa reproduzida antes de corrigir:** os avisos de preparo vinham só da lista de preparo do Gestor (TV de produção) e
+da TV de motoboys, que podem chegar atrasadas em relação ao Pronto. O estado do pedido no iFood (`prazo.claim`,
+`prazo.ready`, evento terminal), que já vem na mesma leitura (`delivery.orders`), não era consultado, e não havia
+memória do estágio. `qa/assistente-ciclo.test.mjs` no código anterior: **REPROVADO 3/9**.
+
+**O que mudou (só assets; o Worker é o mesmo da q e da r):**
+- `assets/surfaces/ciclo-pedido.js` (novo): estágio de cada pedido (preparo → pronto → despachado → concluído/cancelado)
+  pelas evidências da leitura (iFood e sinais de pronto do Gestor). Memória do dia neste aparelho: o estágio só avança.
+  Um código curto repetido que começou depois do fim registrado conta como outro pedido. A leitura limpa mantém os
+  contratos (vaga ausente, espera recalculada) e não muda a tela da fonte.
+- `assistente-turno.js`: os motores recebem a leitura limpa. No fim, um filtro final tira todo aviso de pedido
+  encerrado: pronto apaga preparo; despachado apaga expedição; concluído ou cancelado apaga tudo. Três ou mais
+  atrasados viram um aviso só, com o mais atrasado à frente. Aviso informativo de expedição só no setor que expede.
+  O balão e o seu visual não mudaram.
+- `operacao-real.js`: o Foco usa a mesma leitura limpa; o setor vem do menu aberto.
+- `tata-conversa.js` (novo): a leitura do turno montada só com os motores que já existem:
+  - `modeloExpedicao`;
+  - `inteligenciaMedias` (ritmo das praças contra a própria referência, prioridades, gargalo);
+  - `turnoSignals` (sacolas pela Academia, só quentes, item único);
+  - `modeloSetorial` (referência por janela);
+  - `/api/previsao-diaria` (previsão do dia já publicada, só lida, validada por unidade, dia, emissão e sem autoridade).
+
+  Oito perguntas determinísticas, e texto livre por regras simples. Cada frase vem marcada: Agora (fato desta
+  leitura), Estimativa (ritmo medido hoje), Previsão (modelo ou histórico), Fazer, Limite. Sem leitura, nunca diz
+  "tudo bem". Pior que o próprio normal por 20 min seguidos vira "persistente"; antes disso é "pontual". Causa nunca
+  é afirmada. Entregador esperando pedido em preparo indica aperto na produção, não falta de motoboy.
+- `tata-conversa-ui.js` (novo): o botão **Perguntar** no topo, ao lado de Conta, abre uma janela.
+  - A resposta vem primeiro; as outras perguntas ficam abaixo.
+  - Só troca o conteúdo quando o texto muda.
+  - Esc fecha e devolve o foco.
+  - Previsão aparece com borda tracejada.
+  - Alvos de 48 px (56 px no modo touch), texto de 14 px ou mais, sem animação com movimento reduzido.
+  - O botão some nas TVs e na impressão.
+
+**Achados na leitura real gravada (06/12, 21h06), corrigidos antes de publicar:**
+- "há 0 min" virou "apareceu nesta leitura";
+- com 7 entregadores esperando pedido em preparo e 2 prontos parados, a resposta dizia "pode faltar entregador";
+  agora diz que o aperto está na produção;
+- a estimativa "~0 pedidos" sem ritmo medido virou um limite declarado;
+- a referência por janela vinha `setorial: null` nessa leitura, e o "não chegou" estava correto.
+
+Nessa leitura, nenhum pedido estava na lista de preparo e já pronto ao mesmo tempo: o defeito foi reproduzido na fixture
+sintética, não na leitura real.
+
+**Prova:**
+- `assistente-ciclo` **28/28**: pronto no mesmo ciclo, leitura antiga, recarregar, despachado, cancelado, concluído,
+  código repetido, outro dia, contratos da leitura limpa, filtro final por fase e consolidação.
+- `tata-conversa` **83/83** com a leitura real.
+- `mutantes-tata-conversa` **20/20 mortos** + controle verde.
+- `tata-conversa-tela` **70/70** com Playwright em 1024 × 768 com toque, 375 × 812 e 1440 × 900:
+  - botão e janela dentro da tela;
+  - zero alvos abaixo de 48 px e zero texto abaixo de 14 px na janela;
+  - previsão tracejada;
+  - nenhuma reescrita sem mudança;
+  - Esc devolve o foco;
+  - depois do Pronto do iFood, o balão e a conversa deixam o pedido na leitura seguinte e ele não volta;
+  - zero erros e zero escritas.
+- Sem regressão:
+  - `estacao-touch-tela` 67/67;
+  - `qa-tata` 20/20;
+  - `tata-revisao` 13/13 e mutantes 8/8;
+  - `qa-toque` com os mesmos alvos e textos pequenos de antes (+15 alvos, todos o botão novo com 48 px ou mais).
+
+**Publicação:** `revisao-0812-s/publicar.mjs`, mesmas travas da r. Ensaio e publicação com 27 suítes verdes no pacote
+real (pacote `70f1454e`, igual ao da r: o servidor não mudou). Ficou no ar às 09h13 SP:
+- smoke `[200,303,401,405,403]` antes e depois;
+- linhagem com a nova cabeça, trava do D1, servidor e bindings iguais aos da r, as 5 TVs cada código na sua praça, /api/gerencia/tvs 401/403, saúde do caixa 401/403 e 405/400, estação salão 200 e delivery 503 SOURCE_UNAVAILABLE (como na r), portão conferido; de fora: / 200, /operacao-real 303, manifest 200, /api/gerencia/tvs 401, /usuarios 401, /tv 200.
+
+Os seis assets alterados respondem 401 sem login, como na r: o conteúdo servido não foi comparado de fora.
+
+**Não observado:**
+- um turno real com a Tatá nova;
+- a janela num aparelho real da loja;
+- a tela logada na produção (sem credencial de gerência aqui);
+- a previsão do dia lida por uma conta de setor no ar (a rota está aberta a todas as sessões, mas não foi chamada
+  logada);
+- a comparação por dia da semana: não existe, porque o histórico começou em 06/12;
+- disponibilidade e retorno dos motoboys próprios: não existem na nuvem; ficam na Central do caixa;
+- a referência por janela (`setorial`), que só aparece quando o leitor a envia.
+
+**Alternativas recusadas:**
+- IA paga ou serviço novo para conversar: custo e saída de dado; as regras cobrem as perguntas pedidas;
+- reconstruir a previsão por hora a partir do diário: duplicaria o motor preditivo e inventaria precisão;
+- mudar o servidor para entregar o estado do pedido: ele já vinha na leitura; seria tocar o Worker sem necessidade;
+- esconder o aviso por tempo: o César pediu remoção no mesmo ciclo, sem temporizador.
