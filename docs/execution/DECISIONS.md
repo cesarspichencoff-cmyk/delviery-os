@@ -3860,7 +3860,7 @@ originais e `--desfazer`.
 - criar conta própria da ponte na 5195 para a auditoria (seria criar identidade nova sem pedido);
 - mandar ETA por parada ou distância restante (passa do que foi autorizado).
 
-### D131 — Ponte da Q-042 instalada agora, por autorização do César; GPS ligado desde 07h59; ponte corrigida para não pôr leitura de máquina na auditoria de rota (08/12/2026, 16h02–16h40 SP)
+### D131 — Ponte da Q-042 instalada agora, por autorização do César; GPS ligado desde 07h59; ponte corrigida para não pôr leitura de máquina na auditoria de rota (08/12/2026, 16h02–16h20 SP)
 
 **Autorização do César (08/12, depois das 15h50):** "Reavalie a restrição de horário da instalação da ponte. Autorizo a
 intervenção agora, desde que seja tecnicamente segura, com backup, rollback imediato e sem comprometer a operação.
@@ -3883,9 +3883,9 @@ Aproveite o intervalo entre os turnos, se ainda estiver disponível."
   histórico de 90 dias.
 - A prova da ativação passou em todos os itens: console real, GPS na 5195, termo publicável, leitura da Central, crítico
   pronto, banco e limpeza.
-- Às 16h15, `/api/health` da 5195 respondeu 200 com `gps_production`, `term_publishable` e
+- Entre 16h03 e 16h10, `/api/health` da 5195 respondeu 200 com `gps_production`, `term_publishable` e
   `dispatch_location_read_configured` verdadeiros.
-- `kit-0013 verificar` deu ok: limpeza viva com 3 s de idade e crítico mínimo.
+- Às 16h15, `kit-0013 verificar` deu ok: limpeza viva com 3 s de idade e crítico mínimo.
 - A D130 ("hoje o GPS de viagem está desligado") e o manual estavam errados. Ficam corrigidos aqui e no manual.
 - O ato foi do César, pela `Ligar GPS.cmd`: a Q-040 foi respondida por ele.
 - O termo publicado diz 90 dias de histórico, e hoje nada apaga evento por data. Esta é uma obrigação com data: antes de
@@ -3926,7 +3926,7 @@ Aproveite o intervalo entre os turnos, se ainda estiver disponível."
 - Criar essa identidade e reiniciar a 5195 para carregá-la é decisão do César: Q-044, com `default_behavior` PAUSE (a
   ponte não lê a Central com o GPS ligado).
 
-**Conferência geral, só leitura (16h00–16h30 SP), sem repetir os testes das revisões r–u:**
+**Conferência geral, só leitura (16h00–16h20 SP), sem repetir os testes das revisões r–u:**
 - **Supervisor:** 8/8 componentes ok:
   - vigia 5395, núcleo 5397, leitor 5298, Entregas 5195 e gateway 5196;
   - ponte, leitor do Salão e leitor do Delivery.
@@ -3937,8 +3937,9 @@ Aproveite o intervalo entre os turnos, se ainda estiver disponível."
   - log de saúde de 08/12: 2.439 passadas, 2.428 aceitas;
   - Delivery lido das 11h00 às 15h00 (BOTH); Salão o dia todo;
   - em 07/12, o Delivery foi lido das 11h00 às 15h00 e das 18h00 às 23h20;
-  - às 19:11Z, uma janela saiu com `passed:false`, com o detalhe aceito e o mesmo diagnóstico das vizinhas; às 19:13Z
-    voltou a `passed:true`.
+  - nas leituras de 19:11Z e 19:19Z o arquivo da última janela mostrava `passed:false` no topo, mas a janela ainda
+    estava em andamento: todos os slots saíram com `passed:true` e detalhe aceito (200), e a leitura depois do fim da
+    janela mostra `passed:true` (19:13Z; e 19:20Z para a janela de 19:19Z, 5/5 slots).
 - **Nuvem:**
   - smoke `[200,303,401,405,403]`, igual ao de antes;
   - `/tv` 200;
