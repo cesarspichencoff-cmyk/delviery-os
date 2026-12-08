@@ -1,0 +1,165 @@
+# TATÁ Central — mapa, manual, versões e limites (revisão 08/12-v)
+
+Missão de consolidação do ecossistema TATÁ (César, 08/12/2026). Este arquivo é a entrega de referência: o que existe,
+onde mora, quem é dono de cada dado, como entrar, como voltar atrás e o que **não** ficou provado.
+
+Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (testes e ensaio de publicação verdes) ·
+**publicado** (versão no ar) · **funcionando comprovado** (alguém usou com sessão real e a tela fez o que diz).
+
+---
+
+## 1. Mapa da arquitetura
+
+```
+                 tata-delivery-os (Cloudflare Worker, linhagem única q → u → v)
+  login de sempre (Firebase, porta da u) ──► "/" de quem já entrou ──► /central?inicio=1   [v]
+                                                                          │
+              aparelho em modo estação touch (salvo no navegador) ◄───────┤ segue direto para a estação do setor
+                                                                          ▼
+  ┌──────────────────────────── TATÁ Central (/central) ─────────────────────────────┐
+  │ Inteligência TATÁ (Kai): lê /api/operacao-real a cada 30 s e, só para gestão,      │
+  │ /api/previsao-diaria a cada 10 min. Não escreve em nada.                          │
+  │                                                                                   │
+  │ Operação                               Gestão e inteligência (dono e gerência)    │
+  │  Delivery OS  → /operacao-real (Agora) │  Gestão     → menu=gestao                │
+  │  Entregas     → resumo na nuvem        │  Previsões  → menu=previsao              │
+  │  Salão        → menu=salao             │  Reservas   → app próprio (Vercel)       │
+  │  TATÁ OS      → app próprio (Vercel)   │  Relatórios → menu=relatorios, histórico │
+  │  TATÁ Caixa   → SEM LINK (só no caixa) │  Avaliações → app próprio (Pages)        │
+  │  Academia     → app próprio (Vercel)   │  Equipe     → Portal Líderes, House      │
+  │                                        │  Estações e Telas → menu=tvs (só dono)   │
+  └───────────────────────────────────────────────────────────────────────────────────┘
+  Computador do caixa (127.0.0.1, nunca exposto): Entregas 5195 + Central de acompanhamento,
+  Copiloto 5397, SAC, leitura do Gestor 5298, TATÁ Caixa (R15 18998 / app de teste 19009).
+  Ponte assinada caixa → nuvem: só contagens e horários (nenhuma coordenada).
+```
+
+### Sistemas e autoridade
+
+| Sistema | Onde mora | É dono de | Entrada | Na Central |
+|---|---|---|---|---|
+| Delivery OS (operação real) | Worker `tata-delivery-os` | leitura da operação, ações do dia, previsões publicadas, histórico | sessão da Central (mesma) | cartão Delivery OS, Gestão, Previsões, Relatórios, Estações |
+| Entregas (resumo) | Worker, `/operacao-real#/entregas` | nada: mostra o que a ponte do caixa publica | mesma sessão | cartão Entregas |
+| Entregas (console completo, mapa, GPS) | caixa, 127.0.0.1:5195 | viagens, motoboys, GPS | código próprio no caixa | **não** (não sai do caixa) |
+| Salão | Worker, `menu=salao` | leitura do Salão (comandas, mesas) | mesma sessão | cartão Salão |
+| TATÁ OS | `tata-os-p10-production.vercel.app` | estoque, custódia, validade, etiquetas | **login próprio** | cartão (abre na origem) |
+| TATÁ Caixa | só no computador do caixa | fechamento, borderô, Gerencial | local | cartão **sem link**, com o aviso |
+| TATÁ Academia (Kai) | `tata-academia-jogo.vercel.app` | treino, perguntas, ranking | **login próprio** (apelido + PIN) | cartão (abre na origem) |
+| Reservas | `tatasushireservas.vercel.app` | reservas | **login próprio** | cartão (gestão) |
+| Avaliações | `tata-avaliacoes.pages.dev` | avaliações semanais do iFood | público; `/admin` atrás do Cloudflare Access | cartão (gestão) + SAC do delivery |
+| Portal Líderes (escalas, comunicados, refeitório) | `lideres.tatasushi.tech` | escalas, comunicados | **login próprio** | cartão Equipe |
+| TATÁ House | `tata-house.github.io` | refeitório | **PIN por função** | sublink de Equipe |
+| Motor preditivo | dentro do Delivery OS | previsão diária por canal e produto | — | Previsões; linha de previsão na Kai (gestão) |
+
+Nenhum dado de um sistema é copiado para outro. A Central só leva a pessoa ao endereço que já existia.
+
+### Perfis e cartões (cortados no servidor, antes de a página sair)
+
+| Perfil | Cartões |
+|---|---|
+| Dono (César) | todos os 13, inclusive Estações e Telas e “Usuários e acessos” |
+| Gerência individual (Binho, Cinthia) | 12 (sem Estações e Telas, sem Usuários) |
+| Atendimento | nenhum: a conta Atendimento só tem a tela própria (comanda ↔ código iFood), que continua sendo a `/` dela; quem abre `/central` volta para essa tela |
+| Delivery | Delivery OS (abre no menu Delivery), Entregas, TATÁ OS, Academia |
+| Salão | Delivery OS, Salão, TATÁ OS, Academia |
+| Sushi, Bar | Delivery OS, TATÁ OS, Academia |
+| Sem sessão | nenhum: volta para o login |
+
+Mostrar um cartão **não concede acesso**: cada destino continua decidindo. A Gerência coletiva segue bloqueada.
+
+## 2. Identidade: o que é único e o que não é
+
+- **Uma sessão só** (a mesma de antes, Firebase + sessões no D1): Central, Delivery OS, Entregas na nuvem, Salão,
+  Gestão, Previsões, Relatórios, Estações e Telas.
+- **Login próprio, fronteira declarada** (não há SSO e nada finge haver): TATÁ OS, Academia, Reservas, Portal Líderes,
+  TATÁ House, área administrativa das Avaliações. O cartão diz “Abre no sistema de origem, com o seu próprio acesso”.
+- **Local, sem rede**: TATÁ Caixa e o console completo de Entregas. Nenhuma operação financeira sai do caixa.
+- Nenhum token, código ou senha em endereço. Links externos abrem em nova aba, sem `Referer`.
+- A Central não cria conta, sessão, cookie, segredo, tabela, binding nem rota de dados.
+
+**Achado e correção (08/12):** na cadeia que está no ar, os arquivos `.js` e `.css` só eram entregues a César e
+Atendimento. Uma conta de equipe ativa abriria a operação e a Central sem estilo e sem código. Desde a revisão o
+(Q-039) era assim. Hoje não aparece, porque nenhuma conta de equipe está ativa. A v entrega esses arquivos só depois
+de a u recusar (401), e só a quem tem conta de equipe **ativa**, pela mesma regra da camada de setores. Fica fora:
+`.html`, `/api`, robô e dados.
+
+## 3. Inteligência TATÁ (camada lógica)
+
+Contrato `tata.inteligencia.central@1` (`assets/inteligencia-tata.js`). A camada não é dona de nada e não calcula de
+novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e a Kai é a da Academia.
+
+- **Vocabulário:** unidade, canal, turno, produto, setor, pedido, reserva, indicador, período, estado operacional,
+  origem, atualização, confiabilidade.
+- **Classes**, uma por afirmação: observado, derivado, estimativa, previsão, hipótese, sugestão.
+- **Antes de usar uma leitura**, recusa:
+  - outra unidade, demonstração e formato estranho;
+  - relógio adiantado em mais de 60 s;
+  - leitura fora de ordem ou repetida;
+  - leitura com mais de 46 s, que vira “Sem leitura atual”.
+- **Ausência não é prova:** sem leitura, a Kai fica ausente e nada é afirmado. Uma lista de produção não lida não
+  vira “0 em preparo”.
+- **Cruzamentos feitos agora**, só com as duas pontas observadas, lado a lado e sem causa:
+  - Delivery × Entregas: entregadores esperando × próxima volta prevista;
+  - Salão × produção compartilhada;
+  - pedidos do dia × previsão do dia (unidades diferentes: os números não se comparam).
+- **Cruzamentos sem fonte** (mostrados à gestão, com o motivo, em vez de estimativa sem base):
+  - reservas × capacidade;
+  - previsão × estoque;
+  - consumo × CMV;
+  - Academia × desempenho (dado de funcionário: decisão do César);
+  - escalas × demanda;
+  - caixa × canais;
+  - clima × demanda;
+  - histórico × mudanças.
+- **Corte por perfil:** quem não tem o cartão de Entregas ou de Salão não recebe item nem link desses módulos.
+- **Nunca escreve em nada.** Se falhar, só a Kai fica ausente: a operação não para.
+
+## 4. Manual curto
+
+- **Entrar:** abrir `https://tata-delivery-os.tata-selecao.workers.dev`, fazer o login de sempre e cair na Central.
+  Tocar o cartão do que vai usar.
+- **Estações touch:** se o aparelho está em modo estação, ele segue direto para a estação do setor, como antes.
+  Links, QR Codes e atalhos antigos continuam abrindo o mesmo lugar, porque nenhum endereço foi removido.
+- **Delivery OS:** o menu de cima agora é **Central · Agora · Operação**. Gestão, TVs e Etiquetas saíram do menu de
+  cima e da Estação TATÁ, e entram pela Central. Os endereços antigos (`menu=gestao`, `menu=tvs`, `menu=etiquetas`)
+  continuam funcionando.
+- **TATÁ Caixa:** só no computador do caixa. A Central só avisa onde ele fica.
+- **Se a Central falhar:** ela responde “Central indisponível agora” com o link da operação. O login e a operação não
+  dependem dela.
+
+## 5. Versões, provas e volta
+
+| Item | Valor |
+|---|---|
+| Base no ar antes | u `2a29dff9-2f70-463c-bb4e-4ad171d8908b` |
+| Revisão nova | v (versão: ver o recibo `RECIBO_REVISAO_0812_V.json` no lab e a D133) |
+| Volta | `wrangler versions deploy 2a29dff9-2f70-463c-bb4e-4ad171d8908b@100% --config wrangler.revisao-0812-u.json` |
+| Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
+| Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
+| Tela | bancada local `qa/central-v-tela.mjs` em 1024×768 e celular, com 7 perfis e o encaminhamento da estação |
+
+## 6. Limitações reais (não escondidas)
+
+1. **Q-045 continua aberta** (integração da ponte com backup e volta). Nada foi feito por cima dela.
+2. **A Central com sessão não foi aberta por mim no ar**, porque não entro com senha de ninguém. O que está provado no
+   ar é sem sessão: login, modelo nunca cru e arquivos 401. A tela com sessão está provada na bancada, com o corpo
+   real da operação.
+3. **Contas de equipe** (Salão, Sushi, Bar, Delivery, Binho, Cinthia) seguem `pending_activation`. A correção dos
+   arquivos para equipe está pronta e testada, mas só se prova quando o César aprovar a primeira conta.
+4. **TATÁ Caixa:**
+   - R59, CP73, Gerencial V17 e um “borderô novo” aprovado **não têm registro neste computador**. Podem estar só no
+     caixa ou em conversa, e não inventei nenhum.
+   - O Gerencial do laboratório tem 8 campos. Os 13 campos são a conferência por foto.
+   - Nenhuma homologação financeira existe.
+   - O R15 tinha a checagem de saúde falhando em 22/11.
+   - Ver o estado de 18998 e 19009 exige o caixa, e isso só fora do expediente.
+   - Nada do caixa foi tocado nesta missão.
+5. **Apps de login próprio:** nenhum login foi testado por mim.
+   - TATÁ OS: H1 está em outra sessão, em espera; não sobrescrevi nada.
+   - Academia: a tentativa de release de outubro falhou.
+   - Avaliações: o deploy de 27/10 está “não verificado”.
+   - Reservas: a fonte do app publicado é desconhecida.
+   - Portal Líderes: o código não está neste computador.
+6. **Reservas sem fonte de dado:** nenhuma reserva é lida, então não há reserva × capacidade. Isso segue Q-009.
+7. **Cruzamentos sem fonte:** os 8 da §3 ficam declarados, sem estimativa.
+8. **Previsão:** é diária e nunca vira previsão por hora.

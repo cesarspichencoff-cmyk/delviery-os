@@ -2,8 +2,10 @@
 const href=q=>'#/copiloto?unidade=ITAIM&menu='+q;
 const operation = [
  // Estação TATÁ (R7, 07/12): os módulos que já existem, num grupo só, para o monitor touch. Só navegação.
+ // 08/12-v: Gerência, TVs e Etiquetas (TATÁ OS) e a Casa Tatá têm a entrada principal na TATÁ Central (/central); os
+ // endereços antigos (menu=gestao, menu=tvs, menu=etiquetas) continuam abrindo o mesmo conteúdo.
  ['Estação TATÁ', [
-  ['Agora · Foco do turno', href('agora')], ['Praças', href('pracas')], ['Montagem · bancada', href('boqueta')], ['Impressões', href('imprimir')], ['Gerência', href('gestao')], ['TVs da produção', href('tvs')], ['Etiquetas · TATÁ OS', href('etiquetas')]
+  ['Agora · Foco do turno', href('agora')], ['Praças', href('pracas')], ['Montagem · bancada', href('boqueta')], ['Impressões', href('imprimir')], ['TATÁ Central · Gestão, TATÁ OS e telas', '/central']
  ]],
  ['Atendimento', [
   ['Salão', href('salao')], ['Pedidos do delivery', href('delivery')], ['Prazos', href('atrasos')], ['Atendimento ao cliente · SAC', href('atendimento')]
@@ -46,7 +48,7 @@ function section([title,links]){
  return '<section class="management-group"'+(ext?' data-casa-tata':'')+'><h3>'+title+'</h3>'+(ext?'<p>Abre no sistema de origem, com o seu próprio acesso.</p>':'')+'<div class="management-links">'+links.map(([label,url,origem])=>url.startsWith('https://')?'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer"><strong>'+label+'</strong><small>'+origem+'</small></a>':'<a href="'+url.replaceAll('&','&amp;')+'"><strong>'+label+'</strong></a>').join('')+'</div></section>';
 }
 export function managementHub(v=null,area='gestao'){
- const groups=area==='operacao'?[...operation,casa]:area==='etiquetas'?[etiquetas]:area==='tvs'?tv:[...management,casa];
+ const groups=area==='operacao'?operation:area==='etiquetas'?[etiquetas]:area==='tvs'?tv:[...management,casa];
  const title=area==='operacao'?'Operação':area==='etiquetas'?'Etiquetas':area==='tvs'?'TVs do restaurante':'Central de gestão';
  return '<section class="real-card management-hub" data-management-hub><h2>'+title+'</h2>'+(area==='gestao'?automationDetails(v):'')+groups.map(section).join('')+(area==='tvs'?'<details id="tvs-originais"><summary>Consultas completas e modo original</summary><div class="management-links">'+[['Combinados e Duplas','sushi-combinados'],['Enrolados','sushi-enrolados'],['Boqueta Quentes','boqueta-quentes'],['Cozinha','cozinha-v112']].map(([n,t])=>'<a href="#/copiloto?unidade=ITAIM&amp;tela='+t+'&amp;modo=original">'+n+'</a>').join('')+'</div></details>':'')+'</section>';
 }

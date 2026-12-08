@@ -1,0 +1,69 @@
+// Revisão 08/12-v — TATÁ Central: os cartões do menu principal e quem vê cada um (missão de consolidação, César, 08/12).
+// Só passagem: cada cartão abre o aplicativo de origem, no endereço que já existia, com o acesso que ele já exige.
+// Nada aqui lê, copia, guarda ou recalcula dado de outro aplicativo. Mostrar um cartão NÃO concede acesso: o aplicativo
+// de destino continua decidindo (a operação pelo servidor da n/o; TATÁ OS, Academia, Reservas e Portal Líderes pelo
+// próprio login). O corte por perfil é feito aqui, no servidor, antes de a página sair.
+// A conta Atendimento não entra aqui: o acesso dela é só a tela própria (comanda ↔ código iFood), e a Central a manda
+// de volta para essa tela (central-v.mjs).
+export const PERFIS=Object.freeze(['dono','gerencia','delivery','salao','sushi','bar']);
+const TODOS=PERFIS,GESTAO=['dono','gerencia'];
+const op=menu=>'/operacao-real#/copiloto?unidade=ITAIM&menu='+menu;
+// Onde o Delivery OS abre para cada perfil (o mesmo destino que o login já dava, com a Gerência no Agora: a Gestão
+// agora tem cartão próprio).
+export const MENU_DO_PERFIL=Object.freeze({dono:'agora',gerencia:'agora',delivery:'delivery',salao:'agora',sushi:'agora',bar:'agora'});
+export const TATA_OS='https://tata-os-p10-production.vercel.app/';
+export const ACADEMIA='https://tata-academia-jogo.vercel.app/';
+export const RESERVAS='https://tatasushireservas.vercel.app/login';
+export const AVALIACOES='https://tata-avaliacoes.pages.dev/';
+export const HOUSE='https://tata-house.github.io/';
+const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
+
+// [id, grupo, título, descrição, destino|null, perfis, sublinks[[rótulo, url, perfis?]], origem externa?]
+export const CARTOES=Object.freeze([
+ ['delivery-os','operacao','Delivery OS','Operação em tempo real: Agora, praças, pedidos, prioridades, montagem, sacolas, impressões, SAC, automações iFood e avisos.',null,TODOS,[],false],
+ ['entregas','operacao','Entregas','Viagens em rota, voltas previstas e motoboys, resumidos na nuvem. O console completo, a Central de acompanhamento e o GPS ficam no computador do caixa.','/operacao-real#/entregas?unidade=ITAIM',['dono','gerencia','delivery'],[],false],
+ ['salao','operacao','Salão','Mesas, comandas, equipe e resultados do salão.',op('salao'),['dono','gerencia','salao'],[],false],
+ ['tata-os','operacao','TATÁ OS','Recebimento, custódia, estoque, validade e etiquetas.',TATA_OS,TODOS,[['Treinamento de etiquetas',TATA_OS+'training.html'],['Rastreabilidade · Raio-X',TATA_OS+'object-passport.html']],true],
+ ['caixa','operacao','TATÁ Caixa','Fechamento, borderô e Gerencial. Exclusivo do computador do caixa: não abre pela internet.',null,GESTAO,[],false],
+ ['academia','operacao','TATÁ Academia','Treinamentos, produtos, perguntas, ranking e progresso, com a Kai.',ACADEMIA,TODOS,[],true],
+ ['gestao','gestao','Gestão','Saúde do caixa, automações iFood, ações do dia e planejamento.',op('gestao'),GESTAO,[],false],
+ ['previsoes','gestao','Previsões','Previsão do turno pelo motor preditivo, por canal e produto.',op('previsao'),GESTAO,[],false],
+ ['reservas','gestao','Reservas','TATÁ Sushi Reservas, com a própria sessão. Nenhum dado de reserva é lido ou copiado aqui.',RESERVAS,GESTAO,[],true],
+ ['relatorios','gestao','Relatórios','Relatórios do turno e histórico por período.',op('relatorios'),GESTAO,[['Histórico','/historico?refino=periodo'],['Resultados do salão',op('salao')+'&salao_view=resultados']],false],
+ ['avaliacoes','gestao','Avaliações','Avaliações semanais do iFood por unidade, com a equipe citada pelos clientes.',AVALIACOES,GESTAO,[['SAC do delivery',op('atendimento')]],true],
+ ['equipe','gestao','Equipe','Escalas, comunicados, refeitório e TATÁ House, cada um com o seu acesso.',LIDERES+'rh/escalas.html',GESTAO,[['Comunicados',LIDERES+'rh/comunicacao.html'],['Refeitório · cardápio da semana',LIDERES+'tatahouse/cardapio.html'],['TATÁ House',HOUSE],['Usuários e acessos','/usuarios',['dono']]],true],
+ ['estacoes','gestao','Estações e Telas','Monitores touch e painéis das praças, com QR Code e link de cada um.',op('tvs'),['dono'],[],false]
+]);
+export const GRUPOS=Object.freeze([['operacao','Operação'],['gestao','Gestão e inteligência']]);
+
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const externo=u=>u.startsWith('https://');
+const ancora=(url,conteudo,cls)=>'<a class="'+cls+'" href="'+esc(url)+'"'+(externo(url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+conteudo+'</a>';
+
+/** Os cartões que o perfil vê, na ordem fixa. Perfil desconhecido: nenhum. */
+export function cartoesDoPerfil(perfil){
+ if(!PERFIS.includes(perfil))return [];
+ return CARTOES.filter(c=>c[5].includes(perfil)).map(([id,grupo,titulo,texto,destino,,subs,ext])=>({id,grupo,titulo,texto,
+  destino:id==='delivery-os'?op(MENU_DO_PERFIL[perfil]):destino,
+  subs:subs.filter(s=>!s[2]||s[2].includes(perfil)).map(([r,u])=>[r,u]),externo:ext}));
+}
+
+function cartao(c){
+ const sub=c.subs.length?'<span class="central-cartao__subs">'+c.subs.map(([r,u])=>ancora(u,esc(r),'central-sub')).join('')+'</span>':'';
+ const origem=c.externo?'<small>Abre no sistema de origem, com o seu próprio acesso.</small>':'';
+ if(!c.destino)return '<article class="central-cartao central-cartao--local" data-cartao="'+c.id+'"><h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p></article>';
+ return '<article class="central-cartao" data-cartao="'+c.id+'">'+ancora(c.destino,'<h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p>'+origem,'central-cartao__abrir')+sub+'</article>';
+}
+
+/** HTML dos grupos para o perfil (o que não é do perfil nunca sai do servidor). */
+export function grupoHTML(perfil){
+ const cs=cartoesDoPerfil(perfil);
+ return GRUPOS.map(([g,nome])=>{const x=cs.filter(c=>c.grupo===g);return x.length?'<section class="central-grupo" data-grupo="'+g+'"><h2>'+nome+'</h2><div class="central-grade">'+x.map(cartao).join('')+'</div></section>':''}).join('');
+}
+
+/** Põe os cartões e o perfil na página. O modelo precisa ter exatamente um marcador e um body com data-perfil vazio. */
+export function htmlCentral(modelo,perfil){
+ if(!PERFIS.includes(perfil))throw new Error('PERFIL');
+ if(modelo.split('<!--CARTOES-->').length!==2||modelo.split('data-perfil=""').length!==2)throw new Error('MODELO');
+ return modelo.replace('data-perfil=""','data-perfil="'+perfil+'"').replace('<!--CARTOES-->',()=>grupoHTML(perfil));
+}

@@ -6,7 +6,10 @@ const {managementHub,CASA_TATA}=await import(pathToFileURL(path.join(tmp,'surfac
 let pass=0,fail=0;const t=(n,c)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n)}};
 const PERMITIDOS=['https://tata-academia-jogo.vercel.app/','https://lideres.tatasushi.tech/compliance/kpis/rh/escalas.html','https://lideres.tatasushi.tech/compliance/kpis/rh/comunicacao.html','https://lideres.tatasushi.tech/compliance/kpis/tatahouse/cardapio.html'];
 const ext=h=>[...h.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]);
-for(const area of ['operacao','gestao']){const h=managementHub(null,area);
+// 08/12-v: a Casa Tatá saiu da Operação do Delivery OS (a entrada principal é a TATÁ Central, provada em central-v.test.mjs);
+// a Gestão (menu=gestao, aberta pela Central) continua com ela, e a Operação não tem nenhum link externo.
+{const h=managementHub(null,'operacao');t('operacao: sem Casa Tatá e sem link externo (foi para a TATÁ Central)',ext(h).length===0&&!['Academia','Escalas','Comunicados','Refeitório'].some(k=>h.includes(k))&&h.includes('href="/central"'))}
+for(const area of ['gestao']){const h=managementHub(null,area);
  t(area+': as quatro funcionalidades aparecem (Academia, Escalas, Comunicados, Refeitório)',['Academia','Escalas','Comunicados','Refeitório'].every(k=>h.includes(k)));
  t(area+': só os quatro endereços permitidos, nenhum outro externo',JSON.stringify(ext(h).sort())===JSON.stringify([...PERMITIDOS].sort()));
  t(area+': toda passagem externa abre em aba nova sem referrer nem opener',(h.match(/href="https:[^"]+"/g)||[]).length===(h.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length);

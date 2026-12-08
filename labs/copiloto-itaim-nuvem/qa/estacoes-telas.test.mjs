@@ -126,7 +126,8 @@ const loja = () => { const m = new Map(); return { m, getItem: k => m.has(k) ? m
 // ---------- o servidor continua filtrando o menu por perfil com o HTML novo ----------
 { const html = fs.readFileSync(path.join(ativos, "operacao-real.html"), "utf8"); const { htmlDoPerfil } = await import(pathToFileURL(path.join(raiz, "servidor", "acesso-setores-o.mjs")).href);
   for (const perfil of ["delivery", "salao", "sushi", "bar"]) { const h = htmlDoPerfil(html, perfil); t("perfil " + perfil + ": sem TVs, sem Gestão, sem Demonstração; com o botão do modo touch", !/menu=tvs">TVs/.test(h) && !/menu=gestao">Gestão/.test(h) && !/Demonstração/.test(h) && /id="estacao-touch-alternar"/.test(h)); }
-  const g = htmlDoPerfil(html, "gerencia"); t("gerência: Gestão continua; TVs sai do menu (a área fica dentro da Gestão)", /menu=gestao">Gestão/.test(g) && !/menu=tvs">TVs/.test(g));
+  // 08/12-v: Gestão e TVs têm a entrada principal na TATÁ Central; no menu do Delivery OS fica a Central.
+  const g = htmlDoPerfil(html, "gerencia"); t("gerência: Central no menu; Gestão e TVs pela Central (endereços antigos valem)", /href="\/central"/.test(g) && !/menu=gestao">Gestão/.test(g) && !/menu=tvs">TVs/.test(g));
   t("operação real: o cartão Estações e Telas aparece na Gestão", /menu==='gestao'\|\|menu==='tvs'\?cartaoTVs\(\)/.test(fs.readFileSync(path.join(ativos, "operacao-real.js"), "utf8"))); }
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log((ok === n ? "APROVADO " : "REPROVADO ") + ok + "/" + n); process.exit(ok === n ? 0 : 1);

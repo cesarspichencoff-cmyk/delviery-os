@@ -85,10 +85,12 @@ if (reais && fs.existsSync(path.join(reais, "antes-1.json"))) {
   t("etiquetas: nenhum parâmetro vai junto (nem sessão, nem pedido, nem loja)", ext.every(u => !u.includes("?") && !u.includes("#")));
   t("etiquetas: só passagem — nenhum formulário, botão de imprimir, cadastro ou regra de validade copiada", !/<form|<input|<button|imprimir etiqueta|validade|data-print/i.test(h));
   const op = managementHub(null, "operacao"), opExt = [...op.matchAll(/href="(https:[^"]+)"/g)].map(m => m[1]);
-  t("Estação TATÁ: atalho interno para Etiquetas", op.includes("menu=etiquetas") && op.includes("Etiquetas · TATÁ OS"));
-  t("Operação: a passagem externa continua só a da Casa Tatá (regra da R7 intacta)", JSON.stringify(opExt.sort()) === JSON.stringify(CASA_TATA.map(x => x[1]).sort()));
+  // 08/12-v: o TATÁ OS (Etiquetas) tem a entrada principal na TATÁ Central; a Estação TATÁ leva à Central e o endereço
+  // antigo (menu=etiquetas) continua abrindo este mesmo hub.
+  t("Estação TATÁ: passagem para a TATÁ Central (onde ficam as Etiquetas do TATÁ OS)", op.includes('href="/central"') && !op.includes("menu=etiquetas"));
+  t("Operação: nenhuma passagem externa (Casa Tatá e TATÁ OS foram para a TATÁ Central)", opExt.length === 0);
   t("TVs e Gestão não recebem as etiquetas", !managementHub(null, "tvs").includes("tata-os-p10") && !managementHub(null, "gestao").includes("tata-os-p10"));
   const html = fs.readFileSync(path.join(ativos, "operacao-real.html"), "utf8"), js = fs.readFileSync(path.join(ativos, "operacao-real.js"), "utf8");
-  t("estações do Salão e do Delivery: item Etiquetas na navegação comum", html.includes('<a href="#/copiloto?unidade=ITAIM&menu=etiquetas">Etiquetas</a>'));
+  t("estações do Salão e do Delivery: Central na navegação comum (Etiquetas pela Central)", html.includes('<a href="/central" data-central>Central</a>') && !html.includes('menu=etiquetas">Etiquetas</a>'));
   t("estações: o menu Etiquetas abre o hub de passagem", js.includes("['gestao','operacao','tvs','etiquetas'].includes(menu)")); }
 console.log(ok + "/" + n); process.exit(ok === n ? 0 : 1);
