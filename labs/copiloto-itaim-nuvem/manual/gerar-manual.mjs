@@ -7,7 +7,7 @@ const {qrMatriz}=await import(pathToFileURL(qrTmp).href);fs.rmSync(qrTmp,{force:
 const STATUS=JSON.parse(fs.readFileSync(path.join(aqui,'status.json'),'utf8'));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qr=(t,px=118)=>{const m=qrMatriz(t),n=m.size+8;let r='';for(let y=0;y<m.size;y++)for(let x=0;x<m.size;x++)if(m.dark(y,x))r+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${r}"/></svg>`};
-const APP='https://tata-delivery-os.tata-selecao.workers.dev',OP=APP+'/operacao-real#/copiloto?unidade=ITAIM&menu=',RIDER='https://tata-entregas-itaim.tata-selecao.workers.dev/rider-mobile/';
+const APP='https://tata-delivery-os.tata-selecao.workers.dev',OP=APP+'/operacao-real#/copiloto?unidade=ITAIM&menu=',TOUCH_SALAO=OP+'salao&estacao=touch-salao',TOUCH_DELIVERY=OP+'delivery&estacao=touch-delivery',RIDER='https://tata-entregas-itaim.tata-selecao.workers.dev/rider-mobile/';
 const c=s=>`<code>${esc(s)}</code>`;
 const linha=(...t)=>'<tr>'+t.map(x=>`<td>${x}</td>`).join('')+'</tr>';
 
@@ -30,7 +30,9 @@ ${linha('Operação / Estação TATÁ',c(OP+'operacao'),'Contas ativas','idem')}
 ${linha('Delivery',c(OP+'delivery'),'Contas ativas (Delivery abre aqui)','idem')}
 ${linha('Gestão',c(OP+'gestao'),'César, Binho, Cinthia','idem')}
 ${linha('Etiquetas (atalho)',c(OP+'etiquetas'),'Contas ativas','idem')}
-${linha('TVs da produção (links e QR)',c(OP+'tvs'),'Só o César','idem')}
+${linha('<b>Estações e Telas</b> (QR, link e Copiar dos 7 equipamentos)','Gestão → Estações e Telas ('+c(OP+'gestao')+')','Gerência; os links das TVs, só o César','idem')}
+${linha('<b>Touch Salão</b> (estação interativa)',c(TOUCH_SALAO),'Conta coletiva <b>Salão</b>','idem')}
+${linha('<b>Touch Delivery</b> (estação interativa)',c(TOUCH_DELIVERY),'Conta coletiva <b>Delivery</b> (não a Atendimento)','idem')}
 ${linha('Entregas em rota (nuvem)',c(APP+'/operacao-real#/entregas?unidade=ITAIM'),'Contas ativas','idem')}
 ${linha('<b>Entregas</b> e <b>Console do Líder</b>','Atalho <b>Entregas</b> no caixa ('+c('http://127.0.0.1:5195/console/')+')','Operador, Líder, Gerente (cada um com o seu código)','<span class=ok>200 no caixa; 4 perfis entram</span>')}
 ${linha('<b>Central de acompanhamento</b> (mapa das viagens)','Link <b>Central no mapa</b> no Entregas ('+c('http://127.0.0.1:5195/central/')+')','Operador, Líder, Gerente (o mesmo código do Entregas); motoboy não','<span class="'+(STATUS.central_ok?'ok':'pend')+'">'+esc(STATUS.central_estado)+'</span>')}
@@ -46,18 +48,18 @@ ${linha('Etiquetas — TATÁ OS oficial',c('https://tata-os-p10-production.verce
 </table>
 ${STATUS.nota_caixa?'<p class="box"><b>Atenção:</b> '+esc(STATUS.nota_caixa)+'</p>':''}
 <small>Academia, Escalas, Comunicados e Refeitório também aparecem no grupo “Casa Tatá” do hub Operação e da Central de gestão. Cada um pede o próprio acesso; nenhum dado de escala entra no DeliveryOS.</small>
-<div class="qrs"><div>${qr(APP)}<br>DeliveryOS</div><div>${qr(RIDER)}<br>App dos motoboys</div><div>${qr('https://tata-os-p10-production.vercel.app/')}<br>TATÁ OS (etiquetas)</div><div>${qr('https://tata-academia-jogo.vercel.app/')}<br>Academia</div></div>
+<div class="qrs"><div>${qr(APP)}<br>DeliveryOS</div><div>${qr(TOUCH_SALAO)}<br>Touch Salão</div><div>${qr(TOUCH_DELIVERY)}<br>Touch Delivery</div><div>${qr(RIDER)}<br>App dos motoboys</div><div>${qr('https://tata-os-p10-production.vercel.app/')}<br>TATÁ OS (etiquetas)</div><div>${qr('https://tata-academia-jogo.vercel.app/')}<br>Academia</div></div>
 
 <h2>2. Acessos por setor</h2>
 <p>Cada perfil tem <b>um</b> e-mail (pessoal, ou o do setor para a estação coletiva). O usuário de cada um, quando a conta já está ativa, está no arquivo privado. Contas de setor e da gerência ficam conectadas até 7 dias no mesmo aparelho; quem não tem conta ativa fica no máximo 1 hora e só vê a tela de pedir acesso.</p>
 <table><tr><th>Setor / perfil</th><th>Link</th><th>Como entra</th><th>Pode</th><th>Não pode</th><th>Situação (${esc(STATUS.conferido_contas)})</th></tr>
-${linha('<b>César</b> (gerência, dono)',c(APP),'E-mail e senha pessoais','Tudo; <b>aprova acessos</b> em '+c('/usuarios')+'; links e QR das TVs; Entregas como Gerente','—','<span class=ok>ativa</span>')}
+${linha('<b>César</b> (gerência, dono)',c(APP),'E-mail e senha pessoais','Tudo; <b>aprova acessos</b> em '+c('/usuarios')+'; Estações e Telas com os links e QR das TVs; Entregas como Gerente','—','<span class=ok>ativa</span>')}
 ${linha('<b>Binho, Cinthia</b> (gerência individual)',c(OP+'gestao'),'Conta pessoal (pedir “Binho · Gerência” / “Cinthia · Gerência”)','Operação real em leitura + Gestão (histórico, ações do dia); <b>aviso de sacolas</b> pelo canal','Aprovar acessos, links das TVs, Pronto pelo canal (é no Gestor)','<span class=pend>'+esc(STATUS.contas.binho)+' / '+esc(STATUS.contas.cinthia)+'</span>')}
 ${linha('<b>Salão</b> (estação coletiva)',c(OP+'salao'),'Conta do setor (pedir “Salão”)','Operação real em leitura, hub do Salão','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.salao)+'</span>')}
 ${linha('<b>Sushi</b> (estação coletiva)',c(OP+'agora'),'Conta do setor (pedir “Sushi”)','Operação real em leitura; TVs do Sushi pelo link','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.sushi)+'</span>')}
 ${linha('<b>Bar</b> (estação coletiva)',c(OP+'agora'),'Conta do setor (pedir “Bar”)','Operação real em leitura','Gestão, aprovar, TVs, ações','<span class=pend>'+esc(STATUS.contas.bar)+'</span>')}
 ${linha('<b>Delivery</b> (estação coletiva)',c(OP+'delivery'),'Conta do setor (pedir “Delivery”)','Operação real em leitura, Delivery, ações do dia; <b>aviso de sacolas</b> pelo canal (“Conferi N sacolas”)','Gestão, aprovar, TVs, Pronto pelo canal (é no Gestor)','<span class=pend>'+esc(STATUS.contas.delivery)+'</span>')}
-${linha('<b>Atendimento</b> (estação do Delivery)',c(APP),'Conta Atendimento (existente)','Tela Atendimento: comanda ↔ código iFood','O resto do DeliveryOS','<span class=ok>ativa</span>')}
+${linha('<b>Atendimento</b> (estação do Delivery)',c(APP),'Conta Atendimento (existente)','Tela Atendimento: comanda ↔ código iFood','O resto do DeliveryOS. <b>Não</b> é a conta do Touch Delivery','<span class=ok>ativa</span>')}
 ${linha('<b>Líder do Delivery</b>','Entregas no caixa','Código “Líder” (arquivo privado)','Despachar, acompanhar, <b>encerrar viagem com motivo</b>','—','<span class=ok>ativo</span>')}
 ${linha('<b>Gerente da loja</b>','Entregas no caixa','Código “Gerente”','Igual ao Líder','—','<span class=ok>ativo</span>')}
 ${linha('<b>Operadores</b>','Entregas, Copiloto e SAC no caixa','Código “Atendimento” (o de Operador)','Despachar e acompanhar; Pronto e aviso pelo gesto; SAC','Encerrar viagem','<span class=ok>ativo</span>')}
@@ -102,15 +104,20 @@ ${linha('TVs (Sushi 1-3, Cozinha, Motoboys)','Link de cada TV (arquivo privado)'
 <li>No navegador do caixa, abra o <b>Copiloto</b> em ${c('http://127.0.0.1:5397/')} e deixe em tela cheia (F11). É onde ficam Agora, impressões, bolhas, Pronto e aviso.</li>
 <li>Abra o atalho <b>Entregas</b> em outra janela e entre com o código de Operador.</li>
 <li>SAC: ${c('http://127.0.0.1:5397/sac')}. Esses três endereços só abrem no próprio caixa.</li></ol>
-<h3>Monitor touch em outro computador</h3><ul>
-<li>Delivery: entre em ${c(APP)} com a conta <b>Atendimento</b>. Abre a tela Atendimento (comanda ↔ código iFood).</li>
-<li>Salão: entre com a conta <b>Salão</b> (§2) e abra ${c(OP+'salao')}. Fica conectado até 7 dias. Nunca use a conta pessoal do César num monitor coletivo: ela dá poder de gerência (aprovar acessos, ver códigos das TVs) a quem estiver na frente.</li>
+<h3>Estações interativas: Touch Salão e Touch Delivery (monitor touch 4:3, 1024 × 768)</h3>
+<p>Abrem a estação completa do setor (Agora, Operação, Etiquetas e o menu do setor), com botões e menu maiores para o toque. Os links e QR Codes estão na <b>Gestão → Estações e Telas</b>, com o botão <b>Copiar link</b> (o monitor pode não ter câmera). O link não leva senha nem código: quem entra é a conta coletiva do setor, aprovada pelo César, com as permissões de sempre. O QR não dá acesso de gerência.</p><ol>
+<li>No monitor, abra o Chrome e cole o link copiado na Gestão (ou leia o QR no celular e abra o mesmo link no monitor). Touch Salão: ${c(TOUCH_SALAO)}. Touch Delivery: ${c(TOUCH_DELIVERY)}.</li>
+<li>Entre com a conta coletiva do setor: <b>Salão</b> no Touch Salão; <b>Delivery</b> no Touch Delivery (nunca a Atendimento, nunca uma conta pessoal). Fica conectado até 7 dias no mesmo aparelho, como as outras contas de setor.</li>
+<li>Confira, no alto, “<b>Estação touch ligada</b>”. Se não aparecer (o login às vezes volta para a tela inicial), toque <b>Conta → Ligar modo estação touch</b>. A escolha fica guardada no monitor; para voltar ao normal, <b>Conta → Desligar modo estação touch</b>.</li>
+<li>Atalho na tela inicial: no Chrome, <b>⋮ → Transmitir, salvar e compartilhar → Criar atalho</b>, marque <b>Abrir como janela</b>. O atalho abre o menu do setor da conta.</li>
+<li>Com o modo ligado, a página pede ao Chrome para manter a tela acesa e continua se atualizando sozinha, sem piscar. Se o monitor ainda apagar, ajuste a energia do Windows para não desligar a tela.</li></ol>
+<ul><li>Nunca use a conta pessoal do César num monitor coletivo: ela dá poder de gerência (aprovar acessos, ver códigos das TVs) a quem estiver na frente.</li>
 <li>Sushi e Bar: conta do setor, ${c(OP+'agora')}.</li></ul>
 <h3>Quatro Smart TVs da produção e painel dos motoboys</h3><ol>
 <li>Na TV, abra o navegador.</li>
 <li>Digite o link da TV (arquivo privado) <b>ou</b> leia o QR do arquivo privado no celular e abra o mesmo link na TV. Um link por TV: Sushi 1 (Combinados + Duplas), Sushi 2 (Enrolados), Sushi 3 (Sushi Quentes), Cozinha 1, Painel dos motoboys.</li>
 <li>Deixe em tela cheia. O código fica guardado na TV; não precisa repetir, nem fazer login.</li>
-<li>TV trocada, aviso de código ou link perdido: o César abre <b>Gerência → TVs da produção → Mostrar links e QR Codes</b> e reabre o link na TV.</li></ol>
+<li>TV trocada, aviso de código ou link perdido: o César abre <b>Gestão → Estações e Telas → Mostrar links e QR Codes das TVs</b>, toca <b>Copiar link</b> (ou lê o QR) e reabre o link na TV. Os links somem da tela em 10 min.</li></ol>
 
 <h2>5. Automações: exatamente como funcionam</h2>
 <table><tr><th></th><th>Pronto</th><th>Aviso de sacolas</th></tr>

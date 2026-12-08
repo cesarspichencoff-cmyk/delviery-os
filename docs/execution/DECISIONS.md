@@ -3400,3 +3400,90 @@ termo ligado com "1825 dias". O caminho vivo não foi tocado, e `conferir` deu `
   (então o GPS não liga pelas regras do produto: `Q-040`);
 - o aceite do motoboy;
 - a prova numa viagem real e no aparelho físico.
+
+### D127 — Gerência · Estações e Telas e modo estação touch para 1024 × 768; revisão 08/12-r `2ec1fdc8` no ar (08/12/2026, 08h50 SP)
+
+**Pedido do César (08/12):** uma área única na Gerência com os sete equipamentos em dois grupos, cada um com nome,
+QR Code, link, Copiar link e instrução. Os touch abrem a estação completa do setor com a conta coletiva (Delivery, não
+Atendimento), sem acesso administrativo pelo QR. Monitores 4:3. Sem app, infraestrutura ou custo novos.
+
+**O que mudou (só assets; nenhum arquivo de servidor, segredo, binding ou tabela novo; o Worker é o da q):**
+- `assets/surfaces/gerencia-tvs.js`: o cartão "TVs da produção" virou **Estações e Telas**, com dois grupos.
+  - **Estações interativas:** Touch Salão (`menu=salao`) e Touch Delivery (`menu=delivery`). O link é o da operação
+    real mais `&estacao=touch-…`, sem código, token ou sessão. Quem entra é a conta coletiva, pelo login de sempre,
+    com as permissões do perfil decididas pelo servidor (`htmlDoPerfil`).
+  - **Painéis de acompanhamento:** Sushi 1, 2, 3, Cozinha e Motoboys, sempre na mesma ordem. Os links continuam saindo só
+    de `/api/gerencia/tvs` (porta do dono), só ao tocar, e somem em 10 min. Antes disso, o lugar do QR fica tracejado.
+  - **Copiar link:** usa a área de transferência e, se faltar, a cópia de reserva. Se nada copiar, diz "Não copiou" e
+    não finge.
+- `assets/surfaces/estacao-touch.js` (novo): o **modo estação touch** é só apresentação, neste aparelho, guardado no
+  navegador. O login descarta o fim do link, por isso a escolha fica guardada. Liga e desliga também por
+  Conta → Ligar/Desligar.
+  - Menu do topo fixo, com 60 px.
+  - Botões com 56 px.
+  - Texto mínimo de 14 px.
+  - Pedido de tela acesa (o mesmo do painel dos motoboys).
+  - Não toca em conta, sessão, `fetch`, cookie nem permissão.
+- `operacao-real.html`: o botão do modo no menu Conta e o aviso "Estação touch ligada". A palavra "TVs" do menu ficou
+  igual, porque o filtro do servidor depende dela.
+
+**Achados reproduzidos e corrigidos antes de publicar (tela 1024 × 768 com toque):**
+- O menu ficava em 48 px e 14 px: a regra nova perdia em especificidade para a antiga e para o piso de 14 px de 06/12.
+- Havia texto de 11 a 13 px no assistente, no Salão e nos rótulos.
+- O ícone de imprimir do Agora tinha 44 × 36.
+- Os links das TVs tinham 34 px de altura.
+- **Recuo deliberado:** subir os rótulos do diagrama de fluxo para 14 px fazia o texto sair do círculo e encolhia o
+  título. Eles ficam fora, como o piso de 06/12 já decidira. O selo da marca também fica fora.
+
+**Prova:**
+- `qa/estacoes-telas.test.mjs` **49/49**. Inclui um leitor de QR independente (formato, desmascaramento e
+  Reed-Solomon conferidos), com controle: recusa um QR com um módulo trocado. Cada um dos sete QR decodifica exatamente
+  para o seu link.
+- O mesmo teste prova o filtro de perfil do servidor com o HTML novo: Delivery, Salão, Sushi e Bar ficam sem TVs, sem
+  Gestão e sem Demonstração.
+- `qa/estacao-touch-tela.cjs` **67/67**, com Playwright em 1024 × 768, toque e fixture sintética, em nove menus com o
+  modo ligado:
+  - zero alvos abaixo de 48 px;
+  - menu com ≥ 56 px e fixo;
+  - sem rolagem horizontal;
+  - zero texto abaixo de 14 px (fora as exceções de 06/12);
+  - o modo sobrevive ao recarregar sem o fim do link;
+  - Conta → Desligar e Ligar funcionam;
+  - Copiar escreve o link exato;
+  - Mostrar dá 7 QR;
+  - nenhum erro de página.
+- O teste do cartão de 06/12 continua verde (51/51 com a leitura real).
+
+**Publicação:** `revisao-0812-r/publicar.mjs`, mesmas travas da q. Ensaio e publicação com 24 suítes verdes no pacote
+real. Ficou no ar às 08h33 SP:
+- smoke igual antes e depois (`[200,303,401,405,403]`);
+- as 5 TVs, cada código na sua praça;
+- `/api/gerencia/tvs` 401/403;
+- saúde do caixa 401/403 e 405/400;
+- estação R6 íntegra;
+- portão conferido;
+- linhagem com a nova cabeça.
+
+Os cinco assets alterados respondem 401 sem login: o conteúdo servido não foi comparado de fora, como na q.
+
+**Manual:** §1 ganhou a Gestão → Estações e Telas e os links do Touch Salão e do Touch Delivery, com QR. §4 traz o passo
+a passo:
+- conta coletiva **Delivery** (não a Atendimento);
+- conferir "Estação touch ligada";
+- criar o atalho do Chrome, com Abrir como janela;
+- Copiar link.
+
+**Não observado:**
+- os monitores touch físicos;
+- QR lido por um celular de verdade;
+- a tela logada na produção (sem credencial de gerência aqui);
+- o atalho instalado num aparelho;
+- a tela acesa sem apagar num monitor real.
+
+As contas coletivas Salão e Delivery seguiam "esperando pedido" na última conferência (07/12, 14h10). Elas precisam do
+pedido e da aprovação do César. A Atendimento continua existindo, só para a tela Atendimento.
+
+**Alternativas recusadas:**
+- código ou token próprio no link do touch: substituiria a autenticação e daria acesso a quem tivesse o QR;
+- trocar o menu padrão do perfil no servidor: muda as permissões do setor;
+- aplicativo separado para a estação: outro app.
