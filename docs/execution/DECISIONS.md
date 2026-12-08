@@ -4050,3 +4050,240 @@ propósito, e isso não estava na autorização. Virou a **Q-045** (PAUSE). Se o
 - ler a Central com a conta do atendimento (leitura de máquina na auditoria de pessoas, D131);
 - calcular a volta na ponte (motor duplicado);
 - tentar de novo às pressas antes das 18h.
+
+### D133 — TATÁ Central como menu principal depois do login (revisão 08/12-v): publicada, `fb69b398` (08/12/2026, 20h34 SP)
+
+**Decisão do César (missão de consolidação do ecossistema, 08/12):**
+- a TATÁ Central vira o menu principal depois do login, com os aplicativos por perfil;
+- o Delivery OS deixa de conter os outros aplicativos;
+- Gestão, Previsões, Reservas e Relatórios entram pela Central;
+- endereços antigos, atalhos, sessões e QR Codes continuam valendo;
+- sem SSO simulado, sem token em endereço, e sem nada do TATÁ Caixa fora do computador do caixa.
+
+Nada aqui responde a Q-004 nem toca manifesto npm, `.gitignore`, `src/entregas`, Copiloto M1, Home M1 ou o event log.
+
+**O que mudou (commit `905938a8`, entrada nova sobre a u; detalhe em `labs/copiloto-itaim-nuvem/TATA_CENTRAL.md`):**
+- **`/central`** serve os cartões do perfil, cortados no servidor:
+  - o dono vê 13;
+  - a gerência individual vê 12;
+  - Delivery vê 4; Salão vê 4; Sushi e Bar veem 3.
+
+  Sem sessão, a resposta é 303 para o login de sempre. Se o perfil não puder ser decidido, a resposta é 503 e a u não
+  é tocada. A conta Atendimento volta para a tela própria, porque a base só dá a ela a comanda ↔ código iFood.
+- **`/`**: a u responde como sempre. Só o destino do 303 de quem já entrou passa a ser `/central?inicio=1`, com os
+  mesmos cookies de renovação. Login, acesso pendente, demonstração e erro saem como vieram.
+- **Estação touch**: o aparelho em modo estação segue da Central direto para a estação do setor. Isso só acontece
+  com `?inicio`, então quem toca o link "Central" fica na Central.
+- **TATÁ Caixa**: cartão sem link, com o aviso "Exclusivo do computador do caixa: não abre pela internet".
+- **Apps de login próprio** (TATÁ OS, Academia, Reservas, Avaliações, Portal Líderes, TATÁ House): o cartão abre a
+  origem em nova aba, sem `Referer`, e diz que o acesso é o do próprio sistema.
+- **Delivery OS**:
+  - o menu de cima passa a ser Central · Agora · Operação;
+  - Gerência, TVs e Etiquetas saíram da Estação TATÁ, e Casa Tatá saiu do hub Operação;
+  - os hubs gestao/tvs/etiquetas e todos os endereços continuam iguais.
+- **Inteligência TATÁ** (`tata.inteligencia.central@1`):
+  - reaproveita o Assistente aprovado e classifica cada afirmação: observado, derivado, estimativa, previsão,
+    hipótese ou sugestão;
+  - recusa leitura velha, fora de ordem, repetida, de demonstração ou com relógio adiantado;
+  - cruza só com as duas pontas observadas, sem causa;
+  - declara à gestão 8 cruzamentos sem fonte, com o motivo;
+  - não escreve em nada.
+
+**Achado e correção na mesma revisão:** a base só entrega `.js`/`.css` a César e Atendimento. Por isso, uma conta de
+equipe ativa abriria a operação (desde a o, Q-039) e a Central sem estilo e sem código. Reproduzido pela leitura da
+cadeia no lab: o único servidor de arquivos é a base de 04/12, que exige admitido. A v entrega o arquivo só quando a u
+**recusa com 401** e quem pede tem conta de equipe **ativa**, pela mesma regra da o. Ficam fora: `.html`, `/api`,
+`..`, robô e qualquer outra resposta da u. Hoje isso não aparece porque nenhuma conta de equipe está ativa: a prova
+real vem com a primeira aprovação do César.
+
+**Prova local:**
+- `qa/central-v.test.mjs` **110/110**, com o corpo real da operação de 05/12;
+- `qa/mutantes-central-v.cjs` **25/25** mutantes pegos e controle verde;
+- suítes antigas atualizadas para a regra nova, ainda provando que os endereços antigos abrem: casa-tata 8/8,
+  receptor-etiquetas 28/28, estacoes-telas 49/49;
+- bancada `qa/central-v-tela.mjs` em 1024×768 e no celular: 7 perfis, encaminhamento da estação e sem rolagem lateral.
+  Dois defeitos achados na tela e fechados antes: "0 pedidos em preparo" com a produção não lida, e o cartão do Salão
+  em linha.
+- Ensaio de `revisao-0812-v/publicar.mjs` sobre `905938a8`, às 18h14: `ENSAIO_VERIFICADO`, com o conjunto de arquivos
+  de tela `8c725259…`.
+
+**Publicação (autorizada pelo César às 20h29: "Pode publicar tudo"; antes, a ideia era esperar o fechamento):**
+- O risco de publicar no expediente é pequeno, porque o que muda é só o destino depois do login. Nenhuma conta de
+  equipe está ativa; a Atendimento volta à tela dela; estação touch e TVs seguem como antes, e a própria publicação
+  confere isso.
+- **1ª tentativa, 20h29: `NOT_PUBLISHED`.** A trava achou mais arquivos de tela alterados do que os 6 esperados
+  (`assets alterados inesperados`). Nada subiu. A trava da linhagem foi liberada (0 linhas em `publicacao_trava`) e
+  o lab foi restaurado. O recibo ficou como `RECIBO_REVISAO_0812_V.nao-publicado-1.json`.
+- **Causa:** os arquivos de tela no ar (u) têm quebra de linha CRLF, porque saíram de um checkout no Windows. O Git
+  guarda esses arquivos com LF e com o atributo `-text`, então qualquer cópia tirada do Git sai com LF. A cópia
+  isolada da v diferia da u em todos os arquivos não tocados. Foi a trava funcionando.
+- **Correção, sem tocar código:** a cópia foi refeita com os arquivos da u como estão no ar, mais os 6 da Central
+  vindos do commit. O conjunto inteiro deu o mesmo SHA-256 do ensaio (`8c725259…`), ou seja, é o mesmo conjunto
+  ensaiado. O código do servidor (os 3 arquivos novos) também é idêntico ao do ensaio.
+- **2ª tentativa, 20h31–20h34: `PUBLISHED`, versão `fb69b398-6867-4618-8bc3-041ca5ac9c47`.**
+  - 32 baterias verdes, entre elas `central_v` 110/110, os 25 mutantes da Central, `tata_conversa` 311/311,
+    `acesso_setores` 93/93, `estacoes_telas` 49/49, `tv` 36/36 e `central_fontes_u` 55/55.
+  - 18 conferências no ar, entre elas:
+    - os 5 códigos das TVs são os mesmos da u;
+    - os tokens da estação batem;
+    - as ligações são as da u;
+    - as cinco rotas originais estão preservadas;
+    - a estação R6 está íntegra;
+    - a Central sem sessão dá 303 para o login, o modelo nunca sai cru, e os arquivos dão 401 como os demais;
+    - a linhagem tem a v como nova cabeça.
+
+**Volta:** `wrangler versions deploy 2a29dff9-2f70-463c-bb4e-4ad171d8908b@100% --config wrangler.revisao-0812-u.json`.
+Não há ordem a respeitar, porque nenhum contrato da ponte mudou.
+
+**Não comprovado:**
+- a Central **com sessão no ar**, porque não entro com senha de ninguém;
+- conta de equipe ativa abrindo arquivos;
+- login dos apps externos;
+- TATÁ Caixa ao vivo. O caixa é lido pelo Remote Desktop Commander, só leitura e fora do expediente (D135).
+
+R59, CP73, Gerencial V17 e um borderô novo aprovado não tinham registro neste computador: a investigação está na D135.
+
+**Alternativas recusadas:**
+- pôr a Central dentro do Delivery OS (o pedido era o contrário);
+- SSO por token em URL ou cookie compartilhado com apps externos;
+- link para o TATÁ Caixa pela nuvem;
+- calcular de novo na Central o que o Assistente já calcula;
+- liberar `.js`/`.css` para qualquer sessão, ou antes de a u decidir;
+- afrouxar a trava de arquivos alterados para passar a 1ª tentativa, em vez de reconstruir o conjunto ensaiado.
+
+### D134 — Usuários e acessos por pessoa na TATÁ Central (revisão 08/12-w): publicada, `f8039bf2` (08/12/2026, 20h40 SP)
+
+**Pedido do César (08/12, depois da v):**
+- nada de cartões fixos por perfil: o César cria e aprova usuários, define o perfil principal, aplica o padrão do
+  papel, mostra ou retira módulos por pessoa, desativa, encerra sessões e vê o histórico;
+- três camadas — visibilidade no menu, autorização efetiva e permissões internas;
+- "Mostrar um cartão não pode conceder acesso automaticamente", e nada de "falsa centralização que apenas esconda
+  cartões enquanto o usuário continua tendo acesso pelo endereço direto";
+- a Kai respeita as permissões reais;
+- estações touch, aparelhos vinculados, motoboys e códigos das TVs preservados;
+- o Caixa segue exclusivo do computador do caixa, qualquer que seja a visibilidade.
+
+Nada aqui responde a Q-004 nem toca manifesto npm, `.gitignore`, `src/entregas`, Copiloto M1, Home M1 ou o event log
+da plataforma.
+
+**Investigação: quem permite gestão central de verdade.**
+- **Desta nuvem (Worker `tata-delivery-os`, contas no D1):** Delivery OS, Entregas (resumo), Salão, Previsões, Gestão,
+  Relatórios. Aqui a autorização é imposta no servidor.
+- **Login próprio, sem integração segura comprovada:**
+  - TATÁ OS: papéis no banco dele, sem tela de usuários publicada (H1 em espera).
+  - Academia: apelido + PIN, com `gerencia.html`.
+  - Reservas: login único da equipe.
+  - Avaliações: `/admin` pelo Cloudflare Access.
+  - Portal Líderes: portão próprio.
+  - TATÁ House: PIN por função.
+
+  Para estes, a página diz "esconder o cartão não tira o acesso" e dá o caminho de administração.
+- **TATÁ Caixa:** cartão sem link. Nada abre pela internet, com ou sem o cartão.
+
+**O que mudou (entrada nova `worker-revisao-0812-w.mjs` + `acessos-w.mjs` sobre a v; detalhe em `TATA_CENTRAL.md`):**
+- **D1, só acrescenta (`revisao-0812-w/acessos-w.sql`):**
+  - `acesso_modulos` guarda só a diferença em relação ao padrão do perfil (mostrar/retirar);
+  - `acesso_eventos` é o histórico de toda mudança, só acrescenta (gatilhos recusam UPDATE e DELETE);
+  - o gatilho de guarda só aceita evento do César, pelo mesmo teste do `request_review_guard`, e recusa:
+    - mirar a conta do dono;
+    - nome, perfil ou e-mail inválido;
+    - na conta Atendimento, qualquer coisa além de desativar, reativar ou encerrar sessões;
+    - Gestão, Relatórios ou Caixa para estação coletiva;
+  - o gatilho de aplicação muda `accounts`, `firebase_sessions` e `acesso_modulos` na mesma transação do evento.
+    Desativar, mudar perfil e encerrar sessões sobem a `session_version` e apagam as sessões: o mecanismo que a n e a o
+    já respeitam.
+- **Autorização efetiva no servidor, inclusive pelo endereço direto:**
+  - `/operacao-real` e `/api/operacao-real` exigem um módulo de operação;
+  - `/api/previsao-diaria` exige Previsões;
+  - `/historico` exige Relatórios;
+  - `/api/historico/desempenho` exige Gestão ou Relatórios;
+  - `/api/acoes/hoje` exige Gestão (ou Delivery OS na estação Delivery);
+  - recusa: 403.
+
+  Os dados da operação saem cortados por **lista branca** para conta de equipe:
+  - `dispatch_overview` só com Entregas, `salao` só com Salão, o resto só com Delivery OS;
+  - chave nova não classificada fica fora;
+  - `ETag`, `Last-Modified` e `Content-Length` saem.
+
+  A w renova a sessão de equipe ela mesma, como a o. Assim um token vencido não escapa do corte.
+- **Central:** os cartões saem da lista efetiva (padrão do perfil + diferença), e `data-modulos` leva a mesma lista à
+  página e à Kai. Sem Previsões, não há leitura de previsão; sem Entregas, Salão ou Delivery OS, não há item desses
+  módulos.
+- **`/central/usuarios`** (só o dono; quem não é dono vai para a Central, e POST dele é 403):
+  - criar e aprovar (nome curto, perfil, e-mail; nenhuma senha passa por aqui);
+  - aprovar ou recusar pedidos;
+  - ativar conta pendente;
+  - perfil principal;
+  - tabela por módulo (no menu / acesso / dentro do app), com mostrar, retirar e voltar ao padrão;
+  - desativar e reativar; encerrar sessões;
+  - histórico.
+
+  O POST exige Origin do próprio site, formulário de até 4 KB e nenhuma chave repetida. A página não tem script.
+
+**Prova local:**
+- `qa/acessos-w.test.mjs` **86/86**: DDL real de produção, gatilhos em SQLite, camada do Worker, Central,
+  administração e Kai;
+- `qa/mutantes-acessos-w.cjs` **35/35** mutantes pegos, com controle verde. Dois eram cegos na primeira rodada e o teste
+  foi fortalecido: desativar sem subir a versão, e e-mail repetido mascarado pelo índice UNIQUE;
+- `qa/central-v.test.mjs` 110/110 com os assets da w;
+- **ensaio da migração** (`revisao-0812-w/migrar.mjs`) numa cópia local isolada do esquema real:
+  - MIGRATED;
+  - esquema existente idêntico: 13 objetos, mesmo hash;
+  - segunda execução ALREADY_PRESENT;
+  - estado parcial recusado;
+  - no D1 local, o gatilho criou a conta, recusou outro ator e recusou UPDATE e DELETE do histórico.
+- **Defeito pego antes de ir ao ar:** a lista dos seis objetos estava fora da ordem de `ORDER BY name` nos dois
+  scripts. A trava da publicação teria reprovado contra o D1 real. Corrigida.
+- Ensaio de `revisao-0812-w/publicar.mjs` sobre `20657424`, às 20h35, com a v já no ar: `ENSAIO_VERIFICADO`. Foram
+  34 baterias verdes, entre elas `acessos_w` 86/86 com o servidor real do lab, 35/35 mutantes e `central_v` 110/110.
+  Só 2 arquivos de tela mudam sobre a v (`central.js` e `inteligencia-tata.js`); conjunto `e0ec1027…`.
+- A cópia isolada da w foi montada como a da v (D133): os arquivos de tela da v ensaiada, mais os 2 da w vindos do
+  commit, iguais byte a byte a `20657424`.
+
+**Migração no D1 de produção (20h34m52–20h35m13, `revisao-0812-w/migrar.mjs`): `MIGRATED`.**
+- O arquivo tinha só as 2 tabelas e os 4 gatilhos `acesso_*` (SHA-256 `da15dd2c…`).
+- As colunas que os gatilhos usam existem em `accounts` e `firebase_sessions`, e a conta do dono está no formato que
+  a guarda exige.
+- Os 6 objetos ficaram com o SQL do arquivo.
+- O esquema que já existia ficou idêntico antes e depois: 30 objetos, mesmo SHA-256 `2a45a0c6…`.
+- As tabelas novas estão vazias (0 e 0).
+- Recibo: `MIGRACAO_ACESSOS_W.json` no lab.
+
+**Publicação (autorização do César às 20h29, "Pode publicar tudo"; 20h37–20h40): `PUBLISHED`, versão
+`f8039bf2-6be6-492f-a3bf-fecf1e6dd4b3`, volta `fb69b398` (a v).**
+- 34 baterias verdes no pacote e nos arquivos copiados.
+- 20 conferências no ar, entre elas:
+  - o D1 tem os 6 objetos;
+  - o servidor e os arquivos de tela são a v mais os acessos;
+  - os 5 códigos das TVs são os mesmos;
+  - os tokens da estação batem;
+  - as ligações e as cinco rotas originais estão preservadas;
+  - a estação R6 está íntegra;
+  - a Central sem sessão dá 303 para o login;
+  - **administração:** GET anônimo dá 303 para `/central`, POST anônimo dá 403, e o histórico ficou intacto
+    (0 → 0 eventos).
+
+**Depois da troca (leitura do D1, só consulta):**
+- A saúde do caixa chegou às 20h40.
+- A leitura do detalhe da operação teve uma **lacuna de 2min22**: a última antes da troca foi às 20h39m04 e a
+  seguinte às 20h41m26. Daí em diante, numa série de 8 leituras, a idade ficou entre 5 e 32 s.
+- A causa da lacuna **não foi estabelecida**. Ela coincide com a troca de versão, e na v não houve medida igual.
+- Durante a lacuna, a Kai e a operação mostram "Sem leitura atual" e não preenchem nada.
+- `acesso_eventos` e `acesso_modulos` seguem vazios: nenhuma pessoa foi alterada.
+
+**Volta:**
+- `wrangler versions deploy fb69b398-6867-4618-8bc3-041ca5ac9c47@100% --config wrangler.revisao-0812-v.json`;
+- as tabelas novas podem ficar, porque a v não as lê;
+- o histórico de acessos não se apaga (append-only).
+
+**Não comprovado:**
+- a administração **com sessão no ar** (não entro com a senha do César);
+- conta de equipe ativa vendo o corte no ar: nenhuma está ativa;
+- integração da autorização dos apps de login próprio, que **não existe** e a página diz isso.
+
+**Alternativas recusadas:**
+- esconder cartão sem impor no servidor (falsa centralização);
+- banco ou serviço novo de identidade;
+- SSO com os apps externos por token ou cookie compartilhado;
+- editar `accounts` direto da página, sem evento;
+- deixar chave nova dos dados da operação passar por padrão.

@@ -1159,3 +1159,15 @@ isso os três passavam.
 **A regra.** Antes de propor um passo no host, ler a ferramenta do host que ele usa (lançador, papéis,
 guarda) e conferir endereço, banco e papel contra o que ela fixa. Um caminho novo entra provado, como o T8
 do encaminhador.
+
+## L62 — Cópia tirada do Git não é o que está no ar
+
+**O que quase passou.** Para publicar a v (D133) sem misturar a w, que já estava no checkout, a cópia isolada
+saiu do Git. A trava da publicação recusou: os arquivos de tela no ar (u) têm CRLF, porque foram copiados de um
+checkout no Windows, e o Git guarda esses mesmos arquivos com LF e `-text`. Qualquer extração do Git (archive,
+`checkout-index`) sai com LF e difere do ar em todos os arquivos não tocados. Uma trava mais frouxa ("só olha os
+arquivos esperados") teria publicado o lote errado sem aviso.
+
+**A regra.** A cópia para publicar se monta sobre o conjunto que está no ar, mais só os arquivos que a revisão
+muda, e se prova pelo digest do conjunto inteiro contra o do ensaio. Nunca afrouxar a trava de arquivos
+alterados para fazer a publicação passar.

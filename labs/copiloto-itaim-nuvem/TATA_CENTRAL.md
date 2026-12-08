@@ -173,11 +173,12 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Item | Valor |
 |---|---|
 | Base no ar antes | u `2a29dff9-2f70-463c-bb4e-4ad171d8908b` |
-| Revisão v (Central) | versão no recibo `RECIBO_REVISAO_0812_V.json` do lab; estado na D133 |
+| Revisão v (Central) | **no ar desde 08/12, 20h34**, `fb69b398-6867-4618-8bc3-041ca5ac9c47` (D133; recibo `RECIBO_REVISAO_0812_V.json` do lab) |
 | Volta da v | `wrangler versions deploy 2a29dff9-2f70-463c-bb4e-4ad171d8908b@100% --config wrangler.revisao-0812-u.json` |
-| Migração da w | `revisao-0812-w/migrar.mjs` aplica `acessos-w.sql` (2 tabelas + 4 gatilhos, só acrescenta); recibo `MIGRACAO_ACESSOS_W.json` |
-| Revisão w (acessos) | versão no recibo `RECIBO_REVISAO_0812_W.json`; estado na D134 |
-| Volta da w | `wrangler versions deploy <versão da v>@100% --config wrangler.revisao-0812-v.json` (as tabelas novas podem ficar: a v não as lê) |
+| Migração da w | **aplicada em 08/12, 20h35**: `MIGRATED`, 6 objetos, esquema existente idêntico (30 objetos, mesmo hash), tabelas novas vazias (recibo `MIGRACAO_ACESSOS_W.json`) |
+| Revisão w (acessos) | **no ar desde 08/12, 20h40**, `f8039bf2-6be6-492f-a3bf-fecf1e6dd4b3` (D134; recibo `RECIBO_REVISAO_0812_W.json`) |
+| Volta da w | `wrangler versions deploy fb69b398-6867-4618-8bc3-041ca5ac9c47@100% --config wrangler.revisao-0812-v.json` (as tabelas novas podem ficar: a v não as lê) |
+| Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
 | Testes dos acessos | `qa/acessos-w.test.mjs` 86/86 (DDL real de produção, gatilhos em SQLite, camada do Worker, Central, administração, Kai); `qa/mutantes-acessos-w.cjs` 35/35 |
@@ -186,7 +187,11 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 
 ## 6. Limitações reais (não escondidas)
 
-1. **Q-045 continua aberta** (integração da ponte com backup e volta). Nada foi feito por cima dela.
+1. **Q-045 continua aberta** (exceção na trava de perfis do lançador da 5195 para a conta de máquina da ponte; a
+   tentativa da Q-044 se desfez sozinha, D132). Nada foi feito por cima dela. Até lá, com o GPS ligado, a volta
+   prevista fica só na Central de acompanhamento do caixa. Medido em 08/12, às 18h52: o resumo das viagens chegou
+   à nuvem a cada leitura (26 s de idade), no formato antigo, sem hora de volta. A Kai mostra as viagens em rota
+   observadas e, sem a hora, diz “Volta prevista indisponível”; o cruzamento Delivery × Entregas não aparece.
 2. **A Central com sessão não foi aberta por mim no ar**, porque não entro com senha de ninguém. O que está provado no
    ar é sem sessão: login, modelo nunca cru e arquivos 401. A tela com sessão está provada na bancada, com o corpo
    real da operação.
@@ -203,12 +208,17 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    - O R15 tinha a checagem de saúde falhando em 22/11.
    - Ver o estado de 18998 e 19009 exige o caixa, e isso só fora do expediente.
    - Nada do caixa foi tocado nesta missão.
-5. **Apps de login próprio:** nenhum login foi testado por mim.
-   - TATÁ OS: H1 está em outra sessão, em espera; não sobrescrevi nada.
-   - Academia: a tentativa de release de outubro falhou.
-   - Avaliações: o deploy de 27/10 está “não verificado”.
-   - Reservas: a fonte do app publicado é desconhecida.
-   - Portal Líderes: o código não está neste computador.
+5. **Apps de login próprio:** nenhum login foi testado por mim. Em 08/12, às 18h52, uma leitura de cada atalho
+   (sem login) conferiu o título da página, não só o 200:
+   - TATÁ OS: “TATÁ OS · Operação”, sem mudança desde 05/12. O H1 está em outra sessão, em espera; a Central só
+     aponta para ele, então não há conflito com o trabalho paralelo.
+   - Academia: a release de outubro falhou. A página da gerência (“TATÁ Academia · Gerência”) foi republicada hoje,
+     às 18h30, fora desta missão; abre, mas o login não foi testado.
+   - Avaliações: abre; o deploy de 27/10 segue “não verificado”.
+   - Reservas: `/login` abre (“TATÁ Sushi — Operação Dia dos Namorados”); a fonte do app publicado é desconhecida.
+   - Portal Líderes: os painéis abrem (republicados hoje, às 16h01); a raiz responde 404 e o código não está neste
+     computador.
+   - TATÁ House: abre, sem mudança desde 07/10.
 6. **Reservas sem fonte de dado:** nenhuma reserva é lida, então não há reserva × capacidade. Isso segue Q-009.
 7. **Cruzamentos sem fonte:** os 8 da §3 ficam declarados, sem estimativa.
 8. **Previsão:** é diária e nunca vira previsão por hora.

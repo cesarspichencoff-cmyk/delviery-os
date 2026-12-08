@@ -17,13 +17,16 @@ let h=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Manual ope
 <small>Versão de ${esc(STATUS.data)}. Endereços conferidos em ${esc(STATUS.conferido)}. Este manual não tem senha, código nem link de TV: esses ficam no arquivo privado do César (<b>ACESSOS_PRIVADOS_TATA_ITAIM.pdf</b>).</small>
 <div class="box"><b>Em uma frase:</b> a equipe trabalha como sempre no Gestor de Pedidos e no Teknisa; o DeliveryOS lê, organiza e mostra.
 ${esc(STATUS.automacoes_resumo)} Cada setor entra no DeliveryOS com a própria conta, aprovada pelo César. Entregas fica no caixa; as TVs de produção abrem por link; o motoboy usa o app do aparelho vinculado.</div>
+<div class="box"><b>TATÁ Central — ${esc(STATUS.tata_central_estado)}</b> Depois do login, o DeliveryOS abre a <b>TATÁ Central</b> (${c(APP+'/central')}): um cartão para cada aplicativo liberado para a pessoa. O perfil dá o padrão e o César ajusta por pessoa em <b>Usuários e acessos</b> (${c(APP+'/central/usuarios')}). Em <b>Operação</b>: Delivery OS, Entregas, Salão, TATÁ OS, TATÁ Caixa e Academia. Em <b>Gestão e inteligência</b> (padrão: César, Binho e Cinthia): Gestão, Previsões, Reservas, Relatórios, Avaliações, Equipe e Estações e Telas. Nos módulos do DeliveryOS, tirar o módulo tira também o acesso, inclusive pelo endereço direto. Ver um cartão não dá acesso aos apps de fora: TATÁ OS, Academia, Reservas, Avaliações, Portal Líderes e TATÁ House continuam pedindo o próprio login, e esconder o cartão deles não tira o acesso (a página diz onde administrar cada um). O <b>TATÁ Caixa</b> não tem link: só abre no computador do caixa. No alto, a Kai resume a operação e diz a origem de cada frase (observado, derivado, estimativa, previsão); sem leitura atual, ela não afirma nada. A conta <b>Atendimento</b> continua abrindo a tela dela. Aparelho em modo estação touch segue direto para a estação. Todos os links, QR Codes e atalhos antigos abrem o mesmo lugar de antes. Não confundir com a <b>Central de acompanhamento</b> (o mapa das viagens no Entregas, só no caixa).</div>
 <div class="box"><b>Códigos do Entregas trocados em ${esc(STATUS.codigos_trocados_em)}.</b> Os quatro códigos (Atendimento/Operador, Filho, Gerente e Líder) mudaram por segurança; as permissões de cada um continuam as mesmas. Os códigos antigos não entram mais. Quem estava com o Entregas aberto toca <b>Sair</b> e entra com o código novo; o Filho faz o mesmo no app dos motoboys. Os códigos novos estão só no arquivo privado do César; o arquivo de códigos que existia no caixa foi esvaziado.</div>
 
 <h2>1. Endereços (conferidos)</h2>
 <table><tr><th>O quê</th><th>Endereço</th><th>Quem abre</th><th>Conferido</th></tr>
-${linha('<b>DeliveryOS</b> (entrada, login, primeiro acesso)',c(APP),'Todos; cada conta abre no menu do seu setor','<span class=ok>200</span>')}
+${linha('<b>DeliveryOS</b> (entrada, login, primeiro acesso)',c(APP),'Todos; depois do login abre a TATÁ Central (a Atendimento abre a tela dela)','<span class=ok>200</span>')}
+${linha('<b>TATÁ Central</b> (menu principal)',c(APP+'/central'),'Contas ativas; cada perfil vê os seus cartões','<span class=ok>'+esc(STATUS.tata_central_conferido)+'</span>')}
 ${linha('Pedir acesso',c(APP+'/acesso'),'Quem já confirmou o e-mail e ainda não tem conta','<span class=ok>exige login</span>')}
 ${linha('Aprovar acessos',c(APP+'/usuarios'),'Só o César','<span class=ok>401 sem login</span>')}
+${linha('Usuários e acessos (criar, aprovar, perfil, módulos por pessoa, desativar, encerrar sessões, histórico)',c(APP+'/central/usuarios'),'Só o César','<span class=ok>'+esc(STATUS.usuarios_acessos_conferido??'—')+'</span>')}
 ${linha('Salão (hub do Salão)',c(OP+'salao'),'Contas ativas (link do monitor do Salão)','<span class=ok>exige login</span>')}
 ${linha('Agora (Sushi, Bar)',c(OP+'agora'),'Contas ativas','idem')}
 ${linha('Operação / Estação TATÁ',c(OP+'operacao'),'Contas ativas','idem')}
@@ -47,7 +50,7 @@ ${linha('Refeitório',c('https://lideres.tatasushi.tech/compliance/kpis/tatahous
 ${linha('Etiquetas — TATÁ OS oficial',c('https://tata-os-p10-production.vercel.app/'),'Equipe','<span class=ok>200</span>')}
 </table>
 ${STATUS.nota_caixa?'<p class="box"><b>Atenção:</b> '+esc(STATUS.nota_caixa)+'</p>':''}
-<small>Academia, Escalas, Comunicados e Refeitório também aparecem no grupo “Casa Tatá” do hub Operação e da Central de gestão. Cada um pede o próprio acesso; nenhum dado de escala entra no DeliveryOS.</small>
+<small>TATÁ OS, Academia, Reservas, Avaliações, Escalas, Comunicados, Refeitório e TATÁ House estão na TATÁ Central (os de gestão, só para César, Binho e Cinthia). Cada um pede o próprio acesso; nenhum dado deles entra no DeliveryOS. No menu de cima do DeliveryOS ficam Central, Agora e Operação; Gestão, TVs e Etiquetas entram pela Central, e os endereços antigos continuam abrindo.</small>
 <div class="qrs"><div>${qr(APP)}<br>DeliveryOS</div><div>${qr(TOUCH_SALAO)}<br>Touch Salão</div><div>${qr(TOUCH_DELIVERY)}<br>Touch Delivery</div><div>${qr(RIDER)}<br>App dos motoboys</div><div>${qr('https://tata-os-p10-production.vercel.app/')}<br>TATÁ OS (etiquetas)</div><div>${qr('https://tata-academia-jogo.vercel.app/')}<br>Academia</div></div>
 
 <h2>2. Acessos por setor</h2>
@@ -70,8 +73,8 @@ ${linha('TVs (Sushi 1-3, Cozinha, Motoboys)','Link de cada TV (arquivo privado)'
 <li>Abre ${c(APP)}, toca <b>Primeiro acesso</b>, usa o próprio e-mail (ou o do setor) e uma senha de 12 ou mais caracteres.</li>
 <li>Confirma o e-mail pelo link que chega na caixa de entrada.</li>
 <li>Entra com e-mail e senha. Aparece só <b>Solicitar acesso</b>: escolhe o perfil (Salão, Sushi, Bar, Delivery, Binho · Gerência, Cinthia · Gerência) e envia.</li>
-<li><b>César</b> abre ${c(APP+'/usuarios')}, confere o e-mail e toca <b>Aprovar</b> (ou Recusar). Só a conta do César aprova; isso é regra do banco, não da tela.</li>
-<li>A pessoa sai e entra de novo: abre direto no menu do setor.</li></ol>
+<li><b>César</b> abre ${c(APP+'/usuarios')} ou <b>Usuários e acessos</b> na Central, confere o e-mail e toca <b>Aprovar</b> (ou Recusar). Pela Central, o César também pode criar a conta direto (nome curto, perfil e e-mail). Só a conta do César aprova; isso é regra do banco, não da tela.</li>
+<li>A pessoa sai e entra de novo: abre a TATÁ Central com os cartões do setor; o cartão <b>Delivery OS</b> abre no menu do setor.</li></ol>
 <p><b>Aviso de sacolas pelas contas da equipe</b> (desde a revisão 07/12-p): com a conta <b>Delivery</b> ativa, ou a de <b>Binho</b> ou <b>Cinthia</b>, o toque <b>Conferi N sacolas</b> (2 a 9) na ficha do pedido manda o aviso ao cliente pelo mesmo canal do caixa que o César usa: o caixa revalida o pedido e não repete aviso já enviado. O <b>Pronto</b> continua no Gestor: nessas contas a ficha não oferece o botão e diz isso. Impressões são do navegador e funcionam em qualquer conta ativa. Salão, Sushi e Bar não têm ação no iFood.</p>
 <small>Senhas: o DeliveryOS não guarda nenhuma. Esqueceu: ${c(APP+'/recuperar-senha')}. Perfil já ocupado não pode ser pedido de novo; a conta coletiva da Gerência é bloqueada por desenho.</small>
 
@@ -149,7 +152,7 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <p>O ato único do banco do GPS (Q-041) já incluiu a contagem da outbox: o serviço do Entregas conta os itens pendentes de envio (coluna ${c('state')} de ${c('platform.outbox')}) sem ler o conteúdo nem poder escrever. Ninguém precisa rodar o “Conceder leitura minima da outbox”.</p>
 <p>Conferir quando quiser, sem senha: dois cliques em <b>Conferir banco do GPS</b>, em ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\central\\retencao-0013')}.</p>
 <h3>6.4 Contas da equipe — <span class=pend>cada pessoa ou setor pede; o César aprova</span></h3>
-<p>Desde ${esc(STATUS.versao_nuvem_em)} o app aceita o primeiro acesso de qualquer e-mail confirmado (Q-039, versão ${esc(STATUS.versao_nuvem)}). Ninguém inventou e-mail: as contas Salão, Sushi, Bar, Delivery, Binho e Cinthia continuam esperando que a pessoa (ou o setor) faça o primeiro acesso e peça o perfil (§2). Cada aprovação é do César, em ${c(APP+'/usuarios')}.</p>
+<p>O app aceita o primeiro acesso de qualquer e-mail confirmado (Q-039). Versão no ar: ${esc(STATUS.versao_nuvem)}, desde ${esc(STATUS.versao_nuvem_em)}. Ninguém inventou e-mail: as contas Salão, Sushi, Bar, Delivery, Binho e Cinthia continuam esperando que a pessoa (ou o setor) faça o primeiro acesso e peça o perfil (§2). Cada aprovação é do César, em ${c(APP+'/usuarios')}.</p>
 <h3>6.5 Salão</h3><p>${STATUS.salao}</p>
 
 <h2>7. Se algo parar</h2><ul>
@@ -160,6 +163,7 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <li><b>Falha crítica persistente</b> (um componente que não volta depois de 12 tentativas ou de 30 minutos, partida da 5298 divergente, desfazer não conferido, Salão em erro, ou o próprio supervisor falhando 3 vezes seguidas): o supervisor registra <b>um</b> aviso por ocorrência em ${c('supervisor\\avisos-gerencia.json')} e no ${c('supervisor.log')}. Se continuar, repete no máximo uma vez a cada 24 h; quando normalizar, registra uma vez “normalizado”. Cada aviso traz o problema, desde quando, o impacto, o que a recuperação tentou e a situação. Oscilação curta não conta, nem a 5298 fora do horário da loja. ${esc(STATUS.avisos_canal)}</li>
 <li><b>Leitor do Delivery</b>: se parar, o supervisor do leitor reinicia sozinho.</li>
 <li><b>Tela do DeliveryOS diz “sem dado”</b>: é verdade, não erro. O sistema nunca preenche com estimativa.</li>
+<li><b>TATÁ Central diz “Central indisponível agora”</b>: os aplicativos seguem funcionando. Toque <b>Abrir a operação</b> ou use os endereços diretos (§1). Se a Kai diz “Sem leitura atual”, é a leitura da operação que está parada, não a Central.</li>
 <li><b>Nada de laboratório nem instalação no caixa durante o expediente.</b></li></ul>
 </body></html>`;
 const html=path.join(aqui,'MANUAL_OPERACIONAL_TATA_ITAIM.html'),pdf=path.join(aqui,'MANUAL_OPERACIONAL_TATA_ITAIM.pdf');
