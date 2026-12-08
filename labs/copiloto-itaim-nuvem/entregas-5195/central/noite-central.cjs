@@ -9,7 +9,7 @@ const A = __dirname, ST = path.join(A, 'staging');
 const CAND = 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\dispatch-intake-candidate-20261203';
 const SUP = path.join(A, '..', 'supervisor');
 const PUB = path.join(A, 'transporte-publica.txt'), ENV = path.join(A, 'envelope-0712n.json');
-const ESPERADO_JS = '252fa933687362748436b572b41172605d6c3f0cdf258cfb1abcb6db2d533c8d';
+const ESPERADO_JS = '48fdc134ee6d0adac11ade272f42f5af057a44fd9cde5ade4820e5dd1fe864a2'; // D122 (antes 252fa933…, D120)
 const sha = (f) => c.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const sp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(Date.now()); return Number(f.find(x => x.type === 'hour').value + f.find(x => x.type === 'minute').value); };
 // --autorizado-agora: César, 07/12 ~21h ("execução imediata... sem comprometer viagens"): só o relógio sai; o núcleo parado

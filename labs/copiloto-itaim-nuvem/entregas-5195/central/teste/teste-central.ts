@@ -160,6 +160,15 @@ const op = { actor_id: "op", role: "operador_expedicao" };
   prova("indicador não duplica", readFileSync(f, "utf8").trim().split("\n").length === 1);
   // referências: n < 5 sem número; n ≥ 5 com fator
   prova("referência não inventada com n=1", r.references.geral.ratio === null && r.references.por.horario[0].median_s === null && r.references.por.horario[0].n === 1, r.references);
+  // D122: encerramento administrativo de TESTE (motivo começa com "TESTE") não vira indicador; o controle com motivo comum vira.
+  const enc = (id: string, reason: string) => { trips.push({ trip_id: id, state: "encerrada", courier_actor_id: "rid-1", deliveries: [{ delivery_id: id + "d", order_ref: id + "P", planned_stop_order: 1, state: "em_rota", active: true }] });
+    events[id] = [{ event_type: "trip_started", occurred_at: new Date(t0).toISOString(), payload: {} }, { event_type: "trip_closed_manual", occurred_at: new Date(t0 + 600_000).toISOString(), payload: { reason, close_mode: "manual" } }]; };
+  enc("TR-T", "TESTE do César em 04/12, sem entrega real"); await central.handle(U("/api/central/mapa"), op);
+  prova("viagem de TESTE encerrada não vira indicador", readFileSync(f, "utf8").trim().split("\n").length === 1);
+  enc("TR-C", "cliente ausente, voltou com o pedido"); await central.handle(U("/api/central/mapa"), op);
+  const ult = readFileSync(f, "utf8").trim().split("\n");
+  prova("controle: encerramento manual comum vira indicador", ult.length === 2 && JSON.parse(ult[1]).trip_id === "TR-C");
+  trips.splice(1); delete events["TR-T"]; delete events["TR-C"];
   const fake = (i: number): Indicator => ({ v: 1, trip_id: "T" + i, started_at: "", closed_at: "", hour_band: "noite", day_kind: "dia útil", stops: 2, ring: "1–2 km", octant: "N",
     planned_s: 1000, planned_m: 3000, measured_s: 1200 + i * 10, measured_m: 3100, gps_points: 50 });
   const ref5 = references([0, 1, 2, 3, 4].map(fake));

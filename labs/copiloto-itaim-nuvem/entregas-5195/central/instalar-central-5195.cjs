@@ -213,10 +213,12 @@ async function reverter(motivo) {
     for (const [rel, src] of Object.entries(NOVOS)) { const dst = path.join(CAND, rel); fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst + '.novo'); fs.renameSync(dst + '.novo', dst); }
     const js = patchJs(fs.readFileSync(JS, 'utf8')), ts = patchTs(fs.readFileSync(TS, 'utf8'));
     if (!js.ok || !ts.ok) throw Error('patch: ' + (js.motivo || ts.motivo));
-    fs.writeFileSync(JS + '.novo', js.txt);
-    const c = spawnSync(process.execPath, ['--check', JS + '.novo'], { encoding: 'utf8', windowsHide: true });
-    if (c.status !== 0) { fs.unlinkSync(JS + '.novo'); throw Error('node --check'); }
-    fs.renameSync(JS + '.novo', JS); fs.writeFileSync(TS, ts.txt);
+    // D122: o temporário termina em .js — o Node 24 recusa `--check` em extensão desconhecida (.novo), reproduzido no caixa.
+    const JSN = JS.replace(/\.js$/, '.novo.js');
+    fs.writeFileSync(JSN, js.txt);
+    const c = spawnSync(process.execPath, ['--check', JSN], { encoding: 'utf8', windowsHide: true });
+    if (c.status !== 0) { fs.unlinkSync(JSN); throw Error('node --check'); }
+    fs.renameSync(JSN, JS); fs.writeFileSync(TS, ts.txt);
     const rel = JSON.parse(fs.readFileSync(REL, 'utf8')), mud = [];
     for (const f of rel.files) { const atual = sha(path.join(CAND, f.name)); if (atual === f.sha256) continue;
       if (!['dist/tools/entregas_pilot_server.js', 'tools/entregas_pilot_server.ts'].includes(f.name)) throw Error('arquivo fora do patch divergiu: ' + f.name);

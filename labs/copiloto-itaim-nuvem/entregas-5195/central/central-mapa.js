@@ -297,6 +297,12 @@ function createCentralMapa(deps) {
             if (t.state !== "encerrada" || known.has(t.trip_id) || noPlanClosed.has(t.trip_id))
                 continue;
             const ev = await deps.listTripEvents(t.trip_id);
+            // D122: encerramento administrativo de teste (motivo começa com "TESTE") fica na auditoria e fora dos indicadores.
+            const manual = ev.find(e => e.event_type === "trip_closed_manual");
+            if (manual && /^TESTE\b/.test(String(manual.payload?.reason ?? "").trim())) {
+                noPlanClosed.add(t.trip_id);
+                continue;
+            }
             const started = ev.find(e => e.event_type === "trip_started")?.occurred_at;
             const closed = ev.find(e => ["trip_closed_manual", "trip_closed_automatic"].includes(e.event_type))?.occurred_at;
             if (!started || !closed || ts(closed) < limit || ts(closed) <= ts(started)) {

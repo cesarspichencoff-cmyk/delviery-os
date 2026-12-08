@@ -3082,3 +3082,48 @@ Nunca encerra viagem.
 - `Q-040` (matriz ou filial, canal, política do histórico);
 - `Q-041` (o kit no banco instalado, com a senha do dono);
 - 5195 com GPS ligado, aceite do motoboy e GPS no aparelho físico.
+
+### D122 — Viagem de teste de 04/12 encerrada administrativamente; Central bloqueada por defeito do instalador e depois por caixa offline (07→08/12/2026)
+
+**Autorização.** O César disse que a viagem do Filho `TR-9f4bb7b8…1faa58` (04/12) foi "exclusivamente um teste meu, que não
+consegui finalizar devido ao problema de conexão do NetBird. Não corresponde a uma entrega real", e autorizou o encerramento
+administrativo com o motivo verdadeiro, sem confirmar entrega, preservando a auditoria e fora dos indicadores.
+
+**Encerramento (feito).** Pelo comando já existente `CloseTripManually` da 5195, com a sessão de `gerente-itaim`, uma vez:
+- evento `trip_closed_manual` às 2026-12-08T02:15:48.901Z, motivo começando com "TESTE do César em 04/12 (não finalizado por
+  falha de conexão do NetBird); não houve entrega real…";
+- `confirms_delivery: false`: a entrega da viagem segue `em_rota`, sem confirmação inventada;
+- nada apagado: o fato entra no log append-only e a linha do tempo da viagem fica inteira;
+- depois: 0 viagens abertas nos dois perfis e `pending_sync` 0.
+
+**Indicadores (feito, teste primeiro).** A Central gravaria a viagem em `central-indicadores.jsonl` no fechamento.
+O teste novo reprovou antes (44/46). `central-mapa.ts` passou a pular `trip_closed_manual` cujo motivo começa com `TESTE`,
+e um controle com motivo comum continua virando indicador. Agora 46/46, e o JS compilado no caixa é igual ao compilado
+aqui (`48fdc134…`, `ESPERADO_JS` do `noite-central.cjs`).
+
+**Instalação da Central (não concluída).** Tentativa às 02h16Z, logo após o encerramento:
+- teste do instalador APROVADO (17 provas);
+- revertida no passo `node --check`, porque o Node 24 do caixa recusa a extensão `.js.novo` (`ERR_UNKNOWN_FILE_EXTENSION`).
+  Reproduzido isolado: `.js.novo` sai com status 1, o mesmo conteúdo em `.js` sai com 0;
+- o desfazer funcionou: 5195 de volta ao original, health 200 com `source_mode: real`, `storage_backend: postgres` e
+  `gps_production: false`.
+
+Correção mínima: o temporário passa a ser `*.novo.js`. Aplicada no repositório e no caixa, LF sha16 `dfe0bc62e82f8a68` no
+repositório; a conferência do SHA no caixa ficou por fazer.
+
+**Bloqueio atual.** Na retomada, o CAIXA_MOOCA estava **offline no Desktop Commander** (visto pela última vez cerca de 3 h
+antes), e o Foxxy online. Por isso seguem **NÃO executados**:
+- a segunda tentativa da Central;
+- a troca dos 4 códigos, o envelope, o cofre, os acessos privados e o manual;
+- as conferências de integração, perfis e leitores.
+
+Nada disso foi forçado nem simulado. A vigia `vigia-5195-agora.cjs` (pid 30892) já tinha sido parada.
+
+**Retomada exata, com o caixa online e sem viagem aberta:**
+1. conferir o SHA do instalador no caixa;
+2. `node rodar-central.cjs` (confere 0 viagens e núcleo parado, depois `instalar --autorizado-agora`);
+3. `noite-central.cjs trocar --autorizado-agora`;
+4. `noite-central.cjs hex`;
+5. `transporte-0712n.cjs abrir`, no Foxxy;
+6. `gerar-acessos-privados.mjs`;
+7. `gerar-manual.mjs`.
