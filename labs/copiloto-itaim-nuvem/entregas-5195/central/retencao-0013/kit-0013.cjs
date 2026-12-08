@@ -53,7 +53,7 @@ async function conectar(senha) {
 async function portao() {
   if (tem('sem-portao')) return { ok: true, motivo: 'teste' };
   const h = hm();
-  if (!(h >= 2310 || h < 1030)) return { ok: false, motivo: 'fora da janela: rode depois das 23h10 ou antes das 10h30' };
+  // Sem relógio desde 07/12 ~21h (César: "execução imediata", sem esperar janela). Ficam o núcleo parado e a janela do Salão.
   if (h >= 515 && h < 540) return { ok: false, motivo: 'janela do Salão (05h15–05h40): espere passar' };
   try {
     const x = await fetch('http://127.0.0.1:5397/nucleo/estado', { signal: AbortSignal.timeout(5000) }); const e = await x.json();

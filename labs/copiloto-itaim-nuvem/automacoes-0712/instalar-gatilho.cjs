@@ -112,7 +112,9 @@ async function aplicar() {
   // Loja fechada = janela 23h30–05h00 SP E núcleo parado (sem pedido em curso, nada a conferir). Até 05/12 a 5298 se
   // desligava às 23h05 e servia de sinal; desde 05/12 ela roda sem encerramento programado (estado-5298.json:
   // "sem_encerramento_programado"), então "5298 escutando" deixou de significar loja aberta. Mesmo critério da janela do Salão.
-  const h = hm(); if (!(h >= 2330 || h < 500)) throw Error('FORA_DA_JANELA ' + h);
+  // --autorizado-agora: César, 07/12 ~21h ("execução imediata... sem perder pedidos"): só o relógio sai; o núcleo parado fica.
+  const h = hm(), agora = process.argv.includes('--autorizado-agora'); if (!agora && !(h >= 2330 || h < 500)) throw Error('FORA_DA_JANELA ' + h);
+  if (agora) reg('portao_relogio', { h, autorizado_agora: true });
   const parado = await get('/nucleo/estado'); if (!(parado.status === 200 && !parado.j.pedido && Array.isArray(parado.j.aConferir) && parado.j.aConferir.length === 0)) throw Error('LOJA_EM_MOVIMENTO');
   fs.mkdirSync(BK, { recursive: true });
   const bk = {}; for (const f of ['nucleo-acoes-itaim.cjs', 'nucleo-http-itaim.cjs']) { fs.copyFileSync(path.join(D, f), path.join(BK, f)); bk[f] = sha(fs.readFileSync(path.join(BK, f))); } fs.copyFileSync(CFG, path.join(BK, 'config.json')); bk.config = sha(fs.readFileSync(path.join(BK, 'config.json')));

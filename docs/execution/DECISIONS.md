@@ -3019,3 +3019,66 @@ A reversão recusa com o GPS da 5195 ligado, e também com ponto guardado, a men
 - a 5195 com o GPS ligado;
 - o aceite do motoboy;
 - o GPS no aparelho físico.
+
+### D121 — Execução imediata da MISSÃO FINAL no caixa (07/12/2026, a partir de 21h26 SP)
+
+**Autorização.** O César mandou executar já tudo que estava em janela ("execução imediata de todas as pendências...
+sem interromper o Teknisa, perder pedidos ou comprometer viagens em andamento"). Por isso só saiu o **relógio** de cada
+instalador, com a opção explícita `--autorizado-agora`, registrada no log de cada um. Os portões de estado real ficaram:
+- núcleo 5397 sem pedido e sem nada a conferir;
+- na 5195, nenhuma viagem aberta e `pending_sync` 0, lidos pelos dois perfis do instalador da ficha;
+- base conferida por SHA, backup, saúde e reversão automática.
+
+Cópias no caixa e no repositório conferidas byte a byte em LF.
+
+**Kit 0013: ensaio feito em cluster descartável** (porta 55499, restaurado do backup de 04/12), 00h29–00h31Z.
+- **14/14 passos ok**:
+  - conferir, backup lido de volta e 0013 pelo `migrate.js` oficial;
+  - aplicar de novo sem efeito (idempotente);
+  - prova como cleanup e como crítico: o crítico lê a visão, conta a outbox e vê a saúde; não lê o detalhe cru, não
+    altera fato e não apaga detalhe;
+  - portão aberto com a limpeza viva e **fechado depois de 40 s sem limpeza**;
+  - reverter, conferir de volta (ledger 12) e a leitura mínima da outbox fica.
+- Senha nunca no texto; cluster apagado.
+- O portão do kit perdeu o relógio (fica núcleo parado e a janela do Salão). A aplicação no banco instalado segue sendo
+  o ato do César com a senha do dono (`Q-041`).
+
+**Gatilho das automações: instalado e saudável às 00h31Z.**
+- Instalador oficial: teste APROVADO com os mesmos SHA, backup, cópia e as duas chaves ligadas.
+- Reinício oficial da 5397: 11 s, com r84 `CONNECTED/IDLE` antes e depois.
+- `GATILHO_saude ok`: vínculo, Pronto e aviso automáticos efetivos e o gatilho contando ciclos.
+- Ao vivo às 01h06Z: **139 ciclos e 18 Prontos registrados**. Nenhum aviso agendado, porque os 18 estavam
+  `sem_previsao_exata`; a regra só avisa com previsão exata.
+
+**Correção do leitor do Salão: instalada e medida.**
+- Portões verdes: laboratório PASSOU, núcleo parado, base ORIGINAL por SHA, Delivery, Salão e ponte saudáveis, e backup
+  conferido.
+- O instalador rodou as capturas novas uma vez (r76e e r77d ok); a ponte passou a usá-las a partir de 00h35Z.
+- **`INSTALADO_E_MEDIDO`** em 31 ciclos: aceitos 1,000, Delivery 1,000, Salão 1,000, zero erros, p95 7,7 s. Linha de base
+  das 2 h anteriores: 0,997, 0,997 e 0,987, com 1 `LOCAL_FAILURE`.
+
+**Achado (pré-existente, corrigido só no estado, não no código).** `janela-salao-auto.cjs` faz `return medirAte(...)` sem
+`await` dentro do `try`. O `finally` registra "fim" e apaga a trava enquanto a medição continua. O supervisor veria a janela
+"morta" com a fase gravada e lançaria uma retomada em duplicidade. A trava foi devolvida ao pid vivo, e não houve retomada.
+A correção do código (`return await`) fica registrada, sem nova frente.
+
+**Central e troca dos códigos.** Às 21h26 havia **1 viagem do Filho em rota**. Reiniciar a 5195 e trocar os códigos no meio
+dela comprometeria a viagem, porque a troca desloga o motoboy. A vigia `vigia-5195-agora.cjs` espera:
+- nenhuma viagem aberta e o núcleo parado;
+- compila e confere o SHA testado (ok às 00h34Z);
+- instala a central;
+- confere de novo e troca os 4 códigos, com o envelope selado.
+
+Nunca encerra viagem.
+Às 01h19Z (22h19 SP) a viagem seguia `em_rota`, sem `pending_sync`, e a vigia seguia viva (pid 30892). O snapshot da 5195 não traz horário de saída, então não deu para dizer se a viagem está de fato na rua ou ficou aberta no app. Encerrar é da equipe, nunca da vigia.
+
+**Termo v2** (complementa a D120, que ainda dizia "90 dias para os eventos"):
+- detalhado até 24 h;
+- histórico da operação sem posição, preservado e sem exclusão automática prometida;
+- vigência na data efetiva da ativação;
+- `retention.operational_event_days=0` trava a publicação de propósito até a política ser confirmada (`Q-040`).
+
+**Não observado / segue com o César:**
+- `Q-040` (matriz ou filial, canal, política do histórico);
+- `Q-041` (o kit no banco instalado, com a senha do dono);
+- 5195 com GPS ligado, aceite do motoboy e GPS no aparelho físico.

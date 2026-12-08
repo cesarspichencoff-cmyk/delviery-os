@@ -54,7 +54,8 @@ if (modo === '--ensaio') { rel.ponte_troca = estado === 'ORIGINAL' ? 'r77c/r76 �
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'salao-estavel-')); rel.sintaxe = {};
   for (const [n, s] of Object.entries(g)) { fs.writeFileSync(path.join(tmp, n), s); rel.sintaxe[n] = spawnSync(process.execPath, ['--check', path.join(tmp, n)], { windowsHide: true }).status === 0; }
   fs.rmSync(tmp, { recursive: true, force: true }); console.log(JSON.stringify(rel)); process.exit(Object.values(rel.sintaxe).every(Boolean) ? 0 : 1); }
-const hh = hora(); if (hh < 520 || hh > 535) throw Error('FORA_DA_JANELA ' + hh + ' (05h20–05h35 SP)');
+// --autorizado-agora: César, 07/12 ~21h ("execução imediata"); só o relógio sai, o resto (base, backup, captura, desfazer) fica.
+const hh = hora(); if (!process.argv.includes('--autorizado-agora') && (hh < 520 || hh > 535)) throw Error('FORA_DA_JANELA ' + hh + ' (05h20–05h35 SP)');
 for (const [n, s] of Object.entries(g)) { if (fs.existsSync(P(n)) && h(ler(n)) === h(s)) continue; if (fs.existsSync(P(n))) throw Error('arquivo novo já existe com outro conteúdo: ' + n); atomico(n, s); }
 for (const [n, s] of Object.entries(g)) if (h(ler(n)) !== h(s)) throw Error('gravado difere: ' + n);
 rel.antes = { r76: capturar(ORIG.r76), r77c: capturar(ORIG.r77c) };

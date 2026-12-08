@@ -29,7 +29,9 @@ const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest
 const log = (x) => { const l = new Date().toISOString() + ' ' + (typeof x === 'string' ? x : JSON.stringify(x)); fs.appendFileSync(LOG, l + '\n'); console.log(l); };
 const sp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(Date.now()); return Number(f.find(x => x.type === 'hour').value + f.find(x => x.type === 'minute').value); };
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
-const lojaParada = async () => { const h = sp(); if (!(h >= 2310 || h < 540)) return false; try { const x = await fetch('http://127.0.0.1:5397/nucleo/estado', { signal: AbortSignal.timeout(5000) }); const e = await x.json(); return x.status === 200 && !e.pedido && Array.isArray(e.aConferir) && e.aConferir.length === 0; } catch { return false; } };
+// --autorizado-agora: César, 07/12 ~21h ("execução imediata... sem comprometer viagens"): só o relógio sai; o núcleo parado
+// fica, e quem lança confere antes que não há viagem aberta na 5195.
+const lojaParada = async () => { const h = sp(); if (!process.argv.includes('--autorizado-agora') && !(h >= 2310 || h < 540)) return false; try { const x = await fetch('http://127.0.0.1:5397/nucleo/estado', { signal: AbortSignal.timeout(5000) }); const e = await x.json(); return x.status === 200 && !e.pedido && Array.isArray(e.aConferir) && e.aConferir.length === 0; } catch { return false; } };
 const ps = (c) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', c], { windowsHide: true, encoding: 'utf8' }).stdout || '';
 const saude = async () => { try { const r = await fetch('http://127.0.0.1:5195/api/health', { signal: AbortSignal.timeout(3000) }); const j = await r.json(); return { status: r.status, source_mode: j.source_mode, storage: j.storage_backend, gps_production: j.gps_production }; } catch { return { status: 0 }; } };
 const reabrir = async () => {

@@ -12,7 +12,9 @@ const PUB = path.join(A, 'transporte-publica.txt'), ENV = path.join(A, 'envelope
 const ESPERADO_JS = '252fa933687362748436b572b41172605d6c3f0cdf258cfb1abcb6db2d533c8d';
 const sha = (f) => c.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const sp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(Date.now()); return Number(f.find(x => x.type === 'hour').value + f.find(x => x.type === 'minute').value); };
-const lojaParada = async () => { const h = sp(); if (!(h >= 2310 || h < 540)) return false; try { const x = await fetch('http://127.0.0.1:5397/nucleo/estado', { signal: AbortSignal.timeout(5000) }); const e = await x.json(); return x.status === 200 && !e.pedido && Array.isArray(e.aConferir) && e.aConferir.length === 0; } catch { return false; } };
+// --autorizado-agora: César, 07/12 ~21h ("execução imediata... sem comprometer viagens"): só o relógio sai; o núcleo parado
+// fica, e quem lança confere antes que não há viagem aberta na 5195.
+const lojaParada = async () => { const h = sp(); if (!process.argv.includes('--autorizado-agora') && !(h >= 2310 || h < 540)) return false; try { const x = await fetch('http://127.0.0.1:5397/nucleo/estado', { signal: AbortSignal.timeout(5000) }); const e = await x.json(); return x.status === 200 && !e.pedido && Array.isArray(e.aConferir) && e.aConferir.length === 0; } catch { return false; } };
 (async () => {
   const modo = process.argv[2];
   if (modo === 'compilar') {
