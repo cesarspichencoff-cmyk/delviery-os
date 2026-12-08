@@ -2956,3 +2956,66 @@ de falha; a linha da Gestão vista numa sessão de gerência.
 
 **Alternativas recusadas:** enviar e-mail pelo conector Gmail desta sessão (não é mecanismo do sistema e pararia com a
 sessão); serviço de e-mail transacional (serviço externo novo); avisar a cada passada fora (oscilação).
+
+### D120 — Central de acompanhamento, termo do GPS e kit único do banco (07/12/2026, 21h SP)
+
+**Central (preparada em `780ca524`):**
+- Módulo `central-mapa` em cima do motor de rotas instalado, pelos custos do `LocalRoadNetwork`, sem motor novo.
+- Sinal ao vivo, atrasado ou perdido, sem confundir lacuna de sinal com parada.
+- Referências por recorte só com 5 ou mais viagens; depois da viagem, só indicadores sem coordenada.
+- Instalação marcada para a janela de 07/12, 23h10–23h33 (`noite-central.cjs compilar` + `instalar-central-5195.cjs
+  instalar`), junto com a troca dos quatro códigos (D118, envelope selado até o cofre).
+
+O resultado da noite entra abaixo, quando observado.
+
+**Termo:** `docs/entregas/pilot/termo-localizacao-itaim-v1.json`, preenchido com os dados que o César informou em 07/12:
+- razão social, CNPJ candidato da matriz e endereço;
+- canal (11) 3078-2006, atendido pela Gerência do Itaim;
+- retenção de 24 h para o detalhado e 90 dias para os eventos.
+
+Validado pelas regras do próprio produto (`term.ts`): só `effective_date` e `approved` ficam pendentes. O termo segue
+**não publicável** até o César confirmar matriz ou filial, o atendimento do canal, os 90 dias e a vigência (`Q-040`
+atualizada).
+
+O `event_log` é append-only, e nenhum código apaga evento aos 90 dias (Q-015). O texto diz 90 dias porque essa foi a
+decisão do César, e a pendência ficou registrada no próprio arquivo. O evento de GPS não guarda posição (0013), mas
+guarda a viagem, o aparelho e o horário.
+
+**Banco: achado medido como o próprio crítico, sem a senha do dono.**
+- `deliveryos_itaim_critical` só lê `identity.*` e `platform.schema_migration`.
+- Não tem `INSERT` nem `SELECT` em `platform.event_log`, nem na outbox. O GPS canônico nunca teria gravado no Itaim,
+  com ou sem a 0013.
+- O dono é superusuário.
+- O ledger tem 0001–0012 com os mesmos checksums da pasta oficial, e a 0013 do caixa tem `6e089691399c0b92`.
+
+**Kit único** (`labs/copiloto-itaim-nuvem/entregas-5195/central/retencao-0013/`, copiado ao caixa e conferido por SHA
+em LF). É um `.cmd` e uma senha, nesta ordem:
+1. Conferência do banco.
+2. Backup `pg_dump`, lido de volta, numa pasta só do usuário.
+3. 0013 pelo `migrate.js` oficial, com `lock_timeout` de 15 s.
+4. Ao crítico, o bloco CRÍTICO de `deploy/sql/papeis_minimos.sql`. Ele já inclui a leitura da outbox preparada no D118,
+   e o `.cmd` separado da outbox deixa de ser necessário. O crítico também passa a gravar o detalhe e a ler só pela
+   visão de 24 h.
+5. Papel `deliveryos_itaim_gps_retencao`, com o mínimo para limpar. A senha é gerada no processo, vai ao banco como
+   verificador SCRAM e fica só num arquivo de credencial com acesso restrito ao usuário.
+6. Prova na mesma transação.
+7. Tarefa oculta `DeliveryOS-Itaim-GPS-Retencao`, que roda a cada 5 s o `sweepGpsDetails` do código instalado.
+8. Prova sem a senha do dono.
+
+A reversão recusa com o GPS da 5195 ligado, e também com ponto guardado, a menos que se use `--apagar-pontos`.
+
+**Limpeza parada ⇒ GPS não grava.** Já é a regra do gravador instalado: batida de no máximo 30 s
+(`pg-repositories.js`). O ensaio do kit testa isso: o portão tem de estar fechado depois de 40 s sem limpeza.
+
+**Alternativas recusadas:**
+- Ligar o `async-runtime` inteiro: ele também drena a outbox para consumidores, o que nunca foi aprovado no Itaim.
+  Seria uma frente nova.
+- Reusar o papel `deliveryos_async`: traria poderes sobre a outbox que a limpeza não precisa.
+- Reescrever a 0013 sem o cabeçalho "candidato": mudaria o checksum, e o preflight do crítico acusaria divergência.
+
+**Não observado:**
+- o kit contra o banco instalado, que depende da senha do César;
+- o ensaio em cluster descartável, marcado para 08/12, 04h36;
+- a 5195 com o GPS ligado;
+- o aceite do motoboy;
+- o GPS no aparelho físico.
