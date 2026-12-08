@@ -3774,3 +3774,88 @@ As capturas de estados usam fixtures sintéticas: provam a interface, não a ope
 - IA paga para conversar;
 - previsão por hora derivada da diária;
 - composições B e C.
+
+### D130 — Q-042 e Q-043 autorizadas: fontes do Organismo no ar e volta prevista da Central; revisão 08/12-u `2a29dff9` (08/12/2026, 15h02 SP)
+
+**Autorização do César (08/12, depois da auditoria de integração da D129):** "Autorizo Q-042 e Q-043 conforme as
+orientações anteriores", nas janelas seguras, sem ampliar o escopo e sem custo.
+- Q-042: levar só contagens e horários previstos de retorno, sem coordenadas, com laboratório noturno no caixa.
+- Q-043: carregar as fontes do Organismo no ar, com captura antes e depois de todas as áreas.
+
+**Q-043 — fontes do Organismo:**
+- **Causa (D129):** a CSP de `/operacao-real` não tem `font-src`, então cai em `default-src 'self'` e recusa as
+  fontes embutidas (`data:`) de `tokens/organismo-fonts.css`. Por isso todas as áreas usavam a fonte substituta no ar.
+- **Correção:** entrada nova do Worker, `worker-revisao-0812-u.mjs` + `fontes-organismo-u.mjs`, que embrulha a q.
+  - Só a página `/operacao-real` (e `.html`), e só quando a CSP é exatamente a de antes, ganha `font-src 'self' data:`.
+  - Script, estilo, imagem, conexão, frame, base e formulário seguem iguais.
+  - As duas origens da página (sessão do César e camada dos setores) usam a mesma CSP exata: o invólucro cobre as duas.
+  - As demais páginas (login, acesso, usuários, TV) não carregam essas fontes e não mudam.
+- **Antes e depois, todas as 21 áreas do menu**, com a CSP de cada lado e os cabeçalhos dos assets lidos do pacote:
+  - Chromium 1024 × 768: antes, 14 violações e Spectral em 0 de 21 áreas; depois, 0 violações e Spectral e Hanken
+    Grotesk carregadas nas 21, sem erro de página e sem rolagem lateral.
+  - WebKit (motor do Safari 26.5) em tela de iPhone: antes, 294 violações e Spectral em 0 de 21; depois, 0 violações e
+    Spectral e Hanken nas 21, sem erro e sem rolagem lateral.
+  - O desenho não muda: muda a família (Spectral nos títulos, Hanken Grotesk no texto, IBM Plex Mono nos horários), como
+    nas capturas de bancada aprovadas. Capturas em `qa/capturas/fontes-0812-u/` (fora do Git).
+
+**Q-042 — Central de Entregas → nuvem, só contagem e horário:**
+- **O que sai do caixa agora:** por viagem própria aberta, a hora prevista de volta e a base dela (`gps`, `plano` ou
+  `plano_vencido`); e quantos motoboys da casa estão cadastrados.
+  - Nenhuma coordenada, trilha, endereço, cliente ou distância.
+  - A hora vem do cálculo que a Central já faz para a Gerência (`/api/central/mapa` da 5195: plano de saída ou posição
+    real pelas ruas). Nenhum motor novo.
+- **Contrato (`dispatch-overview-itaim.mjs`, o mesmo no Worker e no caixa):** aceita o formato de antes e o novo.
+  - Recusa: coordenada (nos dois formatos), base desconhecida, hora fora de ±6 h, plano vencido com hora e cadastrados
+    acima de 60.
+  - Se a parte nova sair do contrato, o caixa manda o resumo de antes: a parte nova nunca derruba a antiga.
+- **"Livres" não existe na Central.** Ela não registra quem está no turno: `internal_riders` é o cadastro de motoboys
+  da casa, não presença.
+  - Por isso o Assistente diz "Motoboys da casa: N cadastrados; M viagens próprias abertas" como fato e
+    "quem não está em viagem não é, só por isso, motoboy livre" como limite.
+  - A volta prevista sai como **Estimativa**, com a base: "(Central: plano de saída)" ou "(Central: posição real e
+    ruas)". Volta vencida pelo plano vira limite, sem hora inventada.
+  - Sem os campos novos, a resposta mantém o limite de antes.
+- **Ponte do caixa (`dispatch-overview-source-itaim.mjs`):**
+  - lê a Central no máximo 1 vez por minuto, só com viagem própria aberta;
+  - com a Central fora do ar, manda o formato de antes;
+  - para de ler quando a Central responde `gps_active`. Com o GPS de viagem ligado, a Central registra a leitura de rota na
+    auditoria em nome da conta usada (operador de expedição), e leitura de máquina não deve entrar na auditoria de
+    pessoas. Hoje o GPS de viagem está desligado (D120/D125), então a volta vem do plano de saída.
+- **Ordem e rollback:** o Worker u entra antes da ponte, porque a t recusa o detalhe com os campos novos. Para voltar o
+  Worker para a t, primeiro desfazer a ponte (`caixa-central-0812/instalar-central-volta.cjs --desfazer`).
+
+**Prova:**
+- `qa/central-fontes-u.test.mjs` 42/42:
+  - contrato, nos dois formatos e nas recusas;
+  - produtor, com Central, sem Central, Central velha, hora absurda e retorno ao formato de antes;
+  - ponte, com 1×/min, sem viagem aberta, Central fora do ar e GPS ligado;
+  - Assistente, nos textos exatos, sem coordenada e com leitura velha;
+  - CSP, só a página e só a exata.
+- Controles: com o contrato de antes, 31/36; com os assets de antes, 37/41.
+- Toda a bateria da t continua verde, inclusive `tata-conversa` 311/311 e os mutantes 36/36.
+- Na tela, Chromium 1024 × 768 e WebKit iPhone, com a CSP da u e fixture sintética: com a Central, Estimativa, Limite e
+  fato de cadastrados; sem ela, o limite de antes; 0 violações, 0 erros, sem rolagem lateral.
+- Instalador do caixa ensaiado numa pasta falsa: instalar (repetível), desfazer (repetível); recusa arquivo do lab
+  desconhecido e arquivo novo com hash errado.
+- Publicação: `revisao-0812-u/publicar.mjs`, testes do pacote 29 suítes verdes, central-fontes-u 42/42, pacote 02bb1a0e. Smoke [200,303,401,405,403] igual ao de antes. TV,
+  Gerência, rotas, saúde do caixa, estação R6 e portão conferidos. Linhagem: nova cabeça. Rollback: `3aae82ad-63c5-47d0-8963-8ceaebf9ddd3` (t),
+  depois de desfazer a ponte se ela já tiver sido instalada.
+- Estação R6: Salão 200; Delivery 503 `SOURCE_UNAVAILABLE`, aceito pela trava. Às 15h02 a ponte do caixa estava em
+  `SALON_ONLY` (delivery fora de serviço entre os turnos), conferido no `BRIDGE_CONSOLIDADO_LAST_RUN.json` do caixa.
+  Os pacotes da ponte depois do deploy foram aceitos (200, `accepted`) com o resumo de viagens no formato de antes.
+
+**Ponte do caixa:** PENDENTE — janela noturna (depois das 23h10), por pacote com SHA-256, janela oculta, com cópia dos
+originais e `--desfazer`.
+
+**Não observado:**
+- página logada no ar com as fontes (anônimo recebe 303; nenhuma sessão humana foi usada);
+- a volta prevista com dado real na nuvem, até a ponte do caixa rodar com viagem própria aberta;
+- GPS de viagem ligado (a volta pela posição real não foi exercida com dado real);
+- Safari de iPhone físico (só WebKit 26.5 no Windows).
+
+**Alternativas recusadas:**
+- servir as fontes como arquivo .woff2: o handler do Worker só entrega .js, .css e .html, então seria mudar o handler;
+- afrouxar a CSP inteira ou de todas as páginas;
+- chamar de "livres" os cadastrados sem viagem;
+- criar conta própria da ponte na 5195 para a auditoria (seria criar identidade nova sem pedido);
+- mandar ETA por parada ou distância restante (passa do que foi autorizado).
