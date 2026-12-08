@@ -3217,3 +3217,47 @@ individual (`/copiloto/pedidos/`, `ENTREGAS_OPERATOR_CONFIG`) não está configu
 - supervisor e automações (ver evidência).
 
 **Q-039**: não reaberta. O manual mantém primeiro acesso por e-mail confirmado e aprovação pela Gerência.
+
+### D124 — Banco do GPS (Q-041) aplicado com a credencial do dono já configurada no caixa (08/12/2026, 02h51 SP)
+
+**Pedido.** O César rodou `Ativar banco do GPS.cmd` e o kit pediu a senha do dono, que ele não tem. Ele pediu para
+verificar se havia credencial administrativa autorizada já configurada no ambiente e, se houvesse, usá-la sem expor; se
+não, apontar o responsável e o procedimento de recuperação, sem redefinir senha e sem comprometer serviço.
+
+**O que existia (só metadados).**
+- O cluster `127.0.0.1:55436` (`pgdata`, PostgreSQL 16) foi criado pela preparação do laboratório
+  (`tools/windows-local-lab/prepare-local.cjs`, 26/10, 18h24Z). Ela gerou a senha do `deliveryos_owner` e a guardou
+  em `C:\Users\Tata\DeliveryOS-Ensaio\private-local.json` (campo `admin`, 64 hex) e no `pg-password.txt` usado no
+  `initdb`. Os dois valores são iguais (comparados só como booleano).
+- O inventário do caixa (`INVENTARIO_CAIXA_MOOCA_2026-11-01.md`) já declara esse dono e o meio dele
+  (`local-control.cjs migrate`, `pg-backup-restore.cjs`). A D120 ("o Claude não a procura") não sabia disso.
+- O `pg_hba.conf` exige `scram-sha-256` em todas as linhas. Não há `trust`, e nenhuma senha foi trocada.
+
+**Como foi usada.**
+- `entregas-5195/central/retencao-0013/kit-com-dono-do-lab.cjs` não muda o kit (SHA `14437f7c6f5f37ee` igual).
+  - Exige exatamente um `private-local.json` e o formato gerado pela preparação.
+  - Entrega o valor pelo stdin ao prompt oculto do kit: nunca por argumento, variável de ambiente ou tela.
+- Teste `teste-kit-com-dono-do-lab.cjs`: **7/7** no Foxxy e no caixa (mesmo SHA, `ae13f2097b84c981`):
+  - a senha chega e não aparece;
+  - sem arquivo, formato errado, dois arquivos ou modo diferente, nada roda.
+- `conferir` (só leitura) às 05h50Z: OK, ledger 12, 0013 ausente, papel da limpeza ausente.
+
+**Aplicado às 05h51Z** (`aplicar`, portão do kit aberto: núcleo sem pedido, fora da janela do Salão):
+- backup `pg_dump` verificado (88 627 bytes, sha `a6ac8e07d8d1bc49`, acesso restrito);
+- 0013 pelo `migrate.js` oficial;
+- concessões do bloco CRÍTICO, que incluem a contagem da outbox: o `.cmd` separado do manual §6.3 deixou de ser preciso;
+- papel e pgpass da limpeza (ACL só do usuário Tata);
+- tarefa oculta `DeliveryOS-Itaim-GPS-Retencao` em `Running`;
+- **PRONTO**.
+- `verificar`, sem a senha do dono: `ok`. Limpeza viva, ledger com a 0013, o crítico conta a outbox, lê a visão e vê a
+  saúde, mas não lê o detalhe cru, não altera fato e não apaga detalhe. `gps_5195:false`.
+- Nenhuma saída nem linha de `ATIVACAO_NOITE.jsonl` contém algum dos dois segredos (conferido no caixa antes de mostrar).
+
+**Serviços preservados.**
+- 5195 `200` (`real`, `postgres`, `gps_production:false`) e 5397 `200`; 5298, 5195, 5397 e 55436 escutando.
+- Supervisor 8/8 sem alertas.
+- Limpeza com 25 passadas e 0 falhas.
+
+**Não feito.** O GPS da 5195 não foi ligado: falta a Q-040 (termo), o religamento com a loja parada e o aceite do motoboy.
+A janela que o César abriu às 02h43 ficou no prompt; com qualquer senha errada ela só recusa. Manual regenerado (§6.3
+feito; estado do GPS atualizado).

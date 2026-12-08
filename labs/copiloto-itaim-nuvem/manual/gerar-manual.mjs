@@ -138,14 +138,9 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <li>Pronto: a viagem passa a “Encerramento administrativo · não confirma entrega · por lider-itaim”. A entrega fica como estava, porque nada foi confirmado.</li></ol>
 <h3>6.2 Ficha de pedido no app do motoboy — <span class="${STATUS.ficha_ok?'ok':'pend'}">${esc(STATUS.ficha_estado)}</span></h3>
 <p>${esc(STATUS.ficha_detalhe)}</p>
-<h3>6.3 Permissão da outbox (César) — <span class=pend>a fazer, 1 minuto</span></h3>
-<p><b>Para quê:</b> o serviço do Entregas passa a contar os itens pendentes de envio (coluna ${c('state')} de ${c('platform.outbox')}), sem ler o conteúdo nem poder escrever. Hoje essa contagem falha por falta de permissão.</p><ol>
-<li>No caixa, abra o Explorador de Arquivos e cole na barra de endereço: ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\infra')}</li>
-<li>Dê dois cliques em <b>Conceder leitura minima da outbox</b>.</li>
-<li>Quando pedir, digite a senha do dono do banco (${c('deliveryos_owner')}). Ela não aparece na tela e não fica gravada.</li>
-<li>A janela confere sozinha: a contagem tem de passar, ler o conteúdo tem de ser recusado e escrever tem de ser recusado. Resultado esperado: <b>PROVADO</b>. Se aparecer “NADA FOI ALTERADO”, a senha não foi aceita.</li>
-<li><b>Desfazer</b> (se quiser voltar): dois cliques em <b>Desfazer leitura minima da outbox</b>, na mesma pasta.</li></ol>
-<p><small>O que roda: ${c('GRANT SELECT (state) ON platform.outbox TO deliveryos_itaim_critical')}, numa transação que aborta se o papel ficar com qualquer outra permissão na tabela. Desfazer: ${c('REVOKE SELECT (state) ON platform.outbox FROM deliveryos_itaim_critical')}. Só o banco ${c('deliveryos_itaim_operacional_stage')} do caixa.</small></p>
+<h3>6.3 Permissão da outbox e banco do GPS — <span class=ok>feito em 08/12, 02h51</span></h3>
+<p>O ato único do banco do GPS (Q-041) já incluiu a contagem da outbox: o serviço do Entregas conta os itens pendentes de envio (coluna ${c('state')} de ${c('platform.outbox')}) sem ler o conteúdo nem poder escrever. Ninguém precisa rodar o “Conceder leitura minima da outbox”.</p>
+<p>Conferir quando quiser, sem senha: dois cliques em <b>Conferir banco do GPS</b>, em ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\central\\retencao-0013')}.</p>
 <h3>6.4 Contas da equipe — <span class=pend>cada pessoa ou setor pede; o César aprova</span></h3>
 <p>Desde ${esc(STATUS.versao_nuvem_em)} o app aceita o primeiro acesso de qualquer e-mail confirmado (Q-039, versão ${esc(STATUS.versao_nuvem)}). Ninguém inventou e-mail: as contas Salão, Sushi, Bar, Delivery, Binho e Cinthia continuam esperando que a pessoa (ou o setor) faça o primeiro acesso e peça o perfil (§2). Cada aprovação é do César, em ${c(APP+'/usuarios')}.</p>
 <h3>6.5 Salão</h3><p>${STATUS.salao}</p>
