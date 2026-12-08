@@ -1,5 +1,5 @@
 'use strict';
-// Troca os quatro códigos do console Entregas 5195 (D118), no caixa. Uso:
+// Troca os quatro códigos do console Entregas 5195 (D118), no caixa, e o da conta da ponte quando ela existe (D132). Uso:
 //   node trocar-codigos-5195.cjs <publica.pem> <envelope-saida.json>
 // - Mesmos atores, papéis, rótulos e comprimentos (43; o curto do motoboy interno é decisão do César). Permissões iguais.
 // - Troca só os quatro valores no texto do console-operacional.json (o resto do arquivo fica byte a byte), escrita atômica.
@@ -20,8 +20,11 @@ const CFG = path.join(SVC, 'console-operacional.json');
 const CHAVES_APP = process.env.CHAVES_APP_5195 || 'C:\\Users\\Tata\\DeliveryOS-Ensaio\\itaim-critical-service-20261204\\real-native-keys-20261204.json';
 const TXT_CODIGOS = process.env.TXT_CODIGOS_5195 || path.join(SVC, 'perfis-entrega', 'CODIGOS_PERFIS_ITAIM.txt');
 const AVISO_TXT = 'Os codigos do Entregas foram trocados em ' + new Date().toISOString().slice(0, 10) + ' e nao ficam mais neste arquivo.\r\nCada perfil recebe o seu codigo do Cesar (arquivo privado de acessos).\r\n';
-const URL5195 = process.env.URL_5195 || 'http://127.0.0.1:5195';
+const URL5195 = process.env.URL_5195 || 'http://127.0.0.1:5195', PORTA = Number(new URL(URL5195).port || 80);
 const ESPERADO = [['atendimento', 'operador_expedicao'], ['itaim-motoboy-filho', 'motoboy_interno'], ['gerente-itaim', 'gerente'], ['lider-itaim', 'lider_delivery']];
+// D132 (Q-044): a conta da ponte para a nuvem, quando existe, é a quinta e última (ponte-q044/conta-ponte-5195.cjs). Troca
+// junto, porque a ponte lê o código da config a cada janela, e fica fora do envelope do César: não é entregue a ninguém.
+const PONTE = ['ponte-nuvem', 'operador_expedicao'];
 const [pubArq, saidaArq] = process.argv.slice(2);
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 const saude = () => fetch(URL5195 + '/api/health', { signal: AbortSignal.timeout(1500) }).then(r => r.ok).catch(() => false);
@@ -29,12 +32,12 @@ const ator = tok => fetch(URL5195 + '/api/session', { headers: { Authorization: 
   .then(async r => r.status === 429 ? { recusado: 429 } : r.ok ? ((await r.json()).actor || null) : { recusado: r.status }).catch(e => ({ erro: e.code || e.name }));
 
 function pidDaPorta() {
-  const ps = 'Get-NetTCPConnection -LocalPort 5195 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess';
+  const ps = 'Get-NetTCPConnection -LocalPort ' + PORTA + ' -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess';
   const r = cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
   const pid = Number((r.stdout || '').trim());
   if (!pid) return null;
   const q = cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '").CommandLine'], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
-  if (!/entregas_pilot_server\.js/.test(q.stdout || '')) throw new Error('PORTA_5195_COM_OUTRO_PROCESSO');
+  if (!/entregas_pilot_server\.js/.test(q.stdout || '')) throw new Error('PORTA_' + PORTA + '_COM_OUTRO_PROCESSO');
   return pid;
 }
 
@@ -52,7 +55,8 @@ async function religar() {
   const pub = fs.readFileSync(pubArq, 'utf8');
   const texto = fs.readFileSync(CFG, 'utf8');
   const cfg = JSON.parse(texto);
-  if (cfg.users.length !== 4 || ESPERADO.some(([a, r], i) => cfg.users[i].actor_id !== a || cfg.users[i].role !== r)) throw new Error('PERFIS_DIFERENTES_DO_ESPERADO');
+  const ESP = cfg.users.length === 5 && cfg.users[4].actor_id === PONTE[0] && cfg.users[4].role === PONTE[1] ? [...ESPERADO, PONTE] : ESPERADO;
+  if (cfg.users.length !== ESP.length || ESP.some(([a, r], i) => cfg.users[i].actor_id !== a || cfg.users[i].role !== r)) throw new Error('PERFIS_DIFERENTES_DO_ESPERADO');
   const antigos = cfg.users.map(u => u.token);
   const novos = cfg.users.map(u => C.codigoNovo(u.token.length, antigos));
   const segredos = [...antigos, ...novos];
@@ -73,7 +77,7 @@ async function religar() {
   const appK = JSON.stringify(antigos[1]);
   const appNovo = appTexto && appTexto.split(appK).length === 2 && JSON.parse(appTexto).riderAccessCode === antigos[1] ? appTexto.replace(appK, () => JSON.stringify(novos[1])) : null;
   const txtTexto = fs.existsSync(TXT_CODIGOS) ? fs.readFileSync(TXT_CODIGOS, 'utf8') : null;
-  const recibo = { quando: new Date().toISOString(), perfis: ESPERADO.map(([a, r]) => a + ':' + r), comprimentos: novos.map(n => n.length) };
+  const recibo = { quando: new Date().toISOString(), perfis: ESP.map(([a, r]) => a + ':' + r), comprimentos: novos.map(n => n.length) };
   try {
     gravar(novoTexto);
     recibo.religar = await religar();
@@ -82,7 +86,7 @@ async function religar() {
     if (txtTexto !== null) gravarEm(TXT_CODIGOS, AVISO_TXT);
     recibo.txt_codigos_virou_aviso = txtTexto !== null;
     recibo.novos = [];
-    for (let i = 0; i < 4; i++) { const a = await ator(novos[i]); recibo.novos.push(Boolean(a && a.actor_id === ESPERADO[i][0] && a.role === ESPERADO[i][1])); }
+    for (let i = 0; i < ESP.length; i++) { const a = await ator(novos[i]); recibo.novos.push(Boolean(a && a.actor_id === ESP[i][0] && a.role === ESP[i][1])); }
     recibo.antigos_sem_ator = [];
     for (const a of antigos) { const r = await ator(a); recibo.antigos_sem_ator.push(r === null || (r && r.recusado === 429)); }
     if (recibo.novos.some(x => !x) || recibo.antigos_sem_ator.some(x => !x)) throw new Error('PROVA_FALHOU');
@@ -96,7 +100,7 @@ async function religar() {
     diz({ estado: 'REVERTIDO', ...recibo });
     process.exitCode = 1; return;
   }
-  const env = C.selar({ users: ncfg.users.map(u => ({ actor_id: u.actor_id, role: u.role, label: u.label, token: u.token })) }, pub);
+  const env = C.selar({ users: ncfg.users.filter(u => u.actor_id !== PONTE[0]).map(u => ({ actor_id: u.actor_id, role: u.role, label: u.label, token: u.token })) }, pub);
   fs.writeFileSync(saidaArq, JSON.stringify(env));
   fs.rmSync(copia, { force: true });
   recibo.estado = 'TROCADO';

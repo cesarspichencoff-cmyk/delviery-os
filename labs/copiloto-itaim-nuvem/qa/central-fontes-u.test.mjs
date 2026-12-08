@@ -61,10 +61,13 @@ t("ponte: o arquivo da ponte do caixa existe", fs.existsSync(fonte), fonte);
 if (fs.existsSync(fonte)) {
   const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "u-fonte-"));
   fs.copyFileSync(path.join(raiz, "servidor", "dispatch-overview-itaim.mjs"), path.join(dir2, "dispatch-overview-itaim.mjs")); fs.copyFileSync(fonte, path.join(dir2, "fonte.mjs")); fs.writeFileSync(path.join(dir2, "package.json"), '{"type":"module"}');
-  const req = createRequire(import.meta.url), nfs = req("node:fs"), ler = nfs.readFileSync, chamadas = [];
+  const req = createRequire(import.meta.url), nfs = req("node:fs"), ler = nfs.readFileSync, chamadas = [], auths = [];
   let snapAtual = snap, centralAtual = central, falha = false, saude = { ok: true, gps_production: false }, saudeFalha = false;
-  nfs.readFileSync = (p, ...r) => String(p).endsWith("console-operacional.json") ? JSON.stringify({ unit_id: "ITAIM", bind: "127.0.0.1", port: 5195, source_mode: "real", users: [{ role: "operador_expedicao", token: "x".repeat(8) }] }) : ler(p, ...r);
-  globalThis.fetch = async (url, opt) => { chamadas.push(new URL(url).pathname); if (falha && url.endsWith("/api/central/mapa")) throw new Error("rede");
+  const cfgBase = { unit_id: "ITAIM", bind: "127.0.0.1", port: 5195, source_mode: "real" };
+  let cfgAtual = { ...cfgBase, users: [{ role: "operador_expedicao", token: "x".repeat(8) }] };
+  nfs.readFileSync = (p, ...r) => String(p).endsWith("console-operacional.json") ? JSON.stringify(cfgAtual) : ler(p, ...r);
+  globalThis.fetch = async (url, opt) => { chamadas.push(new URL(url).pathname); auths.push(new URL(url).pathname + " " + (opt?.headers?.Authorization ?? "-"));
+    if (falha && url.endsWith("/api/central/mapa")) throw new Error("rede");
     if (url.endsWith("/api/health") && saudeFalha) throw new Error("rede");
     const b = url.endsWith("/api/snapshot") ? snapAtual : url.endsWith("/api/health") ? saude : centralAtual; return { ok: true, json: async () => JSON.parse(JSON.stringify(b)) }; };
   const F = await import(pathToFileURL(path.join(dir2, "fonte.mjs")).href);
@@ -88,6 +91,38 @@ if (fs.existsSync(fonte)) {
     const g = await G.readDispatchOverview(cap);
     t("ponte (processo novo): " + nome + " → nunca chama a Central e manda o formato de antes", !!g && !Object.hasOwn(g, "riders_registered") && chamadas.join() === "/api/snapshot,/api/health", { chamadas });
   }
+  // D132 (Q-044): com a conta própria da ponte na config, a Central é lida com ELA, com o GPS de viagem ligado ou não (a
+  // auditoria de rota registra a máquina); o resumo das viagens segue com o operador humano. Sem a conta, ou com código
+  // curto, o comportamento da D131.
+  const HUM = "h".repeat(43), MAQ = "m".repeat(43), hum = { actor_id: "atendimento", role: "operador_expedicao", token: HUM };
+  const maq = { actor_id: "ponte-nuvem", role: "operador_expedicao", token: MAQ }, ligado = { ok: true, gps_production: true }, desligado = { ok: true, gps_production: false };
+  const esperado = () => ["/api/snapshot Bearer " + HUM, "/api/central/mapa Bearer " + MAQ].join();
+  for (const [nome, users, s2, gpsOn, chamadasEsperadas] of [
+    ["GPS ligado, conta da ponte no fim", [hum, maq], ligado, true, esperado()],
+    ["GPS desligado, conta da ponte no fim", [hum, maq], desligado, false, esperado()],
+    ["GPS ligado, conta da ponte listada antes do atendimento", [maq, hum], ligado, true, esperado()],
+    ["GPS ligado, conta da ponte com código curto (ignorada)", [hum, { ...maq, token: "m".repeat(31) }], ligado, true, ["/api/snapshot Bearer " + HUM, "/api/health -"].join()],
+    ["GPS ligado, sem a conta da ponte (D131)", [hum], ligado, true, ["/api/snapshot Bearer " + HUM, "/api/health -"].join()],
+    ["ponte-nuvem com outro papel (ignorada)", [hum, { ...maq, role: "gerente" }], ligado, true, ["/api/snapshot Bearer " + HUM, "/api/health -"].join()],
+  ]) {
+    const G = await import(pathToFileURL(path.join(dir2, "fonte.mjs")).href + "?q044-" + encodeURIComponent(nome));
+    cfgAtual = { ...cfgBase, users }; saude = s2; saudeFalha = false; chamadas.length = 0; auths.length = 0;
+    centralAtual = { ...central, now: new Date(cap - 1000).toISOString(), gps_active: gpsOn };
+    const g = await G.readDispatchOverview(cap);
+    const comConta = chamadasEsperadas.includes(MAQ);
+    t("ponte Q-044: " + nome + (comConta ? " → lê a Central com a conta da máquina e manda o formato novo" : " → comportamento da D131"),
+      auths.join() === chamadasEsperadas && !!g && Object.hasOwn(g, "riders_registered") === comConta && (!comConta || V(g) && g.trips[0].return_basis === "gps"), { auths: auths.map(a => a.slice(0, 40)), g });
+    if (nome.startsWith("GPS ligado, conta da ponte no fim")) {
+      auths.length = 0; const g2 = await G.readDispatchOverview(cap + 23_000);
+      t("ponte Q-044: dentro de 1 min não relê a Central, mesmo com o GPS ligado", auths.join() === "/api/snapshot Bearer " + HUM && Object.hasOwn(g2, "riders_registered"), auths);
+      auths.length = 0; snapAtual = { ...snap, trips: [snap.trips[2]] }; const g3 = await G.readDispatchOverview(cap + 70_000); snapAtual = snap;
+      t("ponte Q-044: sem viagem aberta não lê a Central", auths.join() === "/api/snapshot Bearer " + HUM && !Object.hasOwn(g3, "riders_registered"), auths);
+      auths.length = 0; falha = true; const g4 = await G.readDispatchOverview(cap + 140_000); falha = false;
+      t("ponte Q-044: Central fora do ar → resumo de antes, sem erro", !!g4 && !Object.hasOwn(g4, "riders_registered") && auths.length === 2, auths);
+      t("ponte Q-044: nenhuma coordenada sai, com o GPS ligado", !/-23\.5|-46\.6|Rua Tal|path|trail|position|remaining|store/.test(JSON.stringify(g)), g);
+    }
+  }
+  cfgAtual = { ...cfgBase, users: [{ role: "operador_expedicao", token: "x".repeat(8) }] };
   saude = { ok: true, gps_production: false }; saudeFalha = false;
   nfs.readFileSync = ler;
 }

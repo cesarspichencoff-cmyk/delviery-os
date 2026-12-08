@@ -3973,3 +3973,80 @@ Aproveite o intervalo entre os turnos, se ainda estiver disponível."
 - usar o perfil de gerente ou de líder para a ponte: é a mesma falsidade, com nome de cargo;
 - calcular a volta pelo plano dentro da ponte: duplicaria o motor da Central;
 - reiniciar a 5195 agora para criar a conta sem decisão do César.
+
+### D132 — Q-044 autorizada e executada no caixa; revertida sozinha pela trava de perfis do lançador da 5195; Q-045 aberta (08/12/2026, 17h24–17h30 SP)
+
+**Autorização do César (08/12, antes das 18h):** "Autorizo" para criar a conta própria da ponte na 5195 e reiniciar a
+5195 entre turnos (Q-044), para a volta prevista chegar à Kai com o GPS de viagem ligado.
+
+**O que foi preparado (sem mudar `src/entregas`, `route-access.ts` nem o piloto):**
+- `entregas-5195/ponte-q044/conta-ponte-5195.cjs`: conta `ponte-nuvem`, papel `operador_expedicao` (o menor papel que
+  vê a rota na Central), no FIM de `users`. O código nunca sai em tela, log ou recibo; a auditoria de perfis guarda só 12
+  hex do SHA-256. Antes de aceitar a escrita, confere:
+  - os perfis de antes ficam byte a byte iguais e na mesma ordem;
+  - entra exatamente 1 conta, a da ponte, no fim;
+  - o resto da config não muda;
+  - o primeiro operador continua sendo pessoa.
+
+  Senão, volta do backup. Revogar devolve os bytes exatos de antes da emissão quando nada mudou no meio; se a troca de
+  códigos rodou no meio, só retira a conta.
+- Ponte v3 (`dispatch-overview-source-itaim.mjs`, `c0e0786a…`): com a conta na config, lê a Central com ela, com o GPS
+  ligado ou não. Sem a conta, é a v2 da D131. O resumo das viagens segue com o atendimento humano.
+- `trocar-codigos-5195.cjs` (D118) passa a aceitar a 5ª conta, troca o código dela junto e a deixa fora do envelope do César.
+  A porta passa a vir da URL; o padrão segue 5195.
+- `executar-q044.cjs`: um ato só, com prova e rollback automático.
+  - Recusa com viagem aberta.
+  - Instala a ponte v3, emite a conta, religa SÓ a 5195 pelo caminho da D118 (`abrir-entregas-itaim.cjs --verificar`).
+  - Prova: saúde, atendimento, sessão da ponte e Central 200.
+  - Em qualquer falha, revoga, religa e prova o atendimento.
+
+**Prova local:**
+- `teste-q044.cjs` **46/46**, com uma 5195 falsa (processo próprio que lê a config só na partida), parada e aberta de
+  verdade. Cobre:
+  - conta, com 3 mutantes de escrita pegos pela invariante;
+  - executor: ensaio, recusa com viagem aberta, rollback com falha injetada, execução e desfazer;
+  - troca de códigos com 4 e 5 perfis, e com uma 5ª conta estranha;
+  - instalador da v1 e da v2 para a v3, e desfazer.
+
+  Controles: com a troca da D118, o teste reprova; com o executor sem rollback, 45/46.
+- `central-fontes-u.test.mjs` **55/55** (10 casos novos da Q-044); com a ponte v2 como controle, 50/55.
+
+**No caixa (pacote com SHA-256 em `DeliveryOS-V124-Integracao-Lab\ponte-q044-0812`):**
+- Ensaio às 17h24: PRONTO. Saúde 200, processo do piloto na porta, 0 viagens abertas, a conta não existia, a troca de
+  códigos do caixa era exatamente a da D118 e a ponte v3 passou no ensaio.
+- Execução às 17h24m20:
+  - ponte v3 INSTALADA (v2 → v3);
+  - troca de códigos do caixa → versão D132, com cópia `.antes-q044`;
+  - conta EMITIDA e 5195 parada;
+  - **a 5195 não voltou em 30 s**.
+- Causa, pelo próprio caixa (`abrir-entregas-ultimo-erro.txt`, 17h24m24): `CONFIG_INCOMPATIVEL`. O lançador oficial
+  recusa config com mais de 4 perfis, ou com perfil do terceiro em diante que não seja gerente ou líder. É a trava da P3,
+  já ampliada antes só para gerente e líder.
+- Rollback automático:
+  - conta revogada com os bytes exatos de antes (`config_igual_a_antes: true`);
+  - 5195 aberta pelo mesmo lançador em menos de 5 s;
+  - prova: saúde 200, `gps_production: true`, atendimento entrando;
+  - kit-0013 ok, supervisor 8/8 sem alerta.
+
+  A recuperação do supervisor às 17h25m19 achou a 5195 `HEALTHY`.
+- **Efeito na operação:** a 5195 ficou fora cerca de 35 s, entre turnos, com 0 viagens abertas.
+- Depois, `--conferir`: janelas da ponte `passed: true`, detalhe 200 aceito, formato de antes (GPS ligado, sem a conta),
+  nenhuma coordenada.
+
+**Estado que fica:**
+- Ponte v3 instalada. Sem a conta, é a v2: com o GPS ligado, não lê a Central.
+- Troca de códigos D132 no caixa (funciona com 4 perfis).
+- Config da 5195 igual à de antes.
+- A volta prevista com o GPS ligado segue só na Central do caixa, e a Kai declara o limite.
+
+**Por que parou aqui:** abrir exceção na trava de perfis do lançador é mudar um controle de segurança que a P3 fixou de
+propósito, e isso não estava na autorização. Virou a **Q-045** (PAUSE). Se o César autorizar:
+- uma linha no lançador, com cópia, aceitando exatamente `ponte-nuvem`/`operador_expedicao` na 5ª posição;
+- `executar-q044.cjs --executar` de novo, que recusa sozinho com viagem aberta.
+
+**Alternativas recusadas:**
+- afrouxar a trava do lançador sem decisão;
+- dar à máquina papel de gerente ou líder para caber na trava (mais poder, e ainda passaria de 4 perfis);
+- ler a Central com a conta do atendimento (leitura de máquina na auditoria de pessoas, D131);
+- calcular a volta na ponte (motor duplicado);
+- tentar de novo às pressas antes das 18h.

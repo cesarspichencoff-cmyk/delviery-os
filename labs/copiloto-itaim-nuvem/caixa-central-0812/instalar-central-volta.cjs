@@ -6,6 +6,8 @@
 //   - dispatch-overview-itaim.mjs: o contrato, o MESMO do Worker da revisão 08/12-u (aceita o formato de antes e o novo);
 //   - dispatch-overview-source-itaim.mjs: lê /api/central/mapa da 5195 no máximo 1×/min, só com viagem própria aberta, e
 //     para de ler quando a Central diz gps_active (a Central registra leitura de rota na auditoria em nome da conta usada).
+//     D132 (Q-044): com a conta própria da ponte na config da 5195 (`ponte-nuvem`), lê a Central com ela também com o GPS
+//     ligado, e a auditoria registra a máquina. Sem a conta, o comportamento de antes.
 // ORDEM: o Worker 08/12-u precisa estar no ar ANTES (a 08/12-t recusa o detalhe com os campos novos). Para voltar o Worker
 // para a t, desfazer esta ponte primeiro.
 // Uso: node instalar-central-volta.cjs <pasta-lab> [--ensaio|--instalar|--desfazer|--conferir]
@@ -16,16 +18,18 @@ if (!dir || !['--ensaio', '--instalar', '--desfazer', '--conferir'].includes(mod
 const h = b => createHash('sha256').update(b).digest('hex');
 const ARQ = ['dispatch-overview-itaim.mjs', 'dispatch-overview-source-itaim.mjs'];
 const ORIG = {'dispatch-overview-itaim.mjs': '965ddccfe982ed2c6b75769b54b5c13bcb73d4f1a7b8bc9302a1f704ce8d10ce', 'dispatch-overview-source-itaim.mjs': '0c2c0632b475365f87fc9fcbc0fb64a65a9c54de1bda1a3cd30a0519937be553'};
-const NOVO = {'dispatch-overview-itaim.mjs': 'ff0474c72d3f53e88847720ff1a211af0eadbeaba63340a04b69630186c0a3d0', 'dispatch-overview-source-itaim.mjs': 'a43c8de0e2654f3cea015e42ce57eeba0ade6d6a6ac65100fd8abcbdedf8b19b'};
+const NOVO = {'dispatch-overview-itaim.mjs': 'ff0474c72d3f53e88847720ff1a211af0eadbeaba63340a04b69630186c0a3d0', 'dispatch-overview-source-itaim.mjs': 'c0e0786ad353cf32dc8feca13922197a30def202bb0a43474045bc43b3dc2f59'};
 // D131: a primeira versão da ponte (instalada às 16h02 de 08/12) lia a Central uma vez por janela mesmo com o GPS ligado.
-const ANTERIOR = {'dispatch-overview-source-itaim.mjs': 'fe25dc8b83460c54dd4a0b2f695e550a20679744c11ab94db9c89ce13f4ceef7'};
+// D132: a segunda (a43c8de0…, 16h10 de 08/12) só lia com o GPS desligado; a terceira lê com a conta própria da ponte (Q-044)
+// quando ela existe na config da 5195, e sem ela se comporta como a segunda.
+const ANTERIOR = {'dispatch-overview-source-itaim.mjs': ['fe25dc8b83460c54dd4a0b2f695e550a20679744c11ab94db9c89ce13f4ceef7', 'a43c8de0e2654f3cea015e42ce57eeba0ade6d6a6ac65100fd8abcbdedf8b19b']};
 const SUF = '.antes-central-volta-0812', RECIBO = 'RECIBO_CENTRAL_VOLTA_0812.json';
 // No caixa os dois arquivos novos vão ao lado do instalador; no repositório o contrato fica em ../servidor (um só arquivo).
 const L = n => path.join(dir, n), aqui = n => fs.existsSync(path.join(__dirname, n)) ? path.join(__dirname, n) : path.join(__dirname, '..', 'servidor', n), ler = p => fs.readFileSync(p);
 const recibo = {modo, maquina: os.hostname(), em: new Date().toISOString(), checks: []}, ok = c => recibo.checks.push(c);
 const salvar = () => { if (modo !== '--ensaio' && modo !== '--conferir') fs.writeFileSync(L(RECIBO), JSON.stringify(recibo, null, 1)); };
 function atomico(p, b) { const tmp = p + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, b, {flag: 'wx'}); fs.renameSync(tmp, p); }
-function estado() { return Object.fromEntries(ARQ.map(f => { const x = h(ler(L(f))); return [f, x === ORIG[f] ? 'ORIGINAL' : x === NOVO[f] ? 'NOVO' : x === ANTERIOR[f] ? 'ANTERIOR' : 'DESCONHECIDO:' + x.slice(0, 12)]; })); }
+function estado() { return Object.fromEntries(ARQ.map(f => { const x = h(ler(L(f))); return [f, x === ORIG[f] ? 'ORIGINAL' : x === NOVO[f] ? 'NOVO' : (ANTERIOR[f] ?? []).includes(x) ? 'ANTERIOR' : 'DESCONHECIDO:' + x.slice(0, 12)]; })); }
 
 async function autoteste(pasta) {
   const C = await import(pathToFileURL(path.join(pasta, 'dispatch-overview-itaim.mjs')).href + '?t=' + Date.now());
