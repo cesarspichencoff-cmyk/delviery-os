@@ -13,11 +13,10 @@ desligado" e prevê só pelo plano de saída.
 ## Ordem
 
 1. **Termo**: preenchido em `docs/entregas/pilot/termo-localizacao-itaim-v1.json` com os dados de 07/12, mas não
-   publicável (`approved=false`, `Q-040`). O César confirma quatro coisas:
+   publicável (`approved=false`, `Q-040`). O César confirma três coisas (a vigência será a data efetiva de ativação):
    - matriz ou filial como controlador;
    - que a Gerência atende pelo (11) 3078-2006;
-   - os 90 dias dos eventos, porque hoje nada apaga evento do `event_log` aos 90 dias;
-   - a vigência.
+   - a política de retenção do histórico da operação (sem posição; preservado, sem exclusão automática prometida);
 
    Pelas regras do próprio produto (`term.ts`), confirmado ele vira publicável.
 2. **Banco**: um ato e uma senha (`Q-041`). O César roda `retencao-0013\Ativar banco do GPS.cmd`, conforme
