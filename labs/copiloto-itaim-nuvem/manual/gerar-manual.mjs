@@ -127,17 +127,17 @@ ${linha('<b>Proteção</b>','Falha ou dúvida suspende só aquele tipo; o botão
 <p>${esc(STATUS.automacoes_detalhe)}</p>
 
 <h2>6. Pendências humanas — passo a passo</h2>
-<h3>6.1 Regularizar a viagem antiga (Líder ou Gerente) — <span class=pend>a fazer</span></h3>
-<p>É uma viagem de 04/12 (${c('TR-9f4bb7b8…')}), em rota, com 1 entrega, sem GPS e sem nenhum evento depois da saída. Conferida ainda aberta em ${esc(STATUS.conferido)}. Ela é a única coisa que trava a ficha de Entregas.</p><ol>
+<h3>6.1 Encerrar uma viagem que ficou aberta (Líder ou Gerente) — <span class=ok>a viagem de 04/12 já foi resolvida</span></h3>
+<p>${esc(STATUS.viagem_0412)} Se outra viagem ficar aberta sem entrega, o caminho é este:</p><ol>
 <li><b>Antes, pergunte ao motoboy.</b> Se ele entregou, o melhor caminho é ele confirmar a entrega no próprio app; a viagem segue o fluxo normal e nada mais precisa ser feito.</li>
 <li>Se não dá para saber ou não houve entrega: no caixa, abra <b>Entregas</b> e entre com o código <b>Líder</b> (ou Gerente).</li>
 <li>Em <b>02 · Acompanhar → Viagens da casa</b>, toque a viagem. Ela abre em <b>Ver viagem em foco</b>, estado “Em rota”.</li>
 <li>Toque <b>Encerrar viagem</b>. Abre um painel; nada é enviado ainda.</li>
-<li>Escreva o motivo real (mínimo 10 letras), por exemplo: “viagem de 04/12 sem GPS e sem confirmação, fechada na conferência de 07/12”.</li>
+<li>Escreva o motivo real (mínimo 10 letras), por exemplo: “viagem sem confirmação de entrega, fechada na conferência do dia”.</li>
 <li>Marque <b>“Entendo que isto não confirma nenhuma entrega”</b> e toque <b>Confirmar</b>.</li>
 <li>Pronto: a viagem passa a “Encerramento administrativo · não confirma entrega · por lider-itaim”. A entrega fica como estava, porque nada foi confirmado.</li></ol>
-<h3>6.2 Ficha de Entregas — <span class=pend>automática depois do 6.1</span></h3>
-<p>Ninguém precisa fazer nada. Toda madrugada, entre 00h05 e 09h30, o supervisor do caixa confere a cada 5 minutos: loja fechada, <b>zero viagens ativas</b> e nada pendente de sincronizar. Com as três condições, instala a ficha (com backup e retorno automático); se faltar uma, tenta na passada seguinte. Não há data-limite e reiniciar o caixa não interrompe: a tarefa volta sozinha no logon. O supervisor nunca encerra viagem.</p>
+<h3>6.2 Ficha de pedido no app do motoboy — <span class="${STATUS.ficha_ok?'ok':'pend'}">${esc(STATUS.ficha_estado)}</span></h3>
+<p>${esc(STATUS.ficha_detalhe)}</p>
 <h3>6.3 Permissão da outbox (César) — <span class=pend>a fazer, 1 minuto</span></h3>
 <p><b>Para quê:</b> o serviço do Entregas passa a contar os itens pendentes de envio (coluna ${c('state')} de ${c('platform.outbox')}), sem ler o conteúdo nem poder escrever. Hoje essa contagem falha por falta de permissão.</p><ol>
 <li>No caixa, abra o Explorador de Arquivos e cole na barra de endereço: ${c('C:\\Users\\Tata\\DeliveryOS-Ensaio\\claude-0612\\infra')}</li>

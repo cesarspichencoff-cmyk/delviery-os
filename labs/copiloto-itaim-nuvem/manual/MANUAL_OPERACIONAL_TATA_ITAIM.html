@@ -113,17 +113,17 @@ Desde 07/12, 21h31, o Pronto e o aviso de sacolas saem pelo evento do Gestor: o 
 <p>Instalado em 07/12 às 21h31, por autorização do César para execução imediata. Foi usado o teste já aprovado (12 de 12, com controle vermelho, mesmos SHA). Antes de mexer, o instalador conferiu que o núcleo estava sem pedido em andamento e fez backup. Depois ligou as duas chaves e reiniciou a 5397 pelo caminho oficial: ela voltou em 11 s, com a leitura do Teknisa conectada antes e depois. A saúde conferiu vínculo, Pronto e aviso automáticos ligados e o gatilho contando ciclos. A volta é pelo mesmo instalador (reverter), com o backup guardado.</p>
 
 <h2>6. Pendências humanas — passo a passo</h2>
-<h3>6.1 Regularizar a viagem antiga (Líder ou Gerente) — <span class=pend>a fazer</span></h3>
-<p>É uma viagem de 04/12 (<code>TR-9f4bb7b8…</code>), em rota, com 1 entrega, sem GPS e sem nenhum evento depois da saída. Conferida ainda aberta em 07/12/2026, 18h05. Ela é a única coisa que trava a ficha de Entregas.</p><ol>
+<h3>6.1 Encerrar uma viagem que ficou aberta (Líder ou Gerente) — <span class=ok>a viagem de 04/12 já foi resolvida</span></h3>
+<p>Era um teste do César, de 04/12, que não terminou por falha de conexão do NetBird; não houve entrega real. Foi encerrada administrativamente em 07/12 às 23h15 com o motivo verdadeiro, sem confirmar entrega; fica na auditoria e fora dos indicadores da Central. Se outra viagem ficar aberta sem entrega, o caminho é este:</p><ol>
 <li><b>Antes, pergunte ao motoboy.</b> Se ele entregou, o melhor caminho é ele confirmar a entrega no próprio app; a viagem segue o fluxo normal e nada mais precisa ser feito.</li>
 <li>Se não dá para saber ou não houve entrega: no caixa, abra <b>Entregas</b> e entre com o código <b>Líder</b> (ou Gerente).</li>
 <li>Em <b>02 · Acompanhar → Viagens da casa</b>, toque a viagem. Ela abre em <b>Ver viagem em foco</b>, estado “Em rota”.</li>
 <li>Toque <b>Encerrar viagem</b>. Abre um painel; nada é enviado ainda.</li>
-<li>Escreva o motivo real (mínimo 10 letras), por exemplo: “viagem de 04/12 sem GPS e sem confirmação, fechada na conferência de 07/12”.</li>
+<li>Escreva o motivo real (mínimo 10 letras), por exemplo: “viagem sem confirmação de entrega, fechada na conferência do dia”.</li>
 <li>Marque <b>“Entendo que isto não confirma nenhuma entrega”</b> e toque <b>Confirmar</b>.</li>
 <li>Pronto: a viagem passa a “Encerramento administrativo · não confirma entrega · por lider-itaim”. A entrega fica como estava, porque nada foi confirmado.</li></ol>
-<h3>6.2 Ficha de Entregas — <span class=pend>automática depois do 6.1</span></h3>
-<p>Ninguém precisa fazer nada. Toda madrugada, entre 00h05 e 09h30, o supervisor do caixa confere a cada 5 minutos: loja fechada, <b>zero viagens ativas</b> e nada pendente de sincronizar. Com as três condições, instala a ficha (com backup e retorno automático); se faltar uma, tenta na passada seguinte. Não há data-limite e reiniciar o caixa não interrompe: a tarefa volta sozinha no logon. O supervisor nunca encerra viagem.</p>
+<h3>6.2 Ficha de pedido no app do motoboy — <span class="ok">instalada em 08/12, 02h28</span></h3>
+<p>Instalada sobre o Entregas atual, sem mexer na Central, nos códigos nem no GPS: teste completo com 33 verificações num banco descartável e 16 provas no caixa. No app, cada parada da viagem mostra ao motoboy a forma de pagamento, como receber (Pix, on-line, levar a máquina, ou dinheiro — conferir valor e troco), a modalidade, o total do pedido quando a fonte informa, o contato e a observação do cliente. “Valor a receber” aparece sempre como “a conferir — pagamento não confirmado”: a ficha nunca diz que o pedido está pago. Só o motoboy da viagem vê a ficha; o destino fica guardado cifrado e é apagado quando a viagem fecha. A primeira viagem real com a ficha ainda não foi observada.</p>
 <h3>6.3 Permissão da outbox (César) — <span class=pend>a fazer, 1 minuto</span></h3>
 <p><b>Para quê:</b> o serviço do Entregas passa a contar os itens pendentes de envio (coluna <code>state</code> de <code>platform.outbox</code>), sem ler o conteúdo nem poder escrever. Hoje essa contagem falha por falta de permissão.</p><ol>
 <li>No caixa, abra o Explorador de Arquivos e cole na barra de endereço: <code>C:\Users\Tata\DeliveryOS-Ensaio\claude-0612\infra</code></li>

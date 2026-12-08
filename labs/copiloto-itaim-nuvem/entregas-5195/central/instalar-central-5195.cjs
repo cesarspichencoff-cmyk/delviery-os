@@ -198,7 +198,9 @@ async function reverter(motivo) {
   log({ revertido: true, servidor: sha(JS).slice(0, 12), reabrir: re });
 }
 
-(async () => {
+// D123: a integração da ficha (P5) reaplica este mesmo patch sobre o servidor dela; importar não executa nada.
+module.exports = { patchJs, patchTs, LINK, MARCA, provasHttp, reabrir, saude };
+if (require.main === module) (async () => {
   const modo = process.argv[2];
   if (modo === 'testar') { const r = await testar(); process.exitCode = r.veredito === 'APROVADO' ? 0 : 2; return; }
   if (modo === 'reverter') return reverter('pedido humano');

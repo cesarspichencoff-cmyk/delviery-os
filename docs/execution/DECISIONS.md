@@ -3168,3 +3168,52 @@ conexão tinha caído):
 
 **Limpeza**: 46 scripts e saídas temporárias de D121/D122 foram movidos para `central\_arquivo-d121-d122`; nenhum processo
 temporário segue vivo.
+
+### D123 — Ficha de pedido (P5) integrada ao Entregas atual, manifesto reconciliado (08/12/2026, 02h30 SP)
+
+**Autorização.** O César autorizou atualizar o pacote P5 sobre a versão atual, nestas condições:
+- preservar integralmente a Central e as melhorias posteriores;
+- corrigir o link "Leitura de comandas";
+- reconciliar os manifestos;
+- integrar de forma incremental, com backup e rollback;
+- não reabrir a Q-039.
+
+**Reproduzido antes.** O pacote P5 (05/12, `qa.json` `STAGE_VERIFIED`) mexe em 9 arquivos.
+- Nos 7 que não são o servidor, o disco é **idêntico** à base do pacote: nada mudou depois.
+- O servidor de antes da Central (`7adbf554`) e o servidor P5 (`830c19f3`) diferem **só** pelos 3 trechos da P5,
+  nas linhas 1271–1282 (`fc`), no JS e no TS. Não havia patch só no JS que a compilação da P5 perderia.
+- O servidor no disco é **byte a byte** a base da P5 mais o patch da Central (conferido pelo próprio `patchJs`/`patchTs`).
+
+**Integração (`entregas-5195/p5/integrar-p5.cjs`), nada reconstruído.** Servidor = servidor P5, depois o **mesmo** patch da
+Central (o instalador da D120/D122 passou a exportar `patchJs`/`patchTs` sem executar nada quando importado), depois a
+condição `/console/` nos dois avisos do console. Os outros 7 arquivos são os do pacote verificado.
+- `tsc -p --noEmit` do projeto inteiro: 0 erros. Sintaxe do app do motoboy ok.
+- E2E r2 da própria P5 (PostgreSQL descartável restaurado do backup e navegador real) contra o candidato:
+  **NEEMO_SYNC_VERIFIED, 33 verificações, 0 escritas na operação**, limpeza confirmada.
+  - A 1ª rodada parou em "only dispatch can list Neemo intake". Causa: o preload do teste trocava a fonte pelo caminho
+    fixo do stage, e o candidato carrega o próprio módulo. É defeito do arnês, não da integração.
+  - O passo `e2e` passou a gerar a cópia do preload apontada para o candidato. A lógica do teste não mudou.
+- **Instalada às 05h28Z (02h28 SP).** Portões: 0 viagem, 0 pendente e núcleo parado. Antes da troca, backup dos 9 arquivos
+  e do manifesto em `p5\rollback-p5`.
+  - **16/16 provas**: as 10 da Central (motoboy 403, link em `/console/`), saúde real/postgres/recibos nativos/GPS
+    desligado, fila de prontos do motoboy, `rider.js` com "Forma de pagamento" e "Valor a receber", snapshot ITAIM e
+    marcador do autodespacho intacto.
+  - O instalador antigo da P5 não pode mais agir: a 1ª asserção dele exige o servidor da base de 05/12.
+
+**Manifesto reconciliado.** `RELEASE_COMBINED_RETENTION_20261204.json`: 48 entradas atualizadas, **só** de mudanças com
+registro (E10 no `console.js`, Central e P5 no servidor, P5 nos seus arquivos); qualquer outra divergência recusaria.
+- Ganhou `order_brief_20261205` (9 ativos) e `p5_registro`.
+- Depois da instalação: 9 grupos e 96 entradas, **zero divergências**.
+
+**"Leitura de comandas" — correção do relato da D122.** O link não aparece em lugar nenhum porque o módulo de acesso
+individual (`/copiloto/pedidos/`, `ENTREGAS_OPERATOR_CONFIG`) não está configurado nesta instalação. Não era só o caminho.
+- A condição agora vale para `/console/` e `/console/index.html`, e o mesmo para a linha "Ensaio · Copiloto".
+- Nada visível muda enquanto o módulo estiver desligado. Ligar o módulo seria ativação nova (lista de pessoas, endereço
+  público), fora da autorização.
+
+**Preservado e conferido depois:**
+- os 4 códigos têm os mesmos hashes curtos, os 4 perfis entram, a Central dá 403 ao motoboy e código inválido dá 401;
+- GPS desligado;
+- supervisor e automações (ver evidência).
+
+**Q-039**: não reaberta. O manual mantém primeiro acesso por e-mail confirmado e aprovação pela Gerência.
