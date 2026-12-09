@@ -4884,3 +4884,26 @@ corrigido** (`src/entregas` é só leitura): o console mostra a referência crua
 
 **Não comprovado:** escala no ar e com sessão real; por que o celular do motoboy não manda pontos (app, permissão, termo
 ou pré-vínculo — não verificável daqui); Pulso; bolinhas.
+
+### D150 — Escala planejada no ar (revisão ag, 5db7f475); Serviços Gerais aguarda a data de início; proposta Entregas simples (09/12/2026, 19h25–19h40 SP)
+
+**César, no chat (~19h25):** "Pode publicar o do Serviços Gerais... Isso é só um erro mesmo. Pode colocar hoje na casa com
+esses que estão. E pode publicar essa versão também." Sobre as bolinhas: "Acho que tá melhor, pode ser. A gente testa".
+Sobre Entregas: "precisa ser algo mais simples... Só um mapa, viagem, tudo unificado para todo mundo... ele monta o trajeto
+antes de sair", e "fora esse monte de escrita técnica, não precisa".
+
+**Publicada** durante o serviço por essa autorização (`--autorizado-agora`, registrada no recibo): revisão **ag**
+`5db7f475-7e58-4222-83b1-abb8eab4ba27` (recibo `RECIBO_REVISAO_0912_AG.json`, PUBLISHED, 27 conferências). D1: os 6 objetos
+da escala criados, resto do esquema idêntico; importação aprovada das 4 áreas conferida por contagem (Delivery 531, Salão
+429, almoço 259, jantar 421). Hoje na casa/Avisos sem sessão: 303 e 401; POST anônimo não grava. Volta:
+`wrangler versions deploy e255b744-45ec-442f-8066-69a16fa3617b@100% --config wrangler.revisao-0912-af.json`.
+
+**Serviços Gerais:** autorizado, mas o PDF não tem data ("Ciclo sem data de início definida"). O leitor (`e29cd66d`) lê as 6
+semanas só com `--inicio-sg` (uma segunda); a tabela já aceita a área. Falta o César dizer em que segunda começa a semana 1.
+
+**Entregas simples:** proposta enviada (`design/gerar-entregas-simples.mjs`): um mapa e a mesma viagem para operação e
+motoboy; o motoboy ordena as paradas antes de sair; botão único para Waze/Google Maps; sem termo técnico. Defeitos vistos
+pelo César no app do motoboy (só o primeiro pedido aparece; "copiar destino" não abre) estão com outro chat; esta sessão não
+tocou no app. **Bolinhas:** aprovadas para teste; não implementadas.
+
+**Não comprovado:** Hoje na casa com sessão real no ar (quem confere é o César); Serviços Gerais; Entregas e bolinhas.
