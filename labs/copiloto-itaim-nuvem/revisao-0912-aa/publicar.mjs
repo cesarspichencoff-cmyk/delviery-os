@@ -16,7 +16,7 @@ const {criarGuarda}=await import(pathToFileURL(path.join(R,'linhagem','guarda-pu
 const I=JSON.parse(fs.readFileSync(path.join(path.resolve(lab),'RECIBO_REVISAO_0912_Z.json'),'utf8')).version,ROT='revisao-0912-aa',ALVO='tata-delivery-os',DB='delivery-os-itaim-access';
 assert(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(I??''),'recibo da z sem versão');
 const cfgI='wrangler.revisao-0912-z.json',cfg='wrangler.revisao-0912-aa.json',dirI='revisao-0912-z-assets',dir='revisao-0912-aa-assets',out='revisao-0912-aa-bundle',receipt=ENSAIO?'ENSAIO_REVISAO_0912_AA.json':'RECIBO_REVISAO_0912_AA.json',segredos='segredos-0812-x.tmp.json';
-const ESPERADOS=['surfaces/tata-conversa-ui.js','operacao-real.css']; // Kai: reformulação visual
+const ESPERADOS=['operacao-real.css','surfaces/tata-conversa-ui.js']; // Kai: reformulação visual
 const OBJETOS_W=['acesso_eventos','acesso_eventos_aplica','acesso_eventos_guarda','acesso_eventos_sem_alterar','acesso_eventos_sem_apagar','acesso_modulos'];
 const V125_SHA='38f47b7a41408989f0c8b7232e604d633c1134f7a4af92fddf53256b7ccc79ed',ADAPT='adaptadores-reais-v124.mjs';
 const NOVOS=[],MAIN='worker-revisao-0812-w.mjs',MAIN_I='worker-revisao-0812-w.mjs',TROCADOS=[],ANTES={}; // servidor = z
