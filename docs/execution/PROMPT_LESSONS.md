@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: lessons
   superseded_by: null
-  atualizado_em: "2026-12-08"
+  atualizado_em: "2026-12-09"
   state_basis: 953a3fb
 ---
 
@@ -1171,3 +1171,17 @@ arquivos esperados") teria publicado o lote errado sem aviso.
 **A regra.** A cópia para publicar se monta sobre o conjunto que está no ar, mais só os arquivos que a revisão
 muda, e se prova pelo digest do conjunto inteiro contra o do ensaio. Nunca afrouxar a trava de arquivos
 alterados para fazer a publicação passar.
+
+## L63 — Mensagem de falha se escreve a partir do ramo que de fato chega nela
+
+**O que quase passou.** Na homologação de 08/12 (D135), o toque em imprimir que não imprimia ganhou um aviso. Para
+leitura em dia, o texto dizia "nenhum item observado nesta praça agora". Mas praça vazia imprime o próprio bilhete
+("Nenhum item desta praça na leitura atual"): o único caminho que chega ali sem bilhete é a produção das praças não
+confirmada (contrato recusado ou Gestor divergente). O aviso era falso em todos os casos em que aparecia. O teste
+passava porque contava como "explicado" qualquer aviso com aquela frase. A falha só apareceu quando o ensaio rodou com
+outra leitura real, cuja data civil o teste não deslocava, e nenhuma praça imprimiu.
+
+**A regra.** Antes de escrever o texto de uma falha, listar os ramos do código que chegam a ela e escrever para esses
+ramos, não para o caso imaginado. O teste prova o ramo real (aqui: produção não confirmada, tocada na tela) e a versão
+anterior tem de reprovar nele. Ao deslocar uma leitura real no tempo, deslocar também as datas civis que o contrato
+confere, senão o teste reprova pelo motivo errado.

@@ -178,6 +178,8 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Migração da w | **aplicada em 08/12, 20h35**: `MIGRATED`, 6 objetos, esquema existente idêntico (30 objetos, mesmo hash), tabelas novas vazias (recibo `MIGRACAO_ACESSOS_W.json`) |
 | Revisão w (acessos) | **no ar desde 08/12, 20h40**, `f8039bf2-6be6-492f-a3bf-fecf1e6dd4b3` (D134; recibo `RECIBO_REVISAO_0812_W.json`) |
 | Volta da w | `wrangler versions deploy fb69b398-6867-4618-8bc3-041ca5ac9c47@100% --config wrangler.revisao-0812-v.json` (as tabelas novas podem ficar: a v não as lê) |
+| Revisão x (homologação real) | **no ar desde 09/12, 00h01**, `da6e0434-20ff-47b7-ac18-e509ee1c8f06` (D135; recibo `RECIBO_REVISAO_0812_X.json`). Só 4 arquivos de tela sobre a w: leitura que não morre, Central pela validade, aviso da impressão, Prazos em ordem de ação, navegação sem Salão/bancada/cópia, Kai sem faixa de indicadores. Ensaio com 36 baterias verdes |
+| Volta da x | `wrangler versions deploy f8039bf2-6be6-492f-a3bf-fecf1e6dd4b3@100% --config wrangler.revisao-0812-w.json` |
 | Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
@@ -200,18 +202,26 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    primeira conta pela administração.
 3b. **Acessos por pessoa só valem nesta nuvem.** Nos apps de login próprio, esconder o cartão não tira o acesso, e a
    página diz isso. Integrar a autorização deles exige integração segura e comprovada em cada um — não existe hoje.
-4. **TATÁ Caixa:**
-   - R59, CP73, Gerencial V17 e um “borderô novo” aprovado **não têm registro neste computador**. Podem estar só no
-     caixa ou em conversa, e não inventei nenhum.
+4. **TATÁ Caixa** (leituras no caixa em 08/12, 23h43–23h50, só leitura, D136):
+   - **Borderô novo:** os mais recentes no caixa são `BORDERO ITAIM atualizado em 01.12.2026` (salvo em 02/12, 16h01)
+     e `… atualizado em 02.12.2026` (salvo em 02/12, 14h05). Têm as mesmas abas, mas fórmulas e macros diferentes, e
+     nenhum é o modelo do laboratório de fechamento. Qual é o oficial: **Q-047** (`PAUSE`). Nada foi promovido.
+   - **Gerencial V17:** não existe arquivo com esse nome. O único “v17” é um roteiro de teste do laboratório (25/11).
+   - **RC4:** instalado e verificado desde 14/11, uso financeiro **não liberado**; a autorização do César de 14/11
+     mantém a produção bloqueada até os gates (borderô oficial, turno real, persistência, backup, aprovação humana).
    - O Gerencial do laboratório tem 8 campos. Os 13 campos são a conferência por foto.
    - Nenhuma homologação financeira existe.
-   - O R15 tinha a checagem de saúde falhando em 22/11.
-   - Ver o estado de 18998 e 19009 exige o caixa, e isso só fora do expediente.
-   - Nada do caixa foi tocado nesta missão.
+   - **18998 e 19009:** respondem `ok:true` (`SYNC-PILOTO-R1`, 0 itens). Isso prova só que respondem.
+   - Nenhum arquivo financeiro foi aberto para escrita e nenhuma configuração mudou.
+4b. **Impressão da praça:** sai pelo diálogo do navegador. No caixa, a impressora oferecida é a `CAIXA` (padrão do
+   Windows); para sair na praça, quem imprime escolhe a impressora dela. Automatizar o destino: **Q-048** (`PAUSE`).
+   Uma impressão real numa impressora de praça ainda não foi comprovada.
 5. **Apps de login próprio:** nenhum login foi testado por mim. Em 08/12, às 18h52, uma leitura de cada atalho
    (sem login) conferiu o título da página, não só o 200:
-   - TATÁ OS: “TATÁ OS · Operação”, sem mudança desde 05/12. O H1 está em outra sessão, em espera; a Central só
-     aponta para ele, então não há conflito com o trabalho paralelo.
+   - TATÁ OS: “TATÁ OS · Operação”, sem mudança desde 05/12. Em 08/12 provei a identidade: o endereço da Central
+     serve, byte a byte, a branch `feature/gagent-v4-bootstrap-gated-20261109` (6 de 6 arquivos por SHA-256). A
+     atualização paralela (H1: branch `claude/loving-johnson-im1dpw`, commit local `436115fd`, pacote R19) **não está
+     publicada** e segue em espera; a Central aponta para o ambiente oficial que existe e nada foi sobrescrito.
    - Academia: a release de outubro falhou. A página da gerência (“TATÁ Academia · Gerência”) foi republicada hoje,
      às 18h30, fora desta missão; abre, mas o login não foi testado.
    - Avaliações: abre; o deploy de 27/10 segue “não verificado”.
@@ -222,3 +232,6 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 6. **Reservas sem fonte de dado:** nenhuma reserva é lida, então não há reserva × capacidade. Isso segue Q-009.
 7. **Cruzamentos sem fonte:** os 8 da §3 ficam declarados, sem estimativa.
 8. **Previsão:** é diária e nunca vira previsão por hora.
+9. **SAC fora do caixa:** a contagem de quem aguarda resposta só existe no `/sac` do caixa. A nuvem mostra “—” (não
+   lido, nunca zero). Levar um resumo sem dados do cliente à nuvem muda a fronteira de privacidade: **Q-046** (`PAUSE`).
+10. **Kai:** a faixa de indicadores saiu do painel; o redesenho mais fundo com a ORIGEM não foi feito.

@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: decisions
   superseded_by: null
-  atualizado_em: "2026-12-08"
+  atualizado_em: "2026-12-09"
   state_basis: 953a3fb
 ---
 
@@ -4287,3 +4287,122 @@ da plataforma.
 - SSO com os apps externos por token ou cookie compartilhado;
 - editar `accounts` direto da página, sem evento;
 - deixar chave nova dos dados da operação passar por padrão.
+
+### D135 — Homologação real da TATÁ Central: correções da revisão 08/12-x, publicada, `da6e0434` (09/12/2026, 00h01 SP)
+
+**Pedido do César (08/12, "Homologação real e correção da TATÁ Central"):** corrigir, simplificar e tornar útil o que
+já existe, sem funcionalidade nova. Cada problema relatado foi reproduzido antes da correção. Nada aqui responde a
+Q-004 nem toca manifesto npm, `.gitignore`, `src/entregas`, Copiloto M1, Home M1 ou o event log da plataforma.
+
+**1. Kai parada em "Sem leitura atual" (com balão sumido e impressão muda).**
+- Causa reproduzida: uma exceção dentro do desenho da tela, no `finally` da leitura do Delivery OS, matava o laço de
+  releitura. Daí em diante não havia leitura nova até recarregar a página. A tolerância não foi aumentada.
+- Correção (`operacao-real.js`): o desenho que falha é relatado e o laço continua. Sessão sem renovação (503 da
+  sessão) não é mais descrita como leitor fora. A Central (`central.js`) lê pela validade da leitura (46 s, folga de
+  1,5 s, retomada em 8 s, nunca abaixo de 4 s) e redesenha ao voltar para a aba: leitura vencida nunca aparece como
+  atual.
+- Prova: `qa/kai-leitura-tela.cjs` 14/14 (relógio controlado, falha de desenho injetada, recuperação sem recarregar).
+- O visual aprovado das notificações não foi alterado. O balão sumia pela mesma causa. Nenhuma notificação fictícia
+  foi gerada em produção.
+
+**3. Delivery OS e Salão separados.** O Salão saiu das abas do Delivery OS e do menu Atendimento; entra pelo cartão da
+Central. O endereço antigo (`menu=salao`) continua abrindo. `qa/casa-tata.test.mjs` 10/10.
+
+**4. TATÁ OS.** O endereço da Central (`tata-os-p10-production.vercel.app`) serve, byte a byte, o conteúdo da branch
+`feature/gagent-v4-bootstrap-gated-20261109` (6 de 6 arquivos por SHA-256). A atualização paralela é a linha H1
+(branch `claude/loving-johnson-im1dpw` e o commit local `436115fd`, pacote R19): **não está publicada** e está em
+espera até a janela do H1. A Central aponta para o ambiente oficial que existe; nada do trabalho paralelo foi
+sobrescrito nem publicado.
+
+**5. SAC "aguardando resposta".** Causa: por desenho, nada do SAC sai do caixa (fronteira registrada no recibo do SAC).
+A nuvem mostra "—", que quer dizer não lido, nunca zero. A contagem completa existe no `/sac` do caixa. Levar um resumo
+sem dados do cliente à nuvem muda essa fronteira: **Q-046**, `PAUSE`.
+
+**6. Boqueta e conferência de volumes.** A bancada continua bloqueada até a homologação própria e não foi reativada.
+Na navegação, Montagem aponta para Sacolas, onde já estão separados previsão, confirmado na montagem e aviso enviado.
+A cópia "Pedidos com 2+ sacolas" saiu do menu. Os endereços antigos continuam abrindo.
+
+**7. Sequência da comanda Teknisa.** Já é a referência principal quando há prova (`correspondencia_comprovada` ou
+consulta comercial). Na leitura medida, 59 pedidos não tinham prova (44 sem contexto e 15 com complemento não lido) e
+aparecem como "Comanda —". Nenhum vínculo foi inventado e nenhum código mudou.
+
+**8. Impressão da praça.**
+- O caminho do navegador funciona: um toque, uma impressão; na mídia de impressão só o bilhete aparece, com cabeçalho,
+  praça e comanda, sem nome de cliente; o Chromium gera PDF real.
+- Falha silenciosa encontrada: com a leitura parada há mais de 46 s, o toque não fazia nada. Agora diz por quê.
+- Achado ao conferir: com a leitura em dia e a produção das praças não confirmada, o aviso dizia "nenhum item
+  observado", o que era falso (praça vazia imprime o próprio bilhete). Agora diz que a produção não está confirmada e
+  manda usar a comanda física.
+- Prova: `qa/impressao-praca-aviso.cjs` 11/11; a versão anterior do texto reprova a verificação nova (10/11).
+- O que acontece no caixa está em D136.
+
+**9. Usuários e acessos (D1 de produção, só leitura, 08/12 23h5x, sem e-mail nem segredo).** 9 contas:
+- ativas: `cesar` (Gerência, individual) e `atendimento` (estação Delivery);
+- aguardando ativação: `binho` e `cinthia` (Gerência, individuais), estações `bar`, `delivery`, `salao` e `sushi`;
+- bloqueada: estação `gerencia`;
+- nenhuma exceção por pessoa (`acesso_modulos` vazio) e nenhum evento em `acesso_eventos`.
+Onde se administra: `/central/usuarios` (só o César). Estações touch e TVs continuam pelos próprios códigos.
+
+**10. Prazos.** Em ordem de ação: primeiro pedido a atacar, minutos passados ou restantes, praças do pedido; blocos
+Atrasados, Próximos 5 min, A conferir, No prazo; resolvidos separados e fechados. Previsão e real seguem distintos.
+
+**11. Entregas pela Central.** O cartão é o resumo da nuvem e diz isso. O console completo só abre no caixa, pelo
+lançador (Q-045). Nenhum serviço local foi exposto e nenhuma coordenada vai à nuvem.
+
+**12. Kai.** A faixa de indicadores saiu do painel. **Parcial:** o redesenho mais fundo com a ORIGEM não foi feito.
+
+**Publicação da x:** `revisao-0812-x/publicar.mjs`, mesmas travas da w, base = w.
+- Ensaio sobre `1f61f7ad` às 23h54: `ENSAIO_VERIFICADO`, 36 baterias verdes, entre elas `impressao_praca` 11/11,
+  `kai_leitura` 14/14, `tata_conversa_tela` 129/129, `central_v` 110/110 e `acessos_w` 86/86. Só os 4 arquivos de tela
+  mudam sobre a w. Servidor, D1, segredos e ligações: os da w.
+- O primeiro ensaio (sobre `fb7f9e91`) reprovou em Sacolas 13/18 porque recebeu a leitura de hoje no lugar da leitura
+  fixa de 05/12 que esse teste usa. Ao corrigir isso apareceu o aviso falso da impressão (item 8, L63). O recibo
+  reprovado foi guardado com outro nome, não apagado.
+- Publicação às 00h01 de 09/12, loja fechada: `PUBLISHED`, versão `da6e0434-20ff-47b7-ac18-e509ee1c8f06`, volta
+  `f8039bf2` (a w). No ar: cinco rotas originais iguais; TV com CSP e 5 telas; Gerência, ações, histórico e saúde do
+  caixa fechados para anônimo e outro site; Central sem sessão 303; administração 303/403 com histórico 0 → 0; estação
+  Salão 200 e Delivery 503 `SOURCE_UNAVAILABLE` (a 5298 fecha às 23h05).
+- Volta: `wrangler versions deploy f8039bf2-6be6-492f-a3bf-fecf1e6dd4b3@100% --config wrangler.revisao-0812-w.json`.
+- Não medido: a continuidade da leitura logo depois da troca (na w houve lacuna de 2min22). Com a loja fechada não há
+  leitura para medir; fica para a primeira leitura de 09/12.
+
+**Não comprovado:** a tela com sessão no ar (não entro com a senha de ninguém); a impressão real numa impressora de
+praça (D136).
+
+**Alternativas recusadas:** aumentar a tolerância da leitura; recarregar a página sozinha; esconder o atalho de
+impressão em vez de explicar; reativar a bancada da boqueta sem homologação; inventar vínculo de comanda; levar o SAC
+à nuvem sem decisão.
+
+### D136 — Leituras do caixa depois do expediente: borderô, Gerencial, ponte e impressão (08/12/2026, 23h43–23h50 SP)
+
+Leituras únicas, só leitura, em janela oculta, pelo canal do caixa (CAIXA_MOOCA), depois do fechamento da 5298.
+Nenhum arquivo financeiro foi aberto para escrita, nenhuma configuração mudou e nada foi impresso.
+
+**Borderô (estrutura, nenhum valor de célula):** 118 planilhas lidas (81 distintas por SHA-256), 45 distintas em
+Downloads.
+- Os mais recentes são `BORDERO ITAIM atualizado em 01.12.2026` (2 cópias, salvo em 02/12 às 16h01; ALMOÇO 96 fórmulas,
+  JANTAR 94, VBA `5373ec7e`) e `BORDERO ITAIM atualizado em 02.12.2026` (1 cópia, salvo em 02/12 às 14h05; ALMOÇO 93,
+  JANTAR 95, VBA `157a0aec`). Mesmas 6 abas e dimensão `B1:AG34`; fórmulas e macros diferentes.
+- O modelo do laboratório de fechamento (etapas 11 a 22) não é nenhum dos dois.
+- Qual é o oficial é decisão do César: **Q-047**, `PAUSE`. Nada foi promovido.
+
+**Gerencial V17:** não existe arquivo com esse nome em Documentos, Downloads ou Área de Trabalho. O único "v17" é o
+roteiro de teste `testar_interface_gerencial_qa_v17.cjs` (laboratório, 25/11). Nada inventado.
+
+**RC2 e RC4:** o RC4 está "INSTALADO_E_RUNTIME_VERIFICADO" desde 14/11 com uso financeiro **não liberado**
+(homologação apenas); a autorização do César de 14/11 manda avançar com produção bloqueada até os gates (comparação com
+o borderô oficial, turno real, persistência, backup, aprovação humana). O RC2 tem só o pacote e o app.
+
+**Ponte 18998 e 19009:** as duas respondem `ok:true`, versão `SYNC-PILOTO-R1`, 0 itens. Isso prova só que respondem.
+
+**Impressão no caixa:**
+- Impressora padrão do Windows: `CAIXA` (Epson TM-T 203 dpi, USB), fila vazia.
+- As praças têm Epson próprias na rede: COZINHA, BAR, BALCAOSUSHI 1 e 2, DELIVERY SUSHI 1 e 2. Às 23h4x,
+  BALCAOSUSHI2 e DELIVERY SUSHI 2 estavam fora de linha (loja fechada).
+- As filas de BAR (263) e DELIVERY SUSHI 1 (119) têm só trabalhos já impressos, guardados pelo Windows como histórico;
+  nada preso.
+- O atalho `Copiloto Itaim - Agora` abre o Chrome em modo app, com perfil próprio, sem impressão silenciosa: toda
+  impressão passa pelo diálogo, e a impressora oferecida é a padrão, `CAIXA`.
+- Consequência: o bilhete de praça impresso no caixa sai na Epson do caixa, salvo escolha manual. Automatizar o destino
+  muda configuração ou cria funcionalidade: **Q-048**, `PAUSE`.
+- Não comprovado: uma impressão real numa impressora de praça. Isso pede um toque humano na estação, com papel.
