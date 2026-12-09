@@ -192,6 +192,8 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Volta da ac | `wrangler versions deploy a065b7b1-a167-4c5d-84b0-78c2d16f78f8@100% --config wrangler.revisao-0912-ab.json` |
 | Revisão ad (reservas na Gestão) | **no ar desde 09/12, 14h30**, `999c6206-e1da-4574-bad6-598e0a274112` (D146; recibo `RECIBO_REVISAO_0912_AD.json`): reservas do Get In em Previsões, ao lado da previsão; cartão Reservas e `/eventos` no Get In |
 | Volta da ad | `wrangler versions deploy cb9ab068-98e6-4f4c-9aea-de1f195b82a2@100% --config wrangler.revisao-0912-ac.json` |
+| Revisão ae (horários do Delivery) | **no ar desde 09/12, 15h50**, `72b5cf67-251a-4e79-b801-0b22f5872644` (D147; recibo `RECIBO_REVISAO_0912_AE.json`): tela do Delivery e Kai distinguem pausa programada, retomada, falha de leitura, leitor em dia e ausência real de pedidos |
+| Volta da ae | `wrangler versions deploy 999c6206-e1da-4574-bad6-598e0a274112@100% --config wrangler.revisao-0912-ad.json` |
 | Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |

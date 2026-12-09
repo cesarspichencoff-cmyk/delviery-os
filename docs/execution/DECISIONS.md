@@ -4762,3 +4762,36 @@ das reservas atuais, respeitando as permissões."
   antigo. Sonda OK com a ad.
 
 **Não comprovado:** a tela de Previsões e o cartão com sessão no ar (não entro com senha de ninguém); o login no Get In.
+
+### D147 — Horários do Delivery na Kai e na tela; supervisor acusa falha no expediente (revisão ae) (09/12/2026, 15h20–15h55 SP)
+
+Pedido do César em 09/12: "Aplique os horários operacionais também à Kai e ao Delivery OS, diferenciando pausa
+programada, falha de leitura e ausência real de pedidos. Reaproveite o supervisor existente para identificar falhas durante
+o expediente em poucos minutos [...]. Confira automaticamente a retomada do Delivery às 18h. Não altere o leitor nem a ponte."
+
+**Reproduzido antes:** às 15h18 a sonda viu o Delivery em 503 e acusou como se fosse falha. Lendo o caixa: a 5298 estava no
+ar e a ponte passou a `SALON_ONLY` às 15h00m12, sem erro, como em 07/12 e 08/12 (15h00) e em 05/12 e 06/12 (16h30). As
+janelas da ponte são 11h00–15h00 de segunda a sexta, 11h00–16h30 no sábado e no domingo, e 18h00–23h20. A tela do Delivery
+já usava essas janelas, mas a Kai não: na pausa ela dizia "Leitura parcial", com as mesmas palavras de uma falha
+(controle negativo do teste novo, 17/24 no código anterior).
+
+**O que mudou (revisão ae, `da6ee0b2`, no ar `72b5cf67`, volta `999c6206`):**
+- `surfaces/janela-delivery.js`: uma regra só, para a tela e a Kai, com as janelas que a tela já usava (iguais minuto a
+  minuto numa semana inteira). Estados: pausa programada (não é falha e não diz se há pedidos); retomando (10 min depois
+  de abrir); falha de leitura (no expediente, sem lista recente nem prova do leitor); leitor em dia (sem lista, mas com a
+  saúde assinada provando leitura recente: não afirma zero); sem pedidos (lista lida há até 3 min, vazia); com pedidos.
+- Tela do Delivery: o texto sem lista vem da regra, e a lista vazia diz o estado explícito.
+- Kai: sem a lista de preparo, a síntese e cada resposta começam dizendo se é pausa, retomada ou falha. O visual não mudou.
+- Supervisor do caixa (passa a cada 5 min): lê só a última linha do diário `health-r90` que a ponte já grava. No
+  expediente, sem `BOTH` aceito por duas passadas (~10 min), abre falha crítica e aviso à Gerência, pelo caminho de avisos
+  que já existe; nunca religa nada. Instalação na janela noturna, por `instalar-supervisor-ae.cjs` (SHA antes `ecca9f65`,
+  conferido no caixa às 15h30; depois `419ff403`, backup e volta).
+- Retomada: a sonda agora marca o 503 como pausa, retomando ou falha pela mesma janela, e confere a volta às 11h13 e
+  18h13 (sessão).
+- Provas: `janela-delivery-ae` 24/24 e `supervisor-delivery-ae` 18/18, ambos vermelhos contra o código anterior;
+  supervisor antigo 65/65; bateria inteira verde no ensaio e na publicação; sonda OK com a ae (15h50, `[pausa programada]`).
+- O leitor e a ponte não foram tocados. A estação (`/api/estacao-tata/operacional`) segue respondendo 503 sem motivo; quem
+  classifica é a sonda.
+
+**Não comprovado:** a tela e a Kai com sessão no ar; o supervisor novo no caixa (instala à noite); feriados e horários
+especiais (a regra é a semanal da ponte).
