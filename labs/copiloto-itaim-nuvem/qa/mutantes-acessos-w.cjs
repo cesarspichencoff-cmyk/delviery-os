@@ -23,7 +23,7 @@ const M=[
  ['efetivos aceita gestão para estação',S,W,["else if(l.estado==='mostrar'&&(perfil==='gerencia'||!SO_GERENCIA.includes(l.modulo)))s.add(l.modulo);","else if(l.estado==='mostrar')s.add(l.modulo);"]],
  // Q-045 (09/12): na Central que está no ar, o console do caixa abre em aba nova sem Referer, e só no cartão Entregas.
  ['w: console de Entregas sem aba nova/noreferrer',S,W,["const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);","const externo=u=>u.startsWith('https://');"]],
- ['w: aviso do caixa some do cartão',S,W,["LOCAIS.includes(c.destino)?NO_CAIXA:'';","'';"]],
+ ['w: aviso do caixa some do cartão',S,W,["const avisoCaixa=c=>LOCAIS.includes(c.destino)?NO_CAIXA:'';","const avisoCaixa=c=>'';"]],
  ['dono perde módulo retirado',S,W,["const s=padrao(perfil);if(perfil==='dono'||!PERFIS.includes(perfil))return s;","const s=padrao(perfil);if(!PERFIS.includes(perfil))return s;"]],
  ['chave desconhecida passa',S,W,["else if(DELIVERY.includes(k)&&mods.has('delivery-os'))out[k]=j[k];","else if(!DELIVERY.includes(k)||mods.has('delivery-os'))out[k]=j[k];"]],
  ['Entregas sem o módulo',S,W,["export const SECAO=Object.freeze({dispatch_overview:'entregas',salao:'salao'});","export const SECAO=Object.freeze({salao:'salao'});export const _x=0;"]],
@@ -41,7 +41,7 @@ const M=[
  ['ator vindo do formulário',S,W,["let ator;try{ator=(await idDono(req,env))?.email}catch{ator=null}","let ator=f.get('ator');"]],
  ['Central com cartões fixos do perfil',S,W,["return CARTOES.filter(c=>mods.has(c[0])).map(","return CARTOES.filter(c=>c[5].includes(perfil)).map("]],
  ['Kai sem a lista',S,W,["()=>'data-perfil=\"'+perfil+'\" data-modulos=\"'+lista+'\"'","()=>'data-perfil=\"'+perfil+'\"'"]],
- ['administração antiga no cartão do dono',S,W,["[r,u==='/usuarios'?'/central/usuarios':u]","[r,u]"]],
+ ['administração antiga no cartão do dono',S,W,["const adm=u=>u==='/usuarios'?'/central/usuarios':u;","const adm=u=>u;"]],
  // Kai
  ['Kai fala de Entregas sem o módulo',AS,'inteligencia-tata.js',["comEntregas=M?M.has('entregas'):COM_ENTREGAS.has(perfil)","comEntregas=M?true:COM_ENTREGAS.has(perfil)"]],
  ['Kai lista Delivery OS sem o módulo',AS,'inteligencia-tata.js',["comDelivery=M?M.has('delivery-os'):true","comDelivery=true"]],

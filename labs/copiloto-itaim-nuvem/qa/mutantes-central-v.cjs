@@ -12,7 +12,7 @@ const M=[
  ['Salão ganha o console','servidor','central-cartoes-v.mjs',["CONSOLE_ENTREGAS,['dono','gerencia','delivery']","CONSOLE_ENTREGAS,['dono','gerencia','delivery','salao']"]],
  ['Entregas perde o resumo da nuvem','servidor','central-cartoes-v.mjs',[",['Resumo na nuvem · qualquer aparelho','/operacao-real#/entregas?unidade=ITAIM']",""]],
  ['equipe vê Gestão','servidor','central-cartoes-v.mjs',["const TODOS=PERFIS,GESTAO=['dono','gerencia'];","const TODOS=PERFIS,GESTAO=['dono','gerencia','delivery'];"]],
- ['Usuários para a gerência','servidor','central-cartoes-v.mjs',["['Usuários e acessos','/usuarios',['dono']]","['Usuários e acessos','/usuarios',['dono','gerencia']]"]],
+ ['Usuários para a gerência','servidor','central-cartoes-v.mjs',["'Contas, perfis e módulos de cada pessoa.','/usuarios',['dono']","'Contas, perfis e módulos de cada pessoa.','/usuarios',['dono','gerencia']"]],
  ['sem sessão serve a página','servidor','central-v.mjs',["if(pf===null)return ir('/');","if(pf===null)pf='dono';"]],
  ['Atendimento ganha a Central','servidor','central-v.mjs',["if(pf==='atendimento')return ir('/');","if(pf==='atendimento')pf='delivery';"]],
  ['falha de perfil vira dono','servidor','central-v.mjs',["let pf;try{pf=await perfil(req,env,ctx)}catch{return indisponivel()}","let pf;try{pf=await perfil(req,env,ctx)}catch{pf='dono'}"]],

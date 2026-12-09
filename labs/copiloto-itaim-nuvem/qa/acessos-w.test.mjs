@@ -8,7 +8,7 @@ const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), ativ
 let ok = 0, n = 0; const t = (nome, c, extra) => { n++; if (c) ok++; else console.log("FALHA " + nome + (extra !== undefined ? " · " + JSON.stringify(extra).slice(0, 600) : "")); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "w-acessos-"));
 const servidor = process.env.ACESSOS_W_SERVIDOR || path.join(raiz, "servidor");
-fs.mkdirSync(path.join(tmp, "servidor")); for (const f of ["central-v.mjs", "central-cartoes-v.mjs", "acessos-w.mjs"]) fs.copyFileSync(path.join(servidor, f), path.join(tmp, "servidor", f));
+fs.mkdirSync(path.join(tmp, "servidor")); for (const f of ["central-v.mjs", "central-cartoes-v.mjs", "acessos-w.mjs", "icones-tata.mjs"]) fs.copyFileSync(path.join(servidor, f), path.join(tmp, "servidor", f));
 fs.cpSync(ativos, path.join(tmp, "assets"), { recursive: true });
 for (const d of ["servidor", "assets"]) fs.writeFileSync(path.join(tmp, d, "package.json"), '{"type":"module"}');
 const S = f => import(pathToFileURL(path.join(tmp, "servidor", f)).href), A = f => import(pathToFileURL(path.join(tmp, "assets", f)).href);
@@ -191,13 +191,15 @@ function cenario({ banco = novoBanco(), quem = null, renovado = false, falhar = 
   const c = cenario({ banco, quem: { tipo: "equipe", email: "salao@exemplo.test" } });
   const h = await (await c.ir("/central")).text();
   const ids = [...h.matchAll(/data-cartao="([^"]+)"/g)].map(m => m[1]);
-  t("Central da pessoa: cartões pelos módulos efetivos", ids.join(" ") === "delivery-os entregas salao tata-os", ids);
-  t("Central leva a lista para a Kai (data-modulos)", /data-perfil="salao" data-modulos="delivery-os entregas salao tata-os"/.test(h));
+  // 09/12-af: "Hoje na casa" (equipe) vale para todos os perfis; a ordem é a dos territórios (Aplicativos, Casa, Gestão).
+  t("Central da pessoa: cartões pelos módulos efetivos", ids.join(" ") === "delivery-os entregas salao tata-os equipe", ids);
+  t("Central leva a lista para a Kai (data-modulos)", /data-perfil="salao" data-modulos="delivery-os entregas equipe salao tata-os"/.test(h));
   const dono = cenario({ quem: { tipo: "dono", email: DONO } }); const hd = await (await dono.ir("/central")).text();
-  t("dono: todos os cartões e Usuários e acessos na administração nova", [...hd.matchAll(/data-cartao="/g)].length === 13 && hd.includes('href="/central/usuarios"') && !hd.includes('href="/usuarios"'));
+  t("dono: todos os cartões e Usuários e acessos na administração nova", [...hd.matchAll(/data-cartao="/g)].length === 16 && hd.includes('href="/central/usuarios"') && !hd.includes('href="/usuarios"'));
   // Q-045 (09/12): na Central que está no ar (w), o console do caixa sai só no cartão Entregas, só com o módulo, em aba
   // nova sem Referer; tirar o módulo tira o link. O cartão não dá acesso: o console pede o código do perfil.
-  const art = x => x.match(/<article [^>]*data-cartao="entregas"[\s\S]*?<\/article>/)?.[0] ?? "";
+  // 09/12-af: o "cartão" Entregas é o disco (a[data-cartao=entregas]) + a linha de atalhos dele (span[data-atalhos=entregas]).
+  const art = x => (x.match(/<a [^>]*data-cartao="entregas"[\s\S]*?<\/a>/)?.[0] ?? "") + (x.match(/<span data-atalhos="entregas">[\s\S]*?<\/span><\/span>/)?.[0] ?? "");
   const locais = x => [...x.matchAll(/href="(http:\/\/127\.0\.0\.1[^"]*)"/g)].map(m => m[1]);
   t("w: console e Central da 5195 só no cartão Entregas (dono), em aba nova sem Referer", locais(hd).join() === "http://127.0.0.1:5195/console/,http://127.0.0.1:5195/central/" && locais(art(hd)).length === 2 && [...art(hd).matchAll(/<a [^>]*href="http:\/\/127[^"]*"[^>]*>/g)].every(m => /target="_blank" rel="noopener noreferrer"/.test(m[0])) && /Abre só no computador do caixa e pede o código do seu perfil\./.test(art(hd)));
   t("w: Salão com Entregas mostrado pelo César vê o console (o console pede o código do perfil)", locais(h).length === 2 && locais(art(h)).length === 2);

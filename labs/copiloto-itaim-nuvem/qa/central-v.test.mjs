@@ -17,14 +17,17 @@ const S = f => import(pathToFileURL(path.join(tmp, "servidor", f)).href), A = f 
 const K = await S("central-cartoes-v.mjs"), C = await S("central-v.mjs");
 
 // 1. Cartões por perfil (o servidor é a única fonte).
-const esperado = { dono: "delivery-os entregas salao tata-os caixa academia gestao previsoes reservas relatorios avaliacoes equipe estacoes",
-  gerencia: "delivery-os entregas salao tata-os caixa academia gestao previsoes reservas relatorios avaliacoes equipe",
-  delivery: "delivery-os entregas tata-os academia",
-  salao: "delivery-os salao tata-os academia", sushi: "delivery-os tata-os academia", bar: "delivery-os tata-os academia" };
+// 09/12-af (missão Central): Equipe virou "Hoje na casa" (cardápio do House, avisos, escalas) e vale para todos; entram
+// TATÁ Seleção, Avisos (escrita) e Usuários e acessos como itens próprios; nenhum link do TATÁ Plus.
+const esperado = { dono: "delivery-os entregas salao tata-os caixa academia gestao previsoes reservas relatorios avaliacoes selecao avisos usuarios equipe estacoes",
+  gerencia: "delivery-os entregas salao tata-os caixa academia gestao previsoes reservas relatorios avaliacoes selecao avisos equipe",
+  delivery: "delivery-os entregas tata-os academia equipe",
+  salao: "delivery-os salao tata-os academia equipe", sushi: "delivery-os tata-os academia equipe", bar: "delivery-os tata-os academia equipe" };
 for (const [p, ids] of Object.entries(esperado)) t("cartões do perfil " + p, K.cartoesDoPerfil(p).map(c => c.id).join(" ") === ids, K.cartoesDoPerfil(p).map(c => c.id));
 t("perfil desconhecido (e a conta Atendimento) não vê nada", ["", "gerente", "admin", null, undefined, "Dono", "atendimento"].every(p => K.cartoesDoPerfil(p).length === 0));
 t("grupo Gestão e inteligência só para dono e gerência", K.PERFIS.every(p => K.cartoesDoPerfil(p).some(c => c.grupo === "gestao") === ["dono", "gerencia"].includes(p)));
-t("Usuários e acessos só para o dono", K.PERFIS.every(p => K.cartoesDoPerfil(p).flatMap(c => c.subs).some(([, u]) => u === "/usuarios") === (p === "dono")));
+t("Usuários e acessos só para o dono", K.PERFIS.every(p => K.cartoesDoPerfil(p).some(c => c.id === "usuarios" && c.destino === "/usuarios") === (p === "dono") && !K.cartoesDoPerfil(p).flatMap(c => c.subs).some(([, u]) => u === "/usuarios")));
+t("Avisos (escrita) e TATÁ Seleção só para dono e gerência", K.PERFIS.every(p => ["avisos", "selecao"].every(id => K.cartoesDoPerfil(p).some(c => c.id === id) === ["dono", "gerencia"].includes(p))));
 t("Estações e Telas só para o dono (links das TVs saem da porta do dono)", K.PERFIS.every(p => K.cartoesDoPerfil(p).some(c => c.id === "estacoes") === (p === "dono")));
 const caixa = K.cartoesDoPerfil("dono").find(c => c.id === "caixa");
 t("TATÁ Caixa: sem link, só o aviso de que é exclusivo do computador do caixa", caixa && caixa.destino === null && caixa.subs.length === 0 && /Exclusivo do computador do caixa/.test(caixa.texto));
@@ -42,8 +45,9 @@ t("link local só dentro do cartão Entregas, e só para dono, gerência e Deliv
 t("links que saem da Central (https e console do caixa) abrem em aba nova, com noopener noreferrer", todos.every(h => [...h.matchAll(/<a [^>]*href="(https:[^"]*|http:\/\/127\.0\.0\.1:5195\/[^"]*)"[^>]*>/g)].every(m => /target="_blank" rel="noopener noreferrer"/.test(m[0]))) && hrefs.every(u => u.startsWith("/") || u.startsWith("https://") || LOCAIS.includes(u)));
 const entregas = K.cartoesDoPerfil("gerencia").find(c => c.id === "entregas"), hEnt = artigos("gerencia").find(a => /data-cartao="entregas"/.test(a)) ?? "";
 t("Entregas: o cartão abre o console; o resumo da nuvem segue no mesmo cartão; o aviso diz onde e como entra", entregas?.destino === LOCAIS[0] && entregas.subs.some(([, u]) => u === "/operacao-real#/entregas?unidade=ITAIM") && entregas.subs.some(([, u]) => u === LOCAIS[1]) && /Abre só no computador do caixa e pede o código do seu perfil\./.test(hEnt) && !/Abre no sistema de origem/.test(hEnt));
-t("endereços internos são os que já existiam (operação, Entregas, histórico, usuários)", hrefs.filter(u => u.startsWith("/")).every(u => /^\/operacao-real#\/(copiloto\?unidade=ITAIM&menu=(agora|delivery|salao|gestao|previsao|relatorios|tvs|atendimento)(&salao_view=resultados)?|entregas\?unidade=ITAIM)$|^\/historico\?refino=periodo$|^\/usuarios$/.test(u)), hrefs.filter(u => u.startsWith("/")));
-t("TATÁ OS, Academia, Reservas, Avaliações e Portal Líderes nos endereços publicados", ["https://tata-os-p10-production.vercel.app/", "https://tata-academia-jogo.vercel.app/", "https://operacional.getin.app/", "https://tata-avaliacoes.pages.dev/", "https://lideres.tatasushi.tech/compliance/kpis/rh/escalas.html", "https://tata-house.github.io/"].every(u => hrefs.includes(u)));
+t("endereços internos são os que já existiam (operação, Entregas, histórico, usuários)", hrefs.filter(u => u.startsWith("/")).every(u => /^\/operacao-real#\/(copiloto\?unidade=ITAIM&menu=(agora|delivery|salao|gestao|previsao|relatorios|tvs|atendimento)(&salao_view=resultados)?|entregas\?unidade=ITAIM)$|^\/historico\?refino=periodo$|^\/usuarios$|^\/central\/(casa|avisos)$/.test(u)), hrefs.filter(u => u.startsWith("/")));
+t("TATÁ OS, Academia, Reservas, TATÁ Avaliação, TATÁ Seleção e TATÁ House nos endereços publicados", ["https://tata-os-p10-production.vercel.app/", "https://tata-academia-jogo.vercel.app/", "https://operacional.getin.app/", "https://tata-avaliacoes.pages.dev/", "https://www.tata-selecao.workers.dev/gestao/login", "https://tata-house.github.io/"].every(u => hrefs.includes(u)));
+t("independência do TATÁ Plus: nenhum link, atalho ou endereço do Portal Líderes em perfil nenhum", hrefs.every(u => !/lideres\.tatasushi|tata ?plus/i.test(u)) && !/lideres\.tatasushi/i.test(JSON.stringify(K.CARTOES)), hrefs.filter(u => /lideres/.test(u)));
 const modelo = fs.readFileSync(path.join(ativos, "central.html"), "utf8");
 let erro = null; try { K.htmlCentral(modelo, "admin") } catch (e) { erro = e.message }
 t("modelo com perfil fora da lista é recusado", erro === "PERFIL");
@@ -64,7 +68,7 @@ c = camada(async () => "delivery"); r = await pedir(c, "/central"); let h = awai
 t("/central com Delivery → 200 com os cartões do Delivery e o perfil na página", r.status === 200 && h.includes('data-perfil="delivery"') && h.includes('data-cartao="entregas"') && !h.includes('data-cartao="gestao"') && !h.includes('data-cartao="caixa"') && !h.includes("<!--CARTOES-->"));
 t("/central: CSP própria (script só do site, fonte embutida, sem frame) e sem cache", r.headers.get("Content-Security-Policy") === C.CSP_CENTRAL && /script-src 'self';/.test(C.CSP_CENTRAL) && /frame-ancestors 'none'/.test(C.CSP_CENTRAL) && !/unsafe-eval|script-src[^;]*unsafe-inline/.test(C.CSP_CENTRAL) && r.headers.get("Cache-Control") === "private, no-store" && r.headers.get("X-Frame-Options") === "DENY");
 c = camada(async () => "dono"); r = await pedir(c, "/central"); h = await r.text();
-t("/central com o dono → todos os 13 cartões", (h.match(/data-cartao="/g) || []).length === 13 && h.includes('href="/usuarios"'));
+t("/central com o dono → todos os 16 cartões", (h.match(/data-cartao="/g) || []).length === 16 && h.includes('href="/usuarios"'));
 c = camada(async () => { throw new Error("D1") }); r = await pedir(c, "/central");
 t("/central com falha ao decidir o perfil → 503, sem chamar a u", r.status === 503 && chamadas.length === 0 && /seguem funcionando/.test(await r.text()));
 c = camada(async () => "atendimento"); r = await pedir(c, "/central");
@@ -192,7 +196,7 @@ t("endereços antigos: Gestão, Etiquetas (TATÁ OS) e TVs continuam abrindo o m
 const js = fs.readFileSync(path.join(ativos, "operacao-real.js"), "utf8");
 t("operação: a página continua tratando os menus antigos (gestao, tvs, etiquetas)", /menu==='gestao'/.test(js) && /managementHub\(v,menu\)/.test(js));
 const cj = fs.readFileSync(path.join(ativos, "central.js"), "utf8");
-t("central.js: só lê (GET de /api/operacao-real e /api/previsao-diaria), sem POST, cookie, storage de escrita ou token", !/method\s*:|POST|document\.cookie|setItem|Authorization|Bearer/.test(cj) && (cj.match(/fetch\(/g) || []).length === 2);
+t("central.js: só lê (GET de /api/operacao-real, /api/previsao-diaria e /api/central/casa), sem POST, cookie, storage de escrita ou token", !/method\s*:|POST|document\.cookie|setItem|Authorization|Bearer/.test(cj) && (cj.match(/fetch\(/g) || []).length === 3 && [...cj.matchAll(/fetch\('([^']+)'/g)].map(m => m[1].split('?')[0]).sort().join() === "/api/central/casa,/api/operacao-real,/api/previsao-diaria");
 t("central.js: estação touch só segue com ?inicio e só para estação cujo cartão o perfil tem", /q\.has\('inicio'\)/.test(cj) && /document\.querySelector\('\[data-cartao="'\+alvo\[0\]\+'"\]'\)/.test(cj));
 
 console.log((ok === n ? "APROVADO " : "REPROVADO ") + ok + "/" + n);

@@ -18,7 +18,9 @@ export const ACADEMIA='https://tata-academia-jogo.vercel.app/';
 export const RESERVAS='https://operacional.getin.app/';
 export const AVALIACOES='https://tata-avaliacoes.pages.dev/';
 export const HOUSE='https://tata-house.github.io/';
-const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
+// 09/12-af (missão Central): a Central não depende mais do TATÁ Plus (Portal Líderes): nenhum link, atalho ou dado dele.
+// O cardápio do dia vem do TATÁ House (leitura pública do próprio House, só leitura); os avisos são próprios da Central.
+export const SELECAO='https://www.tata-selecao.workers.dev/gestao/login';
 // Q-045 (César, 09/12): Entregas pelo menu principal abre o console de verdade, não um resumo. O console mora só no
 // computador do caixa (a 5195 escuta em 127.0.0.1; nada é exposto): o link só abre lá, em aba nova, sem Referer e sem
 // código, token ou sessão no endereço. Quem entra é o próprio console, com o código de cada perfil (operador, motoboy,
@@ -29,7 +31,7 @@ export const LOCAIS=Object.freeze([CONSOLE_ENTREGAS,CENTRAL_ENTREGAS]);
 
 // [id, grupo, título, descrição, destino|null, perfis, sublinks[[rótulo, url, perfis?]], origem externa?]
 export const CARTOES=Object.freeze([
- ['delivery-os','operacao','Delivery OS','Operação em tempo real: Agora, praças, pedidos, prioridades, montagem, sacolas, impressões, SAC, automações iFood e avisos.',null,TODOS,[],false],
+ ['delivery-os','operacao','Delivery OS','Operação em tempo real: Agora, praças, pedidos, prazos, montagem, sacolas, impressões e SAC.',null,TODOS,[],false],
  ['entregas','operacao','Entregas','Console de Entregas: despacho, viagens, motoboys, mapa e GPS, com as funções do seu perfil.',CONSOLE_ENTREGAS,['dono','gerencia','delivery'],[['Central de acompanhamento',CENTRAL_ENTREGAS],['Resumo na nuvem · qualquer aparelho','/operacao-real#/entregas?unidade=ITAIM']],false],
  ['salao','operacao','Salão','Mesas, comandas, equipe e resultados do salão.',op('salao'),['dono','gerencia','salao'],[],false],
  ['tata-os','operacao','TATÁ OS','Recebimento, custódia, estoque, validade e etiquetas.',TATA_OS,TODOS,[['Treinamento de etiquetas',TATA_OS+'training.html'],['Rastreabilidade · Raio-X',TATA_OS+'object-passport.html']],true],
@@ -39,11 +41,14 @@ export const CARTOES=Object.freeze([
  ['previsoes','gestao','Previsões','Previsão do turno pelo motor preditivo, por canal e produto.',op('previsao'),GESTAO,[],false],
  ['reservas','gestao','Reservas','Get In, com a própria sessão. A contagem do dia (só números) aparece em Previsões; nome, mesa e telefone ficam no Get In.',RESERVAS,GESTAO,[],true],
  ['relatorios','gestao','Relatórios','Relatórios do turno e histórico por período.',op('relatorios'),GESTAO,[['Histórico','/historico?refino=periodo'],['Resultados do salão',op('salao')+'&salao_view=resultados']],false],
- ['avaliacoes','gestao','Avaliações','Avaliações semanais do iFood por unidade, com a equipe citada pelos clientes.',AVALIACOES,GESTAO,[['SAC do delivery',op('atendimento')]],true],
- ['equipe','gestao','Equipe','Escalas, comunicados, refeitório e TATÁ House, cada um com o seu acesso.',LIDERES+'rh/escalas.html',GESTAO,[['Comunicados',LIDERES+'rh/comunicacao.html'],['Refeitório · cardápio da semana',LIDERES+'tatahouse/cardapio.html'],['TATÁ House',HOUSE],['Usuários e acessos','/usuarios',['dono']]],true],
+ ['avaliacoes','gestao','TATÁ Avaliação','Avaliações dos clientes publicadas por semana, por unidade e canal.',AVALIACOES,GESTAO,[['SAC do delivery',op('atendimento')]],true],
+ ['selecao','gestao','TATÁ Seleção','Recrutamento: candidaturas, entrevistas e trajetória, com o login da Seleção.',SELECAO,GESTAO,[],true],
+ ['avisos','gestao','Avisos','Escrever avisos da gerência e escolher em quais telas aparecem.','/central/avisos',GESTAO,[],false],
+ ['usuarios','gestao','Usuários e acessos','Contas, perfis e módulos de cada pessoa.','/usuarios',['dono'],[],false],
+ ['equipe','casa','Hoje na casa','Cardápio do dia do TATÁ House, avisos da gerência e escalas.','/central/casa',TODOS,[['TATÁ House',HOUSE]],false],
  ['estacoes','gestao','Estações e Telas','Monitores touch e painéis das praças, com QR Code e link de cada um.',op('tvs'),['dono'],[],false]
 ]);
-export const GRUPOS=Object.freeze([['operacao','Operação'],['gestao','Gestão e inteligência']]);
+export const GRUPOS=Object.freeze([['operacao','Aplicativos'],['casa','Hoje na casa'],['gestao','Gestão e inteligência']]);
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);

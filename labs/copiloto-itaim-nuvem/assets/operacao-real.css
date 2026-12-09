@@ -734,3 +734,13 @@ body.ds.estacao-touch #tata-conversa button,body.ds.estacao-touch #tata-conversa
 body.ds.estacao-touch #tata-conversa .tata-painel__fechar{width:56px;height:56px}
 body.ds.estacao-touch #tata-conversa .tata-painel__campo input,body.ds.estacao-touch #tata-conversa .tata-painel__linha button{min-height:56px;height:56px}
 body.ds.estacao-touch #tata-conversa .tata-painel__linha button{width:56px}
+/* 09/12-af — mural de avisos da gerência nas estações (surfaces/mural-avisos.js): papel creme com alfinete, abaixo do
+   cabeçalho. Nunca o balão nem a cor das notificações da Kai; sem movimento. */
+#mural-avisos:empty{display:none}
+.mural{display:grid;gap:.4rem;margin:.6rem 0}
+.mural-aviso{display:flex;gap:.8rem;align-items:flex-start;padding:.75rem 1rem;border-radius:10px;background:#f2ebd9;color:#1c2a20;border-left:5px solid #ddd4bc}
+.mural-aviso--alta{border-left-color:#e0a25a}
+.mural-aviso__ic{flex:none;color:#3b5a44;margin-top:2px}
+.mural-aviso b{font-size:16px}.mural-aviso p{margin:.2rem 0;font-size:15px;line-height:1.45}.mural-aviso small{font-size:13px;color:#4c5d50}
+.mural-mais{margin:0;font-size:14px;color:#bfcbb2}
+body.ds .mural-aviso.mural-aviso p,body.ds .mural-aviso.mural-aviso b{color:#1c2a20}body.ds .mural-aviso.mural-aviso small{color:#4c5d50}

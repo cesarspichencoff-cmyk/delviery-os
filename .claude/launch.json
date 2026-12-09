@@ -1,31 +1,65 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "prototipo", "runtimeExecutable": "node", "runtimeArgs": ["tools/serve_prototipo.js"], "port": 5178 },
-    { "name": "v1", "runtimeExecutable": "node", "runtimeArgs": ["tools/servir_v1.js"], "port": 5179 },
+    {
+      "name": "prototipo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/serve_prototipo.js"
+      ],
+      "port": 5178
+    },
+    {
+      "name": "v1",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/servir_v1.js"
+      ],
+      "port": 5179
+    },
     {
       "name": "entregas-piloto",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["dist/tools/entregas_pilot_server.js"],
+      "runtimeArgs": [
+        "dist/tools/entregas_pilot_server.js"
+      ],
       "port": 5193
     },
     {
       "name": "product-system",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "ui:product"],
+      "runtimeArgs": [
+        "run",
+        "ui:product"
+      ],
       "port": 5290
     },
     {
       "name": "gestor-demand-lab",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["labs/gestor-demand-feed/run-lab.cjs", "--serve"],
+      "runtimeArgs": [
+        "labs/gestor-demand-feed/run-lab.cjs",
+        "--serve"
+      ],
       "port": 5296
     },
     {
       "name": "lab-operacao-viva-v4",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "ui:lab"],
+      "runtimeArgs": [
+        "run",
+        "ui:lab"
+      ],
       "port": 5291
+    },
+    {
+      "name": "central-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "labs/copiloto-itaim-nuvem/qa/preview-central.mjs",
+        "5310"
+      ],
+      "port": 5310
     }
   ]
 }

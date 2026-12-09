@@ -15,6 +15,7 @@
 // próprios), aparelhos vinculados e motoboys (no caixa) não passam por aqui.
 import {CARTOES,GRUPOS,PERFIS,MENU_DO_PERFIL,TATA_OS,ACADEMIA,RESERVAS,AVALIACOES,HOUSE,LOCAIS} from './central-cartoes-v.mjs';
 import {CSP_CENTRAL,EQUIPE} from './central-v.mjs';
+import {iconeTata} from './icones-tata.mjs';
 
 export const EDITAVEIS=Object.freeze(['delivery-os','entregas','salao','previsoes','gestao','relatorios','tata-os','caixa','academia','reservas','avaliacoes','equipe']);
 /** Só para gerência individual: dados de gestão e o aviso do caixa não vão para estação coletiva. */
@@ -29,7 +30,6 @@ export const META=Object.freeze(['schema','unit','demonstracao','somente_leitura
 export const SECAO=Object.freeze({dispatch_overview:'entregas',salao:'salao'});
 export const DELIVERY=Object.freeze(['delivery_health','forecast','setorial','setorial_reference_at','operational_daily','channel_counts','gestor_daily','gestor_status','action_status','order_context','packaging_advice','box_references','revision_observations','commercial_consultation','motoboys_tv','production_tv','delivery','atendimento']); // atendimento (Q-046, 09/12-y): contagens e códigos iFood, sem dado pessoal
 
-const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
 /** [nome, como a autorização funciona, o que vale dentro do app, onde administrar (url|null)] — o que a página mostra. */
 export const CAMADAS=Object.freeze({
  'delivery-os':['Delivery OS','Imposto aqui: sem ele, a página e os dados da operação são recusados, salvo as seções de Salão ou Entregas que a pessoa tiver.','Leitura, sem autoridade operacional: Pronto, avisos, TVs e ingestão seguem só do dono.',null],
@@ -42,8 +42,8 @@ export const CAMADAS=Object.freeze({
  'tata-os':['TATÁ OS','Administrado no TATÁ OS: esconder o cartão não tira o acesso. Os papéis (Admin, RT, Operador) vivem no banco do TATÁ OS, e não há tela de usuários publicada.','Papéis do TATÁ OS.',null],
  'academia':['TATÁ Academia','Administrado na Academia (apelido + PIN): esconder o cartão não tira o acesso.','Painel da gerência da Academia.',ACADEMIA+'gerencia.html'],
  'reservas':['Reservas','Administrado no Get In (login próprio): esconder o cartão não tira o acesso.','As do Get In.',RESERVAS],
- 'avaliacoes':['Avaliações','A página é pública; a área /admin é liberada pelo Cloudflare Access (Zero Trust › Access › Applications).','As da área /admin.',AVALIACOES+'admin/'],
- 'equipe':['Equipe','Portal Líderes com portão próprio e TATÁ House com PIN por função: esconder o cartão não tira o acesso.','As de cada portal.',LIDERES+'rh/escalas.html']
+ 'avaliacoes':['TATÁ Avaliação','A página é pública; a área /admin é liberada pelo Cloudflare Access (Zero Trust › Access › Applications).','As da área /admin.',AVALIACOES+'admin/'],
+ 'equipe':['Hoje na casa','Imposto aqui: sem ele, o cardápio do dia e os avisos da gerência não saem para a pessoa. O TATÁ House continua com o PIN por função dele.','Leitura do cardápio do TATÁ House e dos avisos; nada é escrito no House.',null]
 });
 const TIPO={'delivery-os':'aqui','entregas':'aqui','salao':'aqui','previsoes':'aqui','gestao':'aqui','relatorios':'aqui','caixa':'local','tata-os':'origem','academia':'origem','reservas':'origem','avaliacoes':'origem','equipe':'origem'};
 export const PERFIL_ROTULO=Object.freeze({gerencia:'Gerência individual',delivery:'Estação Delivery',salao:'Estação Salão',sushi:'Estação Sushi',bar:'Estação Bar'});
@@ -90,28 +90,48 @@ const op=menu=>'/operacao-real#/copiloto?unidade=ITAIM&menu='+menu;
 // Q-045 (09/12): o console de Entregas (127.0.0.1:5195, só no caixa) abre como origem própria: aba nova, sem Referer.
 const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);
 const ancora=(url,conteudo,cls)=>'<a class="'+cls+'" href="'+esc(url)+'"'+(externo(url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+conteudo+'</a>';
-const NO_CAIXA='<small>Abre só no computador do caixa e pede o código do seu perfil.</small>';
+const NO_CAIXA='<small class="central-app__nota">No caixa<span class="vh">: Abre só no computador do caixa e pede o código do seu perfil.</span></small>';
 
-/** Cartões que a pessoa vê, na ordem fixa da v. O de usuários aponta para a administração nova (só o dono). */
+/** Cartões que a pessoa vê, na ordem fixa do catálogo. Usuários e acessos aponta para a administração nova (só o dono). */
 export function cartoesW(perfil,mods){
  if(!PERFIS.includes(perfil))return [];
+ const adm=u=>u==='/usuarios'?'/central/usuarios':u;
  return CARTOES.filter(c=>mods.has(c[0])).map(([id,grupo,titulo,texto,destino,,subs,ext])=>({id,grupo,titulo,texto,
-  destino:id==='delivery-os'?op(MENU_DO_PERFIL[perfil]):destino,
-  subs:subs.filter(s=>!s[2]||s[2].includes(perfil)).map(([r,u])=>[r,u==='/usuarios'?'/central/usuarios':u]),externo:ext}));
+  destino:id==='delivery-os'?op(MENU_DO_PERFIL[perfil]):destino&&adm(destino),
+  subs:subs.filter(s=>!s[2]||s[2].includes(perfil)).map(([r,u])=>[r,adm(u)]),externo:ext}));
 }
-function cartao(c){
- const sub=c.subs.length?'<span class="central-cartao__subs">'+c.subs.map(([r,u])=>ancora(u,esc(r),'central-sub')).join('')+'</span>':'';
- const origem=c.externo?'<small>Abre no sistema de origem, com o seu próprio acesso.</small>':LOCAIS.includes(c.destino)?NO_CAIXA:'';
- if(!c.destino)return '<article class="central-cartao central-cartao--local" data-cartao="'+c.id+'"><h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p></article>';
- return '<article class="central-cartao" data-cartao="'+c.id+'">'+ancora(c.destino,'<h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p>'+origem,'central-cartao__abrir')+sub+'</article>';
+// 09/12-af (missão Central, direção "Recepção" escolhida no Figma): três territórios, não uma grade de cartões iguais.
+//   Aplicativos: discos grandes para toque (lançador), com o estado vivo do app quando a leitura permite.
+//   Hoje na casa: cardápio do dia, avisos e escalas, preenchidos pela leitura própria (/api/central/casa).
+//   Gestão e inteligência: linhas com ícone, título e uma frase; a frase viva entra pela mesma leitura.
+// Cada item continua com data-cartao (a estação touch e a Kai usam isso) e com o mesmo destino e a mesma regra de abertura.
+export const ICONE_DO_CARTAO=Object.freeze({'delivery-os':'delivery',entregas:'entregas',salao:'salao','tata-os':'tata-os',caixa:'caixa',academia:'academia',equipe:'cardapio',gestao:'gestao',previsoes:'previsoes',relatorios:'relatorios',reservas:'reservas',avaliacoes:'avaliacao',selecao:'selecao',avisos:'avisos',usuarios:'usuarios',estacoes:'estacoes'});
+const ic=(id,t)=>iconeTata(ICONE_DO_CARTAO[id]??'seta',{tamanho:t});
+const marca=c=>c.externo?'<span class="central-externo" title="Abre no sistema de origem, com o seu próprio acesso.">'+iconeTata('externo',{tamanho:14})+'<span class="vh">Abre no sistema de origem, com o seu próprio acesso.</span></span>':'';
+const avisoCaixa=c=>LOCAIS.includes(c.destino)?NO_CAIXA:'';
+const subsHTML=c=>c.subs.length?'<span class="central-cartao__subs">'+c.subs.map(([r,u])=>ancora(u,esc(r),'central-sub')).join('')+'</span>':'';
+function app(c){
+ const corpo='<span class="central-app__disco">'+ic(c.id,30)+'</span><span class="central-app__nome">'+esc(c.titulo)+marca(c)+'</span>'+avisoCaixa(c)+'<span class="central-app__estado" data-estado-app="'+c.id+'"></span><span class="vh">'+esc(c.texto)+'</span>';
+ if(!c.destino)return '<div class="central-app central-app--local" data-cartao="'+c.id+'" title="'+esc(c.texto)+'">'+corpo+'<small class="central-app__nota">Só no caixa</small></div>';
+ return ancora(c.destino,corpo,'central-app" data-cartao="'+c.id);
 }
-/** A Central da pessoa: cartões pelos módulos efetivos e a lista deles no body, para a Kai cortar igual. */
+function linha(c){
+ const corpo='<span class="central-linha__ic">'+ic(c.id,22)+'</span><span class="central-linha__t"><b>'+esc(c.titulo)+marca(c)+'</b><small data-vivo="'+c.id+'">'+esc(c.texto)+'</small></span>'+iconeTata('seta',{tamanho:18,classe:'central-linha__seta'});
+ return '<div class="central-linha-item" data-item="'+c.id+'">'+ancora(c.destino,corpo,'central-linha" data-cartao="'+c.id)+subsHTML(c)+'</div>';
+}
+function casa(c){
+ const cel=(id,icone,titulo,ancoraUrl)=>'<a class="central-cel" href="'+esc(ancoraUrl)+'" data-casa="'+id+'"><span class="central-cel__ic">'+iconeTata(icone,{tamanho:22})+'</span><span class="central-cel__t"><b>'+titulo+'</b><span class="central-cel__valor" data-casa-valor="'+id+'">Lendo…</span><small data-casa-fonte="'+id+'"></small></span></a>';
+ return '<div class="central-casa" data-cartao="'+c.id+'">'+cel('cardapio','cardapio','Refeitório',c.destino+'#cardapio')+cel('avisos','avisos','Avisos',c.destino+'#avisos')+cel('escalas','escalas','Equipe de hoje',c.destino+'#escalas')+'</div>'+subsHTML(c);
+}
+const FORMA={operacao:x=>'<nav class="central-apps" aria-label="Aplicativos">'+x.map(app).join('')+'</nav>'+(x.some(c=>c.subs.length)?'<p class="central-atalhos">'+x.filter(c=>c.subs.length).map(c=>'<span data-atalhos="'+c.id+'"><b>'+esc(c.titulo)+'</b>'+subsHTML(c)+'</span>').join('')+'</p>':''),
+ casa:x=>x.map(casa).join(''),gestao:x=>'<div class="central-lista">'+x.map(linha).join('')+'</div>'};
+/** A Central da pessoa: territórios pelos módulos efetivos e a lista deles no body, para a Kai cortar igual. */
 export function htmlCentralW(modelo,perfil,mods){
  if(!PERFIS.includes(perfil))throw new Error('PERFIL');
  if(modelo.split('<!--CARTOES-->').length!==2||modelo.split('data-perfil=""').length!==2)throw new Error('MODELO');
  const cs=cartoesW(perfil,mods),lista=[...mods].filter(m=>CARTOES.some(c=>c[0]===m)).sort().join(' ');
- const grupos=GRUPOS.map(([g,nome])=>{const x=cs.filter(c=>c.grupo===g);return x.length?'<section class="central-grupo" data-grupo="'+g+'"><h2>'+nome+'</h2><div class="central-grade">'+x.map(cartao).join('')+'</div></section>':''}).join('');
- return modelo.replace('data-perfil=""',()=>'data-perfil="'+perfil+'" data-modulos="'+lista+'"').replace('<!--CARTOES-->',()=>grupos);
+ const grupos=GRUPOS.map(([g,nome])=>{const x=cs.filter(c=>c.grupo===g);return x.length?'<section class="central-grupo central-grupo--'+g+'" data-grupo="'+g+'"><h2>'+nome+'</h2>'+FORMA[g](x)+'</section>':''}).join('');
+ return modelo.replace('data-perfil=""',()=>'data-perfil="'+perfil+'" data-modulos="'+lista+'"').replace('<!--CARTOES-->',()=>'<div class="central-territorios">'+grupos+'</div>');
 }
 
 // ───────────────────────── respostas ─────────────────────────
@@ -267,7 +287,9 @@ export function acessosW(base,deps){
   return pagina(200,'Usuários e acessos','<p><a href="/central">← Central</a> · <a href="/usuarios">Pedidos (endereço antigo)</a></p>'+aviso+camadas+pend+criar+'<h2>Contas</h2>'+C.map(contaHTML).join('')+historico);
  }
 
- return {async fetch(req,env,ctx){
+ /** 09/12-af: quem é a pessoa e quais módulos valem para ela (a MESMA regra da Central), para as rotas novas da Central. */
+ async function quem(req,env,ctx){const ps=await pessoa(req,env,ctx);if(!ps.perfil)return null;return {...ps,mods:ps.perfil==='dono'?padrao('dono'):efetivos(ps.perfil,await linhas(env,ps.username))}}
+ return {quem,async fetch(req,env,ctx){
   const p=new URL(req.url).pathname,leitura=req.method==='GET'||req.method==='HEAD';
   if(p==='/central/usuarios')return admin(req,env,ctx);
   if(leitura&&(p==='/central'||p==='/central.html'))return central(req,env,ctx);

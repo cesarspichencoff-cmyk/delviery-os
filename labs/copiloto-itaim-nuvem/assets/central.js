@@ -4,6 +4,7 @@
 // Se qualquer leitura falhar, os cartões seguem funcionando e a Kai diz que está sem leitura (nunca "tudo certo").
 import {kaiHTML,controlarKai} from './surfaces/tata-kai.js';
 import {leituraCentral,aceitar} from './inteligencia-tata.js';
+import {estadoDelivery} from './surfaces/janela-delivery.js';
 
 const CHAVE_ESTACAO='tata.itaim.estacao-touch';
 const ESTACAO={'touch-salao':['salao','/operacao-real#/copiloto?unidade=ITAIM&menu=salao'],'touch-delivery':['delivery-os','/operacao-real#/copiloto?unidade=ITAIM&menu=delivery']};
@@ -50,7 +51,43 @@ function desenhar(r){
  if(limites.length)partes.push('<p>Limites</p><ul>'+limites.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>');
  if(r.sem_fonte.length)partes.push('<p>Cruzamentos ainda sem fonte conectada</p><ul>'+r.sem_fonte.map(x=>'<li><strong>'+esc(x.cruzamento)+':</strong> '+esc(x.motivo)+'</li>').join('')+'</ul>');
  $('central-kai-fontes-corpo').innerHTML=partes.join('');$('central-kai-fontes').hidden=!partes.length;
+ estadoApps();
 }
+
+// 3. (09/12-af) Estado vivo sob o disco do Delivery OS: o MESMO estado da tela do Delivery e da Kai (janela-delivery.js).
+const CURTO={PAUSA_PROGRAMADA:'Pausa programada',RETOMANDO:'Retomando',FALHA_DE_LEITURA:'Sem leitura',LEITOR_EM_DIA:'Lendo',SEM_PEDIDOS:'Sem pedidos',COM_PEDIDOS:'Com pedidos'};
+function estadoApps(){
+ const el=document.querySelector('[data-estado-app="delivery-os"]');if(!el)return;
+ let e=null;try{e=ultima&&viva(ultima,Date.now())?estadoDelivery(ultima,Date.now()):null}catch{e=null}
+ el.textContent=e?CURTO[e.estado]??'':'';el.title=e?.texto??'';
+}
+
+// 4. (09/12-af) Hoje na casa e frases vivas da Gestão: uma leitura própria (/api/central/casa), a cada 10 min. Sem leitura,
+//    cada célula diz que não leu; nada fica na tela como se fosse de agora.
+const CASA_MS=600000,hm=ms=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(ms);
+const dm=d=>typeof d==='string'?d.slice(8,10)+'/'+d.slice(5,7):'';
+function celula(id,valor,fonte,estado){const v=document.querySelector('[data-casa-valor="'+id+'"]'),f=document.querySelector('[data-casa-fonte="'+id+'"]');if(!v)return;v.textContent=valor;if(estado)v.dataset.estado=estado;else delete v.dataset.estado;if(f)f.textContent=fonte??''}
+export function desenharCasa(j){
+ const c=j?.cardapio;
+ if(!j||!c||c.estado==='indisponivel')celula('cardapio','Sem leitura do TATÁ House agora','Confira no próprio House','falha');
+ else if(c.estado==='sem_cardapio')celula('cardapio','Sem cardápio no House para esta semana','TATÁ House','vazio');
+ else celula('cardapio',[c.hoje.principal,c.hoje.guarnicao,c.hoje.guarnicaoFixa].filter(Boolean).join(', '),'TATÁ House · '+(c.etapa_rotulo??'etapa não informada')+(c.sincronizado_em?' · sincronizado '+hm(c.sincronizado_em):'')+(c.mudancas?.length?' · mudou':''));
+ const av=j?.avisos;
+ if(!Array.isArray(av))celula('avisos','Sem leitura dos avisos agora',null,'falha');
+ else if(!av.length)celula('avisos','Nenhum aviso em vigor','Avisos da gerência','vazio');
+ else celula('avisos',av[0].titulo+(av.length>1?' · e mais '+(av.length-1):''),(av.some(a=>a.prioridade==='alta')?'Prioridade · ':'')+'Avisos da gerência');
+ celula('escalas','Escala ainda não ligada à Central','Planejada ≠ presença · falta autorização','vazio');
+ const al=document.querySelector('[data-vivo="avaliacoes"]'),a=j?.avaliacao;
+ if(al&&a){if(a.estado==='ok'){al.textContent='Última semana publicada: '+dm(a.inicio)+'–'+dm(a.fim)+' · '+a.total+' avaliações'+(a.nota_media?' · nota '+String(a.nota_media).replace('.',','):'')+(a.semanas_sem_publicar>=1?' · '+a.semanas_sem_publicar+(a.semanas_sem_publicar===1?' semana':' semanas')+' sem publicar':'');al.dataset.vivoEstado=a.semanas_sem_publicar>=2?'atencao':''}else al.textContent='Sem leitura da TATÁ Avaliação agora.'}
+}
+let casaEm=0;
+async function lerCasa(){
+ if(!document.querySelector('[data-cartao="equipe"]')||document.visibilityState!=='visible'||Date.now()-casaEm<CASA_MS-1000)return;casaEm=Date.now();
+ let j=null;try{const r=await fetch('/api/central/casa',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(12000)});j=r.ok?await r.json():null}catch{j=null}
+ desenharCasa(j);
+}
+void lerCasa();setInterval(()=>void lerCasa(),CASA_MS);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void lerCasa()});
 
 async function lerPrevisao(now){
  if(!comPrevisao||now-previsaoEm<PREVISAO_MS)return;

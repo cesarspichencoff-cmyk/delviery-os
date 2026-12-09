@@ -35,3 +35,104 @@
 .central-rodape{margin:2rem 0 1.5rem;font-size:14px;color:var(--org-verde-texto-3,#8fa588)}
 @media (max-width:640px){.central-kai{grid-template-columns:1fr}.central-kai__voz{grid-row:auto}.central-kai__itens,.central-kai__fontes{grid-column:1}}
 @media (prefers-reduced-motion:reduce){.central *{transition:none!important;animation:none!important}}
+/* 09/12-af — direção "Recepção" (Figma, TATÁ Central — direções 09/12): três territórios em vez de uma grade de cartões
+   iguais. Aplicativos = lançador de discos para toque (mín. 68 px); Hoje na casa = células editoriais com Spectral;
+   Gestão = linhas de 60 px com ícone. Ícones: surfaces/icones-tata.js (uma família, traço 1,75, currentColor). Só tokens
+   do Organismo. Movimento: só a resposta ao toque (var(--org-resposta)); nada pulsa sozinho. */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.central-territorios{display:grid;gap:0 4rem;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1000px){.central-territorios{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"apps gestao" "casa gestao";align-items:start}
+ .central-grupo--operacao{grid-area:apps}.central-grupo--casa{grid-area:casa}.central-grupo--gestao{grid-area:gestao}}
+.central-grupo h2{font-family:var(--org-interface,system-ui);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--org-verde-texto-3,#8fa588);margin:0 0 .9rem}
+.central-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem .6rem}
+@media (min-width:700px){.central-apps{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.central-app,body.ds a.central-app{display:flex;flex-direction:column;align-items:center;gap:.45rem;min-height:110px;padding:.2rem;text-decoration:none;color:var(--org-creme-2,#efe6d3);font-size:14px;text-align:center;border-radius:var(--org-raio,16px);-webkit-tap-highlight-color:transparent}
+.central-app__disco{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:var(--org-vivo,#8cc63f);background:linear-gradient(160deg,var(--org-linha-fraca,#1b3527),var(--org-painel-base,#0e2016));border:1px solid var(--org-linha-forte,#2c5940);box-shadow:0 14px 30px -18px #000;transition:transform var(--org-resposta,120ms) var(--org-resposta-easing,ease),border-color var(--org-resposta,120ms)}
+.central-app:hover .central-app__disco,.central-app:focus-visible .central-app__disco{border-color:var(--org-vivo-borda-forte,rgba(140,198,63,.62))}
+.central-app:active .central-app__disco{transform:scale(.96)}
+.central-app:focus-visible{outline:2px solid #b4e8c4;outline-offset:2px}
+.central-app__nome{display:inline-flex;align-items:center;gap:.25rem;line-height:1.2}
+.central-app__estado{font-size:13px;color:var(--org-verde-texto-2,#a8bca0);min-height:1em}
+.central-app--local .central-app__disco{background:transparent;border-style:dashed;color:var(--org-verde-texto-3,#8fa588)}
+.central-app__nota{font-size:13px;color:var(--org-verde-texto-4,#7e9478)}
+.central-externo{display:inline-flex;color:var(--org-verde-texto-4,#7e9478)}
+.central-atalhos{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;margin:.8rem 0 0;font-size:14px;color:var(--org-verde-texto-3,#8fa588)}
+.central-atalhos>span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 .2rem}.central-atalhos b{font-weight:600;color:var(--org-verde-texto-2,#a8bca0);margin-right:.2rem}
+.central-atalhos .central-cartao__subs{border:0;display:inline-flex;flex-wrap:wrap}
+.central-atalhos .central-sub,body.ds .central-atalhos a.central-sub{min-height:44px;padding:0 .5rem;flex:none;border:0;color:var(--org-verde-texto,#bfcbb2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--org-linha-clara,#3e6b4f)}
+.central-casa{display:flex;flex-direction:column}
+.central-cel,body.ds a.central-cel{display:flex;gap:.9rem;padding:.95rem .2rem;border-top:1px solid var(--org-linha-fraca,#1b3527);text-decoration:none;color:inherit;min-height:64px}
+.central-cel:last-child{border-bottom:1px solid var(--org-linha-fraca,#1b3527)}
+.central-cel:focus-visible{outline:2px solid #b4e8c4;outline-offset:-2px}
+.central-cel__ic,.central-linha__ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--org-vivo,#8cc63f);background:var(--org-vivo-veu,rgba(140,198,63,.1))}
+.central-cel__t{display:flex;flex-direction:column;min-width:0}
+.central-cel__t b{font-size:16px;font-weight:650;color:var(--org-creme,#f2ebd9)}
+.central-cel__valor{font-family:var(--org-serifa,Georgia,serif);font-size:19px;line-height:1.3;margin:.1rem 0 .2rem;color:var(--org-creme,#f2ebd9);overflow-wrap:anywhere}
+.central-cel__valor[data-estado=falha]{font-family:var(--org-interface,system-ui);font-size:15px;color:var(--org-falha-texto,#c3cdd4)}
+.central-cel__valor[data-estado=vazio]{font-family:var(--org-interface,system-ui);font-size:15px;color:var(--org-verde-texto-2,#a8bca0)}
+.central-cel__t small{font-family:var(--org-mono,monospace);font-size:12px;letter-spacing:.02em;color:var(--org-verde-texto-4,#7e9478)}
+.central-lista{display:flex;flex-direction:column}
+.central-linha-item{border-top:1px solid var(--org-linha-fraca,#1b3527)}
+.central-linha-item:last-child{border-bottom:1px solid var(--org-linha-fraca,#1b3527)}
+.central-linha,body.ds a.central-linha{display:flex;align-items:center;gap:.9rem;min-height:64px;padding:.55rem .2rem;text-decoration:none;color:var(--org-creme,#f2ebd9)}
+.central-linha:hover,.central-linha:focus-visible{background:var(--org-vivo-veu,rgba(140,198,63,.06))}
+.central-linha:focus-visible{outline:2px solid #b4e8c4;outline-offset:-2px}
+.central-linha__t{flex:1;display:flex;flex-direction:column;min-width:0}
+.central-linha__t b{display:inline-flex;align-items:center;gap:.3rem;font-size:16px;font-weight:650}
+.central-linha__t small{font-size:14px;line-height:1.35;color:var(--org-verde-texto-2,#a8bca0);margin-top:.1rem}
+.central-linha__t small[data-vivo-estado=atencao]{color:var(--org-ambar-texto,#e7c089)}
+.central-linha__seta{flex:none;color:var(--org-verde-texto-5,#68866c)}
+.central-linha-item .central-cartao__subs{border:0;padding:0 0 .5rem 3.3rem;gap:.2rem .9rem}
+.central-linha-item .central-sub,body.ds .central-linha-item a.central-sub{flex:none;min-height:40px;padding:0;border:0;font-size:14px;color:var(--org-verde-texto,#bfcbb2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--org-linha-clara,#3e6b4f)}
+/* páginas próprias da Central: Hoje na casa e Avisos */
+.central-pagina .central-org{max-width:860px;padding:0 1rem 3rem}
+.central-topo{display:flex;justify-content:space-between;align-items:center;min-height:56px;margin:.6rem 0 1rem}
+.central-voltar,body.ds a.central-voltar{display:inline-flex;align-items:center;gap:.3rem;min-height:44px;color:var(--org-verde-texto,#bfcbb2);text-decoration:none;font-size:15px}
+.central-voltar__ic{transform:scaleX(-1)}
+.central-mono{font-family:var(--org-mono,monospace);font-size:12px;letter-spacing:.12em;color:var(--org-verde-texto-3,#8fa588)}
+.central-h1{font-family:var(--org-serifa,Georgia,serif);font-weight:500;font-size:clamp(30px,5vw,42px);margin:0 0 1rem;color:var(--org-creme,#f2ebd9)}
+.central-h2{display:flex;align-items:center;gap:.5rem;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--org-verde-texto-3,#8fa588);margin:0 0 .8rem}.central-h2 svg{color:var(--org-vivo,#8cc63f)}
+.central-h3{font-size:15px;font-weight:650;margin:1.4rem 0 .6rem;color:var(--org-creme-2,#efe6d3)}
+.central-p{font-size:16px;line-height:1.5;color:var(--org-verde-texto,#bfcbb2);margin:0 0 .6rem}
+.central-falha{color:var(--org-falha-texto,#c3cdd4)}
+.central-fonte{font-family:var(--org-mono,monospace);font-size:12px;line-height:1.5;color:var(--org-verde-texto-4,#7e9478);margin:.6rem 0}
+.central-sobre{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--org-ambar-texto,#e7c089);margin:0 0 .3rem}
+.central-sec{padding:1.2rem 0 1.6rem;border-top:1px solid var(--org-linha-fraca,#1b3527)}
+.cardapio-hoje{padding:1.1rem 1.2rem;border-radius:var(--org-raio,16px);border:1px solid var(--org-linha,#1f3e2e);background:radial-gradient(120% 140% at 0% 0%,var(--org-painel-topo,#13291d),var(--org-palco,#0c1811))}
+.cardapio-hoje__principal{font-family:var(--org-serifa,Georgia,serif);font-size:clamp(26px,4.4vw,36px);line-height:1.15;margin:0 0 .7rem;color:var(--org-creme,#f2ebd9)}
+.cardapio-hoje__item{display:flex;gap:.8rem;align-items:baseline;margin:.25rem 0;font-size:17px;color:var(--org-creme-3,#e9e2ce)}
+.cardapio-hoje__item small{flex:none;width:8.5rem;font-size:13px;letter-spacing:.04em;color:var(--org-verde-texto-3,#8fa588)}
+.cardapio-mud{font-size:14px;color:var(--org-verde-texto-2,#a8bca0);margin:.4rem 0}.cardapio-mud ul{margin:.3rem 0;padding-left:1.1rem}.cardapio-mud s{color:var(--org-verde-texto-4,#7e9478)}
+.cardapio-semana{list-style:none;margin:0;padding:0}
+.cardapio-dia{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:.8rem;padding:.7rem .3rem;border-top:1px solid var(--org-linha-fraca,#1b3527)}
+.cardapio-dia--hoje{background:var(--org-vivo-veu,rgba(140,198,63,.1));border-radius:10px}
+.cardapio-dia__nome{display:flex;flex-direction:column;font-weight:650;font-size:15px;color:var(--org-creme-2,#efe6d3)}.cardapio-dia__nome small{font-family:var(--org-mono,monospace);font-weight:400;font-size:12px;color:var(--org-verde-texto-4,#7e9478)}
+.cardapio-dia__pratos{display:flex;flex-direction:column;min-width:0}.cardapio-dia__pratos b{font-family:var(--org-serifa,Georgia,serif);font-weight:500;font-size:18px;color:var(--org-creme,#f2ebd9)}
+.cardapio-dia__pratos span{font-size:14px;color:var(--org-verde-texto,#bfcbb2)}.cardapio-dia__pratos small{font-size:13px;color:var(--org-verde-texto-3,#8fa588)}
+.cardapio-prox summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--org-verde-texto,#bfcbb2)}
+/* avisos: papel creme, alfinete — nunca o balão nem a cor da Kai */
+.mural-aviso{display:flex;gap:.8rem;align-items:flex-start;padding:.85rem 1rem;margin:.5rem 0;border-radius:10px;background:var(--org-creme,#f2ebd9);color:#1c2a20;border-left:5px solid var(--org-creme-5,#ddd4bc)}
+.mural-aviso--alta{border-left-color:var(--org-ambar,#e0a25a)}
+.mural-aviso__ic{flex:none;color:#3b5a44;margin-top:2px}
+.mural-aviso b{font-size:16px}.mural-aviso p{margin:.2rem 0;font-size:15px;line-height:1.45}.mural-aviso small{font-size:13px;color:#4c5d50}
+.mural-admin form{margin:-.2rem 0 .8rem}
+.central-form{display:grid;gap:.9rem;padding:1rem 0 1.4rem}
+.central-form label{display:flex;flex-direction:column;gap:.3rem;font-size:14px;color:var(--org-verde-texto-2,#a8bca0)}
+.central-form input:not([type=checkbox]):not([type=radio]),.central-form textarea{font:inherit;font-size:16px;color:var(--org-creme,#f2ebd9);background:var(--org-palco,#0c1811);border:1px solid var(--org-linha-forte,#2c5940);border-radius:10px;padding:.7rem .8rem;min-height:48px}
+.central-form fieldset{border:1px solid var(--org-linha,#1f3e2e);border-radius:10px;display:flex;flex-wrap:wrap;gap:.2rem 1rem;padding:.5rem .8rem}
+.central-form legend{font-size:13px;color:var(--org-verde-texto-3,#8fa588);padding:0 .3rem}
+.central-check,.central-form label.central-check{flex-direction:row;align-items:center;min-height:44px;font-size:15px;color:var(--org-creme-2,#efe6d3)}
+.central-check input{width:22px;height:22px;accent-color:#8cc63f}
+.central-form__datas{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.central-botao{font:inherit;font-weight:650;font-size:16px;min-height:52px;padding:0 1.4rem;border-radius:999px;border:0;background:var(--org-vivo,#8cc63f);color:var(--org-vivo-tinta,#0b1a11);cursor:pointer;justify-self:start}
+.central-botao--discreto{min-height:44px;background:transparent;border:1px solid var(--org-linha-clara,#3e6b4f);color:var(--org-creme-2,#efe6d3)}
+@media (min-width:1000px){.central-territorios{grid-template-rows:auto 1fr}}
+.central-app__nome{display:inline;line-height:1.25}.central-app__nome .central-externo{display:inline-flex;vertical-align:-2px;margin-left:.2rem}
+.central-grupo--casa .central-cartao__subs{border:0;padding:.5rem 0 0;display:flex;gap:1rem}
+.central-grupo--casa .central-sub,body.ds .central-grupo--casa a.central-sub{flex:none;min-height:44px;padding:0;border:0;color:var(--org-verde-texto,#bfcbb2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--org-linha-clara,#3e6b4f)}
+.central-atalhos{gap:.1rem 1.2rem}.central-atalhos .central-sub,body.ds .central-atalhos a.central-sub{min-height:40px;padding:0 .35rem}
+/* af: as páginas próprias herdam regras de título/parágrafo do .org; aqui a hierarquia da Central vence */
+.central-pagina .org .central-h2,.central-pagina .org .central-h3{font-family:var(--org-interface,system-ui)}
+.central-pagina .org .central-h3{letter-spacing:0;font-weight:650}
+.central-pagina .org .central-sobre{color:var(--org-ambar-texto,#e7c089)}
+body.ds .mural-aviso.mural-aviso p,body.ds .mural-aviso.mural-aviso b{color:#1c2a20}body.ds .mural-aviso.mural-aviso small{color:#4c5d50}
