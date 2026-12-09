@@ -190,6 +190,8 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Volta da ab | `wrangler versions deploy ea8f9d38-4791-4f05-b335-c198557ed910@100% --config wrangler.revisao-0912-aa.json` (a tabela pode ficar: a aa não a lê) |
 | Revisão ac (Q-049) | **no ar desde 09/12, 13h45**, `cb9ab068-98e6-4f4c-9aea-de1f195b82a2` (D145; recibo `RECIBO_REVISAO_0912_AC.json`): sequência Teknisa com o aviso “complementos não conferidos”; contrato aceita só essa classe a mais |
 | Volta da ac | `wrangler versions deploy a065b7b1-a167-4c5d-84b0-78c2d16f78f8@100% --config wrangler.revisao-0912-ab.json` |
+| Revisão ad (reservas na Gestão) | **no ar desde 09/12, 14h30**, `999c6206-e1da-4574-bad6-598e0a274112` (D146; recibo `RECIBO_REVISAO_0912_AD.json`): reservas do Get In em Previsões, ao lado da previsão; cartão Reservas e `/eventos` no Get In |
+| Volta da ad | `wrangler versions deploy cb9ab068-98e6-4f4c-9aea-de1f195b82a2@100% --config wrangler.revisao-0912-ac.json` |
 | Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
@@ -244,6 +246,9 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    às 21h10 e 00h20 (só contagens). A nuvem e a Kai mostram a coleta mais recente de hoje e de amanhã, com a hora da
    coleta. Reserva feita depois da coleta não aparece; reserva não é comparecimento nem capacidade. O app antigo do Dia
    dos Namorados (Supabase pausado) não foi reativado.
+   Na Gestão, as contagens aparecem em Previsões (ad); o cartão Reservas e `/eventos` abrem o Get In. O motor
+   preditivo não usa reservas (`NOT_USED_UNCALIBRATED`): 16 dias de base não comprovam melhoria; capacidade segue sem
+   fonte (Q-009).
 6b. **Q-049 (D145):** a nuvem já mostra a sequência com o aviso “complementos não conferidos”; o produtor do caixa e a
    memória diária dos vínculos entram na janela noturna. Até lá, a tela fica como antes.
 7. **Cruzamentos sem fonte:** os 8 da §3 ficam declarados, sem estimativa.

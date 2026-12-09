@@ -4728,3 +4728,37 @@ borderô V2 e Gerencial V17 em cópias isoladas. Só o que exige a operação pa
 **Não comprovado:** a leitura autenticada da Kai no ar (não entro com senha de ninguém; provado na bancada e pela linha
 no D1); reservas feitas depois da coleta da véspera; comparecimento; cancelamento no Gestor novo; a Q-049 e a correção
 do SAC rodando no caixa.
+
+### D146 — Reservas do Get In na Gestão, sem tocar no motor preditivo; cartão Reservas e /eventos no Get In (revisão ad) (09/12/2026, 14h–14h35 SP)
+
+Pedido do César em 09/12: "Confirme se as reservas do Get In estão disponíveis também na Gestão e no motor preditivo
+[...]. Não invente relações nem altere o motor preditivo homologado sem comprovar melhoria. Confira também se o cartão
+Reservas da Central ainda aponta para o sistema antigo do Dia dos Namorados. Se estiver, substitua pela entrada correta
+das reservas atuais, respeitando as permissões."
+
+**O que estava (medido antes de mexer):**
+- Gestão: a tela Previsões já lia `/api/previsao-diaria`, que traz as reservas desde a ab, mas não as mostrava. O
+  bloco "Reservas visíveis" do painel por setor lê `setorial.contexto.reservations`, que nenhum produtor preenche.
+- Motor preditivo: o estudo homologado no caixa grava `context.reservations: NOT_USED_UNCALIBRATED`, e a previsão
+  de chegadas grava `external_context.reservations: null`. O motor não usa reservas.
+- Base para calibrar: 16 dias de agregado (25/11 a 10/12), de 0 a 36 pessoas por dia, só a coleta da véspera.
+  Isso dá cerca de 2 dias por dia da semana. Não há como comprovar melhoria; **o motor não foi alterado**.
+- Capacidade: continua sem fonte (Q-009). O cruzamento reservas × previsões × capacidade fica declarado, sem estimativa.
+- Cartão Reservas da Central: apontava para `tatasushireservas.vercel.app/login`, o app do Dia dos Namorados (Supabase
+  pausado). O ensaio achou um segundo atalho: a página `/eventos` (Gestão › Configurações › Eventos e reservas, só
+  gerência) abria o mesmo app.
+
+**O que mudou (revisão ad, `40287363` + `87f09753`, no ar `999c6206`, volta `cb9ab068`):**
+- Previsões: bloco "Reservas · Get In" ao lado da previsão, com hoje e amanhã, só contagens, a hora da coleta e os
+  limites (véspera; não é comparecimento nem capacidade; a previsão não usa reservas). A tela reaproveita a mesma
+  validação da Kai (`reservasDoDia`), sem regra nova. Ausência aparece como "sem leitura", nunca zero.
+- Inteligência da Central: os motivos de "reservas × previsões × capacidade" e "clima × reservas" passaram a dizer o
+  estado atual.
+- Cartão Reservas e `/eventos` abrem `https://operacional.getin.app/` ("Get In - Manager"), o mesmo endereço que a
+  coleta do caixa lê. Os perfis não mudaram (dono e gerência no cartão; `/eventos` depois do corte da gerência, 401
+  sem sessão). O Get In decide o acesso com o próprio login; mostrar o cartão não concede nada.
+- Provas: `reservas-gestao-ad` 23/23 (vermelho contra o código que estava no ar), Central 112/112, acessos 90/90,
+  Kai 315/315, telas 147/147. Bateria inteira verde no ensaio e na publicação. O pacote é recusado se ainda citar o app
+  antigo. Sonda OK com a ad.
+
+**Não comprovado:** a tela de Previsões e o cartão com sessão no ar (não entro com senha de ninguém); o login no Get In.
