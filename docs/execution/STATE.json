@@ -6,7 +6,7 @@
     "authority_scope": "technical_state",
     "superseded_by": null,
     "atualizado_em": "2026-12-09",
-    "state_basis": "55f451e4",
+    "state_basis": "f44e1e06",
     "_q031_q032_q035_instalados_2026_12_06": "Q-031 instalada no caixa (motor da Academia por classificacao do catalogo, SHA conferido, rollback; nenhum pedido real ainda; 5 duvidas em Q-036 PAUSE). Q-032: robo do Gestor com identidade instalado na 5397, leitura real pela sac-chat-r115 ok (53069), rota da 5397 e trecho ate a nuvem vao com a revisao i. Revisao i: alvos da planta sem sobreposicao (qa/alvos-planta). Q-035 respondida: w32tm NTP de hora em hora, UpdateInterval 100, desvio -0,05 a -0,20 s em 61 medidas, R84 15 s inalterada, reboot nao feito. Nada publicado: h segue no ar.",
     "_q031_revisao_i_2026_12_06": "Q-031: 1500 e pares ja confirmados em 26/11 (tela corrigida); ponte Coca Zero + guarda pos-motor (garrafa sake/vinho >=700 ml com outros itens e >=6 latas cegas -> a conferir), Sprite recusada; correcao do motor fica com a Academia (sacolas-q031/Q031_DECISAO_20261206.md). Revisao i (NAO publicada): piso de leitura 14 px (texto <14 px 343/735 -> 95/773), seletor de mesas 48 px por praca acima da planta, area de toque da planta pelo campo alvo; qa-toque cobre operacao/gestao (347 alvos, 0 <48 fora das excecoes).",
     "_q032_vivo_revisao_i_prova_real_2026_12_06": "Q-032: EXPR_IDENTIDADE lida ao vivo no Gestor (07:48:54Z) confere com o pino do Itaim; robo candidato gerado e nao instalado. Revisao i com o pacote real: sacolas 18/18, mutantes 7/7, QA temporal 26 rodadas sem erro nem escrita; nao publicada. R7 documentada depois da Q-034. Auditoria em labs/copiloto-itaim-nuvem/AUDITORIA_E_OBRIGACOES_20261206.md par.3-4.",
