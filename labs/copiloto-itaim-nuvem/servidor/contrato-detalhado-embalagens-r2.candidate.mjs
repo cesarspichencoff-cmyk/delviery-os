@@ -10,6 +10,7 @@ const hex=(x,l)=>typeof x==='string'&&x.length===l&&/^[a-f0-9]+$/.test(x);
 const station=x=>x===null||(typeof x==='string'&&/^[a-z_]{2,32}$/.test(x));
 const date=(x,max)=>n(x)&&x<=max;
 const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+const SUFIXO_CLASSES=new Set(['correspondencia_comprovada','complemento_nao_lido_pela_teknisa']); // Q-049 (09/12)
 const evidenceClasses=new Set(['correspondencia_comprovada','complemento_nao_lido_pela_teknisa','observacao_nao_lida_pela_teknisa','observacao_divergente','relacoes_nao_confirmadas']);
 const unknownEvidence=()=>({estado:'UNKNOWN',evento:null,em:null,classe:null});
 const validEvidence=(g,max)=>keys(g,'estado evento em classe')&&(g.estado==='UNKNOWN'?g.evento===null&&g.em===null&&g.classe===null:g.estado==='TERMINAL_RECORDED'&&['CONCLUDED','CANCELLED'].includes(g.evento)&&date(g.em,max)&&evidenceClasses.has(g.classe));
@@ -82,7 +83,7 @@ export function validOrderContext(a,d){
  for(const o of d.orders)codes.set(o.codigo_curto,(codes.get(o.codigo_curto)??0)+1);
  for(const x of a){if(!(keys(x,'ref revision native_suffix notes options match printed_sequence action_authorized')||keys(x,'ref revision native_suffix notes options match printed_sequence action_authorized bancada_review')&&['CROSSWALK','IDENTITY_OR_REVISION','CACHE_STALE','TIME_IDENTITY','PROVIDER_CHRONOLOGY','ORDER_EXCEPTION','LINE_COMPLETENESS','STATION_MAPPING','ORDER_NOTES_UNPROVEN','OPTIONS_OR_LINE_IDENTITY','LINE_IDENTITY','NOTES_DIVERGE','PROVIDER_READY_OR_TERMINAL','LIFECYCLE_UNPROVEN','CONTENT_MATCH_NOT_PHYSICAL','UNAVAILABLE'].includes(x.bancada_review)&&(x.bancada_review!=='CONTENT_MATCH_NOT_PHYSICAL'||x.match==='correspondencia_comprovada'))||!hex(x.ref,24)||!hex(x.revision,64)||seen.has(x.ref)||!evidenceClasses.has(x.match)||!['CHECK_IN_GESTOR','PRESENT_IN_GESTOR','NONE_RECORDED_IN_GESTOR_ITEMS'].includes(x.notes)||!['PRESENT_IN_GESTOR','NONE_RECORDED'].includes(x.options)||x.printed_sequence!==null||x.action_authorized!==false)return false;
  const o=orders.get(x.ref);if(!o||o.revisao!==x.revision||o.retido!==false||!o.codigo_curto||codes.get(o.codigo_curto)!==1)return false;
- if(x.native_suffix!==null&&(x.match!=='correspondencia_comprovada'||typeof x.native_suffix!=='string'||!/^\d{3}$/.test(x.native_suffix)||suffixes.has(x.native_suffix)))return false;
+ if(x.native_suffix!==null&&(!SUFIXO_CLASSES.has(x.match)||typeof x.native_suffix!=='string'||!/^\d{3}$/.test(x.native_suffix)||suffixes.has(x.native_suffix)))return false;
  if(x.native_suffix!==null)suffixes.add(x.native_suffix);
  seen.add(x.ref);
  }
