@@ -76,7 +76,10 @@ export function desenharCasa(j){
  if(!Array.isArray(av))celula('avisos','Sem leitura dos avisos agora',null,'falha');
  else if(!av.length)celula('avisos','Nenhum aviso em vigor','Avisos da gerência','vazio');
  else celula('avisos',av[0].titulo+(av.length>1?' · e mais '+(av.length-1):''),(av.some(a=>a.prioridade==='alta')?'Prioridade · ':'')+'Avisos da gerência');
- celula('escalas','Escala ainda não ligada à Central','Planejada ≠ presença · falta autorização','vazio');
+ const es=j?.escalas;
+ if(!es||es.estado==='indisponivel')celula('escalas','Sem leitura da escala agora',null,'falha');
+ else if(es.estado!=='ok')celula('escalas','Nenhuma escala importada para hoje','Planejada ≠ presença','vazio');
+ else celula('escalas',es.total+(es.total===1?' pessoa':' pessoas')+' na escala de hoje',es.areas.map(a=>a.rotulo+' '+a.escalados).join(' · ')+' · planejada ≠ presença');
  const al=document.querySelector('[data-vivo="avaliacoes"]'),a=j?.avaliacao;
  if(al&&a){if(a.estado==='ok'){al.textContent='Última semana publicada: '+dm(a.inicio)+'–'+dm(a.fim)+' · '+a.total+' avaliações'+(a.nota_media?' · nota '+String(a.nota_media).replace('.',','):'')+(a.semanas_sem_publicar>=1?' · '+a.semanas_sem_publicar+(a.semanas_sem_publicar===1?' semana':' semanas')+' sem publicar':'');al.dataset.vivoEstado=a.semanas_sem_publicar>=2?'atencao':''}else al.textContent='Sem leitura da TATÁ Avaliação agora.'}
 }

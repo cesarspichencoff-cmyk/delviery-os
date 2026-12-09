@@ -136,3 +136,10 @@
 .central-pagina .org .central-h3{letter-spacing:0;font-weight:650}
 .central-pagina .org .central-sobre{color:var(--org-ambar-texto,#e7c089)}
 body.ds .mural-aviso.mural-aviso p,body.ds .mural-aviso.mural-aviso b{color:#1c2a20}body.ds .mural-aviso.mural-aviso small{color:#4c5d50}
+
+/* 09/12-ag: escala planejada em Hoje na casa */
+.escala-area{margin:1rem 0 1.4rem}.escala-area .central-h3 small{font:500 .8rem var(--org-mono,monospace);color:var(--org-texto-2,#a8bca0);margin-left:.4rem}
+.escala-lista{list-style:none;margin:.4rem 0;padding:0;display:grid;gap:.35rem}
+.escala-lista li{display:grid;grid-template-columns:minmax(7rem,auto) 1fr;column-gap:.8rem;align-items:baseline;padding:.45rem .7rem;border:1px solid var(--org-linha,#1f3e2e);border-radius:12px}
+.escala-lista li b{font-weight:600}.escala-lista li span{font:500 .92rem var(--org-mono,monospace)}.escala-lista li small{grid-column:1/-1;color:var(--org-texto-2,#a8bca0);font-size:.82rem}
+@media (min-width:1000px){.escala-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}

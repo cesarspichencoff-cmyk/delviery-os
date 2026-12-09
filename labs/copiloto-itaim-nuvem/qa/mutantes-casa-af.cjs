@@ -2,7 +2,7 @@
 // node qa/mutantes-casa-af.cjs — copia servidor/, assets/surfaces/, assets/operacao-real.css e o teste para um temporário.
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process');
 const raiz = path.join(__dirname, '..');
-const S = 'servidor/casa-af.mjs', MU = 'assets/surfaces/mural-avisos.js';
+const S = 'servidor/casa-af.mjs', MU = 'assets/surfaces/mural-avisos.js', G = 'escalas/gerar-sql-escala.mjs';
 const MUTANTES = [
   ['gerente escreve avisos sem o módulo', S, ["(q.perfil==='gerencia'&&q.mods?.has('avisos'))", "(q.perfil==='gerencia')"]],
   ['estação escreve avisos', S, ["q.perfil==='dono'||(q.perfil==='gerencia'", "q.perfil!=='gerencia'||(q.perfil==='gerencia'"]],
@@ -24,11 +24,23 @@ const MUTANTES = [
   ['mural sem escape', MU, ["const esc=x=>String(x??'').replace(/[&<>\"']/g", "const esc=x=>String(x??'').replace(/[&\"']/g"]],
   ['mural mostra aviso vencido', MU, ['&&(a.fim==null||a.fim>agora)', '']],
   ['semana em UTC (domingo à noite vira segunda)', S, ["const ymdSP=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(ms);", "const ymdSP=ms=>new Date(ms).toISOString().slice(0,10);"]],
+  // 09/12-ag: escala planejada
+  ['escala pode ser apagada', S, ["CREATE TRIGGER IF NOT EXISTS escala_ag_sem_apagar BEFORE DELETE ON escala_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;", '']],
+  ['escala aceita qualquer estado', S, ["CHECK(estado IN ('trabalha','bh_parcial','folga','extra_previsto','telefone'))", '']],
+  ['escala sem escape do nome', S, ["'<li><b>'+esc(p.nome)+'</b>", "'<li><b>'+p.nome+'</b>"]],
+  ['escala sem o aviso de planejada ≠ presença', S, ['Escala PLANEJADA, dos PDFs da gerência. Não é presença: aqui ninguém “chegou”.', 'Equipe de hoje.']],
+  ['escala usa a importação mais antiga', S, ['i.importado_em=(SELECT MAX(j.importado_em)', 'i.importado_em=(SELECT MIN(j.importado_em)']],
+  ['escala de qualquer dia', S, ["SELECT e.* FROM escala_ag e WHERE e.dia=? AND e.importacao IN", "SELECT e.* FROM escala_ag e WHERE e.dia>=? AND e.importacao IN"]],
+  ['folga aparece como escalado', S, ["ls.filter(l=>l.estado==='trabalha'||l.estado==='bh_parcial')", "ls.filter(l=>l.estado!=='telefone')"]],
+  ['importação sem aprovação', G, ["if (!aprovadoPor || aprovadoPor.length < 3) throw new Error('sem aprovação: aprovado_por obrigatório');", '']],
+  ['importação com problemas do leitor', G, ["if (rel.problemas?.length) throw new Error('relatório com problemas: ' + rel.problemas.length);", '']],
+  ['desligado é importado', G, ["else if (c.estado === 'folga')", "else"]],
 ];
 function copiar(tmp) {
-  for (const d of ['servidor', 'assets/surfaces', 'qa']) fs.mkdirSync(path.join(tmp, d), { recursive: true });
+  for (const d of ['servidor', 'assets/surfaces', 'qa', 'escalas']) fs.mkdirSync(path.join(tmp, d), { recursive: true });
   for (const f of fs.readdirSync(path.join(raiz, 'servidor'))) if (f.endsWith('.mjs')) fs.copyFileSync(path.join(raiz, 'servidor', f), path.join(tmp, 'servidor', f));
   fs.copyFileSync(path.join(raiz, MU), path.join(tmp, MU));
+  fs.copyFileSync(path.join(raiz, G), path.join(tmp, G));
   fs.copyFileSync(path.join(raiz, 'assets/operacao-real.css'), path.join(tmp, 'assets/operacao-real.css'));
   fs.copyFileSync(path.join(raiz, 'qa/casa-af.test.mjs'), path.join(tmp, 'qa/casa-af.test.mjs'));
 }

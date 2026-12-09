@@ -12,7 +12,7 @@ const lanca = f => { try { f(); return false; } catch { return true; } };
 // ── esquema: avisos só se retiram; cardápio só se acrescenta ──
 {
   const { db } = novoDB();
-  const objs = db.prepare("SELECT name FROM sqlite_master WHERE name LIKE '%_af%' ORDER BY name").all().map(r => r.name).filter(n => !n.startsWith('sqlite_'));
+  const objs = db.prepare("SELECT name FROM sqlite_master WHERE name LIKE '%_af%' OR name LIKE '%_ag%' ORDER BY name").all().map(r => r.name).filter(n => !n.startsWith('sqlite_'));
   t('esquema cria exatamente os objetos de OBJETOS_CASA', objs.join() === [...CA.OBJETOS_CASA].sort().join(), objs);
   const ins = (id, extra = {}) => db.prepare('INSERT INTO avisos_af(id,titulo,texto,prioridade,telas,inicio,fim,criado_por,criado_em) VALUES(?,?,?,?,?,?,?,?,?)').run(id, extra.titulo ?? 'Teste', '', extra.prioridade ?? 'normal', extra.telas ?? '["delivery"]', 1000, extra.fim ?? null, 'cesar', 1000);
   ins('a'.repeat(32));
@@ -142,7 +142,7 @@ function houseFalso(estado) {
   t('estação Bar vê só o do bar; conta pessoal não tem mural de estação', bar.avisos.map(a => a.titulo).join() === 'Só no bar' && dn.lugar === null && dn.avisos.length === 0);
   t('mural da estação não leva quem escreveu', !JSON.stringify(dl).includes('ana'));
   const casa = await (await ir('/api/central/casa', 'deliv')).json();
-  t('Hoje na casa da estação Delivery: o da casa toda + o do Delivery; cardápio indisponível (sem leitura), escala não ligada', casa.avisos.map(a => a.titulo).sort().join('|') === '<script>alert(1)</script> Delivery|Para a casa toda' && casa.cardapio.estado === 'indisponivel' && casa.escalas.estado === 'nao_ligada' && !('avaliacao' in casa), casa);
+  t('Hoje na casa da estação Delivery: o da casa toda + o do Delivery; cardápio indisponível (sem leitura), escala não importada (sem_escala)', casa.avisos.map(a => a.titulo).sort().join('|') === '<script>alert(1)</script> Delivery|Para a casa toda' && casa.cardapio.estado === 'indisponivel' && casa.escalas.estado === 'sem_escala' && !('avaliacao' in casa), casa);
   const adm = await (await ir('/central/avisos', 'dono')).text();
   t('administração escapa o título (nada de script injetado)', !adm.includes('<script>alert(1)</script>') && adm.includes('&lt;script&gt;'));
   t('administração separa em vigor e agendados', /Agendados[\s\S]*Amanhã cedo/.test(adm));
@@ -154,7 +154,44 @@ function houseFalso(estado) {
   t('retirar de novo: avisa, não quebra', /já tinha sido retirado/.test(de_novo));
   t('API de avisos só aceita GET', (await ir('/api/central/avisos', 'deliv', { method: 'POST', origin: O, body: 'x=1' })).status === 405);
   const pg = await (await ir('/central/casa', 'dono')).text();
-  t('página Hoje na casa: sem TATÁ Plus nem Portal Líderes; escala declarada como não lida', !/lideres\.tatasushi|href="[^"]*lideres/i.test(pg) && /ainda não a lê/.test(pg) && /planejada não é presença/i.test(pg));
+  t('página Hoje na casa: sem TATÁ Plus nem Portal Líderes; sem escala importada, diz isso', !/lideres\.tatasushi|href="[^"]*lideres/i.test(pg) && /Nenhuma escala importada cobre hoje/.test(pg) && /planejada não é presença/i.test(pg));
+}
+
+
+// ── escala planejada (09/12-ag, Q-051): só importar; hoje = dia civil de SP; a última importação da área vence ──
+{
+  const { gerarSQL, linhasDaArea } = await import('../escalas/gerar-sql-escala.mjs');
+  const turno = (de, ate) => ({ de, ate, vira_dia: ate < de });
+  const pessoa = (nome, dias, extra = false, funcao = '') => ({ nome, funcao, extra, dias });
+  const rel = (sha, quem = 'Ana') => ({ problemas: [], areas: {
+    delivery: { sha256: sha, telefone_17_18: { '2026-12-09': 'Karol' }, semanas: [{ datas: ['2026-12-09', '2026-12-10'], pessoas: [
+      pessoa(quem, { '2026-12-09': { estado: 'trabalha', turnos: [turno('13:56', '16:00'), turno('17:00', '23:20')], marcas: ['fecha', 'telefone'] }, '2026-12-10': { estado: 'folga', turnos: [] } }, false, 'Sênior'),
+      pessoa('<b>Zé</b>', { '2026-12-09': { estado: 'trabalha', turnos: [turno('10:00', '14:00')] }, '2026-12-10': { estado: 'trabalha', turnos: [turno('10:00', '14:00')] } }),
+      pessoa('Bia', { '2026-12-09': { estado: 'folga', turnos: [] }, '2026-12-10': { estado: 'trabalha', turnos: [turno('18:00', '00:30')] } }),
+      pessoa('Irineu', { '2026-12-09': { estado: 'desligado', turnos: [] }, '2026-12-10': { estado: 'desligado', turnos: [] } }),
+      pessoa('Extra 1', { '2026-12-09': { estado: 'trabalha', turnos: [turno('14:30', '17:00')] }, '2026-12-10': { estado: 'nao_necessario', turnos: [] } }, true)
+    ] }] } } });
+  const { db, D1 } = novoDB();
+  t('importação sem aprovação é recusada', lanca(() => gerarSQL(rel('a'.repeat(64)), '', 1)));
+  t('relatório com problema é recusado', lanca(() => gerarSQL({ ...rel('a'.repeat(64)), problemas: ['x'] }, 'César', 1)));
+  db.exec(gerarSQL(rel('a'.repeat(64)), 'César (chat 09/12)', 1000).sql);
+  const nomes = db.prepare("SELECT nome FROM escala_ag WHERE dia='2026-12-09'").all().map(r => r.nome);
+  t('desligado e extra não necessário não são importados; folga entra sem nome', !nomes.includes('Irineu') && !nomes.includes('Bia') && nomes.includes('-') && db.prepare("SELECT count(*) n FROM escala_ag WHERE nome='Irineu' OR (nome='Extra 1' AND dia='2026-12-10')").get().n === 0, nomes);
+  t('escala: DELETE e UPDATE recusados (só importar)', lanca(() => db.prepare('DELETE FROM escala_ag').run()) && lanca(() => db.prepare("UPDATE escala_ag SET nome='x'").run()) && lanca(() => db.prepare('DELETE FROM escala_importacao_ag').run()));
+  t('escala: estado fora do vocabulário recusado', lanca(() => db.prepare("INSERT INTO escala_ag(importacao,dia,ordem,nome,funcao,estado,turnos,marcas) SELECT importacao,'2026-12-09',77,'X','','desligado','[]','[]' FROM escala_importacao_ag").run()));
+  const noite = Date.parse('2026-12-09T23:50:00-03:00');
+  const e = await CA.escalaDoDia(D1, noite), d = e.areas?.[0];
+  t('hoje em SP às 23h50 ainda é 09/12 (não o dia UTC)', e.estado === 'ok' && e.dia === '2026-12-09', e);
+  t('escalados por horário de entrada; folga contada; extra previsto; telefone', d.escalados.map(p => p.nome).join() === '<b>Zé</b>,Ana' && d.folgas === 1 && d.extras === 1 && d.telefone === 'Karol', d);
+  const h = CA.escalaHTML(e);
+  t('HTML escapa o nome e declara planejada ≠ presença', h.includes('&lt;b&gt;Zé&lt;/b&gt;') && !h.includes('<b>Zé</b>') && /Não é presença/.test(h) && /sujeitos a confirmação/.test(h) && /telefone 17–18h/.test(h));
+  db.exec(gerarSQL(rel('b'.repeat(64), 'Carla'), 'César (chat 09/12)', 2000).sql);
+  const e2 = await CA.escalaDoDia(D1, noite);
+  t('a importação mais nova da área vence (a antiga fica no banco)', e2.areas[0].escalados.some(p => p.nome === 'Carla') && !e2.areas[0].escalados.some(p => p.nome === 'Ana') && db.prepare('SELECT count(*) n FROM escala_importacao_ag').get().n === 2);
+  const fora = await CA.escalaDoDia(D1, Date.parse('2027-02-01T12:00:00-03:00'));
+  t('fora do período: sem_escala (nunca a escala de outro dia)', fora.estado === 'sem_escala');
+  t('vazia: nada inventado', (await CA.escalaDoDia(novoDB().D1, noite)).estado === 'sem_escala' && /Nenhuma escala importada/.test(CA.escalaHTML({ estado: 'sem_escala' })) && /Sem leitura da escala/.test(CA.escalaHTML({ estado: 'indisponivel' })));
+  t('linhasDaArea: dia seguinte com saída depois da meia-noite marcado', linhasDaArea('delivery', rel('c'.repeat(64)).areas.delivery).some(l => l.dia === '2026-12-10' && l.turnos.some(t => t.vira_dia)));
 }
 
 // ── mural da estação (cliente) e independência ──

@@ -29,8 +29,14 @@ CREATE TABLE IF NOT EXISTS avisos_af(id TEXT PRIMARY KEY CHECK(length(id)=32),ti
 CREATE TRIGGER IF NOT EXISTS avisos_af_sem_apagar BEFORE DELETE ON avisos_af BEGIN SELECT RAISE(ABORT,'avisos: retire, nunca apague'); END;
 CREATE TRIGGER IF NOT EXISTS avisos_af_so_retirar BEFORE UPDATE ON avisos_af BEGIN SELECT CASE WHEN OLD.retirado_em IS NOT NULL OR NEW.retirado_em IS NULL OR NEW.retirado_por IS NULL OR NEW.id IS NOT OLD.id OR NEW.titulo IS NOT OLD.titulo OR NEW.texto IS NOT OLD.texto OR NEW.prioridade IS NOT OLD.prioridade OR NEW.telas IS NOT OLD.telas OR NEW.inicio IS NOT OLD.inicio OR NEW.fim IS NOT OLD.fim OR NEW.criado_por IS NOT OLD.criado_por OR NEW.criado_em IS NOT OLD.criado_em THEN RAISE(ABORT,'avisos: só retirar') END; END;
 CREATE TRIGGER IF NOT EXISTS cardapio_house_af_sem_alterar BEFORE UPDATE ON cardapio_house_af BEGIN SELECT RAISE(ABORT,'cardápio: só acrescentar'); END;
-CREATE TRIGGER IF NOT EXISTS cardapio_house_af_sem_apagar BEFORE DELETE ON cardapio_house_af BEGIN SELECT RAISE(ABORT,'cardápio: só acrescentar'); END;`;
-export const OBJETOS_CASA=Object.freeze(['avisos_af','avisos_af_sem_apagar','avisos_af_so_retirar','cardapio_house_af','cardapio_house_af_sem_alterar','cardapio_house_af_sem_apagar']);
+CREATE TRIGGER IF NOT EXISTS cardapio_house_af_sem_apagar BEFORE DELETE ON cardapio_house_af BEGIN SELECT RAISE(ABORT,'cardápio: só acrescentar'); END;
+CREATE TABLE IF NOT EXISTS escala_importacao_ag(importacao TEXT PRIMARY KEY CHECK(length(importacao)=16),area TEXT NOT NULL CHECK(area IN ('delivery','salao','sushibar_almoco','sushibar_jantar')),arquivo_sha256 TEXT NOT NULL CHECK(length(arquivo_sha256)=64),de TEXT NOT NULL,ate TEXT NOT NULL CHECK(ate>=de),rotulo TEXT NOT NULL,aprovado_por TEXT NOT NULL CHECK(length(aprovado_por)>=3),importado_em INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS escala_ag(importacao TEXT NOT NULL REFERENCES escala_importacao_ag(importacao),dia TEXT NOT NULL CHECK(dia GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),ordem INTEGER NOT NULL,nome TEXT NOT NULL CHECK(length(nome) BETWEEN 1 AND 40),funcao TEXT NOT NULL DEFAULT '',estado TEXT NOT NULL CHECK(estado IN ('trabalha','bh_parcial','folga','extra_previsto','telefone')),turnos TEXT NOT NULL CHECK(json_valid(turnos)),marcas TEXT NOT NULL CHECK(json_valid(marcas)),PRIMARY KEY(importacao,dia,ordem));
+CREATE TRIGGER IF NOT EXISTS escala_ag_sem_alterar BEFORE UPDATE ON escala_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;
+CREATE TRIGGER IF NOT EXISTS escala_ag_sem_apagar BEFORE DELETE ON escala_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;
+CREATE TRIGGER IF NOT EXISTS escala_importacao_ag_sem_alterar BEFORE UPDATE ON escala_importacao_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;
+CREATE TRIGGER IF NOT EXISTS escala_importacao_ag_sem_apagar BEFORE DELETE ON escala_importacao_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;`;
+export const OBJETOS_CASA=Object.freeze(['avisos_af','avisos_af_sem_apagar','avisos_af_so_retirar','cardapio_house_af','cardapio_house_af_sem_alterar','cardapio_house_af_sem_apagar','escala_ag','escala_ag_sem_alterar','escala_ag_sem_apagar','escala_importacao_ag','escala_importacao_ag_sem_alterar','escala_importacao_ag_sem_apagar']);
 
 // ── datas (America/Sao_Paulo; o Brasil não tem horário de verão desde 2019: -03:00 fixo) ──
 const ymdSP=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(ms);
@@ -187,12 +193,43 @@ const quando=(a,agora)=>(a.inicio>agora?'Começa '+dmSP(a.inicio)+' às '+hmSP(a
 export function avisoHTML(a,agora,admin=false){
  return '<article class="mural-aviso mural-aviso--'+(a.prioridade==='alta'?'alta':'normal')+'" data-aviso="'+esc(a.id)+'">'+iconeTata('avisos',{tamanho:20,classe:'mural-aviso__ic'})+'<div><b>'+esc(a.titulo)+'</b>'+(a.texto?'<p>'+esc(a.texto).replace(/\n/g,'<br>')+'</p>':'')+'<small>'+(a.prioridade==='alta'?'Prioridade · ':'')+'Aviso da gerência · '+quando(a,agora)+(admin?' · '+a.telas.map(t=>TELA_ROTULO[t]).join(', '):'')+'</small></div></article>';
 }
-const ESCALAS='<p class="central-p">A escala da equipe vive hoje numa planilha importada no TATÁ Plus. A Central ainda não a lê: são dados pessoais da equipe e falta a autorização do César e uma leitura própria, só com nome de turno, setor e horário.</p><p class="central-fonte">Escala planejada não é presença: quando houver leitura, as duas aparecem separadas.</p>';
 
-function casaPagina(c,avisos,agora){
+// ── escala PLANEJADA (09/12-ag, Q-051: o César mandou os PDFs de Delivery, Salão e Sushibar; a de Serviços Gerais diz
+//    "PROPOSTA • NÃO PUBLICAR" e não entra). A importação é um ato do publicador, com o SHA-256 de cada PDF e quem aprovou;
+//    a Central só lê. Planejada não é presença: nada aqui diz que alguém chegou. Só quem trabalha hoje aparece pelo nome;
+//    folga vira contagem, extras viram "previstos, sujeitos a confirmação"; desligado e não admitido nem são importados.
+export const AREAS_ESCALA=Object.freeze({delivery:'Delivery',salao:'Salão',sushibar_almoco:'Sushibar · almoço',sushibar_jantar:'Sushibar · jantar'});
+export const MARCA_ROTULO=Object.freeze({fecha:'fecha',telefone:'telefone 17–18h',dobra:'dobra'});
+export async function escalaDoDia(db,agora){
+ const dia=ymdSP(agora);
+ const imps=(await db.prepare('SELECT i.* FROM escala_importacao_ag i WHERE i.de<=?1 AND i.ate>=?1 AND i.importado_em=(SELECT MAX(j.importado_em) FROM escala_importacao_ag j WHERE j.area=i.area AND j.de<=?1 AND j.ate>=?1)').bind(dia).all()).results??[];
+ if(!imps.length)return {estado:'sem_escala',dia};
+ const linhas=(await db.prepare('SELECT e.* FROM escala_ag e WHERE e.dia=? AND e.importacao IN ('+imps.map(()=>'?').join(',')+') ORDER BY e.ordem').bind(dia,...imps.map(i=>i.importacao)).all()).results??[];
+ const areas=Object.keys(AREAS_ESCALA).map(area=>{
+  const imp=imps.find(i=>i.area===area);if(!imp)return null;
+  const ls=linhas.filter(l=>l.importacao===imp.importacao),js=x=>{try{return JSON.parse(x)}catch{return []}};
+  const escalados=ls.filter(l=>l.estado==='trabalha'||l.estado==='bh_parcial').map(l=>({nome:l.nome,funcao:l.funcao,turnos:js(l.turnos),marcas:js(l.marcas)}))
+   .sort((a,b)=>(a.turnos[0]?.de??'99').localeCompare(b.turnos[0]?.de??'99')||a.nome.localeCompare(b.nome,'pt-BR'));
+  return {area,rotulo:AREAS_ESCALA[area],escalados,extras:ls.filter(l=>l.estado==='extra_previsto').length,folgas:ls.filter(l=>l.estado==='folga').length,
+   telefone:ls.filter(l=>l.estado==='telefone').map(l=>l.nome)[0]??null,fonte:{rotulo:imp.rotulo,de:imp.de,ate:imp.ate,importado_em:imp.importado_em,aprovado_por:imp.aprovado_por}};
+ }).filter(Boolean);
+ return {estado:'ok',dia,total:areas.reduce((n,a)=>n+a.escalados.length,0),areas};
+}
+const turnoTXT=t=>t.de+'–'+t.ate+(t.vira_dia?'*':'');
+export function escalaHTML(e){
+ if(!e||e.estado==='indisponivel')return '<p class="central-p central-falha">Sem leitura da escala agora.</p>';
+ if(e.estado==='sem_escala')return '<p class="central-p">Nenhuma escala importada cobre hoje.</p><p class="central-fonte">Planejada não é presença.</p>';
+ return '<p class="central-fonte">Escala PLANEJADA, dos PDFs da gerência. Não é presença: aqui ninguém “chegou”. * = sai depois da meia-noite.</p>'+e.areas.map(a=>'<div class="escala-area" data-area="'+a.area+'"><h3 class="central-h3">'+esc(a.rotulo)+' <small>'+a.escalados.length+' na escala'+(a.folgas?' · '+a.folgas+' de folga':'')+'</small></h3>'
+  +(a.escalados.length?'<ul class="escala-lista">'+a.escalados.map(p=>'<li><b>'+esc(p.nome)+'</b><span>'+p.turnos.map(turnoTXT).map(esc).join(' · ')+'</span>'+(p.marcas.length||p.funcao?'<small>'+esc([p.funcao,...p.marcas.map(m=>MARCA_ROTULO[m]??m)].filter(Boolean).join(' · '))+'</small>':'')+'</li>').join('')+'</ul>':'<p class="central-p">Ninguém na escala hoje.</p>')
+  +(a.extras?'<p class="central-fonte">+ '+a.extras+(a.extras===1?' extra previsto':' extras previstos')+', sujeitos a confirmação.</p>':'')
+  +(a.telefone?'<p class="central-fonte">Telefone 17–18h: '+esc(a.telefone)+'</p>':'')
+  +'<p class="central-fonte">'+esc(a.fonte.rotulo)+' · '+esc(a.fonte.de.slice(8,10)+'/'+a.fonte.de.slice(5,7))+' a '+esc(a.fonte.ate.slice(8,10)+'/'+a.fonte.ate.slice(5,7))+' · importada em '+dmSP(a.fonte.importado_em)+'</p></div>').join('');
+}
+
+function casaPagina(c,avisos,agora,escala){
  return pagina('Hoje na casa','<h1 class="central-h1">Hoje na casa</h1><section class="central-sec" id="cardapio" aria-labelledby="t-cardapio"><h2 id="t-cardapio" class="central-h2">'+iconeTata('cardapio',{tamanho:20})+'Refeitório</h2>'+cardapioHTML(c,agora)+'</section>'
   +'<section class="central-sec" id="avisos" aria-labelledby="t-avisos"><h2 id="t-avisos" class="central-h2">'+iconeTata('avisos',{tamanho:20})+'Avisos</h2>'+(avisos===null?'<p class="central-p central-falha">Sem leitura dos avisos agora.</p>':avisos.length?avisos.map(a=>avisoHTML(a,agora)).join(''):'<p class="central-p">Nenhum aviso em vigor para esta tela.</p>')+'</section>'
-  +'<section class="central-sec" id="escalas" aria-labelledby="t-escalas"><h2 id="t-escalas" class="central-h2">'+iconeTata('escalas',{tamanho:20})+'Equipe de hoje</h2>'+ESCALAS+'</section>');
+  +'<section class="central-sec" id="escalas" aria-labelledby="t-escalas"><h2 id="t-escalas" class="central-h2">'+iconeTata('escalas',{tamanho:20})+'Equipe de hoje</h2>'+escalaHTML(escala)+'</section>');
 }
 
 function avisosAdmin(lista,agora,msg){
@@ -236,9 +273,9 @@ export function casaAF(base,deps={}){
   if(p==='/central/casa'||p==='/api/central/casa'){
    if(!leitura)return api?json(405,{error:'METODO'}):pagina('Método não aceito','',405);
    if(!q.mods.has('equipe'))return negado(api);
-   const [c,av]=await Promise.all([cardapio(env).catch(()=>({estado:'indisponivel',motivo:'ERRO',lido_em:t})),avisosEmVigor(env.ACCESS_DB,t,['delivery','salao','sushi','bar'].includes(q.perfil)?['central',q.perfil]:['central']).catch(()=>null)]);
-   if(!api)return casaPagina(c,av,t);
-   const out={cardapio:c,avisos:av,escalas:{estado:'nao_ligada',texto:'A Central ainda não lê a escala (dado pessoal, sem autorização nem leitura própria).'},lido_em:t};
+   const [c,av,esca]=await Promise.all([cardapio(env).catch(()=>({estado:'indisponivel',motivo:'ERRO',lido_em:t})),avisosEmVigor(env.ACCESS_DB,t,['delivery','salao','sushi','bar'].includes(q.perfil)?['central',q.perfil]:['central']).catch(()=>null),escalaDoDia(env.ACCESS_DB,t).catch(()=>({estado:'indisponivel'}))]);
+   if(!api)return casaPagina(c,av,t,esca);
+   const out={cardapio:c,avisos:av,escalas:esca.estado==='ok'?{estado:'ok',dia:esca.dia,total:esca.total,areas:esca.areas.map(a=>({area:a.area,rotulo:a.rotulo,escalados:a.escalados.length}))}:esca,lido_em:t};
    if(q.mods.has('avaliacoes'))out.avaliacao=await avaliacao().catch(()=>({estado:'indisponivel'}));
    return json(200,out);
   }
