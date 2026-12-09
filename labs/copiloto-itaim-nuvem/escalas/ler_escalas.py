@@ -160,6 +160,36 @@ def ler_grade_delivery(pg, base_ano):
     return datas, pessoas, telefone
 
 
+
+def ler_grade_sg(pg, inicio_semana):
+    """Serviços Gerais: grade sem bordas e SEM datas ("Semana N de 6", "Ciclo sem data de início definida").
+    As datas vêm de --inicio-sg (a segunda-feira da semana 1), nunca de palpite."""
+    import datetime
+    ws = [(x0, y0, x1, y1, norm(t)) for x0, y0, x1, y1, t, *_ in pg.get_text('words')]
+    linhas = {}
+    for w in ws:
+        if w[4] in DIAS:
+            linhas.setdefault(round(w[1]), []).append(w)
+    cab = next((sorted(v, key=lambda w: w[0]) for v in linhas.values() if len(v) == 7), None)
+    if not cab:
+        raise ValueError('cabeçalho de Serviços Gerais sem os 7 dias')
+    y_cab = cab[0][1]
+    centros = [(w[0] + w[2]) / 2 for w in cab]
+    larg = centros[1] - centros[0]
+    datas = [(inicio_semana + datetime.timedelta(days=i)).isoformat() for i in range(7)]
+    rodape = min([w[1] for w in ws if w[0] < 30 and w[1] > y_cab + 10] or [pg.rect.height])
+    nomes = sorted({(round(w[1]), w[4]) for w in ws if 33 < w[0] < 120 and y_cab + 10 < w[1] < rodape - 4 and re.fullmatch(r'[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+', w[4])})
+    pessoas = []
+    for k, (y, nome) in enumerate(nomes):
+        topo = y - 14
+        base = (nomes[k + 1][0] - 14) if k + 1 < len(nomes) else rodape - 2
+        dias = {}
+        for d, cx in zip(datas, centros):
+            cel = sorted([w for w in ws if topo <= w[1] < base and abs((w[0] + w[2]) / 2 - cx) < larg / 2 and w[0] > 120], key=lambda w: (round(w[1]), w[0]))
+            dias[d] = celula(' '.join(w[4] for w in cel))
+        pessoas.append({'nome': nome, 'funcao': '', 'extra': False, 'dias': dias})
+    return datas, pessoas
+
 def area_do(pg):
     t = norm(pg.get_text('text'))
     cab = re.sub(r'\s+', ' ', t[:400]).upper()
@@ -176,7 +206,7 @@ def area_do(pg):
     return None
 
 
-def main(saida, pdfs):
+def main(saida, pdfs, inicio_sg=None):
     rel = {'gerado_por': 'escalas/ler_escalas.py', 'natureza': 'PLANEJADA (não é presença)', 'arquivos': [], 'recusados': [], 'areas': {}}
     for f in pdfs:
         b = open(f, 'rb').read()
@@ -186,14 +216,23 @@ def main(saida, pdfs):
         txt0 = norm(doc[0].get_text('text')).upper()
         if area is None:
             meta['motivo'] = 'título não reconhecido'; rel['recusados'].append(meta); continue
-        if 'NÃO PUBLICAR' in txt0 or 'PROPOSTA' in txt0[:300]:
+        sem_data = 'SEM DATA DE INÍCIO' in txt0
+        if area == 'servicos_gerais' and inicio_sg is None:
+            meta['motivo'] = 'Serviços Gerais: o ciclo não tem data de início' + (' (o PDF ainda diz PROPOSTA • NÃO PUBLICAR; o César autorizou publicar em 09/12)' if 'NÃO PUBLICAR' in txt0 else '') + '; falta --inicio-sg'
+            rel['recusados'].append(meta); continue
+        if area != 'servicos_gerais' and ('NÃO PUBLICAR' in txt0 or 'PROPOSTA' in txt0[:300]):
             meta['motivo'] = 'a própria escala diz PROPOSTA • NÃO PUBLICAR' + (' e o ciclo não tem data de início' if 'SEM DATA DE INÍCIO' in txt0 else '')
             rel['recusados'].append(meta); continue
         a = rel['areas'].setdefault(area, {'arquivo': meta['arquivo'], 'sha256': meta['sha256'], 'semanas': [], 'telefone_17_18': {}})
         for n, pg in enumerate(doc):
             t = norm(pg.get_text('text'))
             rot = re.findall(r'(ESCALA LIBERADA[^\n]*|PÁGINA \d/\d • [A-Z]+|Extras (?:planejados|previstos), sujeitos a confirmação)', t)
-            if area == 'delivery':
+            if area == 'servicos_gerais':
+                import datetime
+                sem = int(re.search(r'Semana (\d) de', t).group(1))
+                datas, pessoas = ler_grade_sg(pg, inicio_sg + datetime.timedelta(days=7 * (sem - 1)))
+                rot = ['Escala de Serviços Gerais · o PDF diz PROPOSTA; publicada por autorização do César em 09/12; semana ' + str(sem) + ' começa ' + datas[0]]
+            elif area == 'delivery':
                 datas, pessoas, tel = ler_grade_delivery(pg, 2026)
                 a['telefone_17_18'].update(tel)
             else:
@@ -233,4 +272,10 @@ def main(saida, pdfs):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2:])
+    import datetime
+    args = sys.argv[1:]
+    inicio = None
+    if '--inicio-sg' in args:
+        i = args.index('--inicio-sg'); inicio = datetime.date.fromisoformat(args[i + 1]); del args[i:i + 2]
+        assert inicio.weekday() == 0, '--inicio-sg tem de ser uma segunda-feira'
+    main(args[0], args[1:], inicio)

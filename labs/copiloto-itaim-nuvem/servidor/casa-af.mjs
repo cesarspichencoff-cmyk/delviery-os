@@ -30,7 +30,7 @@ CREATE TRIGGER IF NOT EXISTS avisos_af_sem_apagar BEFORE DELETE ON avisos_af BEG
 CREATE TRIGGER IF NOT EXISTS avisos_af_so_retirar BEFORE UPDATE ON avisos_af BEGIN SELECT CASE WHEN OLD.retirado_em IS NOT NULL OR NEW.retirado_em IS NULL OR NEW.retirado_por IS NULL OR NEW.id IS NOT OLD.id OR NEW.titulo IS NOT OLD.titulo OR NEW.texto IS NOT OLD.texto OR NEW.prioridade IS NOT OLD.prioridade OR NEW.telas IS NOT OLD.telas OR NEW.inicio IS NOT OLD.inicio OR NEW.fim IS NOT OLD.fim OR NEW.criado_por IS NOT OLD.criado_por OR NEW.criado_em IS NOT OLD.criado_em THEN RAISE(ABORT,'avisos: só retirar') END; END;
 CREATE TRIGGER IF NOT EXISTS cardapio_house_af_sem_alterar BEFORE UPDATE ON cardapio_house_af BEGIN SELECT RAISE(ABORT,'cardápio: só acrescentar'); END;
 CREATE TRIGGER IF NOT EXISTS cardapio_house_af_sem_apagar BEFORE DELETE ON cardapio_house_af BEGIN SELECT RAISE(ABORT,'cardápio: só acrescentar'); END;
-CREATE TABLE IF NOT EXISTS escala_importacao_ag(importacao TEXT PRIMARY KEY CHECK(length(importacao)=16),area TEXT NOT NULL CHECK(area IN ('delivery','salao','sushibar_almoco','sushibar_jantar')),arquivo_sha256 TEXT NOT NULL CHECK(length(arquivo_sha256)=64),de TEXT NOT NULL,ate TEXT NOT NULL CHECK(ate>=de),rotulo TEXT NOT NULL,aprovado_por TEXT NOT NULL CHECK(length(aprovado_por)>=3),importado_em INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS escala_importacao_ag(importacao TEXT PRIMARY KEY CHECK(length(importacao)=16),area TEXT NOT NULL CHECK(area IN ('delivery','salao','sushibar_almoco','sushibar_jantar','servicos_gerais')),arquivo_sha256 TEXT NOT NULL CHECK(length(arquivo_sha256)=64),de TEXT NOT NULL,ate TEXT NOT NULL CHECK(ate>=de),rotulo TEXT NOT NULL,aprovado_por TEXT NOT NULL CHECK(length(aprovado_por)>=3),importado_em INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS escala_ag(importacao TEXT NOT NULL REFERENCES escala_importacao_ag(importacao),dia TEXT NOT NULL CHECK(dia GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),ordem INTEGER NOT NULL,nome TEXT NOT NULL CHECK(length(nome) BETWEEN 1 AND 40),funcao TEXT NOT NULL DEFAULT '',estado TEXT NOT NULL CHECK(estado IN ('trabalha','bh_parcial','folga','extra_previsto','telefone')),turnos TEXT NOT NULL CHECK(json_valid(turnos)),marcas TEXT NOT NULL CHECK(json_valid(marcas)),PRIMARY KEY(importacao,dia,ordem));
 CREATE TRIGGER IF NOT EXISTS escala_ag_sem_alterar BEFORE UPDATE ON escala_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;
 CREATE TRIGGER IF NOT EXISTS escala_ag_sem_apagar BEFORE DELETE ON escala_ag BEGIN SELECT RAISE(ABORT,'escala: só importar'); END;
@@ -198,7 +198,7 @@ export function avisoHTML(a,agora,admin=false){
 //    "PROPOSTA • NÃO PUBLICAR" e não entra). A importação é um ato do publicador, com o SHA-256 de cada PDF e quem aprovou;
 //    a Central só lê. Planejada não é presença: nada aqui diz que alguém chegou. Só quem trabalha hoje aparece pelo nome;
 //    folga vira contagem, extras viram "previstos, sujeitos a confirmação"; desligado e não admitido nem são importados.
-export const AREAS_ESCALA=Object.freeze({delivery:'Delivery',salao:'Salão',sushibar_almoco:'Sushibar · almoço',sushibar_jantar:'Sushibar · jantar'});
+export const AREAS_ESCALA=Object.freeze({delivery:'Delivery',salao:'Salão',sushibar_almoco:'Sushibar · almoço',sushibar_jantar:'Sushibar · jantar',servicos_gerais:'Serviços Gerais'});
 export const MARCA_ROTULO=Object.freeze({fecha:'fecha',telefone:'telefone 17–18h',dobra:'dobra'});
 export async function escalaDoDia(db,agora){
  const dia=ymdSP(agora);

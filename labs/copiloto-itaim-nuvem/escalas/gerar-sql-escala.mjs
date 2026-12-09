@@ -9,7 +9,8 @@ export const ROTULO = Object.freeze({
   delivery: 'Escala do Delivery · liberada para a equipe · RH validado (informado pela gestão)',
   salao: 'Escala do Salão 5×2 · ciclo de 6 semanas',
   sushibar_almoco: 'Escala do Sushibar · almoço · extras sujeitos a confirmação',
-  sushibar_jantar: 'Escala do Sushibar · jantar · extras sujeitos a confirmação'
+  sushibar_jantar: 'Escala do Sushibar · jantar · extras sujeitos a confirmação',
+  servicos_gerais: 'Escala de Serviços Gerais · o PDF diz PROPOSTA; publicada por autorização do César (09/12)'
 });
 const q = v => v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'";
 export function linhasDaArea(area, a) {

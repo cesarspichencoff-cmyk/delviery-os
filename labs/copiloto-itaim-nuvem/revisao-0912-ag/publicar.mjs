@@ -53,10 +53,10 @@ const hora=t=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paul
 assert(!fs.existsSync(receipt),'recibo já existe: '+receipt);
 const rf=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0612_F.json','utf8')),ri=JSON.parse(fs.readFileSync('RECIBO_REVISAO_0912_AF.json','utf8'));
 assert.equal(ri.state,'PUBLISHED');assert.equal(ri.version,I);
-const AUTORIZADO_AGORA=false; // a autorização "Pode publicar" de 09/12 ~18h35 era da af; a ag não a herda // César, 09/12 ~18h35, no chat: "Pode publicar"
+const AUTORIZADO_AGORA=process.argv.includes('--autorizado-agora'); // César, 09/12 ~19h25, no chat, para a ag: "E pode publicar essa versão também" (a de 18h35 era da af)
 if(!ENSAIO&&!AUTORIZADO_AGORA){const hh=hora(Date.now());assert(hh>=2320||hh<600,'fora da janela: publicação da ag só depois das 23h20 (sem mudança de produção durante o serviço), salvo autorização expressa do César')}
 const dono='foxxy:'+ROT+':'+process.pid,g=criarGuarda({sql,alvo:ALVO,dono});
-const result={state:'CHECKING',rotulo:ROT,ensaio:ENSAIO,commit,base:I,autorizacao:AUTORIZADO_AGORA?'César, 09/12, no chat: "Pode publicar" (durante o serviço; publicador com volta automática)':null,inicio:new Date().toISOString(),checks:[]};
+const result={state:'CHECKING',rotulo:ROT,ensaio:ENSAIO,commit,base:I,autorizacao:AUTORIZADO_AGORA?'César, 09/12 ~19h25, no chat: "Pode colocar hoje na casa com esses que estão. E pode publicar essa versão também" (durante o serviço; publicador com volta automática)':null,inicio:new Date().toISOString(),checks:[]};
 const save=()=>fs.writeFileSync(receipt,JSON.stringify(result,null,2));const ok=n=>result.checks.push(n);
 let deployed=false,travada=false;const criados=[],trocados=[];
 const devolver=()=>{for(const f of criados)fs.rmSync(f,{force:true});for(const [f,b] of trocados)fs.writeFileSync(f,b);result.lab_restaurado=true};
