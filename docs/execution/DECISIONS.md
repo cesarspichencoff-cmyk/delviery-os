@@ -4795,3 +4795,53 @@ já usava essas janelas, mas a Kai não: na pausa ela dizia "Leitura parcial", c
 
 **Não comprovado:** a tela e a Kai com sessão no ar; o supervisor novo no caixa (instala à noite); feriados e horários
 especiais (a regra é a semanal da ponte).
+
+### D148 — TATÁ Central em três territórios, sem o TATÁ Plus; Hoje na casa, Avisos e TATÁ Avaliação vivos (revisão af) (09/12/2026, 17h–18h48 SP)
+
+**Pedido (César, 09/12, "Missão Opus — TATÁ Central"):** amadurecer a Central sem recomeçar; três direções no Figma e a
+escolha; módulos por frequência, papel e permissão; independência do TATÁ Plus; cardápio do dia pelo TATÁ House; escalas
+com planejado ≠ presença; avisos próprios, nunca confundidos com a Kai; Seleção, Pulso, TATÁ Avaliação, Previsões,
+Relatórios e a navegação do Delivery OS investigados antes de mexer.
+
+**Descoberto antes de mexer:**
+- TATÁ Plus = Portal Líderes (`lideres.tatasushi.tech`); a Central tinha o cartão Equipe apontando para lá.
+- Cardápio: o TATÁ House guarda a semana em `tata_estado` (Supabase dele), chave `semana.AAAA-Sss`; o próprio site do House
+  entrega a qualquer visitante a chave pública de leitura. Leitura conferida (200, semana atual).
+- Escala: `rh/escalas.html` do Portal Líderes, planilha importada para o Supabase do Portal — dado pessoal (Q-051).
+- TATÁ Avaliação: `data/weeks.json` público; a última semana do Itaim é 15–21/11 (duas semanas sem publicar).
+- TATÁ Seleção: app responde; o Supabase dela está pausado (Q-053). Pulso: nenhum endereço no patrimônio (Q-052); os
+  termos do Toqan proíbem coleta automatizada.
+- "Bolinhas": não há conceito aprovado de navegação inferior do Delivery OS no patrimônio (nos docs, "bolinhas" = faixa
+  Sinais do turno). Proposta só no Figma (nó 9:2), nada implementado (Q-055).
+- Relatórios: pausas, indisponibilidade de produto e abertura/fechamento da loja **não são persistidos na nuvem** (só os
+  diários `health-r90` do caixa). Previsões: motor R86 diário no caixa; nada mudou no motor.
+
+**Desenho:** Figma "TATÁ Central — direções 09/12" (`FoN2BLAmj1BNhJCiK9R0Rv`): A Recepção, B Território, C Comando,
+celular e desktop (nós 1:2–6:2). Venceu a A, com a lista compacta da C na Gestão e os estados vivos da B nos discos. A B
+tinha dock apertado para 9+ itens no celular e escondia a Gestão; a C parecia configurações. Implementada: nós 7:2 e 8:2.
+
+**O que mudou (revisão af, `972ec9da` + `4f018483`):**
+- Central em três territórios: Aplicativos (discos de 68 px; estado do Delivery = o da tela e da Kai), Hoje na casa
+  (refeitório, avisos, equipe de hoje) e Gestão e inteligência (lista). Uma família de ícones.
+- Nenhum link do Portal Líderes/TATÁ Plus em perfil nenhum. "Equipe" virou "Hoje na casa" (mesmo módulo editável
+  `equipe`, agora no padrão de todos os perfis). TATÁ Seleção, Avisos e Usuários e acessos entram como itens próprios.
+- `casa-af.mjs`: cardápio do House (só GET de dias, etapa e hora; versões guardadas só por acréscimo; mudanças entre
+  versões; sem leitura → "não leu", nunca prato velho); avisos (`avisos_af`: escreve o dono ou a gerência com o módulo;
+  telas escolhidas; prioridade; início e fim; retirar nunca apaga — gatilho; POST só da própria origem); TATÁ Avaliação
+  só com números; escala declarada como não ligada.
+- Estações touch: mural de avisos em papel creme abaixo do cabeçalho; não usa o balão nem a cor da Kai; sem som nem
+  movimento. As notificações aprovadas da Kai não foram tocadas.
+- Segredo novo `HOUSE_LEITURA` (a chave pública do House, nunca impressa); tabelas novas `avisos_af` e
+  `cardapio_house_af`; nada existente no D1 muda (hash do resto do esquema conferido antes e depois).
+
+**Provas:** `casa-af` 63/63 e mutantes 20/20; `central-v` 100/100 e mutantes 30/30 (com o corpo real); `acessos-w` 81/81 e
+mutantes 37/37 — **o ensaio 1 reprovou** porque o sandbox dos mutantes dos acessos não copiava `icones-tata.mjs`: o
+controle quebrava e os 37 "pegos" eram por quebra. Corrigido (`4f018483`): controle 90/90, mutantes 37/37 por asserção.
+Ensaio 2 (`4f018483`): `ENSAIO_VERIFICADO`, 48 suítes verdes no publicador (casa-af 63/63, mutantes 20/20, central-v 114/114, acessos-w 90/90, mutantes 37/37 e 30/30, e as 43 da linhagem), laboratório devolvido.
+Capturas antes/depois no celular 390×844, desktop 1366×900 e touch 1024×768 (`qa/capturas/`, fora do Git).
+
+**Publicação (César, no chat, ~18h35: "Pode publicar")** — durante o serviço, por autorização expressa; sem ela o publicador só roda depois das 23h20 (`abb0066d`, `--autorizado-agora` registrado no recibo). No ar **`e255b744-45ec-442f-8066-69a16fa3617b`** desde 18h48 (recibo `RECIBO_REVISAO_0912_AF.json`); volta: `wrangler versions deploy 72b5cf67-251a-4e79-b801-0b22f5872644@100% --config wrangler.revisao-0912-ae.json` (as tabelas novas podem ficar: a ae não as lê). Conferido no ar: D1 com os 6 objetos novos e o resto do esquema idêntico (hash); segredo `HOUSE_LEITURA` como `secret_text`, ausente do pacote; cinco rotas originais iguais; TV, Gerência, saúde do caixa, reservas, portão, Central e administração como antes; Hoje na casa e Avisos sem sessão: páginas 303 para a entrada, APIs 401, POST anônimo não grava (0→0); estação salão e delivery 200 às 18h47; sonda OK às 18h48 com `e255b744`.
+
+**Não comprovado:** a Central, Hoje na casa, Avisos e o mural com sessão real no ar (quem confere é o César); a leitura do
+House depende da chave pública que o House publica (Q-054); escala, Pulso, Seleção com dados e a navegação em bolinhas
+dependem do César (Q-051..Q-055); filtros novos de Relatórios e pausas persistidas não foram feitos (sem fonte na nuvem).

@@ -1,10 +1,34 @@
-# TATÁ Central — mapa, manual, versões e limites (revisões 08/12-v e 08/12-w)
+# TATÁ Central — mapa, manual, versões e limites (revisões 08/12-v, 08/12-w e 09/12-af)
 
 Missão de consolidação do ecossistema TATÁ (César, 08/12/2026). Este arquivo é a entrega de referência: o que existe,
 onde mora, quem é dono de cada dado, como entrar, como voltar atrás e o que **não** ficou provado.
 
 Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (testes e ensaio de publicação verdes) ·
 **publicado** (versão no ar) · **funcionando comprovado** (alguém usou com sessão real e a tela fez o que diz).
+
+## 0. Revisão 09/12-af — experiência, inteligência e consolidação (D148)
+
+- **Desenho:** três direções no Figma ("TATÁ Central — direções 09/12", nós 1:2–6:2), comparadas; venceu a **Recepção**
+  (A), com a lista compacta da C na Gestão e os estados vivos da B nos discos. A implementada está nos nós 7:2 (celular)
+  e 8:2 (desktop). Uma família de ícones (`icones-tata`, traço 1,75, `currentColor`).
+- **Três territórios:** *Aplicativos* (discos de 68 px para toque; Delivery OS mostra o mesmo estado da tela e da Kai:
+  pausa programada, retomando, sem leitura, sem pedidos, com pedidos), *Hoje na casa* (refeitório, avisos, equipe de hoje)
+  e *Gestão e inteligência* (lista: Gestão, Previsões, Reservas, Relatórios, TATÁ Avaliação, TATÁ Seleção, Avisos,
+  Usuários e acessos, Estações e Telas).
+- **Independência do TATÁ Plus:** nenhum link, atalho ou endereço do Portal Líderes na Central, em perfil nenhum (gate
+  em `central-v` e `casa-af`). O TATÁ Plus não foi tocado.
+- **Cardápio do dia:** o TATÁ House é a fonte e a autoridade. A Central lê (só GET de `dias`, `etapa`, `atualizado_em`)
+  a semana atual e a próxima, mostra hoje, a semana, a etapa do House, a hora da sincronização e **o que mudou** entre
+  versões (guardadas só por acréscimo em `cardapio_house_af`). Sem leitura, diz que não leu — nunca um prato velho.
+- **Avisos da gerência:** próprios da Central (`avisos_af`). Escreve o dono, ou a gerência com o módulo; escolhe as telas
+  (Central, Estação Delivery, Salão, Sushi, Bar), prioridade, início agendado e fim; retirar encerra na hora e **nunca
+  apaga** (gatilho). Nas estações aparecem como papel creme abaixo do cabeçalho — nunca o balão nem a cor da Kai.
+- **Equipe de hoje:** a escala vive numa planilha importada no TATÁ Plus; a Central **não a lê** (dado pessoal, sem
+  autorização e sem leitura própria — Q-051). Escala planejada ≠ presença.
+- **TATÁ Avaliação** (nome correto): só números públicos da última semana publicada (total, canais, nota, semanas sem
+  publicar); nenhum nome ou texto de cliente sai.
+- **TATÁ Seleção:** cartão com o login da Seleção; o banco dela está pausado (Q-053). **Pulso:** endereço não encontrado
+  (Q-052). **Navegação em bolinhas do Delivery OS:** conceito aprovado não encontrado; proposta só no Figma, nó 9:2 (Q-055).
 
 ---
 
@@ -23,10 +47,10 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
   │ Operação                               Gestão e inteligência (dono e gerência)    │
   │  Delivery OS  → /operacao-real (Agora) │  Gestão     → menu=gestao                │
   │  Entregas     → console caixa + nuvem  │  Previsões  → menu=previsao              │
-  │  Salão        → menu=salao             │  Reservas   → app próprio (Vercel)       │
+  │  Salão        → menu=salao             │  Reservas   → Get In (sessão própria)    │
   │  TATÁ OS      → app próprio (Vercel)   │  Relatórios → menu=relatorios, histórico │
-  │  TATÁ Caixa   → SEM LINK (só no caixa) │  Avaliações → app próprio (Pages)        │
-  │  Academia     → app próprio (Vercel)   │  Equipe     → Portal Líderes, House      │
+  │  TATÁ Caixa   → SEM LINK (só no caixa) │  TATÁ Avaliação → Pages (números vivos)  │
+  │  Academia     → app próprio (Vercel)   │  Seleção, Avisos, Usuários e acessos     │
   │                                        │  Estações e Telas → menu=tvs (só dono)   │
   └───────────────────────────────────────────────────────────────────────────────────┘
   Computador do caixa (127.0.0.1, nunca exposto): Entregas 5195 + Central de acompanhamento,
@@ -47,10 +71,12 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
 | TATÁ OS | `tata-os-p10-production.vercel.app` | estoque, custódia, validade, etiquetas | **login próprio** | cartão (abre na origem) |
 | TATÁ Caixa | só no computador do caixa | fechamento, borderô, Gerencial | local | cartão **sem link**, com o aviso |
 | TATÁ Academia (Kai) | `tata-academia-jogo.vercel.app` | treino, perguntas, ranking | **login próprio** (apelido + PIN) | cartão (abre na origem) |
-| Reservas | `tatasushireservas.vercel.app` | reservas | **login próprio** | cartão (gestão) |
-| Avaliações | `tata-avaliacoes.pages.dev` | avaliações semanais do iFood | público; `/admin` atrás do Cloudflare Access | cartão (gestão) + SAC do delivery |
-| Portal Líderes (escalas, comunicados, refeitório) | `lideres.tatasushi.tech` | escalas, comunicados | **login próprio** | cartão Equipe |
-| TATÁ House | `tata-house.github.io` | refeitório | **PIN por função** | sublink de Equipe |
+| Reservas | Get In (`operacional.getin.app`) | reservas | **sessão própria do Get In** | cartão (gestão); contagens do dia em Previsões (ad) |
+| TATÁ Avaliação | `tata-avaliacoes.pages.dev` | avaliações semanais (iFood e salão) | público; `/admin` atrás do Cloudflare Access | linha na Gestão com os números públicos da última semana (af) + SAC do delivery |
+| TATÁ Seleção | `tata-selecao.workers.dev/gestao/login` | recrutamento | **login próprio**; Supabase pausado (Q-053) | linha na Gestão (af) |
+| Avisos da gerência | Worker, D1 `avisos_af` | avisos | mesma sessão; escrita só dono/gerência com o módulo | Hoje na casa + mural das estações (af) |
+| Portal Líderes / TATÁ Plus (escalas, comunicados) | `lideres.tatasushi.tech` | escalas, comunicados | **login próprio** | **fora da Central desde a af** (independência; o TATÁ Plus segue igual) |
+| TATÁ House | `tata-house.github.io` | refeitório (cardápio) | **PIN por função** | Hoje na casa lê o cardápio (af, Q-054); sublink abre o House |
 | Motor preditivo | dentro do Delivery OS | previsão diária por canal e produto | — | Previsões; linha de previsão na Kai (gestão) |
 
 Nenhum dado de um sistema é copiado para outro. A Central só leva a pessoa ao endereço que já existia.
@@ -194,6 +220,8 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Volta da ad | `wrangler versions deploy cb9ab068-98e6-4f4c-9aea-de1f195b82a2@100% --config wrangler.revisao-0912-ac.json` |
 | Revisão ae (horários do Delivery) | **no ar desde 09/12, 15h50**, `72b5cf67-251a-4e79-b801-0b22f5872644` (D147; recibo `RECIBO_REVISAO_0912_AE.json`): tela do Delivery e Kai distinguem pausa programada, retomada, falha de leitura, leitor em dia e ausência real de pedidos |
 | Volta da ae | `wrangler versions deploy 999c6206-e1da-4574-bad6-598e0a274112@100% --config wrangler.revisao-0912-ad.json` |
+| Revisão af (Central em três territórios) | **no ar desde 09/12, 18h48**, `e255b744-45ec-442f-8066-69a16fa3617b` (D148; recibo `RECIBO_REVISAO_0912_AF.json`; publicada no serviço por autorização expressa do César): Aplicativos, Hoje na casa (cardápio do House, avisos, escala não ligada) e Gestão; sem TATÁ Plus; Avisos com mural nas estações; tabelas `avisos_af` e `cardapio_house_af`; segredo `HOUSE_LEITURA` |
+| Volta da af | `wrangler versions deploy 72b5cf67-251a-4e79-b801-0b22f5872644@100% --config wrangler.revisao-0912-ae.json` (as tabelas novas podem ficar: a ae não as lê) |
 | Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
