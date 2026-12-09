@@ -32,7 +32,11 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
   pressionada:d.querySelector('nav [data-q][aria-pressed=true]')?.dataset.q??null,foco:document.activeElement?.dataset?.q??document.activeElement?.id??null,
   tracejada:[...d.querySelectorAll('li[data-tipo=previsao]')].every(li=>getComputedStyle(li).borderTopStyle==='dashed'),nPrev:d.querySelectorAll('li[data-tipo=previsao]').length,
   kaiPainel:kai?.dataset.kai,kaiTopo:document.querySelector('#tata-perguntar .tata-kai')?.dataset.kai,
-  texto:d.querySelector('[data-c=resposta]')?.textContent??'',topo:d.querySelector('.tata-painel__topo').textContent}};
+  texto:d.querySelector('[data-c=resposta]')?.textContent??'',topo:d.querySelector('.tata-painel__topo').textContent,
+  fila:[...d.querySelectorAll('[data-c=fila] [data-p]')].map(b=>({p:b.dataset.p,t:b.textContent,h:Math.round(b.getBoundingClientRect().height)})),filaRotulo:d.querySelector('[data-c=fila]')?.getAttribute('aria-label')??null,
+  mono:(()=>{const n=[...d.querySelectorAll('[data-c=resposta] .tata-num')];return {n:n.length,ff:n[0]?getComputedStyle(n[0]).fontFamily:null,tab:n[0]?getComputedStyle(n[0]).fontVariantNumeric:null,txt:n.slice(0,4).map(x=>x.textContent)}})(),
+  como:d.querySelector('.tata-painel__como')?{aberto:d.querySelector('.tata-painel__como').open,fontesVisiveis:d.querySelector('[data-c=fontes]').checkVisibility()&&vis(d.querySelector('[data-c=fontes]'))}:null,
+  laco:document.getAnimations().filter(a=>a.effect?.target?.closest?.('.tata-kai,#tata-conversa,#tata-perguntar')&&a.effect.getTiming().iterations===Infinity).map(a=>({n:a.animationName,props:[...new Set(a.effect.getKeyframes().flatMap(k=>Object.keys(k).filter(x=>!['offset','computedOffset','easing','composite'].includes(x))))]}))}};
 (async()=>{const browser=await chromium.launch();let writes=0;const erros=[];
  try{
   for(const [w,h,toque] of [[1024,768,true],[375,812,true],[1440,900,false]]){
@@ -59,11 +63,14 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
    const b=await page.evaluate(()=>{const e=document.getElementById('tata-perguntar');if(!e)return null;const r=e.getBoundingClientRect(),k=e.querySelector('.tata-kai'),cv=k?.querySelector('.tata-kai__arte');
     const px=cv?cv.getContext('2d').getImageData(cv.width>>1,cv.height>>1,1,1).data:[0,0,0,0];
     return {w:r.width,h:r.height,dentro:r.right<=innerWidth+1&&r.left>=0&&r.top>=0,rolagem:document.documentElement.scrollWidth>innerWidth+1,rotulo:e.getAttribute('aria-label'),kai:k?.dataset.kai,oculta:k?.getAttribute('aria-hidden'),
-     arte:cv?.dataset.arte,tam:cv?cv.width+'x'+cv.height:null,carregada:px[3]>0,anima:document.getAnimations().filter(a=>a.effect?.target?.closest?.('#tata-perguntar')).length,aberta:document.getElementById('tata-conversa')?.open}});
+     arte:cv?.dataset.arte,tam:cv?cv.width+'x'+cv.height:null,carregada:px[3]>0,anima:document.getAnimations().filter(a=>a.effect?.target?.closest?.('#tata-perguntar')).length,aberta:document.getElementById('tata-conversa')?.open,
+     laco:document.getAnimations().filter(a=>a.effect?.target?.closest?.('#tata-perguntar')&&a.effect.getTiming().iterations===Infinity).map(a=>({n:a.animationName,props:[...new Set(a.effect.getKeyframes().flatMap(k=>Object.keys(k).filter(x=>!['offset','computedOffset','easing','composite'].includes(x))))]}))}});
    t(nome+': Kai no topo como botão "Perguntar à Tatá", ≥ 48 px, dentro da tela', b&&b.w>=48&&b.h>=48&&b.dentro&&b.rotulo==='Perguntar à Tatá'&&b.oculta==='true',b);
    t(nome+': arte da Kai desenhada a partir dos bytes da Academia (concentrada, quadro no tamanho de exibição)', b&&b.carregada&&b.arte==='concentrado'&&b.tam==='60x60',b);
    t(nome+': nenhuma imagem buscada como arquivo; só os módulos das expressões usadas', !pedidos.some(u=>/\.webp/.test(u))&&pedidos.some(u=>/kai\/arte-concentrado\.js$/.test(u))&&!pedidos.some(u=>/kai\/arte-feliz\.js$/.test(u)),pedidos.filter(u=>/kai|webp/.test(u)));
-   t(nome+': recolhido, a Kai observa a operação (atenção → concentrada) e respira', b&&!b.aberta&&b.kai==='observe'&&b.anima>0,b);
+   // 09/12 (reformulação da Kai): continua viva (anima>0), mas o ambiente em laço é só de opacidade — nada de transform
+   // infinito tremendo no topo da tela; o corpo da Kai só se mexe quando o estado muda.
+   t(nome+': recolhido, a Kai observa a operação (atenção → concentrada) e está viva, com ambiente só de opacidade', b&&!b.aberta&&b.kai==='observe'&&b.anima>0&&b.laco.length>0&&b.laco.every(x=>x.props.length>0&&x.props.every(p=>p==='opacity')),b);
    t(nome+': sem rolagem horizontal com a Kai', b&&!b.rolagem,b);
    const balao0=await page.evaluate(()=>{const e=document.getElementById('tata-assistente');if(!e||e.hidden)return null;const s=getComputedStyle(e);return {texto:e.textContent,bg:s.backgroundColor,pos:s.position}});
    t(nome+': balão aprovado continua igual (creme/crítico, fixo) e avisa o 1234', balao0&&['rgb(234, 229, 217)','rgb(244, 214, 204)'].includes(balao0.bg)&&balao0.pos==='fixed'&&/1234/.test(balao0.texto),balao0);
@@ -81,6 +88,17 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
    t(nome+': resposta inicial "O que merece minha atenção agora?"', d.titulo==='O que merece minha atenção agora?'&&d.pressionada==='atencao'&&d.tipos.length>0,d);
    t(nome+': Kai do painel concentrada/indicando, nunca feliz com problema', ['observe','point'].includes(d.kaiPainel)&&d.kaiTopo==='observe',d);
    await foto('aberto');
+   const mais=Number((d.detalhe.match(/Mais (\d+) pontos? de atenção/)||[0,0])[1]);
+   t(nome+': os outros pontos aparecem quietos sob a síntese (até três, na ordem), cada um ≥ 48 px', d.fila.length===Math.min(3,mais)&&d.fila.every((x,i)=>x.p===String(i+1)&&x.t.trim().length>3&&x.h>=48)&&d.filaRotulo==='Também pedem atenção',{mais,fila:d.fila});
+   t(nome+': números da resposta em fonte mono tabular', d.mono.n>0&&/Mono/.test(d.mono.ff)&&/tabular-nums/.test(d.mono.tab),d.mono);
+   t(nome+': fontes e legenda recolhidas em "Como a Tatá sabe"', d.como&&!d.como.aberto&&!d.como.fontesVisiveis,d.como);
+   t(nome+': painel aberto sem laço de transform (só opacidade em laço)', d.laco.every(x=>x.props.every(p=>p==='opacity')),d.laco);
+   if(d.fila.length){const alvo=d.fila[0];await page.click('[data-c=fila] [data-p="1"]');await page.waitForTimeout(300);const d1=await page.evaluate(medir);
+    t(nome+': tocar num ponto abre o próprio ponto (o que foi visto e o que fazer)', d1.titulo===alvo.t.trim()&&d1.tipos[0]==='fato'&&d1.tipos.every(x=>['fato','acao'].includes(x))&&d1.pressionada===null&&!/undefined|NaN/.test(d1.texto),{alvo,titulo:d1.titulo,tipos:d1.tipos});
+   }
+   if(await page.$('#tata-conversa .tata-painel__como>summary'))await page.click('#tata-conversa .tata-painel__como>summary');await page.waitForTimeout(150);const dc=await page.evaluate(medir);
+   t(nome+': "Como a Tatá sabe" abre e mostra as fontes desta leitura, com alvos ≥ 48 px e texto ≥ 14 px', dc.como?.aberto&&dc.como.fontesVisiveis&&!dc.peq.length&&!dc.menores.length,{como:dc.como,peq:dc.peq,menores:dc.menores.slice(0,6)});
+   await foto('como-sabe');
    // Pergunta sugerida.
    const s0=d.sugestoes[0];await page.click('[data-c=sugestoes] [data-q='+s0+']');await page.waitForTimeout(250);d=await page.evaluate(medir);
    t(nome+': pergunta sugerida responde e sai das sugestões', d.pressionada===s0&&d.tipos.length>0&&!d.sugestoes.includes(s0)&&d.sugestoes.length===4,d);
@@ -126,8 +144,8 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
    // Sem leitura: a Kai se apaga, nada de "tudo bem", nenhum número.
    modo='falha';for(let i=0;i<70;i++){await page.clock.runFor(1000);await page.waitForTimeout(30)}await page.waitForTimeout(600);
    await page.click('#tata-perguntar');await page.waitForTimeout(400);d=await page.evaluate(medir);
-   const ab=await page.evaluate(()=>{const d=document.getElementById('tata-conversa'),c=d.querySelector('[data-c=corpo]'),h=d.querySelector('[data-c=resposta] h3').getBoundingClientRect(),r=c.getBoundingClientRect();return {rol:c.scrollTop,todas:d.querySelector('.tata-painel__todas').open,h3:h.top>=r.top-1&&h.bottom<=r.bottom+1}});
-   t(nome+': reabrir começa do topo, com a lista completa recolhida', ab.rol===0&&!ab.todas&&ab.h3,ab);
+   const ab=await page.evaluate(()=>{const d=document.getElementById('tata-conversa'),c=d.querySelector('[data-c=corpo]'),h=d.querySelector('[data-c=resposta] h3').getBoundingClientRect(),r=c.getBoundingClientRect();return {rol:c.scrollTop,todas:d.querySelector('.tata-painel__todas').open,como:d.querySelector('.tata-painel__como')?.open,h3:h.top>=r.top-1&&h.bottom<=r.bottom+1}});
+   t(nome+': reabrir começa do topo, com a lista completa e "Como a Tatá sabe" recolhidos', ab.rol===0&&!ab.todas&&ab.como===false&&ab.h3,ab);
    t(nome+': sem leitura: estado próprio, Kai apagada, nenhum número, nada de normalidade', d.estado==='sem_leitura'&&d.kaiTopo==='ausente'&&d.kaiPainel==='ausente'&&!d.sinais.length&&!/tudo bem|fluindo|tranquil/i.test((d.topo+d.texto).replace(/Não dá para dizer que está tudo bem/g,'')),d);
    await foto('sem-leitura');await page.keyboard.press('Escape');
    const l3=await novaLeitura(false);await page.clock.runFor(3000);await page.waitForTimeout(600);

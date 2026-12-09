@@ -202,6 +202,17 @@ t("privacidade: nenhuma coordenada de motoboy chega ao panorama nem às resposta
 const rv = U.respostaView({ titulo: "x", itens: [{ tipo: "fato", texto: "a" }, { tipo: "fato", texto: "b" }, { tipo: "acao", texto: "c" }] });
 t("resposta: tipo repetido marcado data-rep, o novo não", (rv.match(/data-rep/g) || []).length === 1 && /<span>Fazer<\/span>/.test(rv), rv);
 t("indicadores escapam HTML", !/<b>/.test(U.sinaisView([{ rotulo: "<b>x</b>", valor: "1", tom: "neutro" }])));
+// Reformulação da Kai (09/12): números em mono sem quebrar o escape; fila de até três outros pontos; ponto aberto = texto do motor.
+const rn = U.respostaView({ titulo: "t", itens: [{ tipo: "fato", texto: "O'Neil: 12 pedidos, 3,5 min às 12:40 <b>9</b>" }] });
+t("resposta: números em mono, entidades intactas, HTML escapado", /<span class="tata-num">12<\/span> pedidos/.test(rn) && /<span class="tata-num">3,5<\/span>/.test(rn) && /<span class="tata-num">12:40<\/span>/.test(rn) && /O&#39;Neil/.test(rn) && !/&#<span/.test(rn) && /&lt;b&gt;<span class="tata-num">9<\/span>&lt;\/b&gt;/.test(rn), rn);
+if (U.filaView) {
+  const ps = [1, 2, 3, 4, 5].map(i => ({ id: "p" + i, nivel: i === 3 ? "critico" : "atencao", titulo: "<i>T" + i + "</i>", detalhe: "D" + i, acao: i === 2 ? null : "A" + i, pergunta: "atencao" }));
+  const fv = U.filaView(ps);
+  t("fila: só os pontos 2 a 4 (o 1º é o título do painel), na ordem do motor, escapados", (fv.match(/<li /g) || []).length === 3 && /data-p="1"[^>]*>.*T2/.test(fv) && /T4/.test(fv) && !/T1|T5/.test(fv) && !/<i>/.test(fv) && /data-nivel="critico"/.test(fv), fv);
+  t("fila: vazia sem outros pontos", U.filaView([ps[0]]) === "" && U.filaView([]) === "" && U.filaView(undefined) === "");
+  const pv = U.pontoView(ps[3]), pv2 = U.pontoView(ps[1]);
+  t("ponto aberto: o que foi visto e o que fazer, com o texto do motor (dígito colado em letra não vira mono)", /data-tipo="fato"/.test(pv) && /D4/.test(pv) && /data-tipo="acao"/.test(pv) && /A4/.test(pv) && !/tata-num/.test(pv) && !/data-tipo="acao"/.test(pv2), [pv, pv2]);
+} else t("fila e ponto exportados pela interface", false);
 t("fontes: sem leitura diz isso; com leitura, lista o que chegou e o que não chegou", /Sem leitura atual/.test(U.fontesView(panorama(null, now), null)) && /data-ok="0">Previsão do dia/.test(U.fontesView(pan, null)) && /data-ok="1">Gestor · preparo/.test(U.fontesView(pan, null)));
 const K = await A("surfaces/tata-kai.js");
 t("Kai: estado da operação → estado da Academia", K.kaiDaOperacao("sem_leitura") === "ausente" && K.kaiDaOperacao("calmo") === "idle" && K.kaiDaOperacao("critico") === "observe" && K.kaiDaOperacao("atencao") === "observe" && K.ESTADOS.observe === "concentrado" && K.ESTADOS.idle === "neutro");

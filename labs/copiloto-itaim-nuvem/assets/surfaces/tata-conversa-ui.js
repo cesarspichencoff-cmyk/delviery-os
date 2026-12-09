@@ -6,6 +6,10 @@
 // quando o navegador está ocioso; cada parte só é reescrita se o texto mudou; as sugestões só mudam quando a pessoa
 // abre o painel ou pergunta; foco, texto digitado e rolagem ficam onde estavam. A previsão do dia é lida do motor
 // preditivo já publicado (/api/previsao-diaria) quando o painel abre, no máximo a cada 10 min, sempre marcada.
+// 09/12 (reformulação da Kai, César): uma atenção soberana e uma ação no topo; logo abaixo, no máximo três outros pontos,
+// quietos, cada um tocável (abre o próprio ponto, com a ação dele); números da resposta em fonte mono, tabular; fontes e
+// legenda recolhidas em "Como a Tatá sabe" (nada some: só não ocupa a tela). Movimento só quando o estado muda: a
+// frase que mudou se acende uma vez; a Kai não tem mais laço de transform (ambiente só de opacidade). O motor é o mesmo.
 import {PERGUNTAS,panorama,responder,previsaoDoDia,sintese,sinais,sugestoes,criarMemoriaTurno} from './tata-conversa.js';
 import {kaiHTML,controlarKai,kaiDaOperacao} from './tata-kai.js';
 
@@ -15,6 +19,7 @@ const ESTADO={sem_leitura:'Sem leitura',parcial:'Leitura parcial',calmo:'Tranqui
 const RANK={sem_leitura:0,parcial:0,calmo:0,atencao:1,critico:2};
 const PREVISAO_MS=10*60_000,CONCLUSAO_MS=6000,CONFERIR_MS=1600;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=h=>h.replace(/&#\d+;|(?<![\p{L}\d])(\d+(?:[.,:]\d+)*)/gu,(m,d)=>d?'<span class="tata-num">'+d+'</span>':m);
 const hora=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(t);
 const ocioso=f=>(globalThis.requestIdleCallback?globalThis.requestIdleCallback(f,{timeout:1500}):setTimeout(f,30));
 const SETA='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -22,8 +27,12 @@ const XIS='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><p
 
 /** HTML de uma resposta (exportado para teste). */
 export function respostaView(r,perguntaLivre=null){
- return (perguntaLivre?'<p class="tata-resposta__voce">Você perguntou: “'+esc(perguntaLivre)+'”</p>':'')+'<h3>'+esc(r.titulo)+'</h3><ul class="tata-conversa__itens">'+r.itens.map((x,i)=>'<li data-tipo="'+esc(x.tipo)+'"><span'+(i&&r.itens[i-1].tipo===x.tipo?' data-rep':'')+'>'+esc(ROTULO[x.tipo]??x.tipo)+'</span><p>'+esc(x.texto)+'</p></li>').join('')+'</ul>';
+ return (perguntaLivre?'<p class="tata-resposta__voce">Você perguntou: “'+esc(perguntaLivre)+'”</p>':'')+'<h3>'+esc(r.titulo)+'</h3><ul class="tata-conversa__itens">'+r.itens.map((x,i)=>'<li data-tipo="'+esc(x.tipo)+'"><span'+(i&&r.itens[i-1].tipo===x.tipo?' data-rep':'')+'>'+esc(ROTULO[x.tipo]??x.tipo)+'</span><p>'+num(esc(x.texto))+'</p></li>').join('')+'</ul>';
 }
+/** Os outros pontos de atenção (até três, na ordem do motor): quietos, cada um tocável. */
+export function filaView(ps){return (ps??[]).slice(1,4).map((p,i)=>'<li data-nivel="'+esc(p.nivel)+'"><button type="button" data-p="'+(i+1)+'" aria-label="'+esc(p.titulo)+'. '+esc(p.detalhe)+'"><span>'+esc(p.titulo)+'</span></button></li>').join('')}
+/** O próprio ponto, como resposta: o que foi visto e o que fazer (sem texto novo: o do motor). */
+export function pontoView(p){return respostaView({titulo:p.titulo,itens:[{tipo:'fato',texto:p.detalhe},...(p.acao?[{tipo:'acao',texto:p.acao}]:[])]})}
 /** Indicadores do setor, sem caixas: número e rótulo; o tom só aparece quando pede atenção. */
 export function sinaisView(xs){return xs.map(x=>'<div data-tom="'+esc(x.tom)+'"><dt>'+esc(x.rotulo)+'</dt><dd>'+esc(x.valor)+'</dd></div>').join('')}
 /** De onde veio cada parte desta leitura: o que chegou e o que não chegou (nada some em silêncio). */
@@ -48,13 +57,14 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   dlg=doc.createElement('dialog');dlg.id='tata-conversa';dlg.setAttribute('aria-labelledby','tata-conversa-titulo');dlg.dataset.estado='sem_leitura';
   dlg.innerHTML='<header class="tata-painel__topo"><div class="tata-painel__voz">'+kaiHTML('retrato')+'<div class="tata-painel__fala">'+
     '<p class="tata-painel__quem"><span data-c="estado">Sem leitura</span><span data-c="contexto"></span></p>'+
-    '<h2 id="tata-conversa-titulo" data-c="titulo">Tatá</h2><p data-c="detalhe"></p><p class="tata-painel__fazer" data-c="fazer" hidden></p></div>'+
+    '<h2 id="tata-conversa-titulo" data-c="titulo">Tatá</h2><p data-c="detalhe"></p><p class="tata-painel__fazer" data-c="fazer" hidden></p>'+
+    '<ol class="tata-painel__fila" data-c="fila" aria-label="Também pedem atenção"></ol></div>'+
     '<button type="button" class="tata-painel__fechar" data-c="fechar" aria-label="Fechar">'+XIS+'</button></div>'+
     '<dl class="tata-painel__sinais" data-c="sinais"></dl></header>'+
    '<div class="tata-painel__corpo" data-c="corpo"><section class="tata-painel__resposta" data-c="resposta" aria-live="polite"></section>'+
     '<details class="tata-painel__todas"><summary>Todas as perguntas</summary><nav class="tata-conversa__perguntas" aria-label="Todas as perguntas">'+PERGUNTAS.map(p=>'<button type="button" data-q="'+p.id+'" aria-pressed="false">'+esc(p.texto)+'</button>').join('')+'</nav></details>'+
-    '<div class="tata-painel__fontes"><p>Fontes desta leitura</p><div data-c="fontes"></div></div>'+
-    '<p class="tata-conversa__legenda"><b>Agora</b> visto nesta leitura · <b>Estimativa</b> pelo ritmo medido hoje · <b>Previsão</b> modelo ou histórico, não é fato · <b>Fazer</b> sugestão · <b>Limite</b> o que o sistema não sabe. A decisão é de quem está na operação.</p></div>'+
+    '<details class="tata-painel__como"><summary>Como a Tatá sabe</summary><div class="tata-painel__fontes"><p>Fontes desta leitura</p><div data-c="fontes"></div></div>'+
+    '<p class="tata-conversa__legenda"><b>Agora</b> visto nesta leitura · <b>Estimativa</b> pelo ritmo medido hoje · <b>Previsão</b> modelo ou histórico, não é fato · <b>Fazer</b> sugestão · <b>Limite</b> o que o sistema não sabe. A decisão é de quem está na operação.</p></details></div>'+
    '<form class="tata-painel__campo" data-c="livre"><div class="tata-painel__sugestoes" data-c="sugestoes" role="group" aria-label="Perguntas para agora"></div><div class="tata-painel__linha"><label for="tata-conversa-texto">Pergunte à Tatá</label><input id="tata-conversa-texto" type="text" maxlength="140" autocomplete="off" enterkeyhint="send" placeholder="Pergunte à Tatá sobre a operação"><button type="submit" aria-label="Enviar pergunta">'+SETA+'</button></div></form>';
   doc.body.appendChild(dlg);
   kTopo=controlarKai(btn.querySelector('.tata-kai'));kPainel=controlarKai(dlg.querySelector('.tata-kai'));
@@ -65,6 +75,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   dlg.addEventListener('close',()=>{btn.setAttribute('aria-expanded','false');btn.focus?.()});
   const perguntar=(id,texto=null)=>{pergunta=id;livre=texto;desenhar(true);sug=sugestoes(pan??{semLeitura:true},pergunta);desenharSugestoes();q('[data-c=corpo]').scrollTop=0};
   dlg.addEventListener('click',e=>{const b=e.target.closest?.('[data-q]');if(b&&dlg.contains(b)){q('#tata-conversa-texto').value='';perguntar(b.dataset.q)}});
+  dlg.addEventListener('click',e=>{const b=e.target.closest?.('[data-p]');if(!b||!dlg.contains(b))return;const p=sint?.problemas?.[Number(b.dataset.p)];if(!p)return;q('#tata-conversa-texto').value='';perguntar('ponto:'+p.id)});
   q('[data-c=livre]').addEventListener('submit',e=>{e.preventDefault();const i=q('#tata-conversa-texto'),t=i.value.trim();if(t){perguntar(t,t);i.value=''}});
   return true;
  }
@@ -89,6 +100,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   texto('[data-c=estado]',ESTADO[s.estado]??s.estado,'estado');
   texto('[data-c=contexto]',(SETOR[pan.setor]??pan.setor)+(pan.semLeitura?(pan.observado?' · última às '+hora(pan.observado):''):' · leitura das '+hora(pan.observado)),'contexto');
   texto('[data-c=titulo]',s.titulo,'titulo');texto('[data-c=detalhe]',s.detalhe,'detalhe');texto('[data-c=fazer]',s.acao?'Fazer · '+s.acao:'','fazer');
+  por('[data-c=fila]',filaView(s.problemas),'fila');
   // 08/12 (homologação, item 12 do César): a Kai não é mais um painel de indicadores. A faixa de números repetia o Agora e
   // empurrava a resposta para baixo; fica vazia (o CSS :empty a esconde). sinais()/sinaisView() seguem exportados e testados.
   por('[data-c=sinais]','','sinais');
@@ -101,7 +113,8 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  function desenhar(forcar){
   if(!dlg)return;if(!pan)calcular();
   desenharTopo();
-  const r=responder(pergunta,pan),html=respostaView(r,livre);ultimo.temAcao=r.itens.some(x=>x.tipo==='acao');
+  const pp=pergunta.startsWith('ponto:')?(sint?.problemas??[]).find(x=>'ponto:'+x.id===pergunta):null;if(pergunta.startsWith('ponto:')&&!pp)pergunta='atencao';
+  const r=pp?null:responder(pergunta,pan),html=pp?pontoView(pp):respostaView(r,livre);ultimo.temAcao=pp?!!pp.acao:r.itens.some(x=>x.tipo==='acao');
   if(forcar||html!==ultimo.resposta){const sec=q('[data-c=resposta]'),corpo=q('[data-c=corpo]'),topo=corpo.scrollTop,antes=sec.offsetHeight;
    sec.innerHTML=html;ultimo.resposta=html;
    // Leitura nova com a pessoa rolada mais abaixo: compensa a diferença de altura para nada sair do lugar.
@@ -119,7 +132,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  function abrir(){if(!montar())return;pergunta='atencao';livre=null;q('#tata-conversa-texto').value='';if(!pan)calcular();
   sug=sugestoes(pan,pergunta);desenharSugestoes();desenhar(true);q('[data-c=corpo]').scrollTop=0;
   // Cada abertura começa pelo que importa: topo da resposta e a lista completa de perguntas recolhida.
-  const todas=q('.tata-painel__todas');if(todas.open)todas.open=false;
+  const todas=q('.tata-painel__todas');if(todas.open)todas.open=false;const como=q('.tata-painel__como');if(como?.open)como.open=false;
   if(!dlg.open){try{dlg.showModal()}catch{dlg.setAttribute('open','')}}
   q('[data-c=corpo]').scrollTop=0;
   btn.setAttribute('aria-expanded','true');q('[data-c=sugestoes] [data-q]')?.focus?.({preventScroll:true});kai();buscarPrevisao()}
@@ -129,6 +142,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   const subiu=ant!==null&&RANK[e]>RANK[ant],resolveu=ant!==null&&RANK[ant]>0&&RANK[e]===0&&e==='calmo';
   if(resolveu)transitar('confirm_success',CONCLUSAO_MS);
   else if(dlg?.open&&ultimo.titulo!==undefined&&ultimo.titulo!==sint.titulo&&!subiu)transitar('conference',CONFERIR_MS);
+  if(dlg?.open&&ultimo.titulo!==undefined&&ultimo.titulo!==sint.titulo){const f=q('.tata-painel__fala');if(f){f.classList.remove('tata-painel__fala--mudou');void f.offsetWidth;f.classList.add('tata-painel__fala--mudou')}}
   if(subiu&&transitorio==='confirm_success'){transitorio=null;clearTimeout(tTrans)}
   if(dlg?.open)desenhar(false);
   kai(subiu);
