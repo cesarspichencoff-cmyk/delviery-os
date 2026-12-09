@@ -16,5 +16,10 @@ for(const area of ['gestao']){const h=managementHub(null,area);
  t(area+': nenhum parâmetro vai junto (nem sessão, nem pedido, nem loja)',ext(h).every(u=>!u.includes('?')&&!u.includes('#')));}
 t('TVs não recebem a Casa Tatá',!managementHub(null,'tvs').includes('data-casa-tata'));
 t('lista congelada',Object.isFrozen(CASA_TATA)&&CASA_TATA.length===4);
-t('navegação interna intacta (Salão, Prazos, Expedição)',['menu=salao','menu=atrasos','menu=rua'].every(k=>managementHub(null,'operacao').includes(k)));
+t('navegação interna intacta (Prazos, Expedição)',['menu=atrasos','menu=rua'].every(k=>managementHub(null,'operacao').includes(k)));
+// 08/12 (homologação, item 3 do César): o Salão é módulo próprio, entra pela TATÁ Central; o Delivery OS não leva ao Salão.
+t('Delivery OS não mistura o Salão na navegação (o endereço antigo segue em JS)',!managementHub(null,'operacao').includes('menu=salao')&&/menu==='salao'/.test(fs.readFileSync(path.join(src,'operacao-real.js'),'utf8')));
+// 08/12 (homologação, item 6): Montagem leva à tela que a montagem usa (sacolas, aviso, Pronto); a bancada bloqueada e a
+// cópia (volumes) saem da navegação, sem perder o endereço; cada destino aparece uma vez só.
+{const h=managementHub(null,'operacao'),alvos=[...h.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);t('Operação: Montagem aponta para sacolas; sem bancada bloqueada, sem volumes, sem destino repetido',/Montagem · sacolas e avisos/.test(h)&&!/menu=boqueta|menu=volumes/.test(h)&&new Set(alvos).size===alvos.length&&/menu==='boqueta'/.test(fs.readFileSync(path.join(src,'operacao-real.js'),'utf8')))}
 console.log(pass+'/'+(pass+fail));process.exitCode=fail?1:0;

@@ -75,7 +75,8 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
    t(nome+': painel dentro da tela, sem rolagem lateral, campo de pergunta visível', d.dentro&&!d.rolagemLateral&&d.campoVisivel&&(w>640?d.largura<=470:d.largura>=w-1),d);
    t(nome+': alvos ≥ 48 px e texto ≥ 14 px no painel', !d.peq.length&&!d.menores.length,{peq:d.peq,menores:d.menores.slice(0,6)});
    t(nome+': contexto do setor (Delivery) e da leitura', /^ · leitura das \d\d:\d\d$|^Delivery · leitura das \d\d:\d\d$/.test(d.contexto)&&d.contexto.startsWith('Delivery'),d.contexto);
-   t(nome+': indicadores do Delivery, números sem quebra', d.sinais.length>=2&&d.sinais.every(s=>!/NaN|undefined|null/.test(s))&&/Motoboy esperando=1|Prontos parados=\d/.test(d.sinais.join('|')),d.sinais);
+   // 08/12 (item 12 do César): a Kai não é painel de indicadores; sem a faixa, e nenhum número quebrado no painel inteiro.
+   t(nome+': sem faixa de indicadores no painel, nenhum número quebrado', !d.sinais.length&&!/NaN|undefined|\bnull\b/.test(d.topo+d.texto),d.sinais);
    t(nome+': quatro perguntas sugeridas pelo que está acontecendo, foco na primeira', d.sugestoes.length===4&&new Set(d.sugestoes).size===4&&d.foco===d.sugestoes[0]&&!d.sugestoes.includes('atencao'),d);
    t(nome+': resposta inicial "O que merece minha atenção agora?"', d.titulo==='O que merece minha atenção agora?'&&d.pressionada==='atencao'&&d.tipos.length>0,d);
    t(nome+': Kai do painel concentrada/indicando, nunca feliz com problema', ['observe','point'].includes(d.kaiPainel)&&d.kaiTopo==='observe',d);
@@ -131,10 +132,10 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
    await foto('sem-leitura');await page.keyboard.press('Escape');
    const l3=await novaLeitura(false);await page.clock.runFor(3000);await page.waitForTimeout(600);
    await page.click('#tata-perguntar');await page.waitForTimeout(400);d=await page.evaluate(medir);await page.keyboard.press('Escape');
-   t(nome+': leitura volta e a Kai segue o estado da operação', l3.servida&&d.estado!=='sem_leitura'&&d.kaiTopo===(['atencao','critico'].includes(d.estado)?'observe':'idle')&&d.sinais.length>0,{l3,estado:d.estado,kai:d.kaiTopo,sintese:d.sintese,detalhe:d.detalhe,sinais:d.sinais});
+   t(nome+': leitura volta e a Kai segue o estado da operação', l3.servida&&d.estado!=='sem_leitura'&&d.kaiTopo===(['atencao','critico'].includes(d.estado)?'observe':'idle')&&d.sintese.trim().length>0&&!/sem leitura/i.test(d.sintese),{l3,estado:d.estado,kai:d.kaiTopo,sintese:d.sintese,detalhe:d.detalhe,sinais:d.sinais});
    if(w===1440)console.log('depois da volta: '+d.estado+' · '+d.sintese+' — '+d.detalhe+' · '+d.sinais.join(' | ')+' · Kai '+d.kaiTopo);
    if(w===1024){await page.goto(BASE+'agora');await page.waitForTimeout(1200);await page.click('#tata-perguntar');await page.waitForTimeout(300);d=await page.evaluate(medir);
-    t(nome+': no Agora, setor Produção, sem alerta que é só da expedição', d.contexto.startsWith('Produção')&&!/Prontos parados/.test(d.sinais.join('|')),d);await page.keyboard.press('Escape');
+    t(nome+': no Agora, setor Produção, sem alerta que é só da expedição', d.contexto.startsWith('Produção')&&!/Prontos parados/.test(d.topo+d.texto),d);await page.keyboard.press('Escape');
     await page.goto(BASE+'delivery&estacao=touch-delivery');await page.waitForTimeout(1200);
     const tb=await page.evaluate(()=>{const r=document.getElementById('tata-perguntar').getBoundingClientRect();return {h:r.height,w:r.width,touch:document.body.classList.contains('estacao-touch')}});
     t(nome+': estação touch: Kai com ≥ 56 px', tb.touch&&tb.h>=56&&tb.w>=56,tb);

@@ -26,8 +26,8 @@ const M=[
  ['cruzamento sem limite','assets','inteligencia-tata.js',["{limites:['Mesma cozinha; o efeito de um sobre o outro não é medido.'],","{limites:[],"]],
  ['preparo não lido vira zero','assets','inteligencia-tata.js',["emPreparo=pan.producaoLida===true&&Array.isArray(pan.emPreparo)","emPreparo=Array.isArray(pan.emPreparo)"]],
  ['nav volta a ter Gestão','assets','operacao-real.html',['<a href="#/copiloto?unidade=ITAIM&menu=operacao">Operação</a></nav>','<a href="#/copiloto?unidade=ITAIM&menu=operacao">Operação</a><a href="#/copiloto?unidade=ITAIM&menu=gestao">Gestão</a></nav>']],
- ['Entregas para quem não tem o cartão','assets','inteligencia-tata.js',["if(proprias&&COM_ENTREGAS.has(perfil)){","if(proprias){"]],
- ['link do salão para quem não tem o cartão','assets','inteligencia-tata.js',["...(COM_SALAO.has(perfil)?{destino:DESTINO.salao}:{})","destino:DESTINO.salao"]],
+ ['Entregas para quem não tem o cartão','assets','inteligencia-tata.js',["if(proprias&&comEntregas){","if(proprias){"]],
+ ['link do salão para quem não tem o cartão','assets','inteligencia-tata.js',["...(comSalao?{destino:DESTINO.salao}:{})","destino:DESTINO.salao"]],
  ['estação segue sem ?inicio','assets','central.js',["if(q.has('inicio')){","if(true){"]],
 ];
 let pegos=0,ok=true;

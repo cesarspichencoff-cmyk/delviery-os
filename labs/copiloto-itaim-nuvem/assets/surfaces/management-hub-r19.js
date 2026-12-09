@@ -5,13 +5,18 @@ const operation = [
  // 08/12-v: Gerência, TVs e Etiquetas (TATÁ OS) e a Casa Tatá têm a entrada principal na TATÁ Central (/central); os
  // endereços antigos (menu=gestao, menu=tvs, menu=etiquetas) continuam abrindo o mesmo conteúdo.
  ['Estação TATÁ', [
-  ['Agora · Foco do turno', href('agora')], ['Praças', href('pracas')], ['Montagem · bancada', href('boqueta')], ['Impressões', href('imprimir')], ['TATÁ Central · Gestão, TATÁ OS e telas', '/central']
+  ['Agora · Foco do turno', href('agora')], ['Praças', href('pracas')], ['Montagem · sacolas e avisos', href('sacolas')], ['Impressões', href('imprimir')], ['TATÁ Central · Gestão, TATÁ OS e telas', '/central']
  ]],
+ // 08/12 (homologação): o Salão saiu do Delivery OS; a entrada dele é o cartão Salão da TATÁ Central. O endereço antigo
+ // (menu=salao) continua abrindo o mesmo conteúdo, só não aparece mais na navegação do Delivery OS.
  ['Atendimento', [
-  ['Salão', href('salao')], ['Pedidos do delivery', href('delivery')], ['Prazos', href('atrasos')], ['Atendimento ao cliente · SAC', href('atendimento')]
+  ['Pedidos do delivery', href('delivery')], ['Prazos', href('atrasos')], ['Atendimento ao cliente · SAC', href('atendimento')]
  ]],
+ // 08/12 (homologação, item 6): a bancada da Boqueta (menu=boqueta) é o painel de confirmações compartilhadas, desligado até
+ // homologar; na nuvem abria vazio. A montagem usa a previsão de sacolas, o aviso confirmado e o Pronto, que estão em
+ // menu=sacolas; menu=volumes era cópia exata de menu=sacolas. Os endereços antigos continuam abrindo o mesmo conteúdo.
  ['Preparo e montagem', [
-  ['Produção · Salão e Delivery', href('preparo')], ['Acompanhamento de pedidos',href('imprimir')+'&consulta=pracas'], ['Composição do pedido', href('composicao')], ['Pedidos com 2+ sacolas', href('sacolas')]
+  ['Produção · Salão e Delivery', href('preparo')], ['Acompanhamento de pedidos',href('imprimir')+'&consulta=pracas'], ['Composição do pedido', href('composicao')]
  ]],
  ['Saída e entrega', [
   ['Motoboys na loja', href('motoboys')], ['Expedição', href('rua')], ['Entregas em rota', '#/entregas?unidade=ITAIM']

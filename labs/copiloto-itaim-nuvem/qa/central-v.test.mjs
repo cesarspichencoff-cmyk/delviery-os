@@ -177,7 +177,9 @@ const op = fs.readFileSync(path.join(ativos, "operacao-real.html"), "utf8"), nav
 t("Delivery OS: menu de cima = Central, Agora, Operação", [...nav.matchAll(/>([^<]+)<\/a>/g)].map(m => m[1]).join() === "Central,Agora,Operação" && /href="\/central"/.test(nav));
 const H = await A("surfaces/management-hub-r19.js");
 const hOp = H.managementHub(null, "operacao");
-t("Operação do Delivery OS: sem Casa Tatá, sem Gerência/TVs/Etiquetas; com a passagem para a Central", !/https:\/\//.test(hOp) && !/menu=gestao|menu=tvs|menu=etiquetas/.test(hOp) && /href="\/central"/.test(hOp) && /menu=agora/.test(hOp) && /menu=pracas/.test(hOp) && /menu=boqueta/.test(hOp) && /menu=imprimir/.test(hOp) && /menu=sacolas/.test(hOp) && /menu=atendimento/.test(hOp) && /#\/entregas/.test(hOp));
+// 08/12 (homologação, item 6 do César): a bancada da Boqueta (bloqueada até homologar, vazia na nuvem) saiu da navegação;
+// a Montagem leva a menu=sacolas. O endereço antigo menu=boqueta segue aberto (casa-tata.test.mjs).
+t("Operação do Delivery OS: sem Casa Tatá, sem Gerência/TVs/Etiquetas; com a passagem para a Central", !/https:\/\//.test(hOp) && !/menu=gestao|menu=tvs|menu=etiquetas/.test(hOp) && /href="\/central"/.test(hOp) && /menu=agora/.test(hOp) && /menu=pracas/.test(hOp) && !/menu=boqueta/.test(hOp) && /Montagem · sacolas e avisos<\/strong>/.test(hOp) && /menu=imprimir/.test(hOp) && /menu=sacolas/.test(hOp) && /menu=atendimento/.test(hOp) && /#\/entregas/.test(hOp));
 t("endereços antigos: Gestão, Etiquetas (TATÁ OS) e TVs continuam abrindo o mesmo conteúdo", /Central de gestão/.test(H.managementHub(null, "gestao")) && /tata-os-p10-production/.test(H.managementHub(null, "etiquetas")) && /Telas por praça/.test(H.managementHub(null, "tvs")) && /tata-academia-jogo/.test(H.managementHub(null, "gestao")));
 const js = fs.readFileSync(path.join(ativos, "operacao-real.js"), "utf8");
 t("operação: a página continua tratando os menus antigos (gestao, tvs, etiquetas)", /menu==='gestao'/.test(js) && /managementHub\(v,menu\)/.test(js));

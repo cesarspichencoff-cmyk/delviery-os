@@ -89,7 +89,9 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   texto('[data-c=estado]',ESTADO[s.estado]??s.estado,'estado');
   texto('[data-c=contexto]',(SETOR[pan.setor]??pan.setor)+(pan.semLeitura?(pan.observado?' · última às '+hora(pan.observado):''):' · leitura das '+hora(pan.observado)),'contexto');
   texto('[data-c=titulo]',s.titulo,'titulo');texto('[data-c=detalhe]',s.detalhe,'detalhe');texto('[data-c=fazer]',s.acao?'Fazer · '+s.acao:'','fazer');
-  por('[data-c=sinais]',sinaisView(sinais(pan)),'sinais');
+  // 08/12 (homologação, item 12 do César): a Kai não é mais um painel de indicadores. A faixa de números repetia o Agora e
+  // empurrava a resposta para baixo; fica vazia (o CSS :empty a esconde). sinais()/sinaisView() seguem exportados e testados.
+  por('[data-c=sinais]','','sinais');
   por('[data-c=fontes]',fontesView(pan,prevBusy&&!prev?'carregando':prev),'fontes');
  }
  function desenharSugestoes(){

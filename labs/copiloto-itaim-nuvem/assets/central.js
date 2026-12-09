@@ -8,7 +8,11 @@ import {leituraCentral,aceitar} from './inteligencia-tata.js';
 const CHAVE_ESTACAO='tata.itaim.estacao-touch';
 const ESTACAO={'touch-salao':['salao','/operacao-real#/copiloto?unidade=ITAIM&menu=salao'],'touch-delivery':['delivery-os','/operacao-real#/copiloto?unidade=ITAIM&menu=delivery']};
 const ROTULO={observado:'Observado',derivado:'Derivado',estimativa:'Estimativa',previsao:'Previsão',hipotese:'Hipótese',recomendacao:'Sugestão'};
-const LEITURA_MS=30000,PREVISAO_MS=600000;
+// Agenda pela validade da leitura (homologação 08/12): antes, 30 s fixos sem olhar a leitura deixavam uma leitura vencida
+// (mais de 46 s) na tela como atual até a consulta seguinte e atrasavam a volta da Kai em até 30 s. Agora: a próxima
+// consulta sai logo antes de a leitura vencer (no máximo 30 s); ao vencer, a Kai passa a "sem leitura" na hora; sem
+// leitura, tenta de novo a cada 8 s. Nunca duas consultas a menos de 4 s. A validade é a MESMA da Kai (tata-conversa.js).
+const LEITURA_MS=30000,PREVISAO_MS=600000,VALIDADE_MS=46000,FOLGA_MS=1500,RETOMADA_MS=8000,INTERVALO_MIN_MS=4000;
 const perfil=document.body.dataset.perfil||null,gestao=perfil==='dono'||perfil==='gerencia';
 // Revisão w: a lista de módulos efetivos da pessoa (a mesma que o servidor impõe). Sem ela, o corte fixo por perfil.
 const modulos=typeof document.body.dataset.modulos==='string'?new Set(document.body.dataset.modulos.split(' ').filter(Boolean)):null;
@@ -29,7 +33,7 @@ if(q.has('inicio')){
 // 2. Inteligência TATÁ.
 const voz=$('central-kai-voz');voz.innerHTML=kaiHTML('retrato','ausente');
 const kai=controlarKai(voz.querySelector('.tata-kai'));
-let ultima=null,previsao=null,previsaoEm=0,timer=null,lendo=false;
+let ultima=null,previsao=null,previsaoEm=0,timer=null,expira=null,lendo=false,tentativaEm=-Infinity;
 
 function desenhar(r){
  const sec=$('central-kai');sec.dataset.estado=r.estado;
@@ -58,9 +62,10 @@ async function ler(){
  if(lendo||document.visibilityState!=='visible')return;
  lendo=true;
  try{
-  const now=Date.now();await lerPrevisao(now);
-  let nova=null;
-  try{const r=await fetch('/api/operacao-real?unit_id=ITAIM',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});if(r.ok)nova=await r.json()}catch{nova=null}
+  const now=Date.now();tentativaEm=now;
+  // A previsão (lenta, a cada 10 min) corre junto e nunca atrasa a leitura da operação.
+  const operacao=async()=>{try{const r=await fetch('/api/operacao-real?unit_id=ITAIM',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch{return null}};
+  const [nova]=await Promise.all([operacao(),lerPrevisao(now)]);
   const a=aceitar(ultima,nova,Date.now());
   if(a.aceita)ultima=nova;
   // Repetida ou fora de ordem: fica a última aceita (uma leitura velha nunca desfaz um Pronto já lido).
@@ -69,6 +74,15 @@ async function ler(){
   desenhar({estado:'sem_leitura',kai:'ausente',titulo:'Sem leitura atual da operação',detalhe:'Os aplicativos seguem funcionando. Confira no Gestor.',itens:[],cruzamentos:[],sem_fonte:[]});
  }finally{lendo=false;agendar()}
 }
-function agendar(){clearTimeout(timer);if(document.visibilityState==='visible')timer=setTimeout(ler,LEITURA_MS)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void ler();else clearTimeout(timer)});
+const viva=(v,now)=>Number.isSafeInteger(v?.observed_at)&&v.observed_at<=now&&now-v.observed_at<=VALIDADE_MS;
+function agendar(){
+ clearTimeout(timer);clearTimeout(expira);timer=expira=null;
+ if(document.visibilityState!=='visible')return;
+ const now=Date.now(),ok=viva(ultima,now),alvo=ok?Math.min(LEITURA_MS,ultima.observed_at+VALIDADE_MS-FOLGA_MS-now):RETOMADA_MS;
+ timer=setTimeout(ler,Math.max(0,alvo,INTERVALO_MIN_MS-(now-tentativaEm)));
+ // No instante em que a leitura vence, a Kai deixa de afirmar a operação, mesmo que a consulta ainda não tenha voltado.
+ if(ok)expira=setTimeout(()=>{if(!lendo)desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao,modulos}))},ultima.observed_at+VALIDADE_MS-now+1);
+}
+// Ao voltar a ficar visível, julga a leitura guardada ANTES de consultar: o que venceu escondido não aparece como atual.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ultima&&!lendo)desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao,modulos}));void ler()}else{clearTimeout(timer);clearTimeout(expira)}});
 void ler();
