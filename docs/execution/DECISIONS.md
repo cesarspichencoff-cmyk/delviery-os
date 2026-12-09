@@ -4845,3 +4845,42 @@ Capturas antes/depois no celular 390×844, desktop 1366×900 e touch 1024×768 (
 **Não comprovado:** a Central, Hoje na casa, Avisos e o mural com sessão real no ar (quem confere é o César); a leitura do
 House depende da chave pública que o House publica (Q-054); escala, Pulso, Seleção com dados e a navegação em bolinhas
 dependem do César (Q-051..Q-055); filtros novos de Relatórios e pausas persistidas não foram feitos (sem fonte na nuvem).
+
+### D149 — Respostas do César às Q-051..Q-055; escala planejada pronta (revisão ag, só ensaio); Seleção reativada; mapa das Entregas diagnosticado (09/12/2026, 18h55–19h20 SP)
+
+**O César respondeu no chat**, com 5 PDFs e um print do console de Entregas: "As escalas que eu tenho por enquanto são
+essas" (Q-051) · "O pulso está no Toqan" (Q-052) · "Pode reativar" (Q-053) · "Sim está correto" (Q-054) · "Me manda para
+eu ver mas tem que ser algo que converse com o app e a inteligência profissional além da identidade" (Q-055) · "Sobre o
+app de entregas não está aparecendo o mapa e etc".
+
+**Escala (Q-051, respondida).** Fonte própria fora do TATÁ Plus: os PDFs da gerência. `escalas/ler_escalas.py` lê
+Delivery (grade sem bordas, por posição), Salão e Sushibar almoço/jantar (tabelas); **Serviços Gerais é recusado** porque o
+próprio PDF diz "PROPOSTA • NÃO PUBLICAR" e o ciclo não tem data. Leitura: 0 problemas; as 49 células de 09/12 batem com
+os PDFs, uma a uma (Delivery 11, Salão 11, almoço 9, jantar 18). Revisão **ag** (`bd549be1`): tabelas `escala_importacao_ag`
+e `escala_ag` só de importar (gatilhos recusam UPDATE/DELETE); só quem trabalha no dia aparece pelo nome, folga vira
+contagem, extras viram "previstos, sujeitos a confirmação", desligado/não admitido/não necessário não são importados;
+"Escala PLANEJADA … Não é presença". A importação exige `--escala-aprovada-por` (CLAUDE.md §5) e a publicação só roda
+depois das 23h20 — a autorização "Pode publicar" da af **não** vale para a ag. Provas: `casa-af` 75/75, mutantes 30/30;
+ensaio do publicador `ENSAIO_VERIFICADO` (48 suítes, laboratório devolvido, importação conferida em SQLite em memória:
+1.640 linhas em 4 áreas; hoje 28 na escala — Delivery 8, Salão 7, almoço 7, jantar 6 + 3 extras previstos).
+**Não publicada:** falta a aprovação nomeada do relatório pelo César.
+
+**Seleção (Q-053, respondida).** Restauração pedida pelo conector do Supabase (plano gratuito); `tata-selecao`
+ACTIVE_HEALTHY ~19h10, 10 tabelas em `public` e 27 em `auth`; login do app 200. A Central segue só com o cartão.
+
+**House (Q-054, respondida).** Leitura pública confirmada; nada muda.
+
+**Pulso (Q-052, aberta).** Está no Toqan; falta o endereço exato. Só link ou exportação manual (termos do Toqan).
+
+**Bolinhas (Q-055, aberta).** Proposta nova enviada (`design/gerar-bolinhas-ag.mjs`): 5 bolinhas com a Kai no centro,
+três estados (calmo, a Kai aponta, Kai aberta); cada fala com FATO / INFERÊNCIA / SEM LEITURA, só leva aonde o perfil abre,
+não mexe em pedido, viagem ou dinheiro. Nada mudou na tela do Delivery.
+
+**Mapa das Entregas (só leitura, nada mudou).** O console não tem mapa por desenho (`features.map_poc=false`, texto "ainda
+não está ligado"); o mapa vivo é a Central de acompanhamento (`127.0.0.1:5195/central/`, sublink do cartão Entregas).
+No caixa: `gps_production=true`, fonte de localização `platform_event_log`, 8/8 componentes do supervisor ok. "Sem
+posição nesta viagem" = nenhum ponto de GPS do celular daquele motoboy para aquela viagem. Defeito visto e **não
+corrigido** (`src/entregas` é só leitura): o console mostra a referência crua `teknisa:…` duas vezes no lugar do endereço.
+
+**Não comprovado:** escala no ar e com sessão real; por que o celular do motoboy não manda pontos (app, permissão, termo
+ou pré-vínculo — não verificável daqui); Pulso; bolinhas.
