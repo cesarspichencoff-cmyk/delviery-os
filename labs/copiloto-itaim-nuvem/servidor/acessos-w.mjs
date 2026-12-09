@@ -41,7 +41,7 @@ export const CAMADAS=Object.freeze({
  'caixa':['TATÁ Caixa','Exclusivo do computador do caixa: nada abre pela internet, com ou sem o cartão. Só para gerência individual.','No próprio caixa.',null],
  'tata-os':['TATÁ OS','Administrado no TATÁ OS: esconder o cartão não tira o acesso. Os papéis (Admin, RT, Operador) vivem no banco do TATÁ OS, e não há tela de usuários publicada.','Papéis do TATÁ OS.',null],
  'academia':['TATÁ Academia','Administrado na Academia (apelido + PIN): esconder o cartão não tira o acesso.','Painel da gerência da Academia.',ACADEMIA+'gerencia.html'],
- 'reservas':['Reservas','Administrado no app de Reservas (login único da equipe): esconder o cartão não tira o acesso.','As do app de Reservas.',RESERVAS],
+ 'reservas':['Reservas','Administrado no Get In (login próprio): esconder o cartão não tira o acesso.','As do Get In.',RESERVAS],
  'avaliacoes':['Avaliações','A página é pública; a área /admin é liberada pelo Cloudflare Access (Zero Trust › Access › Applications).','As da área /admin.',AVALIACOES+'admin/'],
  'equipe':['Equipe','Portal Líderes com portão próprio e TATÁ House com PIN por função: esconder o cartão não tira o acesso.','As de cada portal.',LIDERES+'rh/escalas.html']
 });

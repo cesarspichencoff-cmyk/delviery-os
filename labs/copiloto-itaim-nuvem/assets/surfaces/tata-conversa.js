@@ -73,7 +73,7 @@ export function reservasDoDia(z,now){
  return x.hoje||x.amanha?x:null;
 }
 const diaMes=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}).format(t);
-function linhaReservas(rotulo,x){
+export function linhaReservas(rotulo,x){
  const tu=x.turnos,p=(k,n)=>tu[k]?.reservas?n+' '+plural(tu[k].reservas,'reserva','reservas')+' ('+plural(tu[k].pessoas,'pessoa','pessoas')+')':null;
  return rotulo+': '+plural(x.total.reservas,'reserva','reservas')+', '+plural(x.total.pessoas,'pessoa','pessoas')+(x.total.reservas?' — '+[p('almoco','almoço'),p('jantar','jantar'),p('outros','outros horários')].filter(Boolean).join(' · '):'')+
   '. Confirmadas: '+x.total.reservas_confirmadas+' ('+plural(x.total.pessoas_confirmadas,'pessoa','pessoas')+'). Get In, coletado em '+diaMes(x.coletado)+' às '+hora(x.coletado)+'.';

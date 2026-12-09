@@ -27,13 +27,13 @@ const DESTINO={agora:'/operacao-real#/copiloto?unidade=ITAIM&menu=agora',entrega
 // Cruzamentos pedidos para a inteligência geral que ainda não têm as duas pontas conectadas à Central. Ficam visíveis
 // para a gestão, com o motivo, em vez de virar estimativa sem base.
 export const SEM_FONTE=Object.freeze([
- ['reservas-capacidade','Reservas × previsões × capacidade','O TATÁ Sushi Reservas abre com a própria sessão e não publica leitura; não há fonte que meça a capacidade (Q-009).'],
+ ['reservas-capacidade','Reservas × previsões × capacidade','As reservas do Get In já chegam (contagens da coleta da véspera, em Previsões), mas o motor não as usa: ainda não há base que comprove melhoria; e não há fonte que meça a capacidade (Q-009).'],
  ['previsao-estoque','Previsões × estoque × validade','O TATÁ OS não publica estoque nem validade para a Central.'],
  ['consumo-cmv','Consumo × compras × CMV × vendas','Sem fonte de compras ou CMV conectada; valores de venda ficam no TATÁ Caixa.'],
  ['academia-desempenho','Academia × desempenho × ocorrências × SAC','A Academia não publica progresso para a Central, e cruzar pessoa com desempenho é decisão do César (uso de dado de funcionário).'],
  ['escalas-demanda','Escalas × demanda × gargalos','As escalas ficam no Portal Líderes, sem leitura conectada; também envolve dado de funcionário.'],
  ['caixa-canais','Caixa × canais × conferência','O TATÁ Caixa é exclusivo do computador do caixa: nada financeiro sai dele.'],
- ['clima-demanda','Clima × reservas × histórico × demanda','Sem fonte de clima nem de reservas conectada à Central.'],
+ ['clima-demanda','Clima × reservas × histórico × demanda','Sem fonte de clima conectada à Central; as reservas chegam, mas sem calibração contra a demanda.'],
  ['historico-mudancas','Histórico × mudanças × resultados','O histórico de desempenho existe na Gestão, mas as mudanças da operação não têm registro datado que sirva de fonte.']
 ]);
 

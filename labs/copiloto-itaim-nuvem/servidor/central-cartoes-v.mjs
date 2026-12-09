@@ -13,7 +13,9 @@ const op=menu=>'/operacao-real#/copiloto?unidade=ITAIM&menu='+menu;
 export const MENU_DO_PERFIL=Object.freeze({dono:'agora',gerencia:'agora',delivery:'delivery',salao:'agora',sushi:'agora',bar:'agora'});
 export const TATA_OS='https://tata-os-p10-production.vercel.app/';
 export const ACADEMIA='https://tata-academia-jogo.vercel.app/';
-export const RESERVAS='https://tatasushireservas.vercel.app/login';
+// 09/12-ad (Q-050): as reservas atuais do restaurante estão no Get In (a coleta do caixa lê este mesmo endereço). O app
+// antigo do Dia dos Namorados (Supabase pausado) saiu do cartão. O Get In decide o acesso com o próprio login.
+export const RESERVAS='https://operacional.getin.app/';
 export const AVALIACOES='https://tata-avaliacoes.pages.dev/';
 export const HOUSE='https://tata-house.github.io/';
 const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
@@ -35,7 +37,7 @@ export const CARTOES=Object.freeze([
  ['academia','operacao','TATÁ Academia','Treinamentos, produtos, perguntas, ranking e progresso, com a Kai.',ACADEMIA,TODOS,[],true],
  ['gestao','gestao','Gestão','Saúde do caixa, automações iFood, ações do dia e planejamento.',op('gestao'),GESTAO,[],false],
  ['previsoes','gestao','Previsões','Previsão do turno pelo motor preditivo, por canal e produto.',op('previsao'),GESTAO,[],false],
- ['reservas','gestao','Reservas','TATÁ Sushi Reservas, com a própria sessão. Nenhum dado de reserva é lido ou copiado aqui.',RESERVAS,GESTAO,[],true],
+ ['reservas','gestao','Reservas','Get In, com a própria sessão. A contagem do dia (só números) aparece em Previsões; nome, mesa e telefone ficam no Get In.',RESERVAS,GESTAO,[],true],
  ['relatorios','gestao','Relatórios','Relatórios do turno e histórico por período.',op('relatorios'),GESTAO,[['Histórico','/historico?refino=periodo'],['Resultados do salão',op('salao')+'&salao_view=resultados']],false],
  ['avaliacoes','gestao','Avaliações','Avaliações semanais do iFood por unidade, com a equipe citada pelos clientes.',AVALIACOES,GESTAO,[['SAC do delivery',op('atendimento')]],true],
  ['equipe','gestao','Equipe','Escalas, comunicados, refeitório e TATÁ House, cada um com o seu acesso.',LIDERES+'rh/escalas.html',GESTAO,[['Comunicados',LIDERES+'rh/comunicacao.html'],['Refeitório · cardápio da semana',LIDERES+'tatahouse/cardapio.html'],['TATÁ House',HOUSE],['Usuários e acessos','/usuarios',['dono']]],true],
