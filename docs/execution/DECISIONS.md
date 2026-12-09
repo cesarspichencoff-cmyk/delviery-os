@@ -4553,3 +4553,55 @@ Leitura de 05/12 (corpo fixo, observado em 06/12 às 00h06Z): 244 pedidos de ent
 - O link da Central aponta para a publicação oficial, e por isso não há atalho desatualizado. Nada foi sobrescrito no
   trabalho paralelo.
 - Quando a H1 for publicada, a homologação confere se o endereço oficial mudou; o link só muda se mudar.
+
+### D143 — Kai: reformulação visual com ORIGEM, Visual Director e Motion Director, revisão 09/12-aa, `ea8f9d38` (09/12/2026, 08h16 SP)
+
+Pedido do César em 09/12: "Quero uma experiência realmente refinada, intuitiva, dinâmica e contextual. Retirar uma faixa
+de indicadores não é suficiente. Preserve integralmente as notificações aprovadas."
+
+**ORIGEM.**
+- **Mantido:** o motor (`tata-conversa.js`, byte a byte), os fatos, o vocabulário Agora, Estimativa, Previsão, Fazer e
+  Limite, e a autoridade humana.
+- **Descartado:** a forma do painel, que tinha uma prioridade só, texto permanente demais e movimento em laço.
+
+**Visual.**
+- No topo, uma atenção soberana e uma ação, como antes.
+- Logo abaixo, os outros pontos de atenção do motor:
+  - até três, na ordem de peso;
+  - quietos, com um ponto âmbar ou coral;
+  - cada um tocável (≥ 48 px). O toque abre o próprio ponto, com o que foi visto e o que fazer, no texto do motor.
+- Os números da resposta usam fonte mono tabular (`--org-mono`), sem tocar no escape do HTML.
+- As fontes e a legenda saíram da tela permanente para "Como a Tatá sabe". Nada some: cada abertura do painel começa
+  recolhida.
+
+**Movimento.**
+- A Kai não tem mais laço de transform: o "respirar" de idle e observe e o "conferir" infinito saíram.
+- O ambiente em laço é só de opacidade: o piscar em idle e o anel de atenção em observe.
+- "Conferir" acontece duas vezes, na mudança de estado.
+- A frase do topo que mudou com o painel aberto se acende uma vez.
+- Durações e curvas são os tokens do Organismo (`--org-troca`, `--org-chegada`, `--org-resposta`, `--motion-*`), não
+  literais.
+- Com movimento reduzido, nada se anima. O anel novo foi incluído na regra.
+
+**Preservado:** o balão `#tata-assistente`, o ciclo de vida das notificações, `ciclo-pedido.js`, `assistente-turno.js`
+e o CSS delas. O diff de CSS só toca `.tata-kai`, `#tata-perguntar` e `#tata-conversa` (D129).
+
+**Prova:** ensaio `ENSAIO_VERIFICADO` em `db604613` e publicação `PUBLISHED` às 08h16 SP (11h16Z), versão `ea8f9d38`, com 40 baterias verdes nos dois, entre elas `tata_conversa` 315/315, `tata_conversa_tela` 147/147, `mutantes_tata_conversa` 36/36, `tata_kai` 42/42, `kai_leitura` 14/14, `assistente_ciclo` 28/28, `atendimento_tela` 22/22 e `impressao_um_toque` 20/20. Servidor idêntico ao da z (pacote `0d8c936d`); assets `b31ec679`, só os dois arquivos travados mudaram. Rotas antes = depois (200, 303, 401, 405, 403); Central sem sessão 303; estação salão 200 e Delivery 503 `SOURCE_UNAVAILABLE` (5298 fechada às 08h16, por desenho). Os dois arquivos novos são servidos só com sessão (401 anônimo), então a igualdade servida = testada vem do manifesto do upload, não de uma leitura anônima. Sonda de estabilidade depois da publicação: OK às 08h17
+
+**Testes reforçados, sem afrouxar:**
+- "recolhido, a Kai respira" virou "a Kai está viva, com ambiente só de opacidade". Continua exigindo animação e agora
+  também que nenhum laço anime outra propriedade.
+- Novas checagens:
+  - fila (contagem igual a "Mais N pontos", ordem, ≥ 48 px);
+  - toque no ponto;
+  - "Como a Tatá sabe" recolhido ao abrir e ao reabrir;
+  - sem laço de transform com o painel aberto;
+  - alvos e texto dentro de "Como a Tatá sabe";
+  - mono sem quebrar entidades, na unidade, e pela fonte calculada na tela (`IBM Plex Mono`, `tabular-nums`).
+- Unidade: 311 → 315, com 4 verificações novas (mono, fila, fila vazia, ponto aberto). A mensagem do commit `0d1d83aa`
+  diz "3 new unit checks": são 4.
+- A tela nova contra a Kai antiga dá 123/144 e reprova nos pontos esperados: fila, mono, "Como a Tatá sabe" e laço de
+  transform. A nova dá 147/147.
+
+**Não comprovado:** a preferência do César pela forma nova (checkpoint visual humano) e a Kai num aparelho real da
+loja. Rollback: a z, `5959a209`.

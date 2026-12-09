@@ -180,6 +180,12 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Volta da w | `wrangler versions deploy fb69b398-6867-4618-8bc3-041ca5ac9c47@100% --config wrangler.revisao-0812-v.json` (as tabelas novas podem ficar: a v não as lê) |
 | Revisão x (homologação real) | **no ar desde 09/12, 00h01**, `da6e0434-20ff-47b7-ac18-e509ee1c8f06` (D135; recibo `RECIBO_REVISAO_0812_X.json`). Só 4 arquivos de tela sobre a w: leitura que não morre, Central pela validade, aviso da impressão, Prazos em ordem de ação, navegação sem Salão/bancada/cópia, Kai sem faixa de indicadores. Ensaio com 36 baterias verdes |
 | Volta da x | `wrangler versions deploy f8039bf2-6be6-492f-a3bf-fecf1e6dd4b3@100% --config wrangler.revisao-0812-w.json` |
+| Revisão y (SAC) | **no ar desde 09/12, 07h21**, `52fa1c27-1a2c-4942-bd31-2d178e7a0a45` (D138; recibo `RECIBO_REVISAO_0912_Y.json`): resumo do SAC na nuvem, só contagens, esperas e comandas comprovadas |
+| Volta da y | `wrangler versions deploy da6e0434-20ff-47b7-ac18-e509ee1c8f06@100% --config wrangler.revisao-0812-x.json` |
+| Revisão z (impressão e Entregas) | **no ar desde 09/12, 07h51**, `5959a209-e05d-42de-b0fc-35171313b6bb` (D140; recibo `RECIBO_REVISAO_0912_Z.json`): um toque imprime um bilhete; o cartão Entregas abre o console do caixa |
+| Volta da z | `wrangler versions deploy 52fa1c27-1a2c-4942-bd31-2d178e7a0a45@100% --config wrangler.revisao-0912-y.json` |
+| Revisão aa (Kai) | **no ar desde 09/12, 08h16**, `ea8f9d38-4791-4f05-b335-c198557ed910` (D143; recibo `RECIBO_REVISAO_0912_AA.json`): só 2 arquivos de tela sobre a z, o painel da Kai e o CSS dela; servidor idêntico ao da z |
+| Volta da aa | `wrangler versions deploy 5959a209-e05d-42de-b0fc-35171313b6bb@100% --config wrangler.revisao-0912-z.json` |
 | Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
