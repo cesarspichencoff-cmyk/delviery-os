@@ -125,9 +125,13 @@ export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',p
  const gestorDia=gd?.day===hoje&&Number.isSafeInteger(gd.total)&&gd.total>=0?{almoco:gd.lunch??null,jantar:gd.dinner??null,total:gd.total}:null;
  const embalagensDia=od?.day===hoje&&Array.isArray(od.packaging)&&Number.isSafeInteger(od.known_orders)?{pedidos:od.known_orders,itens:[...od.packaging].filter(x=>typeof x?.code==='string'&&Number.isSafeInteger(x.quantity)&&x.quantity>0).sort((a,b)=>b.quantity-a.quantity)}:null;
  const salao=typeof sl?.status==='string'&&sl.status.startsWith('OBSERVED')&&Array.isArray(sl.mesas)?{mesas:sl.mesas.length,pessoas:sl.mesas.reduce((n,m)=>n+(Number.isSafeInteger(m?.pessoas)?m.pessoas:0),0)}:null;
+ // Q-046 (09/12-y): o resumo do chat do Gestor que o caixa manda (contagens, espera, código iFood ligado pelo Gestor).
+ const at=v.atendimento,atendimento=at&&Number.isSafeInteger(at.lido_em)&&at.lido_em<=now&&now-at.lido_em<=180000&&Number.isSafeInteger(at.aguardando)&&Number.isSafeInteger(at.nao_lidas)&&Array.isArray(at.comandas)?
+  {aguardando:at.aguardando,naoLidas:at.nao_lidas,maisAntiga:Number.isSafeInteger(at.mais_antiga_min)?at.mais_antiga_min:null,antigas:Number.isSafeInteger(at.antigas)?at.antigas:0,parcial:at.parcial!==false,lido:at.lido_em,
+   comandas:at.comandas.filter(c=>typeof c?.codigo==='string'&&/^\d{4}$/.test(c.codigo)).map(c=>({codigo:c.codigo,espera:Number.isSafeInteger(c.espera_min)?c.espera_min:null,naoLida:c.nao_lida===true,emAndamento:c.em_andamento===true}))}:null;
  const pan={semLeitura:false,observado:v.observed_at,setor,turno:med?.turno??null,avisos,emPreparo,proximos,estimavel:emPreparo.some(x=>x.falta!==null),pracas,gargalo:med?.gargalo??null,
   pedidos:med?.pedidos??[],producaoLida:!!med?.producaoLida,temposLidos:!!med?.temposLidos,amostra:med?.amostra??0,habitual:med?.habitual??null,produtos:med?.produtos??[],
-  logistica,montagem,ref:{delivery:setorial('delivery'),salao:setorial('salao')},previsaoDia,diaSemana:dow(now),agora:now,fluxo,gestorDia,embalagensDia,salao};
+  logistica,montagem,ref:{delivery:setorial('delivery'),salao:setorial('salao')},previsaoDia,diaSemana:dow(now),agora:now,fluxo,gestorDia,embalagensDia,salao,atendimento};
  if(memoria)pan.mudancas=mudancas(memoria.pontos(),pan);
  return pan;
 }
@@ -190,8 +194,14 @@ export function problemas(pan){
   detalhe:f.entradas[30]+' pedidos entraram e '+f.saidas[30]+' ficaram prontos nos últimos 30 min.',acao:'Se continuar assim, a fila de preparo cresce: antecipe reforço na praça mais carregada.',pergunta:'demanda'});
  if(f?.expedicao&&f.expedicao.mediana>=8)out.push({id:'saida-lenta',nivel:'atencao',peso:35,titulo:'Saída lenta depois do pronto',detalhe:'Mediana de '+f.expedicao.mediana+' min do pronto à saída ('+f.expedicao.n+' saídas na última hora).',
   acao:'Olhe a retirada: chegada do entregador e conferência de saída.',pergunta:'tempo'});
+ const A=pan.atendimento,vivas=A?A.comandas.filter(c=>c.emAndamento).sort((a,b)=>(b.espera??-1)-(a.espera??-1)):[];
+ if(A&&(A.naoLidas>0||vivas.length)){const c=vivas[0],pm=A.parcial?'Pelo menos ':'';
+  out.push({id:'cliente-aguardando',nivel:'atencao',peso:52+Math.min(A.naoLidas+vivas.length,6),titulo:c?'Cliente esperando resposta':A.naoLidas===1&&!A.parcial?'Conversa de cliente sem leitura':'Conversas de cliente sem leitura',
+   detalhe:(c?'iFood '+c.codigo+', pedido em andamento, '+(c.espera!==null?'espera há '+c.espera+' min':'esperando')+(c.naoLida?' sem leitura':'')+'.'+(A.aguardando>1?' '+pm+plural(A.aguardando,'conversa','conversas')+' de hoje aguardando no total.':'')
+    :pm+plural(A.naoLidas,'conversa não lida','conversas não lidas')+' no chat do Gestor'+(A.maisAntiga!==null?'; a mais antiga espera há '+A.maisAntiga+' min':'')+'.')+' Leitura do chat às '+hora(A.lido)+'.',
+   acao:'Responda pelo chat do Gestor de Pedidos'+(c?', começando pelo iFood '+c.codigo:'')+'.',pergunta:'atencao'})}
  // Setor: produção não recebe o que é só da expedição; salão vê a pressão da cozinha, não a fila de entregadores.
- const fora={producao:['prontos-parados','saida-lenta'],salao:['prontos-parados','saida-lenta','entregador-esperando']}[pan.setor]??[];
+ const fora={producao:['prontos-parados','saida-lenta','cliente-aguardando'],salao:['prontos-parados','saida-lenta','entregador-esperando','cliente-aguardando']}[pan.setor]??[];
  const so=out.filter(p=>!fora.includes(p.id));
  if(pan.setor==='salao')for(const p of so)if(p.id==='aperto-producao')p.acao='A produção está pressionada pelo delivery: acompanhe na praça os pedidos do salão.';
  return so.sort((a,b)=>(b.nivel==='critico')-(a.nivel==='critico')||b.peso-a.peso);
@@ -204,6 +214,7 @@ export function sintese(pan){
  if(!pan.producaoLida)return {estado:'parcial',titulo:'Leitura parcial',detalhe:'A lista de preparo do Gestor não chegou: sem ela, não vejo atraso de preparo, o que não quer dizer que não haja.',problemas:[],acao:null};
  const f=pan.fluxo,partes=['nenhum pedido além do prazo'];
  if(pan.logistica.fonteMotoboys!==null)partes.push('nenhum entregador esperando');
+ if(pan.atendimento&&!pan.atendimento.parcial&&pan.atendimento.aguardando===0&&['delivery','gerencia'].includes(pan.setor))partes.push('nenhum cliente aguardando resposta no chat');
  if(f&&f.entradas[30]>0)partes.push('entrada e saída próximas em 30 min ('+f.entradas[30]+' e '+f.saidas[30]+')');
  return {estado:'calmo',titulo:pan.emPreparo.length?'Operação fluindo':'Sem pedidos em preparo',detalhe:partes.join(', ').replace(/^n/,'N')+'. Nenhuma intervenção necessária agora.',problemas:[],acao:null};
 }

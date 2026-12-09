@@ -27,7 +27,7 @@ export const ROTAS=Object.freeze(['/operacao-real','/operacao-real.html','/api/o
 // FORA para conta de equipe (só o dono a recebe) até alguém classificá-la aqui.
 export const META=Object.freeze(['schema','unit','demonstracao','somente_leitura','operational_authority','coverage_complete','observed_at']);
 export const SECAO=Object.freeze({dispatch_overview:'entregas',salao:'salao'});
-export const DELIVERY=Object.freeze(['delivery_health','forecast','setorial','setorial_reference_at','operational_daily','channel_counts','gestor_daily','gestor_status','action_status','order_context','packaging_advice','box_references','revision_observations','commercial_consultation','motoboys_tv','production_tv','delivery']);
+export const DELIVERY=Object.freeze(['delivery_health','forecast','setorial','setorial_reference_at','operational_daily','channel_counts','gestor_daily','gestor_status','action_status','order_context','packaging_advice','box_references','revision_observations','commercial_consultation','motoboys_tv','production_tv','delivery','atendimento']); // atendimento (Q-046, 09/12-y): contagens e códigos iFood, sem dado pessoal
 
 const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
 /** [nome, como a autorização funciona, o que vale dentro do app, onde administrar (url|null)] — o que a página mostra. */

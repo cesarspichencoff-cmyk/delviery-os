@@ -1,4 +1,4 @@
-import {canonical,verifyDetail,readDetail} from './contrato-gestor-dispatch-overview-r77.candidate.mjs';
+import {canonical,verifyDetail,readDetail} from './contrato-atendimento-0912-y.mjs'; // Q-046 (09/12-y): r77 + bloco opcional atendimento
 // Revisão César 05/12: a validade de cada bloco é medida no instante da captura do leitor (+5 s), não no
 // relógio de quem pergunta. Pacote com mais de 90 s volta ao relógio real e degrada como antes.
 export const lensAt=(v,now)=>Number.isSafeInteger(v?.captured_at)&&v.captured_at<=now&&now-v.captured_at<=90000?Math.min(now,v.captured_at+5000):now;
