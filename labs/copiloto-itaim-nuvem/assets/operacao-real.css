@@ -744,3 +744,13 @@ body.ds.estacao-touch #tata-conversa .tata-painel__linha button{width:56px}
 .mural-aviso b{font-size:16px}.mural-aviso p{margin:.2rem 0;font-size:15px;line-height:1.45}.mural-aviso small{font-size:13px;color:#4c5d50}
 .mural-mais{margin:0;font-size:14px;color:#bfcbb2}
 body.ds .mural-aviso.mural-aviso p,body.ds .mural-aviso.mural-aviso b{color:#1c2a20}body.ds .mural-aviso.mural-aviso small{color:#4c5d50}
+
+/* 09/12-ah: bolinhas do Delivery OS (navegação inferior; a de cima continua) */
+body.ds.com-bolinhas{padding-bottom:108px}
+.bls{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;max-width:640px;margin:auto;padding:8px 6px calc(12px + env(safe-area-inset-bottom));background:#0c1811;border-top:1px solid #1f3e2e}
+.bl{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#a8bca0;min-height:64px}
+.bl__d{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#8cc63f;box-shadow:0 0 0 1px #2c5940}
+.bl[aria-current] .bl__d{background:#8cc63f;color:#0b1a11;box-shadow:none}.bl[aria-current] .bl__n{color:#f2ebd9}
+.bl__n{font-size:12px;font-weight:600}.bl--kai{transform:translateY(-12px)}.bl__k .tata-kai{width:58px;height:58px}
+.bl:focus-visible{outline:2px solid #8cc63f;outline-offset:2px;border-radius:12px}
+@media print{.bls{display:none}}
