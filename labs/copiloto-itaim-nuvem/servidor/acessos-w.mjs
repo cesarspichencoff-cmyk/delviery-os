@@ -13,7 +13,7 @@
 // (acesso_eventos), aplicados pelo gatilho na mesma transação. Desativar e encerrar sessões usam a revogação que a n e a o
 // já respeitam (session_version + linhas de firebase_sessions). Dono, estações touch (códigos próprios), TVs (tokens
 // próprios), aparelhos vinculados e motoboys (no caixa) não passam por aqui.
-import {CARTOES,GRUPOS,PERFIS,MENU_DO_PERFIL,TATA_OS,ACADEMIA,RESERVAS,AVALIACOES,HOUSE} from './central-cartoes-v.mjs';
+import {CARTOES,GRUPOS,PERFIS,MENU_DO_PERFIL,TATA_OS,ACADEMIA,RESERVAS,AVALIACOES,HOUSE,LOCAIS} from './central-cartoes-v.mjs';
 import {CSP_CENTRAL,EQUIPE} from './central-v.mjs';
 
 export const EDITAVEIS=Object.freeze(['delivery-os','entregas','salao','previsoes','gestao','relatorios','tata-os','caixa','academia','reservas','avaliacoes','equipe']);
@@ -33,7 +33,7 @@ const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
 /** [nome, como a autorização funciona, o que vale dentro do app, onde administrar (url|null)] — o que a página mostra. */
 export const CAMADAS=Object.freeze({
  'delivery-os':['Delivery OS','Imposto aqui: sem ele, a página e os dados da operação são recusados, salvo as seções de Salão ou Entregas que a pessoa tiver.','Leitura, sem autoridade operacional: Pronto, avisos, TVs e ingestão seguem só do dono.',null],
- 'entregas':['Entregas','Imposto aqui: sem ele, as viagens saem dos dados que a pessoa recebe.','Só o resumo da nuvem; console, mapa e GPS ficam no computador do caixa.',null],
+ 'entregas':['Entregas','Imposto aqui: sem ele, as viagens saem dos dados que a pessoa recebe. O console do caixa tem login próprio: o cartão não dá acesso a ele.','No caixa, o console com o código de cada perfil (despacho, viagens, mapa e GPS); em outro aparelho, o resumo da nuvem.',null],
  'salao':['Salão','Imposto aqui: sem ele, a leitura do Salão sai dos dados que a pessoa recebe.','Leitura de mesas, comandas e equipe; nada é lançado.',null],
  'previsoes':['Previsões','Imposto aqui: sem ele, a previsão diária é recusada.','Previsão do dia por canal e produto; nunca por hora.',null],
  'gestao':['Gestão','Imposto aqui. Só para gerência individual: desempenho e ações do dia.','Leitura; nenhuma ação é executada daqui.',null],
@@ -87,8 +87,10 @@ export function cortarOperacao(j,mods){
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const op=menu=>'/operacao-real#/copiloto?unidade=ITAIM&menu='+menu;
-const externo=u=>u.startsWith('https://');
+// Q-045 (09/12): o console de Entregas (127.0.0.1:5195, só no caixa) abre como origem própria: aba nova, sem Referer.
+const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);
 const ancora=(url,conteudo,cls)=>'<a class="'+cls+'" href="'+esc(url)+'"'+(externo(url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+conteudo+'</a>';
+const NO_CAIXA='<small>Abre só no computador do caixa e pede o código do seu perfil.</small>';
 
 /** Cartões que a pessoa vê, na ordem fixa da v. O de usuários aponta para a administração nova (só o dono). */
 export function cartoesW(perfil,mods){
@@ -99,7 +101,7 @@ export function cartoesW(perfil,mods){
 }
 function cartao(c){
  const sub=c.subs.length?'<span class="central-cartao__subs">'+c.subs.map(([r,u])=>ancora(u,esc(r),'central-sub')).join('')+'</span>':'';
- const origem=c.externo?'<small>Abre no sistema de origem, com o seu próprio acesso.</small>':'';
+ const origem=c.externo?'<small>Abre no sistema de origem, com o seu próprio acesso.</small>':LOCAIS.includes(c.destino)?NO_CAIXA:'';
  if(!c.destino)return '<article class="central-cartao central-cartao--local" data-cartao="'+c.id+'"><h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p></article>';
  return '<article class="central-cartao" data-cartao="'+c.id+'">'+ancora(c.destino,'<h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p>'+origem,'central-cartao__abrir')+sub+'</article>';
 }

@@ -21,6 +21,9 @@ const M=[
  ['perfil para estação mantém gestão',Q,SQ,[" OR (NEW.acao='perfil' AND NEW.setor!='gerencia' AND modulo IN ('gestao','relatorios','caixa'))",""]],
  // camada no Worker
  ['efetivos aceita gestão para estação',S,W,["else if(l.estado==='mostrar'&&(perfil==='gerencia'||!SO_GERENCIA.includes(l.modulo)))s.add(l.modulo);","else if(l.estado==='mostrar')s.add(l.modulo);"]],
+ // Q-045 (09/12): na Central que está no ar, o console do caixa abre em aba nova sem Referer, e só no cartão Entregas.
+ ['w: console de Entregas sem aba nova/noreferrer',S,W,["const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);","const externo=u=>u.startsWith('https://');"]],
+ ['w: aviso do caixa some do cartão',S,W,["LOCAIS.includes(c.destino)?NO_CAIXA:'';","'';"]],
  ['dono perde módulo retirado',S,W,["const s=padrao(perfil);if(perfil==='dono'||!PERFIS.includes(perfil))return s;","const s=padrao(perfil);if(!PERFIS.includes(perfil))return s;"]],
  ['chave desconhecida passa',S,W,["else if(DELIVERY.includes(k)&&mods.has('delivery-os'))out[k]=j[k];","else if(!DELIVERY.includes(k)||mods.has('delivery-os'))out[k]=j[k];"]],
  ['Entregas sem o módulo',S,W,["export const SECAO=Object.freeze({dispatch_overview:'entregas',salao:'salao'});","export const SECAO=Object.freeze({salao:'salao'});export const _x=0;"]],

@@ -195,6 +195,18 @@ function cenario({ banco = novoBanco(), quem = null, renovado = false, falhar = 
   t("Central leva a lista para a Kai (data-modulos)", /data-perfil="salao" data-modulos="delivery-os entregas salao tata-os"/.test(h));
   const dono = cenario({ quem: { tipo: "dono", email: DONO } }); const hd = await (await dono.ir("/central")).text();
   t("dono: todos os cartões e Usuários e acessos na administração nova", [...hd.matchAll(/data-cartao="/g)].length === 13 && hd.includes('href="/central/usuarios"') && !hd.includes('href="/usuarios"'));
+  // Q-045 (09/12): na Central que está no ar (w), o console do caixa sai só no cartão Entregas, só com o módulo, em aba
+  // nova sem Referer; tirar o módulo tira o link. O cartão não dá acesso: o console pede o código do perfil.
+  const art = x => x.match(/<article [^>]*data-cartao="entregas"[\s\S]*?<\/article>/)?.[0] ?? "";
+  const locais = x => [...x.matchAll(/href="(http:\/\/127\.0\.0\.1[^"]*)"/g)].map(m => m[1]);
+  t("w: console e Central da 5195 só no cartão Entregas (dono), em aba nova sem Referer", locais(hd).join() === "http://127.0.0.1:5195/console/,http://127.0.0.1:5195/central/" && locais(art(hd)).length === 2 && [...art(hd).matchAll(/<a [^>]*href="http:\/\/127[^"]*"[^>]*>/g)].every(m => /target="_blank" rel="noopener noreferrer"/.test(m[0])) && /Abre só no computador do caixa e pede o código do seu perfil\./.test(art(hd)));
+  t("w: Salão com Entregas mostrado pelo César vê o console (o console pede o código do perfil)", locais(h).length === 2 && locais(art(h)).length === 2);
+  { const b3 = novoBanco(); ev(b3, { alvo: "delivery", acao: "ativar", email: "delivery@exemplo.test" }); ev(b3, { alvo: "delivery", acao: "retirar", modulo: "entregas" });
+    const h3 = await (await cenario({ banco: b3, quem: { tipo: "equipe", email: "delivery@exemplo.test" } }).ir("/central")).text();
+    t("w: Delivery sem Entregas (retirado pelo César): nenhum link local", /data-perfil="delivery"/.test(h3) && !/data-cartao="entregas"/.test(h3) && locais(h3).length === 0, locais(h3));
+    const b4 = novoBanco(); ev(b4, { alvo: "salao", acao: "ativar", email: "salao@exemplo.test" });
+    const h4 = await (await cenario({ banco: b4, quem: { tipo: "equipe", email: "salao@exemplo.test" } }).ir("/central")).text();
+    t("w: Salão no padrão (sem Entregas): nenhum link local", /data-perfil="salao"/.test(h4) && locais(h4).length === 0, locais(h4)); }
   const anon = cenario(); await anon.ir("/central");
   t("sem sessão: a v decide (303 para o login)", anon.vistos.length === 1 && new URL(anon.vistos[0].url).pathname === "/central");
   const f = cenario({ banco, quem: { tipo: "equipe", email: "salao@exemplo.test" }, falhar: true });

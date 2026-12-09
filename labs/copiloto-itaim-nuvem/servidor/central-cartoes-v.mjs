@@ -17,11 +17,18 @@ export const RESERVAS='https://tatasushireservas.vercel.app/login';
 export const AVALIACOES='https://tata-avaliacoes.pages.dev/';
 export const HOUSE='https://tata-house.github.io/';
 const LIDERES='https://lideres.tatasushi.tech/compliance/kpis/';
+// Q-045 (César, 09/12): Entregas pelo menu principal abre o console de verdade, não um resumo. O console mora só no
+// computador do caixa (a 5195 escuta em 127.0.0.1; nada é exposto): o link só abre lá, em aba nova, sem Referer e sem
+// código, token ou sessão no endereço. Quem entra é o próprio console, com o código de cada perfil (operador, motoboy,
+// gerente, líder); o GPS e as permissões são os dele. De outro aparelho, o resumo da nuvem continua no mesmo cartão.
+export const CONSOLE_ENTREGAS='http://127.0.0.1:5195/console/';
+export const CENTRAL_ENTREGAS='http://127.0.0.1:5195/central/';
+export const LOCAIS=Object.freeze([CONSOLE_ENTREGAS,CENTRAL_ENTREGAS]);
 
 // [id, grupo, título, descrição, destino|null, perfis, sublinks[[rótulo, url, perfis?]], origem externa?]
 export const CARTOES=Object.freeze([
  ['delivery-os','operacao','Delivery OS','Operação em tempo real: Agora, praças, pedidos, prioridades, montagem, sacolas, impressões, SAC, automações iFood e avisos.',null,TODOS,[],false],
- ['entregas','operacao','Entregas','Viagens em rota, voltas previstas e motoboys, resumidos na nuvem. O console completo, a Central de acompanhamento e o GPS ficam no computador do caixa.','/operacao-real#/entregas?unidade=ITAIM',['dono','gerencia','delivery'],[],false],
+ ['entregas','operacao','Entregas','Console de Entregas: despacho, viagens, motoboys, mapa e GPS, com as funções do seu perfil.',CONSOLE_ENTREGAS,['dono','gerencia','delivery'],[['Central de acompanhamento',CENTRAL_ENTREGAS],['Resumo na nuvem · qualquer aparelho','/operacao-real#/entregas?unidade=ITAIM']],false],
  ['salao','operacao','Salão','Mesas, comandas, equipe e resultados do salão.',op('salao'),['dono','gerencia','salao'],[],false],
  ['tata-os','operacao','TATÁ OS','Recebimento, custódia, estoque, validade e etiquetas.',TATA_OS,TODOS,[['Treinamento de etiquetas',TATA_OS+'training.html'],['Rastreabilidade · Raio-X',TATA_OS+'object-passport.html']],true],
  ['caixa','operacao','TATÁ Caixa','Fechamento, borderô e Gerencial. Exclusivo do computador do caixa: não abre pela internet.',null,GESTAO,[],false],
@@ -37,8 +44,9 @@ export const CARTOES=Object.freeze([
 export const GRUPOS=Object.freeze([['operacao','Operação'],['gestao','Gestão e inteligência']]);
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const externo=u=>u.startsWith('https://');
+const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);
 const ancora=(url,conteudo,cls)=>'<a class="'+cls+'" href="'+esc(url)+'"'+(externo(url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+conteudo+'</a>';
+const NO_CAIXA='<small>Abre só no computador do caixa e pede o código do seu perfil.</small>';
 
 /** Os cartões que o perfil vê, na ordem fixa. Perfil desconhecido: nenhum. */
 export function cartoesDoPerfil(perfil){
@@ -50,7 +58,7 @@ export function cartoesDoPerfil(perfil){
 
 function cartao(c){
  const sub=c.subs.length?'<span class="central-cartao__subs">'+c.subs.map(([r,u])=>ancora(u,esc(r),'central-sub')).join('')+'</span>':'';
- const origem=c.externo?'<small>Abre no sistema de origem, com o seu próprio acesso.</small>':'';
+ const origem=c.externo?'<small>Abre no sistema de origem, com o seu próprio acesso.</small>':LOCAIS.includes(c.destino)?NO_CAIXA:'';
  if(!c.destino)return '<article class="central-cartao central-cartao--local" data-cartao="'+c.id+'"><h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p></article>';
  return '<article class="central-cartao" data-cartao="'+c.id+'">'+ancora(c.destino,'<h3>'+esc(c.titulo)+'</h3><p>'+esc(c.texto)+'</p>'+origem,'central-cartao__abrir')+sub+'</article>';
 }

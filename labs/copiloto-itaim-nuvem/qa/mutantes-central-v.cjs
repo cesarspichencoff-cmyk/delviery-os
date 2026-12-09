@@ -5,6 +5,12 @@ const raiz=path.join(__dirname,'..'),corpo=process.argv[2]||'';
 const M=[
  ['controle',null,null,[]],
  ['caixa ganha link','servidor','central-cartoes-v.mjs',["'Fechamento, borderô e Gerencial. Exclusivo do computador do caixa: não abre pela internet.',null,","'Fechamento, borderô e Gerencial. Exclusivo do computador do caixa: não abre pela internet.','http://127.0.0.1:19009/app',"]],
+ // Q-045 (09/12): o console do caixa no cartão Entregas, e só ele.
+ ['console de Entregas sem aba nova/noreferrer','servidor','central-cartoes-v.mjs',["const externo=u=>u.startsWith('https://')||LOCAIS.includes(u);","const externo=u=>u.startsWith('https://');"]],
+ ['console de Entregas com código no endereço','servidor','central-cartoes-v.mjs',["export const CONSOLE_ENTREGAS='http://127.0.0.1:5195/console/';","export const CONSOLE_ENTREGAS='http://127.0.0.1:5195/console/?codigo=1';"]],
+ ['Copiloto 5397 ganha link no cartão','servidor','central-cartoes-v.mjs',["['Central de acompanhamento',CENTRAL_ENTREGAS]","['Central de acompanhamento',CENTRAL_ENTREGAS],['Copiloto','http://127.0.0.1:5397/']"]],
+ ['Salão ganha o console','servidor','central-cartoes-v.mjs',["CONSOLE_ENTREGAS,['dono','gerencia','delivery']","CONSOLE_ENTREGAS,['dono','gerencia','delivery','salao']"]],
+ ['Entregas perde o resumo da nuvem','servidor','central-cartoes-v.mjs',[",['Resumo na nuvem · qualquer aparelho','/operacao-real#/entregas?unidade=ITAIM']",""]],
  ['equipe vê Gestão','servidor','central-cartoes-v.mjs',["const TODOS=PERFIS,GESTAO=['dono','gerencia'];","const TODOS=PERFIS,GESTAO=['dono','gerencia','delivery'];"]],
  ['Usuários para a gerência','servidor','central-cartoes-v.mjs',["['Usuários e acessos','/usuarios',['dono']]","['Usuários e acessos','/usuarios',['dono','gerencia']]"]],
  ['sem sessão serve a página','servidor','central-v.mjs',["if(pf===null)return ir('/');","if(pf===null)pf='dono';"]],
