@@ -4670,3 +4670,61 @@ reativado. Reativar ou tirar o cartão é decisão: **Q-050** (`PAUSE`).
 **SAC (Q-046):** a ponte do caixa é instalação, não leitura, e fica para fora do expediente (D145).
 
 **Não comprovado:** o efeito da `Macro5` no ALMOÇO; a bancada do V17 com o app atual; a ponte do SAC instalada.
+
+### D145 — Gestor atualizado sem incompatibilidade; reservas do Get In na nuvem e na Kai (ab); Q-049 na nuvem (ac); pacotes noturnos do caixa (09/12/2026, 10h–13h50 SP)
+
+Pedidos do César em 09/12: verificar se a atualização visual do Gestor afetou leitores, integrações e automações; Q-049
+("apresentar a sequência Teknisa quando a identidade da comanda estiver comprovada, sinalizando separadamente que os
+complementos não foram conferidos. Preserve localmente os vínculos comprovados"); Q-050 ("não reative o banco antigo do
+Dia dos Namorados. Investigue a verdadeira fonte das reservas"); e "Garanta que as reservas do Get In alimentem a
+inteligência compartilhada e que a Kai utilize informações atualizadas. Reserve a janela noturna exclusivamente para
+intervenções que realmente exijam a operação parada."
+
+**Gestor: sem incompatibilidade (nada alterado no leitor).** Medido durante o almoço, pela leitura e não pelo HTTP 200:
+14 pedidos do dia lidos com itens e claims (CONFIRMED, GOING_TO_ORIGIN, READY_TO_PICKUP, DISPATCHED), 11 correspondências
+comprovadas e 3 `complemento_nao_lido_pela_teknisa`; `gestor_status` (fonte `LOCAL_5397_GESTOR_VM`) com 15 ativos,
+coerente com os claims; `delivery_health` HEALTHY; Prontos com origem GESTOR. No DOM novo as lanes e o botão "Conversas
+com clientes" seguem; o código aparece sem `#`. **Não observado:** cancelamento (nenhum no dia).
+
+**SAC — defeito antigo achado na mesma investigação (8c1cae80).** O contexto de canais do Sendbird não tem `hasNext`;
+o fim da lista está em `channelListQuery._hasNext`. Desde 06/12 a lista nunca se declarava completa. Corrigido no
+repositório (26/26; o código antigo reprova 2 casos, inclusive a forma medida). A cópia viva na 5397 é a anterior
+(sha `2357683d`): a troca exige reiniciar a 5397, então vai para a janela noturna (instalador `4dc5ffdb`, com backup e
+desfazer; reinício pelo `instalar-sac-loja.cjs reiniciar` já homologado).
+
+**Q-050 respondida — a fonte real das reservas é o Get In.** O caixa já coleta o Get In em leitura (tarefas TataGetinD1,
+20h50 e 00h00) e arquiva o agregado do dia seguinte em `reservas-agregadas` (só contagens por turno, confirmadas e
+pendentes). A nuvem não o recebia. O Supabase antigo **não** foi reativado.
+- **Nuvem, revisão ab** (`8401628a`, no ar `a065b7b1`, volta `ea8f9d38`): a mesma ingestão assinada da previsão
+  aceita o envelope `tata.reservas.signed.v1` (Ed25519 com a chave da ponte; contrato de chaves exatas, só contagens,
+  `authority:false`, escopo `VISIBLE_RESERVATIONS_NOT_ATTENDANCE`; coleta imutável). Uma tabela aditiva no D1,
+  `reservas_dia_r1`. A mesma leitura `/api/previsao-diaria`, com a mesma permissão de Previsões, devolve `reservas`
+  (erro vira nulo, nunca zero). A Kai responde "quantas reservas temos?", põe a linha no panorama e diz o limite:
+  reserva registrada não é comparecimento nem capacidade, e reserva feita depois da coleta não aparece.
+- **Caixa:** `reservas-publisher-r1.mjs` (com o assinante e a chave DPAPI que a ponte já usa) enviou 09/12 (4
+  reservas, 12 pessoas) e 10/12 (3 reservas, 19 pessoas): ACEITO; a repetição deu JA_ACEITO; o D1 tem as 2 linhas.
+  Tarefa oculta `TATA Reservas Publicador R1` às 21h10 e 00h20 (depois do arquivador), rodada uma vez com resultado 0.
+- Provas: `reservas-dia-r1` 60/60 com SQLite e Ed25519 reais, 16 mutantes zero cegos, Kai 315/315, bateria inteira
+  verde no ensaio e na publicação; no ar, outra chave 403, campo pessoal 400, leitura anônima 401, nada gravado.
+- A primeira tentativa de publicar da cópia limpa foi recusada pela própria trava (`NOT_PUBLISHED`): o Git guarda LF e
+  o ar tem CRLF (o mesmo da D133). A cópia foi alinhada só no fim de linha, arquivo a arquivo com conteúdo idêntico.
+
+**Q-049 respondida — nuvem publicada, caixa à noite.**
+- **Nuvem, revisão ac** (`a91cade1`, no ar `cb9ab068`, volta `a065b7b1`): o contrato aceita o sufixo também para
+  `complemento_nao_lido_pela_teknisa` e segue recusando toda outra classe e sufixo repetido; a identidade mostra a
+  sequência com o aviso à parte "complementos não conferidos". Impressão, embalagens, SAC e ações continuam exigindo
+  a correspondência comprovada. `q049` 17/17 (o contrato antigo reprova o caso novo). Uma tentativa ficou
+  `NOT_PUBLISHED` porque a Cloudflare ainda não achava a versão recém-enviada; nada foi ativado e a ab seguiu 100%.
+- **Caixa (pacote `cc495777`, 16/16):** o produtor vivo foi reconstruído byte a byte (sha `110b917b`) e muda numa
+  linha. O capture descarta o `order_context` inteiro se o contrato local o recusar, então produtor e contrato do caixa
+  trocam juntos. Os vínculos com sequência ficam num arquivo diário só do caixa (ref, revisão, código curto,
+  sequência, classe), que só acrescenta e nunca sai dali. Instalador com SHA-256, backup e desfazer. Ponte e capture
+  são processos curtos: valem no ciclo seguinte, sem reinício — mas é troca no caminho vivo da leitura, então vai para
+  a janela noturna. Até lá a tela fica igual a antes.
+
+**Janela noturna (tarefa `3fd8a341`, 23h41):** ponte do SAC (Q-046), Q-049 no caixa, correção do SAC na 5397,
+borderô V2 e Gerencial V17 em cópias isoladas. Só o que exige a operação parada.
+
+**Não comprovado:** a leitura autenticada da Kai no ar (não entro com senha de ninguém; provado na bancada e pela linha
+no D1); reservas feitas depois da coleta da véspera; comparecimento; cancelamento no Gestor novo; a Q-049 e a correção
+do SAC rodando no caixa.

@@ -186,6 +186,10 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
 | Volta da z | `wrangler versions deploy 52fa1c27-1a2c-4942-bd31-2d178e7a0a45@100% --config wrangler.revisao-0912-y.json` |
 | Revisão aa (Kai) | **no ar desde 09/12, 08h16**, `ea8f9d38-4791-4f05-b335-c198557ed910` (D143; recibo `RECIBO_REVISAO_0912_AA.json`): só 2 arquivos de tela sobre a z, o painel da Kai e o CSS dela; servidor idêntico ao da z |
 | Volta da aa | `wrangler versions deploy 5959a209-e05d-42de-b0fc-35171313b6bb@100% --config wrangler.revisao-0912-z.json` |
+| Revisão ab (reservas do Get In) | **no ar desde 09/12, 13h18**, `a065b7b1-a167-4c5d-84b0-78c2d16f78f8` (D145; recibo `RECIBO_REVISAO_0912_AB.json`): o agregado assinado do Get In entra pela ingestão da previsão (tabela `reservas_dia_r1`) e a Kai o lê pela mesma permissão de Previsões |
+| Volta da ab | `wrangler versions deploy ea8f9d38-4791-4f05-b335-c198557ed910@100% --config wrangler.revisao-0912-aa.json` (a tabela pode ficar: a aa não a lê) |
+| Revisão ac (Q-049) | **no ar desde 09/12, 13h45**, `cb9ab068-98e6-4f4c-9aea-de1f195b82a2` (D145; recibo `RECIBO_REVISAO_0912_AC.json`): sequência Teknisa com o aviso “complementos não conferidos”; contrato aceita só essa classe a mais |
+| Volta da ac | `wrangler versions deploy a065b7b1-a167-4c5d-84b0-78c2d16f78f8@100% --config wrangler.revisao-0912-ab.json` |
 | Cópia isolada para publicar | tirada do Git e **montada sobre os arquivos de tela que estão no ar**: o Git guarda LF, e o ar tem CRLF (D133). A trava compara byte a byte |
 | Testes da Central | `qa/central-v.test.mjs` 110/110 com o corpo real; `qa/mutantes-central-v.cjs` 25/25 mutantes pegos |
 | Bateria da linhagem | os 30 testes da u + os 2 da Central, dentro de `revisao-0812-v/publicar.mjs` |
@@ -236,8 +240,12 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    - Portal Líderes: os painéis abrem (republicados hoje, às 16h01); a raiz responde 404 e o código não está neste
      computador.
    - TATÁ House: abre, sem mudança desde 07/10.
-6. **Reservas sem fonte de dado:** o app usa o Supabase `tatasushi` (10/06/2026), hoje pausado (INACTIVE): não há
-   reserva para ler, então não há reserva × capacidade. Reativar ou tirar o cartão: **Q-050** (`PAUSE`, D144).
+6. **Reservas (Q-050 respondida, D145):** a fonte real é o Get In, coletado no caixa às 20h50 e 00h00 e publicado
+   às 21h10 e 00h20 (só contagens). A nuvem e a Kai mostram a coleta mais recente de hoje e de amanhã, com a hora da
+   coleta. Reserva feita depois da coleta não aparece; reserva não é comparecimento nem capacidade. O app antigo do Dia
+   dos Namorados (Supabase pausado) não foi reativado.
+6b. **Q-049 (D145):** a nuvem já mostra a sequência com o aviso “complementos não conferidos”; o produtor do caixa e a
+   memória diária dos vínculos entram na janela noturna. Até lá, a tela fica como antes.
 7. **Cruzamentos sem fonte:** os 8 da §3 ficam declarados, sem estimativa.
 8. **Previsão:** é diária e nunca vira previsão por hora.
 9. **SAC na nuvem (Q-046, y):** o resumo sem dados do cliente está publicado; a ponte do caixa que o envia é instalada
