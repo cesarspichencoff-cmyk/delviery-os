@@ -4907,3 +4907,26 @@ pelo César no app do motoboy (só o primeiro pedido aparece; "copiar destino" n
 tocou no app. **Bolinhas:** aprovadas para teste; não implementadas.
 
 **Não comprovado:** Hoje na casa com sessão real no ar (quem confere é o César); Serviços Gerais; Entregas e bolinhas.
+
+### D151 — Serviços Gerais na escala (semana 1 = 30/11) e bolinhas do Delivery OS no ar (revisão ah, a26ef940) (09/12/2026, 19h45–20h30 SP)
+
+**César, no chat:** "Sim" (semana 1 de Serviços Gerais começa 30/11, como o Salão) · "adorei a proposta do entregas" ·
+"Pode colocar a bolinha".
+
+**Serviços Gerais:** lido com `--inicio-sg 2026-11-30` (6 semanas, 7 pessoas, 0 problemas) e importado no D1 da ag por
+`importar-sg.mjs` (mesmo gerador, temporário apagado): 294 linhas conferidas por contagem; 5 áreas com uma importação cada.
+
+**Bolinhas (revisão ah):** `surfaces/bolinhas-delivery.js` + `operacao-real.html/.css`: 5 bolinhas (Produção → preparo,
+Prazos → atrasos, Kai → Agora, Saída → rua, Mais → operação) que só levam às telas que já existem; a navegação de cima fica.
+A Kai do centro espelha a Kai do topo (estado e tom, inclusive "sem leitura"). Sem números novos. Conferido no navegador
+(375×812): 5 bolinhas, tela atual marcada, Kai com rosto e "ausente/sem leitura" igual à do topo.
+**Duas tentativas reprovadas antes do ar (nada mudou na produção):** (1) a guarda do mural acusou `.tata-kai` no CSS
+depois da marca do mural; o bloco das bolinhas foi para antes da marca (`bb0a274c`), teste intacto, 76/76; (2)
+`kai-leitura-tela` 13/14 dentro do publicador, 14/14 duas vezes fora dele (tempo sob carga); a terceira passou inteira.
+No ar **`a26ef940-d9ab-479c-8668-fc368ce814a4`** (recibo PUBLISHED, autorização "Pode colocar a bolinha"); volta:
+`wrangler versions deploy 5db7f475-7e58-4222-83b1-abb8eab4ba27@100% --config wrangler.revisao-0912-ag.json`.
+
+**Entregas simples:** proposta aprovada pelo César; implementação não começou (o app do motoboy está com outro chat;
+`src/entregas` é só leitura nesta etapa).
+
+**Não comprovado:** bolinhas e escala com sessão real no celular e na tela touch; leitura viva embaixo de cada bolinha.
