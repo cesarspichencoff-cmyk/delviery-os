@@ -17,6 +17,11 @@
 //     impacto, o que a recuperação tentou e a situação; só o que pesa na operação (leitor, comunicação, automações, app
 //     dos motoboys, recuperação que não deu certo). Oscilação curta não vira aviso: o componente precisa estar fora há
 //     30 min ou ter esgotado as 12 tentativas do dia.
+//  7. Delivery no expediente (09/12-ae, César: "Reaproveite o supervisor existente para identificar falhas durante o
+//     expediente em poucos minutos"): lê só a última linha do diário health-r90 que a ponte já grava (o mesmo arquivo do
+//     frescor da ponte; nenhuma leitura a mais no leitor). Dentro da janela do Delivery, a ponte tem de estar lendo os
+//     dois lados (scope BOTH, aceito). Duas passadas seguidas sem isso (~10 min) viram falha crítica e aviso à Gerência.
+//     Fora da janela é pausa programada e nada conta. Nunca religa nada: o leitor e a ponte não são tocados.
 //  6. Saúde na Gerência (revisão 07/12-q): a cada passada manda à nuvem um retrato assinado com a chave da ponte
 //     (a mesma de V\itaim-reader-bridge-key.dpapi). Sem notícia por 15 min, a própria nuvem mostra perda de comunicação.
 // Estado: supervisor\estado.json. Log só de mudanças e ações: supervisor\supervisor.log.
@@ -45,6 +50,21 @@ const FRESCOR = [
   { id: 'leitor_salao', maxMin: 10, religar: { tarefa: 'TATA-ITAIM-SalaoLiveShadow-V113' } },
   { id: 'leitor_delivery', maxMin: 5, observa: 'serviço do leitor; só alerta' },
 ];
+// Janelas do Delivery: as mesmas de assets/surfaces/janela-delivery.js (o teste confere minuto a minuto).
+const JANELAS_DELIVERY = { semana: [[660, 900], [1080, 1400]], fimDeSemana: [[660, 990], [1080, 1400]] };
+const CARENCIA_DELIVERY_MIN = 10, LINHA_PONTE_MAX_MS = 180000;
+function janelaDeliveryCaixa(m, fimDeSemana) { const a = (fimDeSemana ? JANELAS_DELIVERY.fimDeSemana : JANELAS_DELIVERY.semana).find(([x, y]) => m >= x && m < y); return a ? { aberta: true, abriu: a[0] } : { aberta: false, abriu: null }; }
+/** ant = estado anterior; linha = última linha do diário da ponte (já filtrada por idade) ou null. */
+function decidirDeliveryExpediente(ant = {}, { m, fimDeSemana, linha, agora }) {
+  const j = janelaDeliveryCaixa(m, fimDeSemana), em = new Date(agora).toISOString();
+  if (!j.aberta) return { ok: true, estado: 'PAUSA_PROGRAMADA', fora: 0, desde: null, em };
+  if (m - j.abriu < CARENCIA_DELIVERY_MIN) return { ok: true, estado: 'RETOMANDO', fora: 0, desde: null, em };
+  if (!linha) return { ok: true, estado: 'SEM_REGISTRO_DA_PONTE', fora: 0, desde: null, em }; // o frescor da ponte cobre
+  if (linha.scope === 'BOTH' && linha.accepted === true) return { ok: true, estado: 'LENDO', fora: 0, desde: null, em };
+  const fora = (ant.estado === 'FALHA_DE_LEITURA' ? ant.fora || 0 : 0) + 1;
+  return { ok: fora < 2, estado: 'FALHA_DE_LEITURA', fora, desde: ant.estado === 'FALHA_DE_LEITURA' && ant.desde ? ant.desde : em, em, scope: linha.scope ?? null, erro: linha.error ?? null };
+}
+function relogioSPCaixa(agora) { const a = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(agora), g = x => a.find(y => y.type === x)?.value; return { m: Number(g('hour')) * 60 + Number(g('minute')), fimDeSemana: ['Sat', 'Sun'].includes(g('weekday')) }; }
 /** c = estado anterior do componente; podeReligar = existe caminho de religar já instalado. */
 function decidirReligar(c = {}, { fora, agora, uptimeS, podeReligar = true }) {
   if (!fora) return { acao: 'nada', fora: 0, tentativas: c.tentativas || 0, dia: c.dia, ultima: c.ultima };
@@ -105,7 +125,7 @@ function decidirAvisos(abertos = {}, criticos = {}, agora) {
   for (const [k, a] of Object.entries(abertos)) if (!(k in criticos)) enviar.push({ tipo: 'NORMALIZADO', chave: k, texto: a.texto, desde: a.desde });
   return { abertos: novos, enviar };
 }
-const NOMES = { vigia_robo: 'robô do Gestor (vigia)', copiloto_5397: 'Copiloto do caixa (5397)', leitor_5298: 'leitura do Gestor (5298)', entregas_5195: 'Entregas (5195)', gateway_5196: 'Entregas HTTPS (app dos motoboys)', ponte: 'ponte para a nuvem', leitor_salao: 'leitor do Salão', leitor_delivery: 'leitor do Delivery' };
+const NOMES = { vigia_robo: 'robô do Gestor (vigia)', copiloto_5397: 'Copiloto do caixa (5397)', leitor_5298: 'leitura do Gestor (5298)', entregas_5195: 'Entregas (5195)', gateway_5196: 'Entregas HTTPS (app dos motoboys)', ponte: 'ponte para a nuvem', leitor_salao: 'leitor do Salão', leitor_delivery: 'leitor do Delivery', delivery_expediente: 'leitura do Delivery no expediente' };
 const IMPACTO = {
   vigia_robo: ['automacoes', 'o robô do Gestor para: o Pronto pedido no Copiloto e o aviso de sacolas pelo gesto não saem'],
   copiloto_5397: ['automacoes', 'o Copiloto do caixa, o SAC e as automações de Pronto e aviso de sacolas param'],
@@ -115,14 +135,15 @@ const IMPACTO = {
   ponte: ['comunicacao', 'a nuvem fica sem dados novos do caixa: telas da equipe, TVs e Gestão param no último dado'],
   leitor_salao: ['leitor', 'o Salão fica sem os pedidos novos do Teknisa'],
   leitor_delivery: ['leitor', 'o Delivery fica sem as comandas novas do Teknisa'],
+  delivery_expediente: ['leitor', 'em pleno expediente, a Kai, as telas e as TVs ficam sem os pedidos do Gestor'],
 };
-const OBSERVA = Object.fromEntries([...COMPONENTES, ...FRESCOR].map(c => [c.id, c.observa || null]));
+const OBSERVA = { ...Object.fromEntries([...COMPONENTES, ...FRESCOR].map(c => [c.id, c.observa || null])), delivery_expediente: 'a ponte e o leitor não são religados por isto' };
 const iso = ms => new Date(ms).toISOString();
 /** Falhas que pesam na operação nesta passada → {chave: {categoria, problema, desde, impacto, tentativa, situacao}}. */
 function criticosDe(est, hm, agora) {
   const out = {};
   for (const [id, c] of Object.entries(est.componentes || {})) {
-    if (!critico(c) || (id === 'leitor_5298' && (hm < 1030 || hm >= 2300))) continue;
+    if (!(id === 'delivery_expediente' ? c.ok === false : critico(c)) || (id === 'leitor_5298' && (hm < 1030 || hm >= 2300))) continue;
     const [categoria, impacto] = IMPACTO[id] || ['recuperacao', 'componente do caixa fora'], nome = NOMES[id] || id, n = c.tentativas || 0;
     const tentativa = OBSERVA[id] ? OBSERVA[id] + '; o supervisor só observa este componente e ele não voltou' : n ? n + (n === 1 ? ' religada' : ' religadas') + ' hoje pelo caminho oficial' + (n >= 12 ? ', limite do dia atingido' : '') + ', sem sucesso' : 'aguardando o intervalo entre tentativas';
     out['componente:' + id] = { categoria, problema: nome.charAt(0).toUpperCase() + nome.slice(1) + ' fora', desde: c.desde || iso(agora - (c.fora || 0) * 5 * 60000), impacto, tentativa, situacao: 'continua fora há ' + (c.fora || 0) * 5 + ' min' };
@@ -149,7 +170,7 @@ function decidirFicha(f = {}, { hm }) {
   if (f.final) return 'nada';
   return hm >= 5 && hm < 930 ? 'checar' : 'esperar';
 }
-module.exports = { decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, retomadaGatilho, decidirAvisos, critico, noiteDe, criticosDe, retratoSaude, canonico, envelopeSaude, COMPONENTES, FRESCOR };
+module.exports = { decidirDeliveryExpediente, janelaDeliveryCaixa, relogioSPCaixa, JANELAS_DELIVERY, decidirReligar, decidirGatilho, classificarGatilho, decidirSalao, decidirFicha, retomadaGatilho, decidirAvisos, critico, noiteDe, criticosDe, retratoSaude, canonico, envelopeSaude, COMPONENTES, FRESCOR };
 if (require.main !== module) return;
 
 // ── Execução ──
@@ -173,6 +194,7 @@ function frescor(id) {
   } catch {}
   return NaN;
 }
+function ultimaLinhaPonte(agora) { try { const f = path.join(V, 'health-r90-' + new Date(agora).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + '.jsonl'); const l = JSON.parse(fs.readFileSync(f, 'utf8').trimEnd().split(String.fromCharCode(10)).pop()); return Number.isFinite(l.at) && agora - l.at <= LINHA_PONTE_MAX_MS && l.at <= agora + 5000 ? l : null; } catch { return null; } }
 const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde).toString('utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
 
 (async () => {
@@ -203,6 +225,11 @@ const novasLinhas = desde => { try { return fs.readFileSync(ATV).subarray(desde)
       if (ant.ok !== novo.ok) log('FRESCOR ' + f.id + ' ' + (novo.ok ? 'em dia' : 'VELHO ' + idade + ' min'));
       est.componentes[f.id] = novo;
     }
+    // 1c. Delivery no expediente (só lê a última linha do diário da ponte; nada é religado)
+    { const ant = est.componentes.delivery_expediente || {}, d = decidirDeliveryExpediente(ant, { ...relogioSPCaixa(agora), linha: ultimaLinhaPonte(agora), agora });
+      if (d.estado === 'FALHA_DE_LEITURA') est.alertas.push('delivery_expediente sem leitura no expediente (' + d.fora + ' passada' + (d.fora === 1 ? '' : 's') + ', scope ' + d.scope + ')');
+      if (ant.estado !== d.estado) log('DELIVERY_EXPEDIENTE ' + (ant.estado || '-') + ' -> ' + d.estado);
+      est.componentes.delivery_expediente = d; }
     // 2. Integridade de partida
     const integ = require(path.join(S, 'manifesto-partida.cjs')).conferir();
     for (const m of integ) if (!m.ok) est.alertas.push('PARTIDA_QUEBRARIA ' + m.id + ': ' + JSON.stringify(m.divergentes || m.erro));

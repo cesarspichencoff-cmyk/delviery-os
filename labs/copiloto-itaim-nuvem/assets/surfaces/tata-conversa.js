@@ -17,6 +17,7 @@ import {modeloExpedicao} from './expedicao-agora.js';
 import {inteligenciaMedias,PRACAS} from './inteligencia-medias.js';
 import {turnoSignals} from './turno-alertas.js';
 import {modeloSetorial} from './previsao-intradiaria.js';
+import {estadoDelivery} from './janela-delivery.js';
 
 // setores: onde a pergunta aparece na lista. Qualquer pergunta escrita é respondida com o que a sessão já recebe.
 // curto: o rótulo do atalho (sugestão); texto: a pergunta inteira, que vira o título da resposta.
@@ -148,6 +149,8 @@ export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',p
  const pan={semLeitura:false,observado:v.observed_at,setor,turno:med?.turno??null,avisos,emPreparo,proximos,estimavel:emPreparo.some(x=>x.falta!==null),pracas,gargalo:med?.gargalo??null,
   pedidos:med?.pedidos??[],producaoLida:!!med?.producaoLida,temposLidos:!!med?.temposLidos,amostra:med?.amostra??0,habitual:med?.habitual??null,produtos:med?.produtos??[],
   logistica,montagem,ref:{delivery:setorial('delivery'),salao:setorial('salao')},previsaoDia,reservasDia,diaSemana:dow(now),agora:now,fluxo,gestorDia,embalagensDia,salao,atendimento};
+ // 09/12-ae: pausa programada, falha de leitura e ausência real de pedidos, pela mesma regra da tela do Delivery.
+ try{pan.delivery=estadoDelivery(v,now)}catch{pan.delivery=null}
  if(memoria)pan.mudancas=mudancas(memoria.pontos(),pan);
  return pan;
 }
@@ -227,7 +230,8 @@ export function sintese(pan){
  if(pan.semLeitura)return {estado:'sem_leitura',titulo:'Sem leitura atual',detalhe:(pan.observado?'A última foi às '+hora(pan.observado)+'. ':'')+'Não dá para afirmar nada até ela voltar; confira no Gestor.',problemas:[],acao:null};
  const ps=problemas(pan);
  if(ps.length){const p=ps[0];return {estado:p.nivel,titulo:p.titulo,detalhe:p.detalhe+(ps.length>1?' Mais '+plural(ps.length-1,'ponto de atenção','pontos de atenção')+'.':''),problemas:ps,acao:p.acao}}
- if(!pan.producaoLida)return {estado:'parcial',titulo:'Leitura parcial',detalhe:'A lista de preparo do Gestor não chegou: sem ela, não vejo atraso de preparo, o que não quer dizer que não haja.',problemas:[],acao:null};
+ if(!pan.producaoLida){const d=pan.delivery;if(d&&['PAUSA_PROGRAMADA','RETOMANDO','FALHA_DE_LEITURA'].includes(d.estado))return {estado:'parcial',titulo:d.titulo,detalhe:d.texto,problemas:[],acao:null};
+  return {estado:'parcial',titulo:'Leitura parcial',detalhe:'A lista de preparo do Gestor não chegou: sem ela, não vejo atraso de preparo, o que não quer dizer que não haja.',problemas:[],acao:null}}
  const f=pan.fluxo,partes=['nenhum pedido além do prazo'];
  if(pan.logistica.fonteMotoboys!==null)partes.push('nenhum entregador esperando');
  if(pan.atendimento&&!pan.atendimento.parcial&&pan.atendimento.aguardando===0&&['delivery','gerencia'].includes(pan.setor))partes.push('nenhum cliente aguardando resposta no chat');
@@ -450,5 +454,7 @@ export function responder(pergunta,pan){
  if(!id)return {intencao:null,titulo:'Ainda não sei responder isso',itens:[limite('Eu respondo sobre: '+PERGUNTAS.map(p=>p.texto.replace('?','').toLowerCase()).join('; ')+'.')]};
  const titulo=id==='reservas'?'Quantas reservas temos?':PERGUNTAS.find(p=>p.id===id).texto;
  if(pan.semLeitura&&id!=='reservas'){const it=semLeitura(pan);if(id==='antecipar'&&pan.previsaoDia)it.push(...R.antecipar({...pan,producaoLida:false,ref:{},montagem:{sacolas:null},gargalo:null,fluxo:null}).filter(x=>x.tipo==='previsao'));return {intencao:id,titulo,itens:it}}
- return {intencao:id,titulo,itens:R[id](pan)};
+ // 09/12-ae: sem a lista de preparo, a resposta começa dizendo se é pausa programada, retomada ou falha de leitura.
+ const d=pan.delivery,ctx=id!=='reservas'&&!pan.producaoLida&&d&&['PAUSA_PROGRAMADA','RETOMANDO','FALHA_DE_LEITURA'].includes(d.estado)?[limite(d.texto)]:[];
+ return {intencao:id,titulo,itens:[...ctx,...R[id](pan)]};
 }
