@@ -4605,3 +4605,68 @@ e o CSS delas. O diff de CSS só toca `.tata-kai`, `#tata-perguntar` e `#tata-co
 
 **Não comprovado:** a preferência do César pela forma nova (checkpoint visual humano) e a Kai num aparelho real da
 loja. Rollback: a z, `5959a209`.
+
+### D144 — Pendências técnicas de 09/12: comandas, Reservas, TATÁ OS/H1, borderô V2 e Gerencial V17, leituras de dia (09/12/2026, 08h40–09h30 SP)
+
+Pedido do César em 09/12: "Para o TATÁ Caixa, utilize o MODELO_OFICIAL_V2 como referência estrutural, preservando as
+fórmulas e macros. [...] Não deixe investigações somente de leitura para a noite quando puder executá-las com segurança
+durante o dia." Tudo abaixo foi leitura: nada mudou no caixa, na nuvem, no Teknisa, no SQL Express nem em arquivo
+financeiro. No caixa, só scripts de leitura em `Documents\TATA_LEITURAS_0912`.
+
+**Borderô: o MODELO_OFICIAL_V2 é a referência (decisão do César, resolve o resto da Q-047).**
+- **Macros do V2:** só `Macro2` (Ctrl+Shift+B) e `Macro5` (Ctrl+Q), que selecionam faixas e dão `ClearContents`.
+  Nenhuma envia, imprime, salva ou abre arquivo.
+- **Homologação estática** (pela extração estrutural, sem valores):
+  - as faixas das duas macros cobrem todas as células de entrada do ALMOÇO (341) e do JANTAR (344);
+  - no JANTAR, nenhuma fórmula está nas faixas;
+  - no ALMOÇO, a `Macro5` inclui `E2`, que é `=TODAY()`, numa aba protegida. O efeito real (erro 1004 ou data apagada)
+    só se mede no Excel: vai para a rodada isolada da noite (D145). As macros não são alteradas.
+- **Correção da D139:** em 01/12 e 02/12 nenhuma fórmula do V2 virou valor. É o inverso: células de **entrada**
+  receberam somas digitadas (`=a+b`):
+  - 01/12: 3 no ALMOÇO e 2 no JANTAR;
+  - 02/12: 3 no JANTAR;
+  - mais os rótulos da aba APP.
+
+  Os valores dessas somas não foram registrados.
+- **MODELO_ORIGINAL_25112026 x V2:** a diferença está na linha 24 (totais) das duas abas.
+  - No V2, `E24` soma também `L5`, `N5`, `Q5` e `H5`.
+  - No V2, `F24:Q24` não somam a linha 8.
+
+  É a correção estrutural que o V2 carrega.
+
+**Gerencial V17.**
+- A bancada de 25/11 (`testar_interface_gerencial_qa_v17.cjs`) tem a última rodada PASS em todas as suítes. Entre elas
+  está `BORDERO25_V2_QA2` (20/20), que usou este mesmo MODELO_OFICIAL_V2 (`LAB\BORDERO_25NOV_V2_QA`).
+- O modelo do V17 (`cbdf50c8`) e o adaptador (`a95892b1`) seguem iguais. O app de treino que a bancada fixa
+  (`96c28a28`) **mudou** em 26/11 às 17h54 (`613f5f86`), por isso o PASS de 25/11 não vale para o app atual.
+- Rodar de novo se justifica, numa cópia isolada (`HOMOLOG_V17_0912`), com o hash atual e o V2 no lugar do
+  "NOVO em branco". É navegador e Excel no caixa: fica para a noite (D145).
+
+**Comandas (59 de 08/12 e 57 de 05/12): causas medidas, sem inventar correspondência.**
+- **41 (`complemento_nao_lido_pela_teknisa`):** a identidade da comanda já é comprovada pela regra do produto
+  (`src/platform/leitura/conciliacao-gestor-teknisa.ts`: mesmo código curto, abertura até 10 min do PLACED, origem iFood,
+  candidato único). Os itens também conferem; só os complementos do iFood não aparecem como linha na Teknisa. O
+  contrato retém a sequência de propósito. Liberar é regra de evidência: **Q-049** (`PAUSE`).
+- **16 sem contexto:**
+  - 14 são os pedidos **mais antigos** do dia (início do almoço, cerca de 9 h antes da leitura das 21h06). O Gestor do
+    iFood já os tinha tirado do próprio armazenamento local ("cobertura pode variar"). Como o produtor refaz o contexto
+    a cada leitura, o par se perde.
+  - 2 estão no meio do dia, também sem contexto do Gestor.
+  - Pela fonte original, o lado do Gestor de 05/12 não existe mais: recuperar esse dia é impossível sem inventar.
+  - Daqui em diante, guardar no caixa o par já comprovado do dia é mudança no produtor e fica com a Q-049.
+
+**Reservas:** a fonte foi achada pelo pacote público da página de login: o Supabase `tatasushi`, criado em 10/06/2026,
+véspera do Dia dos Namorados. Hoje ele está **INACTIVE** (pausado), então não existe reserva viva para ler. Nada foi
+reativado. Reativar ou tirar o cartão é decisão: **Q-050** (`PAUSE`).
+
+**TATÁ OS e H1:** nada mudou desde a D142.
+- Produção: release de 05/12 (`Last-Modified` 03h56 GMT).
+- H1: `claude/loving-johnson-im1dpw` = `5541cdbc`.
+- O checkpoint da H1 diz que o desenvolvimento acabou e que falta **uma mensagem do César autorizando a janela
+  produtiva** (pausa da Vercel, troca de senha, travas, aplicação D1 47, rollback por LSN). A janela é conduzida pela
+  sessão paralela.
+- A Central continua no endereço oficial: não há atalho desatualizado a corrigir.
+
+**SAC (Q-046):** a ponte do caixa é instalação, não leitura, e fica para fora do expediente (D145).
+
+**Não comprovado:** o efeito da `Macro5` no ALMOÇO; a bancada do V17 com o app atual; a ponte do SAC instalada.

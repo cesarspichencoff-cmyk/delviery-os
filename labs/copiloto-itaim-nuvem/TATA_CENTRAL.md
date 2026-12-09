@@ -212,16 +212,17 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    - **Borderô novo:** os mais recentes no caixa são `BORDERO ITAIM atualizado em 01.12.2026` (salvo em 02/12, 16h01)
      e `… atualizado em 02.12.2026` (salvo em 02/12, 14h05). Têm as mesmas abas, mas fórmulas e macros diferentes, e
      nenhum é o modelo do laboratório de fechamento. Qual é o oficial: **Q-047** (`PAUSE`). Nada foi promovido.
-   - **Gerencial V17:** não existe arquivo com esse nome. O único “v17” é um roteiro de teste do laboratório (25/11).
+   - **Gerencial V17:** existe (`cbdf50c8`, 25/11), de laboratório e treino, nunca promovido (D139). A bancada de 25/11
+     passou com o MODELO_OFICIAL_V2; o app de treino mudou em 26/11 e a nova rodada isolada está no D145.
    - **RC4:** instalado e verificado desde 14/11, uso financeiro **não liberado**; a autorização do César de 14/11
      mantém a produção bloqueada até os gates (borderô oficial, turno real, persistência, backup, aprovação humana).
    - O Gerencial do laboratório tem 8 campos. Os 13 campos são a conferência por foto.
    - Nenhuma homologação financeira existe.
    - **18998 e 19009:** respondem `ok:true` (`SYNC-PILOTO-R1`, 0 itens). Isso prova só que respondem.
    - Nenhum arquivo financeiro foi aberto para escrita e nenhuma configuração mudou.
-4b. **Impressão da praça:** sai pelo diálogo do navegador. No caixa, a impressora oferecida é a `CAIXA` (padrão do
-   Windows); para sair na praça, quem imprime escolhe a impressora dela. Automatizar o destino: **Q-048** (`PAUSE`).
-   Uma impressão real numa impressora de praça ainda não foi comprovada.
+4b. **Impressão da praça:** um toque gera um bilhete só (z, D140). No caixa, a impressora oferecida é a `CAIXA` (padrão
+   do Windows, preservada pela Q-048); para sair na praça, quem imprime escolhe a impressora dela. Papel numa impressora
+   real ainda não foi comprovado.
 5. **Apps de login próprio:** nenhum login foi testado por mim. Em 08/12, às 18h52, uma leitura de cada atalho
    (sem login) conferiu o título da página, não só o 200:
    - TATÁ OS: “TATÁ OS · Operação”, sem mudança desde 05/12. Em 08/12 provei a identidade: o endereço da Central
@@ -235,9 +236,10 @@ novo o que já existe: a leitura é a do Assistente Tatá, aprovada em 08/12, e 
    - Portal Líderes: os painéis abrem (republicados hoje, às 16h01); a raiz responde 404 e o código não está neste
      computador.
    - TATÁ House: abre, sem mudança desde 07/10.
-6. **Reservas sem fonte de dado:** nenhuma reserva é lida, então não há reserva × capacidade. Isso segue Q-009.
+6. **Reservas sem fonte de dado:** o app usa o Supabase `tatasushi` (10/06/2026), hoje pausado (INACTIVE): não há
+   reserva para ler, então não há reserva × capacidade. Reativar ou tirar o cartão: **Q-050** (`PAUSE`, D144).
 7. **Cruzamentos sem fonte:** os 8 da §3 ficam declarados, sem estimativa.
 8. **Previsão:** é diária e nunca vira previsão por hora.
-9. **SAC fora do caixa:** a contagem de quem aguarda resposta só existe no `/sac` do caixa. A nuvem mostra “—” (não
-   lido, nunca zero). Levar um resumo sem dados do cliente à nuvem muda a fronteira de privacidade: **Q-046** (`PAUSE`).
-10. **Kai:** a faixa de indicadores saiu do painel; o redesenho mais fundo com a ORIGEM não foi feito.
+9. **SAC na nuvem (Q-046, y):** o resumo sem dados do cliente está publicado; a ponte do caixa que o envia é instalada
+   fora do expediente (D138). Até ela rodar, a nuvem mostra “—” (não lido, nunca zero).
+10. **Kai:** reformulada na revisão aa (D143). Falta o checkpoint visual do César com sessão.
