@@ -5,7 +5,8 @@
 //     as usa), surfaces/tata-conversa.js (exporta a mesma linha que a Kai usa) e inteligencia-tata.js (motivo atual do
 //     cruzamento reservas × previsões × capacidade, que segue sem cruzamento).
 //   · Servidor: central-cartoes-v.mjs (cartão Reservas → https://operacional.getin.app/, mesmos perfis) e acessos-w.mjs
-//     (texto da administração). Nenhum dado novo, nenhuma tabela nova, nenhuma rota nova.
+//     (texto da administração); worker-atendimento-gerencia-teste-20261204.candidate.mjs (a página /eventos, só da
+//     gerência, deixa o app do Dia dos Namorados e abre o Get In). Nenhum dado novo, nenhuma tabela nova, nenhuma rota nova.
 // Bindings e segredos: os da ac. Nenhum serviço novo.
 // Rollback manual: wrangler versions deploy <versão da ac>@100% --config wrangler.revisao-0912-ac.json
 // Uso: node publicar.mjs <lab> <pasta-copiloto-itaim-nuvem> <pasta-pacotes-reais> <api-body-real.json> <commit> [--ensaio]
@@ -20,7 +21,7 @@ const cfgI='wrangler.revisao-0912-ac.json',cfg='wrangler.revisao-0912-ad.json',d
 const ESPERADOS=['inteligencia-tata.js','operacao-real.js','surfaces/tata-conversa.js']; // reservas na Gestão
 const OBJETOS_W=['acesso_eventos','acesso_eventos_aplica','acesso_eventos_guarda','acesso_eventos_sem_alterar','acesso_eventos_sem_apagar','acesso_modulos'];
 const V125_SHA='38f47b7a41408989f0c8b7232e604d633c1134f7a4af92fddf53256b7ccc79ed',ADAPT='adaptadores-reais-v124.mjs';
-const NOVOS=[],MAIN='worker-revisao-0812-w.mjs',MAIN_I='worker-revisao-0812-w.mjs',TROCADOS=['central-cartoes-v.mjs','acessos-w.mjs'],ANTES={'central-cartoes-v.mjs':'7a7202c025cd769f8648ff7958934ec001ab0bdec3e4d2fc559aac62518d0411','acessos-w.mjs':'37ac23f39824bb6b7e80c70988b7f5c4dcda7a0ce65f673dce939e34d675913a'}; // cartão Reservas no Get In
+const NOVOS=[],MAIN='worker-revisao-0812-w.mjs',MAIN_I='worker-revisao-0812-w.mjs',TROCADOS=['central-cartoes-v.mjs','acessos-w.mjs','worker-atendimento-gerencia-teste-20261204.candidate.mjs'],ANTES={'central-cartoes-v.mjs':'7a7202c025cd769f8648ff7958934ec001ab0bdec3e4d2fc559aac62518d0411','acessos-w.mjs':'37ac23f39824bb6b7e80c70988b7f5c4dcda7a0ce65f673dce939e34d675913a','worker-atendimento-gerencia-teste-20261204.candidate.mjs':'65e8353d4c19d17f54076f96d1430d84bb9daa1b91738a0fe6957c4d3cc8d1e9'}; // cartão Reservas no Get In
 const ORIGEM=f=>path.join(R,'servidor',f);
 const TELAS=['sushi-1','sushi-2','sushi-3','cozinha-1','motoboys'];
 const host='https://tata-delivery-os.tata-selecao.workers.dev',cli='C:/Users/italo/deliveryos-cloudflare-fixed-homologacao-20261123/node_modules/wrangler/bin/wrangler.js';

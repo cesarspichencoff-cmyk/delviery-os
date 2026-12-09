@@ -43,6 +43,10 @@ t("cartão Reservas abre o Get In", C.RESERVAS === "https://operacional.getin.ap
 t("nada aponta mais para o app antigo", !JSON.stringify(C.CARTOES).includes("tatasushireservas"));
 t("mesmo corte de perfis (dono e gerência) e origem externa", JSON.stringify(card[5]) === '["dono","gerencia"]' && card[7] === true);
 t("descrição sem promessa de dado pessoal", /só números/.test(card[3]) && /ficam no Get In/.test(card[3]));
+const ev = fs.readFileSync(path.join(raiz, "servidor", "worker-atendimento-gerencia-teste-20261204.candidate.mjs"), "utf8");
+const evLinha = ev.split(String.fromCharCode(10)).find(l => l.includes("p==='/eventos'")) ?? "";
+t("/eventos abre o Get In e não o app antigo", evLinha.includes("https://operacional.getin.app/") && !ev.includes("tatasushireservas") && !evLinha.includes("Namorados"), evLinha.slice(0, 80));
+t("/eventos segue depois do corte da gerência", ev.indexOf("p==='/eventos'") > ev.indexOf("Acesso restrito ao seto"));
 const I = await import(pathToFileURL(path.join(tmp, "assets", "inteligencia-tata.js")).href);
 const sf = Object.fromEntries(I.SEM_FONTE.map(x => [x[0], x[2]]));
 t("Inteligência: reservas × capacidade continua sem cruzamento, com o motivo atual", /motor não as usa/.test(sf["reservas-capacidade"]) && /Q-009/.test(sf["reservas-capacidade"]));
