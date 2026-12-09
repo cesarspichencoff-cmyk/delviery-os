@@ -40,4 +40,17 @@ agora += 16000; const x = await sac.ler(); t('memória segue falhando: gaveta n�
 agora += 300000; await sac.ler(); t('depois de 5 min, uma nova tentativa pela gaveta', gav === 2);
 memOk = true; agora += 16000; await sac.ler(); t('memória voltou: volta a ser a fonte', gav === 2 && mem === 5);
 const semMem = criar({ mensagens: robo, dir: path.join(raiz, 'sac-5397'), agora: () => agora }); gav = 0; await semMem.ler(); t('sem memória configurada: comportamento antigo (só gaveta)', gav === 1);
+// 09/12: a expressão da página, numa árvore React simulada com a forma medida no Gestor (contexto sem hasNext; fim na consulta).
+const { EXPR_CANAIS } = require(path.join(raiz, 'sac-5397', 'sac-memoria-5397.cjs'));
+const naPagina = ctx => { const root = { __reactContainer$x: { memoizedProps: { value: ctx } } }; const doc = { getElementById: () => root, querySelectorAll: () => [] };
+  return new Function('document', 'localStorage', 'return ' + EXPR_CANAIS)(doc, { getItem: () => '[]' }); };
+const q = (x = {}) => ({ allChannels: [], initialized: true, loading: false, channelListQuery: { _hasNext: false, _isLoading: false, limit: 100, ...x.q }, ...x.c });
+t('fim pela consulta do Sendbird (forma medida): lista completa', naPagina(q()).lista_sem_proxima === true);
+t('consulta com próxima página: não completa', naPagina(q({ q: { _hasNext: true } })).lista_sem_proxima === false);
+t('consulta carregando: não completa', naPagina(q({ q: { _isLoading: true } })).lista_sem_proxima === false);
+t('contexto não inicializado: não completa', naPagina(q({ c: { initialized: false } })).lista_sem_proxima === false);
+t('contexto carregando: não completa', naPagina(q({ c: { loading: true } })).lista_sem_proxima === false);
+t('sem consulta e sem sinal: não completa', naPagina({ allChannels: [], initialized: true }).lista_sem_proxima === false);
+t('sinal do próprio contexto continua valendo', naPagina({ allChannels: [], hasNext: false }).lista_sem_proxima === true && naPagina(q({ c: { hasNext: true } })).lista_sem_proxima === false);
+t('getter público hasNext também vale', naPagina(q({ q: { hasNext: false, _hasNext: undefined } })).lista_sem_proxima === true);
 console.log(ok + '/' + n); process.exit(ok === n ? 0 : 1);

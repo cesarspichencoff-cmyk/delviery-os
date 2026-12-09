@@ -15,6 +15,9 @@ const http = require('http'), path = require('path'), { pathToFileURL } = requir
 const LEITOR = 'C:/Users/Tata/DeliveryOS-ReaderV3-Preflight/Revisao-Copiloto-Relatorios-20261120/copiloto/dist/src/platform/leitura/pedidos-do-gestor-local.js';
 const DADOS_GESTOR = 'C:/Users/Tata/AppData/Roaming/Gestor de Pedidos';
 
+// 09/12: o contexto do chat do Gestor não tem hasNext/hasMore; o fim da lista mora na consulta do Sendbird
+// (channelListQuery.hasNext/_hasNext, medido false com 0 canais). Só vale com o contexto inicializado e sem carga em curso;
+// sem esses sinais a lista segue "não completa", como antes.
 /** Avaliada na aba do Gestor. Devolve canais com ids (UUID) achados na url, não lidas, hora/tipo/autor da última mensagem. */
 const EXPR_CANAIS = String.raw`(()=>{const vis=e=>!!(e.offsetWidth||e.offsetHeight);
 const gaveta=[...document.querySelectorAll('button,[role=tab]')].some(e=>vis(e)&&/^Entregador$/.test((e.innerText||'').trim()));
@@ -25,7 +28,9 @@ while(pilha.length&&n<40000&&!ctx){const f=pilha.pop();if(!f||vistos.has(f))cont
  if(p&&typeof p==='object'&&p.value&&Array.isArray(p.value.allChannels))ctx=p.value;if(f.sibling)pilha.push(f.sibling);if(f.child)pilha.push(f.child);}
 if(!ctx)return {canais:null,gaveta_aberta:gaveta};
 let rid='';try{rid=String((JSON.parse(localStorage.getItem('restaurantIds')||'[]')||[])[0]||'').toLowerCase()}catch{}
-const fim=['hasNext','hasMore'].map(k=>ctx[k]).find(v=>typeof v==='boolean');
+const q=ctx.channelListQuery&&typeof ctx.channelListQuery==='object'?ctx.channelListQuery:null;
+const fimQ=q&&ctx.initialized===true&&ctx.loading!==true&&q._isLoading!==true&&q.isLoading!==true?[q.hasNext,q._hasNext].find(v=>typeof v==='boolean'):undefined;
+const fim=['hasNext','hasMore'].map(k=>ctx[k]).find(v=>typeof v==='boolean')??fimQ;
 const canais=ctx.allChannels.slice(0,200).map(c=>{const url=String(c._url||c.url||'');const u=c.lastMessage||null;
  const tipo=u?String(u.messageType||u._messageType||''):'';const sid=String(u&&u.sender&&u.sender.userId||'').toLowerCase();const loja=!!(rid&&sid.includes(rid));
  return {ids:(url.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)||[]).map(x=>x.toLowerCase()).filter(x=>x!==rid),
