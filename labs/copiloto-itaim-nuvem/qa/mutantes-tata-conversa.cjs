@@ -14,7 +14,7 @@ const M=[
  [CP,"const gravar=()=>{try{store?.setItem(chave,JSON.stringify(s))}catch{}};","const gravar=()=>{};",'memória não sobrevive a recarregar'],
  [AT,"if(lote.length>=LOTE_PREPARO){","if(false){",'sem consolidar avisos de preparo'],
  [TC,"now-v.observed_at<=46000","now-v.observed_at<=4.6e9",'leitura velha tratada como atual'],
- [TC,"if(pan.semLeitura){const it=semLeitura(pan);","if(false){const it=semLeitura(pan);",'sem leitura responde como se houvesse'],
+ [TC,"if(pan.semLeitura&&id!=='reservas'){const it=semLeitura(pan);","if(false){const it=semLeitura(pan);",'sem leitura responde como se houvesse'],
  [TC,"const vl=estados?limparLeitura(v,estados):v;","const vl=v;",'conversa ignora o ciclo de vida'],
  [TC,"out.push(previsao('Previsão do dia (modelo '","out.push(fato('Previsão do dia (modelo '",'previsão do dia apresentada como fato'],
  [TC,"||f.target!==d||","||",'previsão de outro dia aceita'],

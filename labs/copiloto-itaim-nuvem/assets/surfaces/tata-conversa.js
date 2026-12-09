@@ -62,6 +62,22 @@ export function previsaoDoDia(z,now){
  const fam=new Map();for(const r of f.rows)if(r?.channel==='delivery'&&Number.isFinite(r.qty)&&typeof r.family==='string'&&r.family.trim())fam.set(r.family,(fam.get(r.family)??0)+r.qty);
  return {modelo:f.model,emitida:f.issued,delivery:canal('delivery'),salao:canal('salon'),familias:[...fam].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([nome,qtd])=>({nome,qtd}))};
 }
+/** Reservas do Get In (09/12-ab): o agregado que o caixa publica da coleta D+1 (feita na véspera), lido na mesma
+ *  consulta da previsão do dia e com a mesma permissão. Só contagens: nunca nome, mesa, telefone ou observação.
+ *  Reserva registrada não é comparecimento nem capacidade. Ausente = não lido (nunca "zero reservas"). */
+export function reservasDoDia(z,now){
+ const ns=x=>Number.isSafeInteger(x)&&x>=0,bloco=b=>!!b&&['reservas','pessoas','reservas_confirmadas','pessoas_confirmadas'].every(k=>ns(b[k]));
+ const ok=(r,d)=>r?.schema==='tata.reservas.dia.v1'&&r.unit==='ITAIM'&&r.day===d&&r.scope==='VISIBLE_RESERVATIONS_NOT_ATTENDANCE'&&r.authority===false&&Number.isSafeInteger(r.captured)&&r.captured<=now&&bloco(r.total)?
+  {coletado:r.captured,total:r.total,turnos:Object.fromEntries(['almoco','jantar','outros'].map(k=>[k,bloco(r.turnos?.[k])?r.turnos[k]:null])),duplicidades:ns(r.duplicidades)?r.duplicidades:0}:null;
+ const d=diaSP(now),am=new Date(Date.parse(d+'T12:00:00Z')+86400000).toISOString().slice(0,10),x={hoje:ok(z?.reservas?.dia,d),amanha:ok(z?.reservas?.seguinte,am)};
+ return x.hoje||x.amanha?x:null;
+}
+const diaMes=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}).format(t);
+function linhaReservas(rotulo,x){
+ const tu=x.turnos,p=(k,n)=>tu[k]?.reservas?n+' '+plural(tu[k].reservas,'reserva','reservas')+' ('+plural(tu[k].pessoas,'pessoa','pessoas')+')':null;
+ return rotulo+': '+plural(x.total.reservas,'reserva','reservas')+', '+plural(x.total.pessoas,'pessoa','pessoas')+(x.total.reservas?' — '+[p('almoco','almoço'),p('jantar','jantar'),p('outros','outros horários')].filter(Boolean).join(' · '):'')+
+  '. Confirmadas: '+x.total.reservas_confirmadas+' ('+plural(x.total.pessoas_confirmadas,'pessoa','pessoas')+'). Get In, coletado em '+diaMes(x.coletado)+' às '+hora(x.coletado)+'.';
+}
 // Ritmo pior que a referência: desde quando, nesta tela (para separar pontual de persistente).
 const desdePior=new Map();
 function registrarRitmo(med,now){if(!med)return;for(const x of med.pracas){if(x.relacao==='pior'){if(!desdePior.has(x.id))desdePior.set(x.id,now)}else desdePior.delete(x.id)}}
@@ -90,8 +106,8 @@ export function fluxoDelivery(v,now){
 }
 
 /** Uma leitura do turno, montada a partir dos motores existentes. memoria: criarMemoriaTurno() para "o que mudou". */
-export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',previsaoDia=null,memoria=null}={}){
- if(!fresca(v,now))return {semLeitura:true,observado:Number.isSafeInteger(v?.observed_at)?v.observed_at:null,setor,previsaoDia};
+export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',previsaoDia=null,reservasDia=null,memoria=null}={}){
+ if(!fresca(v,now))return {semLeitura:true,observado:Number.isSafeInteger(v?.observed_at)?v.observed_at:null,setor,previsaoDia,reservasDia};
  const vl=estados?limparLeitura(v,estados):v;
  let avisos=[],exp=null,med=null,sinais=[],fluxo=null;
  try{avisos=candidatos(v,now,estados,{setor})}catch{}
@@ -131,7 +147,7 @@ export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',p
    comandas:at.comandas.filter(c=>typeof c?.codigo==='string'&&/^\d{4}$/.test(c.codigo)).map(c=>({codigo:c.codigo,espera:Number.isSafeInteger(c.espera_min)?c.espera_min:null,naoLida:c.nao_lida===true,emAndamento:c.em_andamento===true}))}:null;
  const pan={semLeitura:false,observado:v.observed_at,setor,turno:med?.turno??null,avisos,emPreparo,proximos,estimavel:emPreparo.some(x=>x.falta!==null),pracas,gargalo:med?.gargalo??null,
   pedidos:med?.pedidos??[],producaoLida:!!med?.producaoLida,temposLidos:!!med?.temposLidos,amostra:med?.amostra??0,habitual:med?.habitual??null,produtos:med?.produtos??[],
-  logistica,montagem,ref:{delivery:setorial('delivery'),salao:setorial('salao')},previsaoDia,diaSemana:dow(now),agora:now,fluxo,gestorDia,embalagensDia,salao,atendimento};
+  logistica,montagem,ref:{delivery:setorial('delivery'),salao:setorial('salao')},previsaoDia,reservasDia,diaSemana:dow(now),agora:now,fluxo,gestorDia,embalagensDia,salao,atendimento};
  if(memoria)pan.mudancas=mudancas(memoria.pontos(),pan);
  return pan;
 }
@@ -246,6 +262,7 @@ const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 /** Pergunta livre → uma das perguntas que a Tatá sabe responder (regras simples, sem IA). A ordem importa. */
 export function intencao(pergunta){
  const q=norm(pergunta);
+ if(/reserva|get ?in\b/.test(q))return 'reservas';
  if(/mudou|mudanc|novidade|piorou|melhorou|ultimos minutos|de novo\b|o que ha de novo/.test(q))return 'mudou';
  if(/sacola|embalag|montag|separ|conferen/.test(q))return 'montagem';
  if(/perdendo tempo|onde .*tempo|onde .*demor|tempo .*(expedi|saida|preparo)|(expedi\w*|saida) .*(lent|demor)/.test(q))return 'tempo';
@@ -377,6 +394,7 @@ const R={
   if(rd||rs){for(const h of ['15','30','60']){const a=rd?.rows.find(r=>r.id===h),b=rs?.rows.find(r=>r.id===h);out.push(previsao('Referência histórica '+(a??b).start+'–'+(a??b).end+': '+[a&&Number.isFinite(a.d)?'delivery ~'+fmt(a.d)+' pedidos':null,b&&Number.isFinite(b.s)?'salão ~'+fmt(b.s)+' itens':null].filter(Boolean).join(' · ')+'.'))}}
   else out.push(limite('A referência histórica por janela (15/30/60 min) não chegou nesta leitura.'));
   const pd=pan.previsaoDia;if(pd)out.push(previsao('Previsão do dia (modelo '+pd.modelo+', emitida às '+hora(pd.emitida)+'): '+[pd.delivery?'delivery ~'+fmt(pd.delivery.total)+' itens':null,pd.salao?'salão ~'+fmt(pd.salao.total)+' itens':null].filter(Boolean).join(' · ')+(pd.familias.length?'; no delivery puxam '+pd.familias.map(f=>f.nome).join(', '):'')+'.'));
+  const rv=pan.reservasDia?.hoje;if(rv?.total.reservas)out.push(fato(linhaReservas('Reservas de hoje',rv)));
   const g=pan.gargalo;if(g)out.push(acao('Antes de tudo: '+g.rotulo+' já concentra '+g.unidades+' itens.'));
   const f=pan.fluxo;if(f&&f.entradas[30]>=12&&f.entradas[30]-f.saidas[30]>=8)out.push(acao('Entraram '+f.entradas[30]+' pedidos e ficaram prontos '+f.saidas[30]+' em 30 min: prepare reforço antes que a fila cresça.'));
   const sac=(pan.montagem.sacolas??[]).length;if(sac)out.push(acao('Montagem: '+plural(sac,'pedido com duas ou mais sacolas','pedidos com duas ou mais sacolas')+' a caminho; separe as sacolas.'));
@@ -406,6 +424,13 @@ const R={
   const r30=pan.ref.delivery?.rows.find(r=>r.id==='30');if(r30&&Number.isFinite(r30.d))out.push(previsao('Referência histórica para '+r30.start+'–'+r30.end+': ~'+Math.round(r30.d)+' pedidos de delivery.'));
   out.push(limite('Contagem pelos pedidos do iFood vistos nesta leitura; cancelados ficam de fora. Salão e app da casa não entram.'));
   return out},
+ reservas(pan){
+  const r=pan.reservasDia,out=[];
+  if(r?.hoje)out.push(fato(linhaReservas('Hoje',r.hoje)));else out.push(limite('Sem leitura de reservas do Get In para hoje nesta nuvem: não digo que não há reservas.'));
+  if(r?.amanha)out.push(fato(linhaReservas('Amanhã',r.amanha)));
+  if(r?.hoje?.duplicidades)out.push(fato('O Get In marcou '+plural(r.hoje.duplicidades,'possível duplicidade','possíveis duplicidades')+' hoje: confira no Get In.'));
+  out.push(limite('Reserva registrada não é comparecimento nem capacidade. Reserva feita depois da coleta não aparece aqui; nomes e mesas ficam no Get In.'));
+  return out},
  montagem(pan){
   const m=pan.montagem,out=[];
   if(m.sacolas===null)out.push(limite('Sem leitura da regra de sacolas agora.'));
@@ -423,7 +448,7 @@ const R={
 export function responder(pergunta,pan){
  const id=PERGUNTAS.some(p=>p.id===pergunta)?pergunta:intencao(pergunta);
  if(!id)return {intencao:null,titulo:'Ainda não sei responder isso',itens:[limite('Eu respondo sobre: '+PERGUNTAS.map(p=>p.texto.replace('?','').toLowerCase()).join('; ')+'.')]};
- const titulo=PERGUNTAS.find(p=>p.id===id).texto;
- if(pan.semLeitura){const it=semLeitura(pan);if(id==='antecipar'&&pan.previsaoDia)it.push(...R.antecipar({...pan,producaoLida:false,ref:{},montagem:{sacolas:null},gargalo:null,fluxo:null}).filter(x=>x.tipo==='previsao'));return {intencao:id,titulo,itens:it}}
+ const titulo=id==='reservas'?'Quantas reservas temos?':PERGUNTAS.find(p=>p.id===id).texto;
+ if(pan.semLeitura&&id!=='reservas'){const it=semLeitura(pan);if(id==='antecipar'&&pan.previsaoDia)it.push(...R.antecipar({...pan,producaoLida:false,ref:{},montagem:{sacolas:null},gargalo:null,fluxo:null}).filter(x=>x.tipo==='previsao'));return {intencao:id,titulo,itens:it}}
  return {intencao:id,titulo,itens:R[id](pan)};
 }

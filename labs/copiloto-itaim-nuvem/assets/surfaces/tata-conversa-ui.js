@@ -10,7 +10,7 @@
 // quietos, cada um tocável (abre o próprio ponto, com a ação dele); números da resposta em fonte mono, tabular; fontes e
 // legenda recolhidas em "Como a Tatá sabe" (nada some: só não ocupa a tela). Movimento só quando o estado muda: a
 // frase que mudou se acende uma vez; a Kai não tem mais laço de transform (ambiente só de opacidade). O motor é o mesmo.
-import {PERGUNTAS,panorama,responder,previsaoDoDia,sintese,sinais,sugestoes,criarMemoriaTurno} from './tata-conversa.js';
+import {PERGUNTAS,panorama,responder,previsaoDoDia,reservasDoDia,sintese,sinais,sugestoes,criarMemoriaTurno} from './tata-conversa.js';
 import {kaiHTML,controlarKai,kaiDaOperacao} from './tata-kai.js';
 
 const ROTULO={fato:'Agora',estimativa:'Estimativa',previsao:'Previsão',acao:'Fazer',limite:'Limite'};
@@ -39,13 +39,13 @@ export function sinaisView(xs){return xs.map(x=>'<div data-tom="'+esc(x.tom)+'">
 export function fontesView(pan,previsao){
  if(pan.semLeitura)return '<span data-ok="0">Sem leitura atual</span>'+(previsao?'<span data-ok="1">Previsão do dia</span>':'');
  const L=pan.logistica,F=[['Gestor · preparo',pan.producaoLida],['TV de motoboys',L.fonteMotoboys!==null],['iFood · horários',!!pan.fluxo],['Central · rotas próprias',L.proprias!==null],
-  ['Ritmo das praças',pan.temposLidos],['Montagem · Academia',pan.montagem.sacolas!==null],['Histórico do turno',!!pan.habitual],['Previsão do dia',previsao==='carregando'?null:!!pan.previsaoDia]];
+  ['Ritmo das praças',pan.temposLidos],['Montagem · Academia',pan.montagem.sacolas!==null],['Histórico do turno',!!pan.habitual],['Previsão do dia',previsao==='carregando'?null:!!pan.previsaoDia],['Reservas · Get In',previsao==='carregando'?null:!!pan.reservasDia?.hoje]];
  return F.map(([n,ok])=>'<span data-ok="'+(ok===null?'…':ok?'1':'0')+'">'+esc(n)+(ok===null?' (consultando)':'')+'</span>').join('');
 }
 
 export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a)=>fetch(...a),doc=globalThis.document,memoria=criarMemoriaTurno()}={}){
  if(!doc?.querySelector)return {atualizar(){},abrir(){},estado:()=>null};
- let leitura=null,agora=null,fresca=false,pergunta='atencao',livre=null,pan=null,sint=null,ultimo={},prev=null,prevEm=0,prevBusy=false,dlg=null,btn=null,kTopo=null,kPainel=null;
+ let leitura=null,agora=null,fresca=false,pergunta='atencao',livre=null,pan=null,sint=null,ultimo={},prev=null,resv=null,prevEm=0,prevBusy=false,dlg=null,btn=null,kTopo=null,kPainel=null;
  let estadoAnt=null,transitorio=null,tTrans=0,tAgenda=false,sug=[];
  const q=s=>dlg.querySelector(s);
  function montar(){
@@ -81,7 +81,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  }
  function calcular(){
   const s=setor(),now=agora??Date.now();let estados=null;try{estados=assistant?.estados?.()??null}catch{}
-  pan=panorama(fresca?leitura:{observed_at:leitura?.observed_at},now,{estados,setor:s,previsaoDia:prev,memoria});sint=sintese(pan);
+  pan=panorama(fresca?leitura:{observed_at:leitura?.observed_at},now,{estados,setor:s,previsaoDia:prev,reservasDia:resv,memoria});sint=sintese(pan);
  }
  // Kai: o estado da operação manda; transitórios (conferir, orientar, concluir) duram pouco e nunca escondem piora.
  function kai(reagir=false){
@@ -125,7 +125,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  async function buscarPrevisao(){
   if(prevBusy||Date.now()-prevEm<PREVISAO_MS)return;prevBusy=true;if(dlg?.open){desenharTopo();kai()}
   try{const r=await fetcher('/api/previsao-diaria',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(7000)});
-   prev=r.ok?previsaoDoDia(await r.json(),Date.now()):null;prevEm=Date.now()}catch{prev=null;prevEm=Date.now()-PREVISAO_MS+60_000}
+   if(r.ok){const j=await r.json();prev=previsaoDoDia(j,Date.now());resv=reservasDoDia(j,Date.now())}else{prev=null;resv=null}prevEm=Date.now()}catch{prev=null;resv=null;prevEm=Date.now()-PREVISAO_MS+60_000}
   finally{prevBusy=false}
   calcular();if(dlg?.open)desenhar(false);else kai();
  }
