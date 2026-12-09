@@ -1185,3 +1185,27 @@ outra leitura real, cuja data civil o teste não deslocava, e nenhuma praça imp
 ramos, não para o caso imaginado. O teste prova o ramo real (aqui: produção não confirmada, tocada na tela) e a versão
 anterior tem de reprovar nele. Ao deslocar uma leitura real no tempo, deslocar também as datas civis que o contrato
 confere, senão o teste reprova pelo motivo errado.
+
+## L64 — Teste de impressão que troca `window.print` não vê o que o navegador faz dentro dela
+
+**O que quase passou.** O teste da impressão das praças trocava `window.print` por um contador. O defeito vivia
+dentro da própria impressão: o Chrome dispara o `beforeprint` dentro do `window.print()`, e o tratador da prévia da
+seleção trocava o bilhete rápido da praça pelo aviso "Leitura indisponível ou alterada. Gere uma nova prévia.". O
+papel das 5 praças saía com o aviso, e o teste passava contando "uma impressão" (D140). O Chromium também engole um
+segundo diálogo seguido sem gesto, então contar só o `beforeprint` esconderia uma duplicata.
+
+**A regra.** Para provar impressão, usar o `window.print` real do navegador. Contar a chamada e o `beforeprint` e
+fotografar o papel no `afterprint`, uma aba nova por etapa. A versão anterior tem de reprovar no papel, não só na
+contagem.
+
+## L65 — Busca rasa que não acha um arquivo não prova que ele não existe
+
+**O que quase passou.** O D136 registrou que o Gerencial V17 "não existe" no caixa. A busca olhou só o primeiro nível
+de Documentos, Downloads e Área de Trabalho. O arquivo estava duas pastas abaixo, no pacote do CP19, e a linha de
+implementação seguia até o CP75 (D139). A mesma leitura chamou de "fórmulas e macros diferentes" dois borderôs que
+são o mesmo modelo: o hash do binário do VBA muda a cada salvamento, e a contagem de fórmulas muda quando alguém digita
+um número por cima.
+
+**A regra.** "Não achado" vale só para o escopo buscado, e o registro diz qual foi. Para dizer que algo não existe,
+buscar pela implementação (recibos, checkpoints, pacotes) e não só pelo nome. Para comparar planilhas, comparar a
+impressão do conteúdo (fórmulas, entradas, código das macros, estrutura), nunca o hash do arquivo ou do binário.

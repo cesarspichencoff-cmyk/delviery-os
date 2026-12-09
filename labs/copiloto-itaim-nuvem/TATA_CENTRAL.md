@@ -22,7 +22,7 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
   │                                                                                   │
   │ Operação                               Gestão e inteligência (dono e gerência)    │
   │  Delivery OS  → /operacao-real (Agora) │  Gestão     → menu=gestao                │
-  │  Entregas     → resumo na nuvem        │  Previsões  → menu=previsao              │
+  │  Entregas     → console caixa + nuvem  │  Previsões  → menu=previsao              │
   │  Salão        → menu=salao             │  Reservas   → app próprio (Vercel)       │
   │  TATÁ OS      → app próprio (Vercel)   │  Relatórios → menu=relatorios, histórico │
   │  TATÁ Caixa   → SEM LINK (só no caixa) │  Avaliações → app próprio (Pages)        │
@@ -42,7 +42,7 @@ Níveis usados aqui, sem misturar: **projeto** (código escrito) · **ensaio** (
 |---|---|---|---|---|
 | Delivery OS (operação real) | Worker `tata-delivery-os` | leitura da operação, ações do dia, previsões publicadas, histórico | sessão da Central (mesma) | cartão Delivery OS, Gestão, Previsões, Relatórios, Estações |
 | Entregas (resumo) | Worker, `/operacao-real#/entregas` | nada: mostra o que a ponte do caixa publica | mesma sessão | cartão Entregas |
-| Entregas (console completo, mapa, GPS) | caixa, 127.0.0.1:5195 | viagens, motoboys, GPS | código próprio no caixa | **não** (não sai do caixa) |
+| Entregas (console completo, mapa, GPS) | caixa, 127.0.0.1:5195 | viagens, motoboys, GPS | código próprio no caixa, por perfil | cartão Entregas (z, D140): abre `/console/` e `/central/` em aba nova, sem Referer, **só no computador do caixa**; o cartão não dá acesso, o console pede o código do perfil; nada sai do caixa |
 | Salão | Worker, `menu=salao` | leitura do Salão (comandas, mesas) | mesma sessão | cartão Salão |
 | TATÁ OS | `tata-os-p10-production.vercel.app` | estoque, custódia, validade, etiquetas | **login próprio** | cartão (abre na origem) |
 | TATÁ Caixa | só no computador do caixa | fechamento, borderô, Gerencial | local | cartão **sem link**, com o aviso |

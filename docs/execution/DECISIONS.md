@@ -4406,3 +4406,150 @@ o borderô oficial, turno real, persistência, backup, aprovação humana). O RC
 - Consequência: o bilhete de praça impresso no caixa sai na Epson do caixa, salvo escolha manual. Automatizar o destino
   muda configuração ou cria funcionalidade: **Q-048**, `PAUSE`.
 - Não comprovado: uma impressão real numa impressora de praça. Isso pede um toque humano na estação, com papel.
+
+### D137 — Q-044 e Q-045 executadas: a ponte lê a Central de Entregas com o GPS ligado (09/12/2026, 01h00 SP)
+
+Autorização do César, mensagem de 09/12: "Conclua a comunicação entre a Central de Entregas e a Kai sem desligar o
+GPS" (Q-044) e "Investigue uma forma segura de disponibilizar as funcionalidades correspondentes a cada perfil,
+preservando o console local, GPS e permissões" (Q-045).
+
+- **Exceção estreita no lançador** `abrir-entregas-itaim.cjs` (trava da P3). Só uma 5ª conta `ponte-nuvem`, com papel
+  `operador_expedicao`, muda a checagem. Qualquer outra configuração se comporta como antes, e o desligamento do GPS
+  recusa enquanto essa conta existir.
+  - Instalada no caixa às 04h00Z, com SHA-256 conferido e cópias `.antes-q045`.
+  - No caixa, o teste deu 67/67 antes e 69/69 depois; os mutantes foram 8/8 pegos.
+  - Arquivos `ponte-q044/trava-ponte-q045.cjs` e `ponte-q044/teste-trava-q045.cjs`, commit `e3bc76ca`.
+- **`executar-q044.cjs`:**
+  - `--ensaio` deu PRONTO: 0 viagens abertas e conta inexistente.
+  - `--executar`: conta da ponte emitida, com o código guardado só no caixa e nunca impresso.
+  - A 5195 foi religada pelo lançador oficial, com GPS ligado. Depois: Central 200, kit-0013 ok, supervisor 8/8.
+- **Não provado:** a volta prevista chegando à Kai numa viagem real. Às 01h00 não havia viagem aberta; a prova é da
+  primeira viagem do expediente. Até lá, a Kai declara o limite.
+
+### D138 — Q-046: resumo do SAC na nuvem, revisão 09/12-y publicada, `52fa1c27` (09/12/2026, 07h21 SP)
+
+- **O que sobe:** um bloco opcional `atendimento`, de chaves fechadas, no pacote assinado da ponte, com:
+  - conversas do dia aguardando resposta;
+  - não lidas;
+  - espera da mais antiga;
+  - conversas de dias anteriores, contadas à parte;
+  - um marcador de lista parcial;
+  - os códigos iFood que o próprio Gestor vincula.
+
+  Nenhum nome, telefone ou texto de conversa.
+- **Validação:** na ingestão, o bloco é conferido contra a captura; na leitura, contra o relógio (180 s).
+- **Acesso:** classificado só sob Delivery OS. A TV e as estações coletivas mantêm as próprias listas.
+- **Cartão do SAC na nuvem:** diz "pelo menos" quando a lista é incompleta e separa os dias anteriores. Sem bloco,
+  segue "—" (não lido, nunca zero).
+- **Kai:** só levanta o SAC para conversa não lida ou cliente de pedido em andamento, nunca na produção ou no salão.
+- **Troca:** 3 arquivos do servidor (receptor, modelo de visão e classificação de acesso), commit `266d8b16`.
+- **Testes:** contrato 44/44, tela e Kai 22/22, mutantes 20/20 com nenhum cego.
+- **Recibo** `RECIBO_REVISAO_0912_Y.json`: pacote `555d7b78`, rotas antes = depois. A estação Delivery deu 503
+  SOURCE_UNAVAILABLE às 07h21, com a 5298 fechada (por desenho, não é queda). Volta: x `da6e0434`.
+- **Ponte do caixa:** o pacote `caixa-atendimento-0912/` (commit `a7a019ae`, teste da fonte 21/21) **não foi instalado**,
+  porque o caixa estava fora de alcance. Na próxima janela de loja fechada:
+  1. `instalar-atendimento.cjs --ensaio`, `--instalar` e `--conferir`;
+  2. conferir a ingestão 200 com o bloco, e desfazer se vier 403;
+  3. rodar `teste-atendimento-fonte.mjs --vivo`.
+
+### D139 — Q-047 e Gerencial V17: o borderô em uso é um modelo só, e o V17 existe (corrige D136) (09/12/2026, 00h50 SP)
+
+Leitura só de estrutura no caixa, sem nenhum valor de célula. Os arquivos não saíram do caixa e nada foi aberto para
+escrita. A impressão do modelo usa SHA-256 truncado de fórmulas, entradas, código das macros (módulo a módulo) e
+estrutura:
+
+| Arquivo | SHA | Modelo | Fórmulas digitadas por cima |
+|---|---|---|---|
+| `BORDERO ITAIM atualizado em 26.11.2026 (1)` | `53e050b8` | `f9fab62f` | 2 |
+| `BORDERO ITAIM atualizado em 26.11.2026 atualizado (1)` | `310383c0` | `f9fab62f` | 2 |
+| `BORDERO ITAIM atualizado em 01.12.2026 (1)` | `dc24612b` | `f9fab62f` | 7 |
+| `BORDERO ITAIM atualizado em 02.12.2026` | `dfc6e693` | `f9fab62f` | 5 |
+| `MODELO_OFICIAL_V2` (laboratório de fechamento) | `629ec201` | `f9fab62f` | 2 |
+| `MODELO_ORIGINAL_25112026` | `16e07297` | `39c506ed` (fórmulas diferentes) | 2 |
+| `BORDERO ITAIM Atualizado Novembro` | `5d480eb8` | `aad34c53` (modelo anterior) | 2 |
+
+- **Resposta da Q-047, por fato medido:** os arquivos de 01/12 e 02/12 são preenchimentos do dia sobre o modelo de
+  26/11. Esse modelo é o mesmo `MODELO_OFICIAL_V2` do laboratório.
+  - D136 errou ao dizer "fórmulas e macros diferentes" e "nenhum dos dois é o modelo do laboratório". O hash do binário
+    do VBA muda a cada salvamento, mas o código das macros é idêntico (`f2bd7caf`). A diferença na contagem de fórmulas
+    vem de células em que se digitou um número por cima da fórmula.
+- **Diferença objetiva para o César:**
+  - em 01/12, 3 fórmulas do ALMOÇO e 2 do JANTAR foram substituídas por valores digitados;
+  - em 02/12, 3 do JANTAR;
+  - os rótulos da aba APP diferem (1 a 7 células).
+
+  Se o preenchimento pode sobrescrever fórmulas é regra de preenchimento, e quem decide é o César. Nada foi corrigido
+  em arquivo.
+- **Continua valendo:** nenhum borderô foi promovido, e o TATÁ Caixa (RC4) segue em homologação. A produção financeira
+  continua bloqueada até os portões de 14/11.
+- **Gerencial V17:** o arquivo existe. D136 errou porque a busca não desceu às subpastas.
+  - `TATA_GERENCIAL_V17_APRENDIZADO_LAB.xlsx` (SHA `cbdf50c8`, 25/11 14h19, 21 abas, de DIA e MÊS até PREVISÃO e
+    RENTABILIDADE) está em `Documentos\TATA_CAIXA_GERENCIAL_QA_20261124\CP19_TRANSFER_…\pacote` e em
+    `…\PONTE_V13_43137ab1\LAB\V17_QA`.
+  - A linha de implementação pelos recibos dos checkpoints:
+    - CP18 e CP19 (25/11);
+    - CP58 Gerencial ativado (26/11, 02h26): `PILOT_DEPLOYED_VERIFIED`, escopo `PILOT_TREINO`, sem escrita
+      financeira, 13 fotos, testes 11 de navegador e 12 de lógica;
+    - CP67 Gerencial Inteligente V3: candidata pronta, não instalada;
+    - CP69 fechamento por data: `PILOT_TREINO`, 60 checagens, e-mail não enviado;
+    - CP73 fila SMTP em QA;
+    - CP75 serviço de e-mail ativado (26/11, 14h57).
+  - O V17 é de laboratório e treino, e nada dele foi promovido.
+
+### D140 — Q-048 e entrada de Entregas: um toque imprime o bilhete pedido, e o menu abre o console, revisão 09/12-z, `5959a209` (09/12/2026, 07h51 SP)
+
+**Q-048.** Defeito reproduzido antes de corrigir. Com os eventos reais de impressão do Chromium, o bilhete rápido da
+praça imprimia o aviso "Leitura indisponível ou alterada. Gere uma nova prévia." nas 5 praças.
+- **Causa:** o `beforeprint`, disparado dentro do `window.print()`, conferia o bilhete como se fosse a prévia da
+  seleção. O teste antigo trocava `window.print` por um contador e nunca via isso.
+- **Correção:**
+  - o bilhete rápido não passa pela conferência da prévia;
+  - a impressão da seleção consome a prévia: um clique gera um documento, e outra cópia pede nova prévia;
+  - a tela diz "Enviado à impressão às HH:MM".
+- **Mantido:** a impressora padrão do Windows (`CAIXA`), sem roteamento para as praças, e as 7 opções de relatórios.
+- **Prova:** `qa/impressao-um-toque.cjs` com o print real do Chromium. Conta a chamada a `print()` e o `beforeprint`, e
+  fotografa o papel no `afterprint`. Resultado: 20/20, contra 14/20 no arquivo anterior. Mutantes 4/4 pegos, incluindo
+  o da praça mandando imprimir duas vezes. Também passaram praça 11/11 e médias 51/51.
+- **Não provado:** papel saindo numa impressora real. Isso pede um toque humano na estação.
+
+**Entrada de Entregas (Q-045).** O cartão Entregas da Central abre o console da 5195 no caixa
+(`http://127.0.0.1:5195/console/`) em aba nova, sem Referer e sem nada no endereço.
+- O console tem login próprio por código de perfil (operador de expedição, motoboy, gerente, líder): o cartão não dá
+  acesso, e diz isso.
+- No mesmo cartão ficam a Central de acompanhamento (`/central/`) e o resumo da nuvem, para qualquer aparelho.
+- A regra antiga, "nenhum link local", virou lista fechada: só esses dois endereços, só no cartão Entregas e só para
+  quem tem o módulo (dono, gerência e delivery, ou quem o César liberar).
+- **Prova:** central-v 112/112, acessos-w 90/90, mutantes 30/30 e 37/37.
+- O Chromium 149 com Local Network Access abre o link de página pública para o loopback e não manda Referer.
+- **Limite:** num celular, o endereço local não abre. O cartão diz que ele abre só no computador do caixa e mantém o
+  resumo da nuvem ao lado.
+
+**Publicação.**
+- O ensaio `ENSAIO_VERIFICADO` deu 40 baterias verdes e nenhuma pulada, pacote `0d8c936d`. O primeiro ensaio reprovou
+  antes de qualquer teste, porque o marcador acentuado não é achado no pacote; o recibo foi guardado com o nome
+  `ENSAIO_REVISAO_0912_Z.reprovado-1-marcador.json`.
+- No ar: `PUBLISHED`, versão `5959a209`, às 07h51 SP (10h51Z); pacote `0d8c936d`, assets `10fc47a7`, manifesto `68e334ab`. Rotas antes = depois (200, 303, 401, 405, 403); TV com CSP nas 5 telas; portão: outra origem 403, `/usuarios` e ações 401; Central sem sessão: 303 para o login, arquivos 401. A estação Delivery deu 503 `SOURCE_UNAVAILABLE` às 07h51, com a 5298 ainda fechada (por desenho, como na y). Volta para a y `52fa1c27`.
+
+### D141 — Comandas: os pedidos sem vínculo comprovado com a sequência Teknisa (09/12/2026)
+
+Leitura de 05/12 (corpo fixo, observado em 06/12 às 00h06Z): 244 pedidos de entrega, 187 com sequência comprovada e
+57 sem.
+- **41 sem sufixo, com o complemento não lido pela Teknisa:** o contrato só deixa sair `native_suffix` com
+  `correspondencia_comprovada` (`contrato-detalhado-embalagens-r2.candidate.mjs:85`).
+- **16 sem contexto:** `gestor.classe` nulo e estado UNKNOWN.
+- Nenhum código curto se repete no dia. O D135 mediu 59 (44 + 15) em outra leitura.
+- **Recuperar pela fonte original:** a sequência é calculada no caixa, antes da pseudonimização, pelo produtor da 5397
+  e da ponte, que não tem cópia neste repositório. Há dois caminhos, e os dois exigem o caixa:
+  - ampliar a reobservação da consulta comercial para os 16;
+  - provar a correspondência dos 41 na origem.
+
+  Nenhuma correspondência foi inventada por nome, horário ou valor. Fica para a janela de loja fechada.
+
+### D142 — TATÁ OS e H1: o atalho da Central continua no oficial (09/12/2026)
+
+- **Produção:** `tata-os-p10-production` serve a release `d1ef5bc6`, com Last-Modified de 05/12 às 03h56 GMT.
+- **H1:** a ponta remota (`claude/loving-johnson-im1dpw` = `5541cdbc6`, 08/12 09h58Z, "checkpoint de implantação depois
+  do ensaio real de restore") não está publicada.
+- O link da Central aponta para a publicação oficial, e por isso não há atalho desatualizado. Nada foi sobrescrito no
+  trabalho paralelo.
+- Quando a H1 for publicada, a homologação confere se o endereço oficial mudou; o link só muda se mudar.
