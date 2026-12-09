@@ -1,9 +1,9 @@
 // Bolinhas do Delivery OS (09/12, proposta ag aprovada pelo César: "Pode colocar a bolinha").
 // Navegação inferior com 5 bolinhas: Produção, Prazos, Kai (centro), Saída, Mais. Só leva às telas que já existem
 // (os mesmos endereços #/copiloto?...&menu=...): não troca permissão, não muda pedido, não esconde a navegação de cima.
-// A Kai do centro leva à tela Agora, onde ela já fala. Nesta primeira versão as bolinhas não mostram números: nenhuma
+// A Kai do centro leva à tela Agora, onde ela já fala, e mostra o mesmo estado da Kai do topo. Nesta primeira versão as bolinhas não mostram números: nenhuma
 // leitura nova é inventada; "sem leitura" nunca vira "tudo bem".
-import { kaiHTML } from './tata-kai.js';
+import { kaiHTML, controlarKai } from './tata-kai.js';
 const BASE = '#/copiloto?unidade=ITAIM&menu=';
 const I = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const BOLINHAS = Object.freeze([
@@ -26,6 +26,12 @@ function montar() {
   const main = document.querySelector('main.org'); if (!main) return;
   main.insertAdjacentHTML('afterend', bolinhasHTML(menuAtual(location.hash)));
   document.body.classList.add('com-bolinhas');
+  // A Kai do centro espelha a Kai do topo da tela (mesmo estado e mesmo tom, inclusive "sem leitura"): uma inteligência só.
+  try {
+    const el = document.querySelector('.bls .tata-kai'), k = controlarKai(el);
+    const sync = () => { const h = document.querySelector('.real-header .tata-kai'); const tom = h ? h.dataset.tom : 'sem_leitura'; if (tom) el.dataset.tom = tom; else delete el.dataset.tom; k.estado(h?.dataset.kai || 'ausente'); };
+    sync(); new MutationObserver(sync).observe(document.querySelector('.real-header') || document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kai', 'data-tom'] });
+  } catch { /* sem arte: fica o disco, a navegação segue */ }
   addEventListener('hashchange', () => { const m = menuAtual(location.hash); for (const a of document.querySelectorAll('.bls .bl')) { const b = BOLINHAS.find(x => x.id === a.dataset.bolinha); if (b.menu === m) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } });
 }
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar(); }
