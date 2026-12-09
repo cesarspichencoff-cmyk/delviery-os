@@ -51,7 +51,7 @@ let ok=true,pegos=0;
 for(const [nome,dir,arq,[de,para]] of M){
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'mut-acessos-w-'));
  fs.cpSync(path.join(raiz,'assets'),path.join(tmp,'assets'),{recursive:true});fs.mkdirSync(path.join(tmp,'servidor'));fs.mkdirSync(path.join(tmp,'sql'));
- for(const f of ['central-v.mjs','central-cartoes-v.mjs','acessos-w.mjs'])fs.copyFileSync(path.join(raiz,'servidor',f),path.join(tmp,'servidor',f));
+ for(const f of ['central-v.mjs','central-cartoes-v.mjs','acessos-w.mjs','icones-tata.mjs'])fs.copyFileSync(path.join(raiz,'servidor',f),path.join(tmp,'servidor',f));
  fs.copyFileSync(path.join(raiz,'revisao-0812-w','acessos-w.sql'),path.join(tmp,'sql','acessos-w.sql'));
  if(arq){const f=path.join(tmp,dir,arq),s=fs.readFileSync(f,'utf8');if(s.split(de).length!==2){console.log('MUTANTE INVÁLIDO '+nome);ok=false;fs.rmSync(tmp,{recursive:true,force:true});continue}fs.writeFileSync(f,s.replace(de,()=>para))}
  const r=spawnSync(process.execPath,['--no-warnings',path.join(raiz,'qa','acessos-w.test.mjs'),path.join(tmp,'assets'),corpo],{encoding:'utf8',env:{...process.env,ACESSOS_W_SERVIDOR:path.join(tmp,'servidor'),ACESSOS_W_SQL:path.join(tmp,'sql','acessos-w.sql')},timeout:180000});
