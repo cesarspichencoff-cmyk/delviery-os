@@ -4930,3 +4930,41 @@ No ar **`a26ef940-d9ab-479c-8668-fc368ce814a4`** (recibo PUBLISHED, autorizaçã
 `src/entregas` é só leitura nesta etapa).
 
 **Não comprovado:** bolinhas e escala com sessão real no celular e na tela touch; leitura viva embaixo de cada bolinha.
+
+### D152 — Trilho do turno no lugar das bolinhas e alta visibilidade na estação touch do Delivery (revisão ai, e0ddfc04) (09/12/2026, 22h20–22h45 SP)
+
+**César, no chat (missão final):** não gostou das bolinhas no ar ("opções soltas e sem sofisticação"), liberdade para
+redesenhar; integrar a alta visibilidade do touch/Bematech; aplicar o visual aprovado do Entregas; "teste; valide;
+registre; publique; preserve rollback".
+
+**Delivery OS — uma navegação só.** As abas de cima (Central · Agora · Operação) e as bolinhas davam o mesmo caminho por
+dois lados. Agora o trilho do turno é a única navegação: lateral (92 px) no touch e no computador, onde a altura do 4:3 é
+curta e a largura sobra; barra inferior no celular. Cinco destinos na ordem do pedido — Agora (a Kai, do tamanho dos
+outros ícones, com o anel de estado da Kai do topo) · Produção · Prazos · Saída · Operação (o painel que já agrupa todo o
+resto, com as permissões de sempre) — e Central no pé do trilho. Destino atual por cápsula atrás do ícone, sem botão
+estufado. Mesmos endereços; nenhuma permissão, leitura ou número novo. As abas de cima continuam no HTML e só somem
+enquanto o trilho está montado. **Alternativa recusada:** manter as bolinhas e só refinar (o problema era a duplicação,
+não o acabamento).
+
+**Touch Delivery — alta visibilidade.** O trabalho de laboratório citado não foi encontrado nesta máquina nem no caixa
+(busca por nome e conteúdo); foi feito aqui. Tema claro gerado por `design/gerar-tema-touch-delivery.mjs` a partir das 18
+folhas da estação: cada cor traduzida em OKLCH para papel creme e tinta verde-escura, matiz preservado (verde segue
+verde, alerta segue quente) e elevação preservada (superfície mais alta fica mais clara). Só vale em
+`body.ds[data-estacao=touch-delivery]`; Kai e balão aprovado das notificações ficam fora. Trilho claro desenhado à mão.
+Contraste do texto principal ≥ 12:1 e do secundário ≥ 7:1 sobre o papel (testado).
+
+**Testes:** `qa/trilho-touch-ai.test.mjs` 23/23 (5 mutantes pegos: abas escondidas sempre, fetch no trilho, Kai no tema,
+menu em dois destinos, folha do tema fora); casa-af 76/76; todos os testes do publicador verdes. Navegador: celular
+375×812, 1024×768 touch claro, 1280×800 escuro.
+
+**No ar:** `e0ddfc04-39dd-4015-8898-ee9cc5c41c24` (recibo PUBLISHED; sonda 22:42 OK, salão e delivery 200). Volta:
+`wrangler versions deploy a26ef940-d9ab-479c-8668-fc368ce814a4@100% --config wrangler.revisao-0912-ai.json`.
+
+**Entregas — não aplicado nesta revisão, por fronteira real.** O app do motoboy e o mapa da operação vivem no caixa
+(`dispatch-intake-candidate-20261203/src/entregas/ui`), na linhagem que o outro chat publicou hoje às 20h39 com
+`publicar-continuidade.ps1` (manifesto por hash, servidor parado e religado, viagens reais conferidas). Publicar ali
+reinicia o servidor das viagens com motoboy em rota, só depois das 23h05, e o visual do motoboy só se prova com sessão
+real de aparelho, que não uso. Fica como próximo passo, sobre o pacote do outro chat, sem mexer na lógica.
+
+**Não comprovado:** trilho e tema no aparelho touch real (Bematech) com sessão; os assets servidos não foram comparados
+byte a byte depois do ar (a página exige sessão: 401 anônimo), só pelo pacote testado.
