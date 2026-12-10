@@ -28,6 +28,10 @@ const M=[
  ['chave desconhecida passa',S,W,["else if(DELIVERY.includes(k)&&mods.has('delivery-os'))out[k]=j[k];","else if(!DELIVERY.includes(k)||mods.has('delivery-os'))out[k]=j[k];"]],
  ['Entregas sem o módulo',S,W,["export const SECAO=Object.freeze({dispatch_overview:'entregas',salao:'salao'});","export const SECAO=Object.freeze({salao:'salao'});export const _x=0;"]],
  ['previsão sem módulo',S,W,["case '/api/previsao-diaria':return mods.has('previsoes');","case '/api/previsao-diaria':return true;"]],
+ // Revisão aj (09/12): o aviso de erro precisa ficar à vista, e a vaga pendente precisa apontar o caminho.
+ ['aj: erro volta ao cartão (aviso fora da tela)',S,W,["(x.startsWith('erro=')?'#aviso':alvo?","(alvo?"]],
+ ['aj: vaga pendente vira erro de nome mudo',S,W,["if(k==='nome'&&acao==='criar')","if(0)"]],
+ ['aj: pattern volta a ser ignorado pelo navegador',S,W,["[A-Za-z0-9\\\\-]{1,23}","[A-Za-z0-9-]{1,23}"]],
  ['histórico para estação',S,W,["case '/historico':return mods.has('relatorios');","case '/historico':return true;"]],
  ['página sem módulo da operação',S,W,["case '/api/operacao-real':return OPERACAO.some(m=>mods.has(m));","case '/api/operacao-real':return true;"]],
  ['dados sem corte',S,W,["return comCookies(new Response(JSON.stringify(cortarOperacao(j,mods)),","return comCookies(new Response(JSON.stringify(j),"]],

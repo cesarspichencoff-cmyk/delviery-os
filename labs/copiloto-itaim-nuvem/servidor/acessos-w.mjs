@@ -157,7 +157,7 @@ async function lerFormulario(req){
  const f=new URLSearchParams(s);if(new Set(f.keys()).size!==[...f.keys()].length)return null;return f;
 }
 const ACOES=new Set(['criar','ativar','perfil','desativar','reativar','revogar','mostrar','retirar','padrao']);
-const ERRO={ator:'Só o César pode mudar acessos.',dono:'A conta do dono não é editada aqui.',nome:'Nome inválido ou já existente (use de 2 a 24 letras minúsculas, números ou hífen, começando por letra).',alvo:'Conta não encontrada.',perfil:'Perfil inválido para esta conta.',campos:'Pedido inválido.',email:'E-mail inválido ou já usado por outra conta.',atendimento:'A conta Atendimento só pode ser desativada, reativada ou ter as sessões encerradas.',ativar:'Só uma vaga pendente sem e-mail pode ser ativada assim.',desativar:'A conta já está desativada.',reativar:'Esta conta não pode ser reativada.',revogar:'Só conta ativa tem sessão para encerrar.',modulo:'Módulo inválido.',gestao:'Gestão, Relatórios e o aviso do Caixa são só para gerência individual.',pedido:'Pedido já revisado ou inexistente.',formulario:'Formulário inválido. Abra a página de novo e tente outra vez.'};
+const ERRO={ator:'Só o César pode mudar acessos.',dono:'A conta do dono não é editada aqui.',nome:'Nome inválido ou já existente (use de 2 a 24 letras minúsculas, números ou hífen, começando por letra).',alvo:'Conta não encontrada.',perfil:'Perfil inválido para esta conta.',campos:'Pedido inválido.',email:'E-mail inválido ou já usado por outra conta.',atendimento:'A conta Atendimento só pode ser desativada, reativada ou ter as sessões encerradas.',ativar:'Só uma vaga pendente sem e-mail pode ser ativada assim.',desativar:'A conta já está desativada.',reativar:'Esta conta não pode ser reativada.',revogar:'Só conta ativa tem sessão para encerrar.',vaga:'Esse nome já é uma vaga pendente, sem e-mail. Para dar acesso, não crie de novo: use “Ativar com este e-mail” no cartão dela.',modulo:'Módulo inválido.',gestao:'Gestão, Relatórios e o aviso do Caixa são só para gerência individual.',pedido:'Pedido já revisado ou inexistente.',formulario:'Formulário inválido. Abra a página de novo e tente outra vez.'};
 const codigoErro=e=>{const m=String(e?.message??e??'');for(const k of Object.keys(ERRO))if(new RegExp('\\b'+k+'\\b').test(m))return k;return 'campos'};
 
 /**
@@ -218,10 +218,10 @@ export function acessosW(base,deps){
  }
 
  async function mudar(req,env){
-  const f=await lerFormulario(req);if(!f)return ir('/central/usuarios?erro=formulario');
+  const f=await lerFormulario(req);if(!f)return ir('/central/usuarios?erro=formulario#aviso');
   let ator;try{ator=(await idDono(req,env))?.email}catch{ator=null}
   if(!ator)return indisponivel();
-  const acao=f.get('acao')??'',alvo=(f.get('alvo')??'').trim().toLowerCase(),volta=x=>ir('/central/usuarios?'+x+(alvo?'#c-'+encodeURIComponent(alvo):''));
+  const acao=f.get('acao')??'',alvo=(f.get('alvo')??'').trim().toLowerCase(),volta=x=>ir('/central/usuarios?'+x+(x.startsWith('erro=')?'#aviso':alvo?'#c-'+encodeURIComponent(alvo):''));
   const db=env.ACCESS_DB;
   try{
    if(acao==='aprovar'||acao==='recusar'){
@@ -233,7 +233,7 @@ export function acessosW(base,deps){
    const pc=PERFIL_CONTA[f.get('perfil')??'']??null,email=f.has('email')?(f.get('email')??'').trim().toLowerCase():null,modulo=f.get('modulo')||null;
    await db.prepare('INSERT INTO acesso_eventos(ator,alvo,acao,setor,tipo,email,modulo) VALUES(?,?,?,?,?,?,?)').bind(ator,alvo,acao,pc?.[0]??null,pc?.[1]??null,['criar','ativar'].includes(acao)?email:null,['mostrar','retirar','padrao'].includes(acao)?modulo:null).run();
    return volta('ok='+acao);
-  }catch(e){return volta('erro='+codigoErro(e))}
+  }catch(e){let k=codigoErro(e);if(k==='nome'&&acao==='criar'){try{if(await db.prepare("SELECT 1 AS x FROM accounts WHERE username=? AND status='pending_activation' AND email IS NULL").bind(alvo).first())return ir('/central/usuarios?erro=vaga&conta='+encodeURIComponent(alvo)+'#aviso')}catch{}}return volta('erro='+k)}
  }
 
  async function painel(env,u){
@@ -249,12 +249,13 @@ export function acessosW(base,deps){
   const C=contas.results??[],M=mods.results??[],P=pedidos.results??[],sess=new Map((sessoes.results??[]).map(r=>[r.email,r.n]));
   const emailDono=C.find(c=>c.username==='cesar')?.email??null;
   const ok=u.searchParams.get('ok'),erro=u.searchParams.get('erro');
-  const aviso=erro?'<section class="erro" role="alert">'+esc(ERRO[erro]??ERRO.campos)+'</section>':ok?'<section class="ok" role="status">Feito. A mudança já vale no próximo pedido da pessoa'+(['perfil','desativar','revogar'].includes(ok)?'; as sessões dela foram encerradas':'')+'.</section>':'';
+  const contaVaga=erro==='vaga'?C.find(c=>c.username===u.searchParams.get('conta')&&c.status==='pending_activation'&&!c.email)?.username??null:null;
+  const aviso=erro?'<section id="aviso" class="erro" role="alert">'+esc(ERRO[erro]??ERRO.campos)+(contaVaga?' <a href="#c-'+esc(contaVaga)+'">Ir para o cartão de '+esc(contaVaga)+'</a>':'')+'</section>':ok?'<section class="ok" role="status">Feito. A mudança já vale no próximo pedido da pessoa'+(['perfil','desativar','revogar'].includes(ok)?'; as sessões dela foram encerradas':'')+'.</section>':'';
   const form=(campos,rotulo,extra='')=>'<form method="post" action="/central/usuarios">'+Object.entries(campos).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join('')+extra+'<button>'+esc(rotulo)+'</button></form>';
   const opcoesPerfil=sel=>Object.entries(PERFIL_ROTULO).map(([k,v])=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(v)+'</option>').join('');
   const camadas='<section><h2>Como funciona</h2><ul class="camadas"><li><strong>Menu</strong>: o cartão aparece ou não na Central. O padrão vem do perfil principal; aqui você mostra ou retira por pessoa.</li><li><strong>Acesso</strong>: o que a pessoa abre de fato. Nos módulos do Delivery OS (Operação, Entregas, Salão, Previsões, Gestão, Relatórios) a lista é imposta no servidor, inclusive pelo endereço direto. Nos apps de login próprio, esconder o cartão <strong>não</strong> tira o acesso: a administração fica no próprio app (indicada em cada linha).</li><li><strong>Dentro do app</strong>: as permissões de cada app. No Delivery OS, conta de equipe só lê.</li></ul><p class="mudo">Estações touch (código próprio), TVs, aparelhos vinculados e motoboys não usam estas contas e não mudam. O TATÁ Caixa continua só no computador do caixa.</p></section>';
   const pend=P.length?'<section><h2>Pedidos de acesso</h2>'+P.map(r=>'<article><strong>'+esc(r.email)+'</strong> pediu <strong>'+esc(r.target)+'</strong> <small>'+esc(r.created_at)+'</small><br>'+form({acao:'aprovar',id:r.id},'Aprovar')+form({acao:'recusar',id:r.id},'Recusar')+'</article>').join('')+'</section>':'';
-  const criar='<section><h2>Criar usuário</h2><p class="mudo">Ao criar, a conta já fica aprovada: a pessoa entra com o login de sempre usando este e-mail (o Firebase confirma o e-mail). Nenhuma senha passa por aqui.</p><form method="post" action="/central/usuarios"><input type="hidden" name="acao" value="criar"><input name="alvo" required pattern="[a-z][a-z0-9-]{1,23}" maxlength="24" placeholder="nome curto (ex.: salao2)" aria-label="Nome curto"><select name="perfil" aria-label="Perfil principal">'+opcoesPerfil('salao')+'</select><input name="email" type="email" required maxlength="254" placeholder="e-mail da pessoa" aria-label="E-mail"><button>Criar e aprovar</button></form></section>';
+  const criar='<section><h2>Criar usuário</h2><p class="mudo">Ao criar, a conta já fica aprovada: a pessoa entra com o login de sempre usando este e-mail (o Firebase confirma o e-mail). Nenhuma senha passa por aqui.</p><form method="post" action="/central/usuarios"><input type="hidden" name="acao" value="criar"><input name="alvo" required pattern="[A-Za-z][A-Za-z0-9\\-]{1,23}" maxlength="24" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" title="2 a 24 letras sem acento, números ou hífen, começando por letra" placeholder="nome curto (ex.: salao2)" aria-label="Nome curto"><select name="perfil" aria-label="Perfil principal">'+opcoesPerfil('salao')+'</select><input name="email" type="email" required maxlength="254" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="e-mail da pessoa" aria-label="E-mail"><button>Criar e aprovar</button></form></section>';
   const contaHTML=c=>{
    const id='c-'+esc(c.username),n=sess.get(c.email)??0;
    const estado={active:'Ativa',pending_activation:'Pendente',blocked:'Desativada'}[c.status]??c.status;
@@ -266,7 +267,7 @@ export function acessosW(base,deps){
    else if(c.sector!=='gerencia'||c.kind==='individual')conta.push(form({acao:'reativar',alvo:c.username},'Reativar'));
    if(c.username==='atendimento')return '<article id="'+id+'">'+cab+'<p class="mudo">Só a tela de comanda ↔ código iFood; fora da Central.</p>'+conta.join('')+'</article>';
    const pf=perfilDaConta(c);
-   if(c.status==='pending_activation'&&!c.email)conta.push('<form method="post" action="/central/usuarios"><input type="hidden" name="acao" value="ativar"><input type="hidden" name="alvo" value="'+esc(c.username)+'"><input name="email" type="email" required maxlength="254" placeholder="e-mail da pessoa" aria-label="E-mail para ativar"><button>Ativar com este e-mail</button></form>');
+   if(c.status==='pending_activation'&&!c.email)conta.push('<form method="post" action="/central/usuarios"><input type="hidden" name="acao" value="ativar"><input type="hidden" name="alvo" value="'+esc(c.username)+'"><input name="email" type="email" required maxlength="254" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="e-mail da pessoa" aria-label="E-mail para ativar"><button>Ativar com este e-mail</button></form>');
    if(c.status!=='blocked')conta.push('<form method="post" action="/central/usuarios"><input type="hidden" name="acao" value="perfil"><input type="hidden" name="alvo" value="'+esc(c.username)+'"><select name="perfil" aria-label="Perfil principal">'+opcoesPerfil(pf)+'</select><button>Mudar perfil principal</button></form>');
    const minhas=M.filter(m=>m.username===c.username),pad=padrao(pf),ef=efetivos(pf,minhas);
    const linhasMod=EDITAVEIS.map(m=>{

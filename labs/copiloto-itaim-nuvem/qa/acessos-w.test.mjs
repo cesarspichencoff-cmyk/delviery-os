@@ -227,6 +227,26 @@ function cenario({ banco = novoBanco(), quem = null, renovado = false, falhar = 
   t("criar pela página: evento do César, conta ativa", r.status === 303 && /ok=criar/.test(r.headers.get("Location")) && conta(banco, "salao2")?.status === "active" && conta(banco, "salao2").email === "salao2@exemplo.test" && banco.prepare("SELECT ator FROM acesso_eventos WHERE alvo='salao2'").get().ator === DONO);
   r = await post({ acao: "criar", alvo: "salao3", perfil: "salao", email: "salao2@exemplo.test" });
   t("erro do gatilho vira mensagem (e-mail repetido)", /erro=email/.test(r.headers.get("Location")) && /já usado/.test(await (await c.ir("/central/usuarios?erro=email")).text()));
+  // Revisão aj (09/12, "cadastrar usuário com e-mail não está indo"): o erro voltava com #c-<alvo> e a página pulava para o
+  // cartão da conta, deixando o aviso fora da tela. Erro agora volta para #aviso; sucesso segue indo ao cartão.
+  t("aj: erro volta para o aviso, não para o cartão", /#aviso$/.test(r.headers.get("Location")) && !/#c-/.test(r.headers.get("Location")) && /id="aviso"[^>]*role="alert"/.test(await (await c.ir("/central/usuarios?erro=email")).text()));
+  {
+    const antes = JSON.stringify(conta(banco, "binho")), ne = banco.prepare("SELECT count(*) n FROM acesso_eventos").get().n;
+    const rv = await post({ acao: "criar", alvo: "Binho", perfil: "gerencia", email: "binho@exemplo.test" }), loc = rv.headers.get("Location") || "";
+    const hv = await (await c.ir(loc.replace(/#.*$/, ""))).text();
+    t("aj: criar com o nome de uma vaga pendente explica o caminho (Ativar no cartão), nada muda", /erro=vaga&conta=binho#aviso$/.test(loc) && /vaga pendente/.test(hv) && hv.includes('href="#c-binho"') && JSON.stringify(conta(banco, "binho")) === antes && banco.prepare("SELECT count(*) n FROM acesso_eventos").get().n === ne);
+    const hx = await (await c.ir("/central/usuarios?erro=vaga&conta=%22%3E%3Cb%3E")).text();
+    t("aj: atalho da vaga só para conta pendente da lista (nada do endereço entra cru)", /vaga pendente/.test(hx) && !/Ir para o cartão/.test(hx) && !hx.includes("<b>"));
+    const rn = await post({ acao: "criar", alvo: "salao2", perfil: "salao", email: "outro@exemplo.test" });
+    t("aj: nome de conta ativa continua sendo erro de nome", /erro=nome#aviso$/.test(rn.headers.get("Location")));
+  }
+  {
+    const m = hg.match(/<input name="alvo"[^>]*pattern="([^"]+)"[^>]*>/), pat = m && m[1].replace(/&quot;/g, '"');
+    let re = null; try { re = new RegExp("^(?:" + pat + ")$", "v"); } catch { re = null; }
+    t("aj: o pattern do nome compila no modo v do navegador (antes era ignorado)", !!re);
+    t("aj: o pattern aceita maiúscula do celular e recusa acento e espaço", !!re && re.test("Binho") && re.test("salao2") && re.test("bar-2") && !re.test("joão") && !re.test("a b") && !re.test("2x") && !re.test("a"));
+    t("aj: campos de nome e e-mail sem maiúscula automática", /<input name="alvo"[^>]*autocapitalize="none"/.test(hg) && (hg.match(/<input name="email" type="email"[^>]*autocapitalize="none"/g) || []).length >= 2);
+  }
   r = await post({ acao: "mostrar", alvo: "salao2", modulo: "gestao" });
   t("gestão para estação recusada pela página", /erro=gestao/.test(r.headers.get("Location")));
   r = await post({ acao: "mostrar", alvo: "salao2", modulo: "entregas" });
