@@ -4968,3 +4968,52 @@ real de aparelho, que não uso. Fica como próximo passo, sobre o pacote do outr
 
 **Não comprovado:** trilho e tema no aparelho touch real (Bematech) com sessão; os assets servidos não foram comparados
 byte a byte depois do ar (a página exige sessão: 401 anônimo), só pelo pacote testado.
+
+
+### D153 — Entregas no visual aprovado "Entregas simples": app do motoboy e mapa da operação (caixa, sem reinício) (09/12/2026, 22h50–23h00 SP)
+
+**Pedido:** César, 09/12 à noite: "Pode fazer o entregas agora a gente não tá usando é uma ficou em aberto de teste quero
+que finalize tudo aqui / Tudo funcionando". Isso autorizou o caixa durante o expediente. A viagem aberta era de teste.
+
+**Decisão:** aplicar a composição aprovada (`design/gerar-entregas-simples.mjs`) **só na camada de apresentação**, sem redesenhar
+e sem tocar na lógica. Ficam como estavam: montar a própria viagem, destinos avulsos, mapa individual, várias entregas e
+confirmação do retorno pelo motoboy. São quatro arquivos em `dispatch-intake-candidate-20261203/src/entregas/ui`:
+- `rider-mobile/rider.css`: o bloco foi anexado ao final e o original não mudou. O campo é verde-escuro, o texto creme, uma ação verde fixa ao polegar,
+  os pedidos viram linhas tocáveis e a ordem vira lista numerada. O mapa fica no alto, com títulos em Spectral e números em Plex Mono.
+  Hashes: 8d72f589… → bb710737… (v1) → 5a4ee641… (v2, ajuste visto no ar: rótulo da entrada e texto dos botões verdes).
+- `central/central.css`: bloco anexado. Mapa escuro, viagens ao lado, "sem sinal" tracejado e nunca como parado. Hash 4c4b907d… → dd39084d….
+- `central/central.js`: seis cores das linhas do mapa e nenhuma outra linha. Hash e5b62098… → 6915c8b5….
+- `central/index.html`: o título do trilho passou de "Na rua agora" para "Viagens agora", o texto da composição. Hash fb701d51… → fb0685eb….
+
+**Alternativa recusada:** publicar pelo padrão `publicar-continuidade.ps1`, que para e religa o servidor das viagens. Não foi
+preciso, porque os quatro arquivos não estão entre os 18 que o lançador confere e o servidor lê os estáticos a cada pedido
+(`no-store`). Assim nenhuma viagem, banco, configuração ou processo foi tocado.
+
+**Como foi publicado:** pelo script `TATA_LEITURAS_0912/entregas-visual-0912/publicar-visual.cjs` no caixa, em sete passos:
+1. confere os hashes de base e do candidato;
+2. confere a saúde antes;
+3. faz o backup;
+4. troca os arquivos por rename atômico;
+5. confere o hash instalado e o servido local; para o HTML compara o corpo, porque o servidor injeta o script de sessão no `<head>`;
+6. confere o `rider.css` público pelo worker;
+7. confere a saúde depois e registra a chave `entregas_visual_20261209` no release, sem tocar em `files`.
+
+Na primeira tentativa a conferência do HTML acusou a diferença do script injetado e **voltou sozinha**. Os hashes originais foram
+conferidos, a regra foi corrigida, e a segunda tentativa saiu DEPLOYED.
+
+**Volta:** `node publicar-visual.cjs reverter "<backup>"`. Os backups estão em
+`DeliveryOS-Ensaio/TATA_ENTREGAS_VISUAL_20261209/BACKUP_VISUAL_20261210_015814` (v1, 4 arquivos) e `..._015923` (v2, rider.css).
+Recibos: `RECIBO_ENTREGAS_VISUAL_20261209.json` e `RECIBO_ENTREGAS_VISUAL_V2_20261209.json`.
+
+**Testes:** numa bancada local com os arquivos reais baixados do ar e a API de TESTE, o motoboy foi visto em seis estados:
+montar com seleção, ordem, nova parada, saída, a caminho, chegada e retorno. A largura foi 375 px e o console não teve erro.
+A central foi testada no próprio caixa, numa bancada à parte (Edge headless, Leaflet real, dados de TESTE) em 1280 e 1024, com detalhe aberto.
+No ar, sem sessão: `rider.css` público com hash 5a4ee641… e tela de entrada vista. Saúde "real postgres gps ok" antes e depois. A sonda das 22:59
+deu OK: nuvem e0ddfc04 intacta, salão e delivery 200.
+
+**Não comprovado:** o motoboy com sessão real no aparelho, porque não uso a credencial de ninguém; a central ao vivo com viagem real, porque é local
+e exige sessão de gerência.
+
+**Achado, não corrigido:** a faixa do topo aparece como "ENTREGAS ? UNIDADE TAT? Itaim". A causa está gravada na própria
+configuração operacional do serviço (campos `banner` e `unit_name` com "?" no lugar de "·" e "Á"). Corrigir exige editar
+o arquivo que guarda os acessos e religar o servidor. Fica para a janela das 23h05, com decisão do César.

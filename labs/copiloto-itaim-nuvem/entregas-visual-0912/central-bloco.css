@@ -1,0 +1,75 @@
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Visual aprovado "Entregas simples" na operação (César, 09/12): o mapa é a tela, as viagens ao lado,
+   no campo verde-escuro da casa. SÓ APRESENTAÇÃO: o que a central lê, calcula e mostra é o mesmo.
+   Sem posição continua aparecendo como sem posição (tracejado), nunca como parado.
+   ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
+body {
+  --surface-work: #08130d; --surface-elevated: #0c1811; --surface-muted: #12211a; --text-primary: #f2ebd9;
+  --text-muted: #a8bca0; --tinta-3: #8fa588; --ink-2: #bfcbb2; --line-work: #1f3e2e; --line-on-dark: #1f3e2e;
+  --brand-deep: #08130d; --text-on-dark: #f2ebd9; --text-on-dark-muted: #8fa588; --accent-soft: rgba(140, 198, 63, .14);
+  --brand-action: #8cc63f; --shadow: none; --glow-green: none;
+  background: #08130d; color: #f2ebd9;
+}
+.c-top { background: #08130d; border-bottom: 1px solid #1f3e2e; }
+.c-brand { font-family: var(--font-ui); font-size: .72rem; font-weight: 600; letter-spacing: .14em; color: #8fa588; }
+.c-brand span { color: #8fa588; }
+.c-title .label-meta { letter-spacing: .14em; }
+.c-title h1 { font-family: var(--font-editorial); font-weight: 500; font-size: 1.6rem; }
+.c-rail { background: #08130d; border-right-color: #1f3e2e; }
+.c-rail > .label-meta:first-child { font-family: var(--font-editorial); font-size: 1.9rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: #f2ebd9; line-height: 1.1; }
+.c-trips { gap: .6rem; }
+.c-trip { border: 1px solid #1f3e2e; border-radius: 16px; padding: .8rem .85rem; }
+.c-trip:hover, .c-trip:focus-visible { background: #0c1811; }
+.c-trip[aria-current="true"] { background: rgba(140, 198, 63, .1); border-color: #4d7a2a; }
+.c-avatar { color: #0b1a11; background: #8cc63f; }
+.c-avatar[data-signal="atrasado"] { color: #0b1a11; }
+.c-avatar:is([data-signal="perdido"], [data-signal="sem_posicao"], [data-signal="gps_desligado"]) { background: transparent; border: 2px dashed #9aa7b0; color: #c8d0d6; }
+.c-trip:has(.c-avatar:is([data-signal="perdido"], [data-signal="sem_posicao"], [data-signal="gps_desligado"])) { border-style: dashed; border-color: rgba(154, 167, 176, .6); }
+.c-avatar[data-signal="aguardando_saida"] { background: #d9c9a3; color: #0b1a11; opacity: .75; }
+.c-trip-name { color: #f2ebd9; }
+.c-trip-line { color: #bfcbb2; }
+.c-trip-eta { color: #f2ebd9; }
+.c-late { color: #f4a48c; }
+.c-calm { color: #bfcbb2; }
+.c-learn { border-top-color: #1f3e2e; }
+.c-learn-text { color: #bfcbb2; }
+.c-privacy { color: #6f8669; }
+
+.c-map, .leaflet-container { background: #0b1710; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) saturate(.35); }
+.leaflet-bar a, .leaflet-bar a:hover { background: #0c1811; color: #f2ebd9; border-bottom-color: #1f3e2e; }
+.leaflet-bar { border: 1px solid #1f3e2e !important; box-shadow: none !important; }
+.leaflet-control-attribution { background: rgba(8, 19, 13, .8) !important; color: #8fa588; }
+.leaflet-control-attribution a { color: #a8bca0; }
+.c-legend { background: rgba(12, 24, 17, .92); border-color: #1f3e2e; color: #bfcbb2; }
+.lg { border-top-color: #8cc63f; }
+.lg-pred { border-top: 2.5px dashed #d9c9a3; }
+.lg-gap { border-top: 2px dashed #9aa7b0; }
+
+.c-store { width: 32px; height: 32px; background: #08130d; color: #8cc63f; border: 2.5px solid #8cc63f; font-family: var(--font-editorial); font-size: .62rem; box-shadow: none; }
+.c-rider { color: #0b1a11; background: #8cc63f; border: 3px solid #08130d; box-shadow: 0 0 0 8px rgba(140, 198, 63, .22); }
+.c-rider[data-signal="atrasado"] { box-shadow: 0 0 0 8px rgba(224, 162, 90, .22); }
+.c-rider[data-signal="perdido"] { background: rgba(154, 167, 176, .55); border: 2.5px dashed #9aa7b0; box-shadow: none; }
+.c-rider[data-selected="true"] { box-shadow: 0 0 0 4px #08130d, 0 0 0 7px #8cc63f; }
+.c-dest { background: #f2ebd9; color: #08130d; border: 2.5px solid #08130d; font-weight: 700; }
+.c-dest[data-done="true"] { background: #1f3e2e; color: #8fa588; border-color: #08130d; }
+.c-dest[data-late="true"] { border-color: #f4a48c; color: #08130d; }
+.c-stopmark { border-color: #08130d; }
+.leaflet-tooltip.c-tip { background: #0c1811; color: #f2ebd9; border: 1px solid #2c5940; box-shadow: none; }
+.leaflet-tooltip-top.c-tip::before { border-top-color: #2c5940; }
+.leaflet-tooltip-bottom.c-tip::before { border-bottom-color: #2c5940; }
+.leaflet-tooltip-left.c-tip::before { border-left-color: #2c5940; }
+.leaflet-tooltip-right.c-tip::before { border-right-color: #2c5940; }
+
+.c-detail { background: #0c1811; border-left-color: #1f3e2e; box-shadow: none; }
+.c-detail h2 { font-family: var(--font-editorial); font-weight: 500; color: #f2ebd9; }
+.c-close { background: transparent; border: 1px solid #2c5940; color: #f2ebd9; }
+.c-facts div, .c-stops li { border-color: #1f3e2e; }
+.c-facts dd { color: #f2ebd9; }
+.c-stops .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #f2ebd9; color: #08130d; font-weight: 700; }
+.c-stops li[data-done="true"] .n { background: #1f3e2e; color: #8fa588; }
+.c-suggest { background: rgba(140, 198, 63, .1); border: 1px solid #2c5940; color: #c9ec9a; }
+.c-basis, .c-obs { color: #bfcbb2; }
+:is(button, a, [tabindex]):focus-visible { outline: 3px solid #8cc63f; outline-offset: 2px; }
+@media (max-width: 860px) { .c-detail { border-top-color: #1f3e2e; } }

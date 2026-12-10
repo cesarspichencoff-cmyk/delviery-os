@@ -1,0 +1,7 @@
+
+/* Ajuste 09/12 (visto no ar): entrada por código e botões verdes fora da barra de ação com texto escuro, legível. */
+body.mobile .access-gate { background: #0c1811; border-color: #1f3e2e; border-radius: 18px; }
+body.mobile .access-gate h2 { font-family: var(--font-editorial); font-weight: 500; font-size: 1.5rem; color: #f2ebd9; }
+body.mobile .access-gate label { color: #bfcbb2; font-weight: 600; font-size: .9rem; }
+body.mobile .access-gate input { background: #08130d; border: 1px solid #2c5940; border-radius: 12px; color: #f2ebd9; padding: .6rem .75rem; min-height: 52px; }
+body.mobile button.primary, body.mobile button.btn-sovereign { color: #0b1a11; }

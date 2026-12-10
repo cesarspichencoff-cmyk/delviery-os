@@ -1,0 +1,115 @@
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Visual aprovado "Entregas simples" (César, 09/12: "adorei a proposta do entregas"; aplicado em 09/12 à noite).
+   SÓ APRESENTAÇÃO: nenhuma regra abaixo muda o que o app faz, qual botão aparece ou quando. O rider.js é o mesmo.
+   Linha: campo verde-escuro da casa, texto creme, uma ação verde por vez, mapa no alto, a viagem como lista
+   numerada, títulos em Spectral, números em Plex Mono. Sem termos técnicos novos.
+   ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
+body.mobile {
+  --surface-work: #08130d; --surface-elevated: #0c1811; --surface-muted: #12211a; --surface-secondary: #0c1811;
+  --text-primary: #f2ebd9; --text-muted: #a8bca0; --tinta-3: #a8bca0; --ink: #f2ebd9; --ink-muted: #a8bca0;
+  --line-work: #1f3e2e; --line: #1f3e2e; --line-on-dark: #1f3e2e; --brand-action: #8cc63f; --brand-action-hover: #9fd552;
+  --brand-deep: #08130d; --brand-deep-2: #08130d; --text-on-dark: #f2ebd9; --text-on-dark-muted: #8fa588;
+  --accent-soft: rgba(140, 198, 63, .14); --warn-soft: rgba(224, 162, 90, .14); --attention: #e0a25a;
+  --danger-soft: rgba(239, 138, 109, .14); --danger: #f4a48c; --shadow: none; --glow-green: none; --radius: 18px; --radius-sm: 14px;
+  background: #08130d; color: #f2ebd9; font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+}
+@media (min-width: 600px) { body.mobile { border-color: #1f3e2e; box-shadow: none; } }
+body.mobile .demo-banner { background: #08130d; color: #8fa588; border-bottom: 0; padding: .5rem 1rem 0; text-align: left; font-size: .62rem; letter-spacing: .14em; }
+body.mobile .m-header { background: #08130d; border-bottom: 1px solid #1f3e2e; align-items: center; padding: .7rem 1rem .8rem; }
+body.mobile .shell-brand { font-family: var(--font-editorial); font-weight: 500; font-size: 1.25rem; letter-spacing: .01em; color: #f2ebd9; }
+body.mobile .conn { color: #8fa588; }
+body.mobile .conn[data-mode="offline"] { color: #e0a25a; }
+body.mobile .m-header button { min-height: 40px; padding: .35rem 1rem; border-radius: 999px; background: transparent; border: 1px solid #2c5940; color: #f2ebd9; font-weight: 600; box-shadow: none; }
+body.mobile .m-main { background: #08130d; padding: 1rem 1rem 0; gap: .85rem; }
+body.mobile #compatibilityHold { margin: 1rem; }
+
+/* Cartões: superfície um tom acima do campo, linha fina, sem sombra. */
+body.mobile .card { background: #0c1811; border: 1px solid #1f3e2e; border-radius: 18px; color: #f2ebd9; box-shadow: none; }
+body.mobile .card.edge-green { border-color: #4d7a2a; box-shadow: inset 3px 0 0 #8cc63f; }
+body.mobile .card.edge-amber { border-color: #8a6232; }
+body.mobile .label-meta { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; margin: 0; }
+body.mobile .m-focus .title-sov { font-family: var(--font-editorial); font-weight: 500; font-size: 2rem; line-height: 1.1; color: #f2ebd9; margin: .3rem 0 .35rem; }
+body.mobile .sub-human { color: #bfcbb2; font-style: normal; font-size: 1rem; line-height: 1.45; margin: 0; }
+body.mobile .meta, body.mobile .muted { color: #a8bca0; }
+body.mobile .small { font-size: .86rem; }
+body.mobile strong { color: #f2ebd9; }
+
+/* Etapas: três passos discretos; o atual em verde. */
+body.mobile .stage-rail { gap: .4rem; }
+body.mobile .stage { background: transparent; border: 1px solid #1f3e2e; color: #8fa588; font-size: .62rem; padding: .35rem .65rem; }
+body.mobile .stage.on { background: #8cc63f; border-color: #8cc63f; color: #0b1a11; font-weight: 700; }
+body.mobile .stage.done { opacity: 1; background: #12211a; border-color: #12211a; color: #b4e8c4; }
+
+/* Mapa da viagem: o mapa no alto, borda a borda dentro do cartão. */
+body.mobile #riderPlanMap { padding: .9rem .9rem .8rem; }
+body.mobile #riderPlanMap > strong { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
+body.mobile #riderPlanMap svg { border-radius: 14px !important; margin: .6rem 0 .5rem !important; }
+body.mobile #riderPlanMap small { display: block; font-size: .7rem; color: #6f8669; margin-top: .2rem; }
+
+/* Monte a rota: pedidos como linhas tocáveis; a ordem como lista numerada. */
+body.mobile #stopCard br { display: none; }
+body.mobile #stopCard > label.meta { display: flex; align-items: center; gap: .8rem; min-height: 56px; margin: .5rem 0 0; padding: .7rem .9rem; border: 1px solid #1f3e2e; border-radius: 14px; color: #f2ebd9; font-size: 1rem; line-height: 1.3; cursor: pointer; }
+body.mobile #stopCard > label.meta:has(input:checked) { border-color: #8cc63f; background: rgba(140, 198, 63, .08); }
+body.mobile #stopCard > label.meta:has(input:disabled) { opacity: .5; }
+body.mobile #stopCard input[type="checkbox"] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #8cc63f; }
+body.mobile #stopCard > .label-meta { margin-top: .9rem; }
+body.mobile #stopCard > .label-meta:first-child { margin-top: 0; }
+body.mobile #stopCard ol { list-style: none; counter-reset: parada; margin: .55rem 0 .2rem; padding: 0; display: grid; gap: .5rem; }
+body.mobile #stopCard ol > li { counter-increment: parada; display: flex; align-items: center; gap: .6rem; min-height: 56px; padding: .5rem .5rem .5rem .7rem; border: 1px solid #1f3e2e; border-radius: 14px; font-size: 1rem; line-height: 1.3; }
+body.mobile #stopCard ol > li::before { content: counter(parada); flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #f2ebd9; color: #08130d; font: 700 .95rem var(--font-mono); }
+body.mobile #stopCard ol > li > button.ghost { flex: none; width: 44px; min-height: 44px; padding: 0; margin-left: auto; border: 1px solid #1f3e2e; border-radius: 12px; color: #a8bca0; text-decoration: none; font-size: 1.1rem; }
+body.mobile #stopCard ol > li > button.ghost + button.ghost { margin-left: 0; }
+body.mobile #stopCard > p.meta[role="status"] { margin: .6rem 0 .2rem; font-size: .9rem; }
+body.mobile #stopCard > button.ghost { color: #8cc63f; text-decoration: none; font-weight: 600; padding-left: 0; padding-right: 1.2rem; }
+body.mobile #stopCard > div.meta { padding: .55rem 0; border-bottom: 1px solid #1f3e2e; color: #f2ebd9; font-size: 1rem; }
+body.mobile #stopCard > div.meta:last-child { border-bottom: 0; }
+
+/* Nova parada (serviço avulso): formulário escuro, campos grandes. */
+body.mobile details.card { padding: .9rem 1rem; margin-top: .7rem; }
+body.mobile details.card > summary { color: #8cc63f; font-weight: 600; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+body.mobile details.card label { display: block; margin-top: .7rem; color: #bfcbb2; font-size: .9rem; }
+body.mobile details.card :is(input, select, textarea) { display: block; width: 100%; margin-top: .35rem; min-height: 48px; padding: .6rem .75rem; border: 1px solid #2c5940; border-radius: 12px; background: #08130d; color: #f2ebd9; font-size: 1rem; }
+body.mobile details.card button { margin-top: .8rem; width: 100%; background: transparent; border: 1px solid #4d7a2a; color: #d8f5c4; border-radius: 14px; }
+
+/* Minha viagem: a lista de paradas com número, estado e atalhos de mapa. */
+body.mobile #riderOverview > strong { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
+body.mobile #riderOverview ol { padding-left: 1.6rem !important; margin: .4rem 0 .2rem; }
+body.mobile #riderOverview li { font-size: 1rem; }
+body.mobile #riderOverview li::marker { font: 700 .95rem var(--font-mono); color: #f2ebd9; }
+body.mobile #riderOverview a.ghost, body.mobile #riderDeliveryBrief a.ghost { display: inline-flex; align-items: center; min-height: 44px; margin-right: 1.1rem; color: #8cc63f; font-weight: 600; text-decoration: none; }
+body.mobile #riderDeliveryBrief p { margin: .35rem 0; color: #f2ebd9; line-height: 1.4; }
+body.mobile #riderDeliveryBrief p strong { color: #8fa588; font-weight: 600; }
+body.mobile .stop-card .mark { color: #8cc63f; }
+body.mobile #nextLine { font-size: .95rem; color: #bfcbb2; }
+
+/* Ação: um botão verde soberano, fixo ao alcance do polegar; o resto é discreto. */
+body.mobile .actions-stack { position: sticky; bottom: 0; z-index: 5; margin: auto -1rem 0; padding: 1.4rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(8, 19, 13, 0), #08130d 1.1rem); gap: .5rem; }
+body.mobile .actions-stack .btn-sovereign, body.mobile .actions-stack button.primary { min-height: 58px; border-radius: 16px; background: #8cc63f; border-color: #8cc63f; color: #0b1a11; font-size: 1.12rem; font-weight: 700; box-shadow: none; }
+body.mobile .actions-stack button.primary:hover:not(:disabled) { background: #9fd552; }
+body.mobile .actions-stack .big:not(.primary) { min-height: 54px; border-radius: 16px; background: transparent; border: 1px solid #2c5940; color: #f2ebd9; font-weight: 600; }
+body.mobile .problem-row { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .2rem 1.2rem; }
+body.mobile button.ghost { color: #a8bca0; }
+body.mobile button.secondary-link { color: #a8bca0; }
+body.mobile button:disabled { opacity: .45; }
+body.mobile :is(button, a, input, select, summary):focus-visible { outline: 3px solid #8cc63f; outline-offset: 2px; }
+
+/* Avisos de rede, fila e GPS no tom escuro, mantendo o significado da cor. */
+body.mobile .sync-bar { background: #0c1811; border: 1px dashed #2c5940; border-radius: 14px; color: #f2ebd9; }
+body.mobile .queue-line { background: #0c1811; border-color: #2c5940; color: #f2ebd9; }
+body.mobile .queue-refused { border-color: #e0a25a; }
+body.mobile .gps-status { background: #0c1811; border-color: #1f3e2e; color: #a8bca0; border-radius: 12px; }
+body.mobile .gps-status[data-running="true"][data-freshness="current"] { background: rgba(140, 198, 63, .1); border-color: #4d7a2a; color: #c9ec9a; }
+body.mobile .gps-status[data-running="true"]:is([data-freshness="inaccurate"], [data-freshness="stale"], [data-freshness="offline"]) { background: rgba(224, 162, 90, .1); border-color: #8a6232; color: #f0c48a; }
+body.mobile .gps-status:is([data-freshness="permission_denied"], [data-freshness="unavailable"]) { background: rgba(239, 138, 109, .1); border-color: #8a4434; color: #f4b09c; }
+body.mobile .error-box { background: rgba(239, 138, 109, .12); color: #f4b09c; border: 1px solid #8a4434; }
+body.mobile .chip { background: rgba(140, 198, 63, .14); color: #c9ec9a; }
+body.mobile .chip.neutral { background: #12211a; color: #a8bca0; }
+body.mobile .chip.warn { background: rgba(224, 162, 90, .14); color: #f0c48a; }
+body.mobile .chip.danger { background: rgba(239, 138, 109, .14); color: #f4b09c; }
+body.mobile .device-id-line code { color: #f2ebd9; }
+body.mobile .trip-foot { color: #6f8669; padding-bottom: .5rem; }
+body.mobile .consent-text { color: #f2ebd9; line-height: 1.5; }
+body.mobile .m-nav { background: #0c1811; border-top: 1px solid #1f3e2e; }
+body.mobile .m-nav a { color: #a8bca0; min-height: 44px; display: inline-flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { body.mobile * { transition: none !important; } }
