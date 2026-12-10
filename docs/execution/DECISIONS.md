@@ -5017,3 +5017,53 @@ e exige sessão de gerência.
 **Achado, não corrigido:** a faixa do topo aparece como "ENTREGAS ? UNIDADE TAT? Itaim". A causa está gravada na própria
 configuração operacional do serviço (campos `banner` e `unit_name` com "?" no lugar de "·" e "Á"). Corrigir exige editar
 o arquivo que guarda os acessos e religar o servidor. Fica para a janela das 23h05, com decisão do César.
+
+### D154 — Cadastro de usuário na Central: o aviso de erro volta à tela e a vaga pendente aponta "Ativar" (revisão 09/12-aj, 23h33 SP)
+
+**Pedido:** César, 09/12 ~23h, no chat: "E quanto tô colocando e-mail para cadastrar usuário não está indo".
+
+**Reproduzido antes de corrigir:** a página Usuários e acessos (`servidor/acessos-w.mjs`) rodou numa bancada local, com o
+mesmo código, SQLite com os gatilhos de produção, e-mails fictícios `.test` e tela de 375 px. Ao "Criar" com o nome
+de uma vaga pendente (binho, cinthia, bar, delivery, salao e sushi estão assim no D1), o gatilho recusa como `nome`.
+A volta, porém, ia para `#c-<nome>`: a página pulava para o cartão da conta, e o aviso ficava 4.102 px acima, fora da tela.
+Para quem usa, o formulário "não ia". O mesmo salto escondia todo erro de "Ativar" no cartão. Outro achado: o `pattern` do
+nome (`[a-z0-9-]`) é inválido no modo `v` do navegador. Por isso era ignorado: nem pegava acento ou espaço, nem barrava nada.
+No D1, `acesso_eventos` tem 0 linhas, ou seja, nenhum cadastro pela página entrou até hoje. Tentativas recusadas não deixam
+rastro (o gatilho aborta). Por isso a causa exata do caso do César não está provada. Foi provado o defeito que faz qualquer
+recusa parecer silêncio.
+
+**Decisão:** corrigir só a apresentação e a volta da página. Regras, gatilhos e D1 não mudam.
+- Todo erro volta para `#aviso`. O sucesso continua indo ao cartão da conta.
+- "Criar" com o nome de uma vaga pendente sem e-mail mostra "Esse nome já é uma vaga pendente… use Ativar com este e-mail
+  no cartão dela", com um atalho para o cartão. A checagem é uma leitura; o atalho só aparece para conta pendente da lista.
+- O `pattern` agora compila no modo `v` e aceita a maiúscula que o celular põe (o servidor já guarda em minúsculas).
+- Os campos ficam sem maiúscula automática.
+
+**Alternativa recusada:** transformar "Criar" sobre uma vaga pendente em ativação automática. Isso mudaria a semântica do evento
+(e o perfil escolhido poderia divergir do da vaga), o que é decisão do César e não pode ser tomada por conveniência.
+
+**Testes:**
+- Em `qa/acessos-w.test.mjs`, 7 casos novos, e o teste completo dá 97/97 com o corpo real.
+- Em `qa/mutantes-acessos-w.cjs`, 3 mutantes novos, e os mutantes dão 40/40 pegos.
+- Sem o corpo real, os mutantes dão 35/37 (base) e 38/40 (corrigido). Os dois cegos, nos dois casos, são os mesmos da Kai,
+  que dependem do corpo; não são deste código.
+- O publicador `revisao-0912-aj/publicar.mjs` (gerado do da ai) troca só `acessos-w.mjs` (hash 62e01106… → 37c2b11c…).
+  Assets: zero alterados.
+- O ensaio deu ENSAIO_VERIFICADO com 49 suítes verdes. Um primeiro ensaio, com o arquivo de corpo errado, reprovou
+  em sacolas (15/18) e devolveu o lab; o recibo foi guardado como `ENSAIO_REVISAO_0912_AJ.corpo-errado.json`.
+- Na bancada, no navegador:
+  - "Binho" leva ao aviso visível (topo a 139 px) com o atalho;
+  - Ativar binho deixa o cartão Ativa;
+  - Criar "Joao" deixa o cartão Ativa;
+  - "Ana Paula" e "joão" são barrados pelo navegador.
+
+**Publicado:** versão `c559699c-27e0-4743-a726-d868066947c7` a 100% (recibo `RECIBO_REVISAO_0912_AJ.json`, PUBLISHED).
+Conferências depois da publicação:
+- administração anônima: GET 303 para `/central`, POST 403, e nenhum evento novo;
+- D1: `acesso_eventos` com 0 linhas e `accounts` com 9, ou seja, nada mudou;
+- sonda 23:33: OK c559699c@100, salão 200; delivery 503 pela pausa programada das 23h05, que é por desenho.
+
+**Volta:** `wrangler versions deploy e0ddfc04-39dd-4015-8898-ee9cc5c41c24@100% --config wrangler.revisao-0912-aj.json`.
+
+**Não comprovado:** o cadastro no ar com a sessão do César. Não uso a sessão de ninguém nem crio usuário real; quem prova é o
+próximo cadastro dele. Também não está provado qual nome ou e-mail ele usou; se o aviso aparecer agora, ele diz o motivo.
