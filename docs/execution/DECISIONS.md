@@ -5067,3 +5067,87 @@ Conferências depois da publicação:
 
 **Não comprovado:** o cadastro no ar com a sessão do César. Não uso a sessão de ninguém nem crio usuário real; quem prova é o
 próximo cadastro dele. Também não está provado qual nome ou e-mail ele usou; se o aviso aparecer agora, ele diz o motivo.
+
+### D155 — Usuários do restaurante (usuário e senha, só em aparelho vinculado) e validade da leitura pela hora do servidor (revisão 09/12-ak, 00h43 SP de 10/12)
+
+**Pedidos:**
+- César, 09/12 ~23h40, no chat: "Quero que tenha opção sem e-mail, apenas um usuário e senha que eu crio, e-mail só para a
+  parte de gestão que domina tudo ... que os usuários só funcionem local, fora do restaurante só por e-mail mesmo ... E um
+  para usar no restaurante com o e-mail do atendimento ... Enquanto eu Cinthia e Binho tem acesso a tudo por email mesmo que
+  seja remoto".
+- Decisões dele na mesma conversa: aparelho vinculado; só a gestão cria; só ele administra (Cinthia e Binho veem tudo e não
+  administram); senha provisória trocada no 1º acesso.
+- César, 10/12 ~00h05, sobre o touch do delivery: "pelo celular tava funcionando e pelo touch não tava funcionando ... Precisa
+  funcionar em tudo" (desde ~22h, antes da pausa programada, o que derrubou o diagnóstico anterior de "pausa").
+
+**A. Usuários do restaurante** (`servidor/local-ak.mjs`, entrada `servidor/worker-revisao-0912-ak.mjs`, D1
+`revisao-0912-ak/local-ak.sql`):
+- **Camada:** uma camada na frente da af/aj. Gestão por e-mail, equipe, estações com código, TV e Caixa não passam por ela.
+- **Interruptor `exigir`:** nasce DESLIGADO, e desligado o comportamento é o de antes. Ligado, a conta Atendimento sozinha não
+  abre módulo. Cada pessoa entra em `/local/entrar` com o usuário e a senha criados pelo César em `/central/restaurante`, e só
+  num aparelho vinculado por código de uso único (10 caracteres, 10 min, guardado como hash, mostrado uma vez, nunca em
+  endereço).
+- **Senha:** HMAC-SHA256 com o segredo `LOCAL_SENHA_PEPPER` (gerado uma vez no cofre DPAPI do Foxxy,
+  `local-senhas.dpapi.json`; nunca trocar), seguido de PBKDF2-SHA256 com 20 000 voltas e sal de 16 B. A provisória é trocada
+  no 1º acesso. Há limite de tentativas: 5 por usuário e aparelho e 20 por aparelho, em janelas de 15 min.
+- **Sessões:** sessão do operador por 12 h, presa ao aparelho e à versão do usuário. Desativar, nova senha, revogar o aparelho
+  ou trocar a senha derrubam a sessão na hora.
+- **Módulos:** os do perfil (Delivery, Salão, Sushi, Bar) via `efetivos` da w, com mostrar/retirar por pessoa. Gestão,
+  Relatórios e Caixa nunca entram (CHECK no D1). Nas rotas da operação, o corte é o mesmo `cortarOperacao` da conta de equipe.
+- **D1:** os gatilhos exigem um evento de auditoria append-only para cada mudança. O ator administrativo tem de ser o e-mail
+  da conta cesar.
+- **Falha fechada:** sem leitura do interruptor, só o Atendimento recebe 503.
+
+**B. Relógio do aparelho** (`assets/surfaces/relogio-leitura.js`, `operacao-real.js`, `central.js`,
+`surfaces/tata-conversa-ui.js`):
+- **Reproduzido antes de corrigir:** com o corpo real, as telas julgavam a validade da leitura pelo relógio do aparelho.
+  - A tela de operação descartava a "lente" quando a captura estava mais de 10 s no futuro e depois exigia
+    `latest_observed_at <= agora`.
+  - A Central exigia `observed_at <= agora` e no máximo 46 s de idade.
+  - Resultado: o aparelho atrasado 30 s ou mais mostra "Em preparo — sem leitura", "Sem leitura atual · não significa salão
+    vazio" e "Sem leitura atual da operação" com a leitura em dia. Na Central, até o aparelho adiantado falha.
+- **Descartado:**
+  - o corte de acessos (o touch entra com a conta atendimento, que não é cortada; a conta "delivery" está
+    pending_activation; `acesso_modulos` vazio);
+  - o servidor (a sonda viu a estação delivery 200 com 1 min de idade das 18h31 às 22h59).
+- **Correção:** cada leitura da própria origem mede a diferença pelo cabeçalho `Date` do servidor (com metade do tempo de ida e
+  volta). A validade usa a hora corrigida. Diferenças de até 2 s são ignoradas, então o aparelho de relógio certo fica idêntico.
+  Os intervalos entre consultas seguem no relógio do aparelho.
+- **Achado no caminho e fechado:** a primeira versão misturava as duas horas no agendamento da Central, e o aparelho adiantado
+  esperava 2 min pela leitura seguinte. O dia da previsão e das reservas continua no relógio do aparelho, porque
+  `reservas-dia-r1` confere esse texto. Nenhum teste antigo foi alterado.
+
+**Alternativas recusadas:**
+- Para A: aceitar o usuário local fora do aparelho vinculado; deixar Cinthia e Binho administrarem (o César escolheu "só eu");
+  ligar o interruptor na publicação.
+- Para B: aumentar a tolerância da validade (encobre o defeito e vale só até certo desvio); pedir para acertar o relógio de cada
+  aparelho como única medida.
+
+**Testes:**
+- `qa/local-ak.test.mjs` 70/70, com SQLite real e os gatilhos.
+- `qa/mutantes-local-ak.cjs` 21/21 pegos, 0 cegos, e o controle verde.
+- `qa/relogio-aparelho-al.cjs` no Chromium, com 92 amostras e 3 ciclos por cenário: 10/10 com a correção e 5/10 no código
+  anterior. O controle sem o cabeçalho continua vermelho.
+- Na bancada do navegador, em 375 px: criar usuário, gerar código, vincular, entrar com a provisória, ser levado à troca,
+  ver a Central do perfil Salão e sair.
+- Ensaio ENSAIO_VERIFICADO com 52 suítes. Dois ensaios reprovados foram guardados:
+  - `ENSAIO_REVISAO_0912_AK.sem-relogio.json`, a versão sem o relógio;
+  - `.reservas.json`, com reservas-dia-r1 59/60, causa acima.
+
+**Publicado:** `a549adf9-0c10-4a82-8244-c503f3651c07` a 100% (recibo `RECIBO_REVISAO_0912_AK.json`, PUBLISHED, 30
+conferências). Conferências:
+- D1: os 25 objetos `local_*` foram criados e o resto do banco ficou idêntico; interruptor 0.
+- Administração anônima: GET 303 para `/central`, POST 403.
+- `/local/entrar` e `/local/vincular` anônimos: 403. Eventos 0→0.
+- Cabeçalho `Date` da leitura a 138 ms do relógio local.
+- Bindings: só `LOCAL_SENHA_PEPPER` novo, como secret_text.
+- Sonda 00:43: OK a549adf9@100, salão 200; delivery 503 pela pausa programada.
+
+**Volta:** `wrangler versions deploy c559699c-27e0-4743-a726-d868066947c7@100% --config wrangler.revisao-0912-ak.json`. As
+tabelas `local_*` ficam sem uso; a aj não as lê.
+
+**Não comprovado:**
+- O relógio real do touch: não há acesso a ele daqui, então a causa provada é o mecanismo reproduzido, não a medida do aparelho.
+- O touch só recebe a tela nova ao recarregar. Quem prova é o próximo expediente no touch.
+- Usuário local no ar: nenhum foi criado; não crio usuário real nem uso a sessão de ninguém.
+- O interruptor ligado em produção é decisão do César, depois de vincular os aparelhos e criar os usuários.
