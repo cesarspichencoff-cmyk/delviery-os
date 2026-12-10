@@ -126,7 +126,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  async function buscarPrevisao(){
   if(prevBusy||Date.now()-prevEm<PREVISAO_MS)return;prevBusy=true;if(dlg?.open){desenharTopo();kai()}
   try{const r=await fetcher('/api/previsao-diaria',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(7000)});
-   if(r.ok){const j=await r.json();prev=previsaoDoDia(j,relogioReal());resv=reservasDoDia(j,relogioReal())}else{prev=null;resv=null}prevEm=Date.now()}catch{prev=null;resv=null;prevEm=Date.now()-PREVISAO_MS+60_000}
+   if(r.ok){const j=await r.json();prev=previsaoDoDia(j,Date.now());resv=reservasDoDia(j,Date.now())}else{prev=null;resv=null}prevEm=Date.now()}catch{prev=null;resv=null;prevEm=Date.now()-PREVISAO_MS+60_000}
   finally{prevBusy=false}
   calcular();if(dlg?.open)desenhar(false);else kai();
  }
