@@ -1,0 +1,37 @@
+/* Trilho do turno — navegação única do Delivery OS (09/12-ai). Ver surfaces/bolinhas-delivery.js.
+   Celular (< 760 px): barra inferior, rente à borda, cinco destinos iguais. Touch e computador (≥ 760 px): trilho lateral
+   de 92 px, à esquerda, de cima a baixo: a altura do monitor 4:3 é curta e a largura sobra. Indicador do destino atual:
+   uma cápsula atrás do ícone (nunca um botão estufado). A Kai é o ícone de Agora, do tamanho dos outros, com o anel de
+   estado dela. Alvos ≥ 56 px; texto ≥ 12 px; nada anima além da cor. A navegação de cima só some enquanto o trilho existe. */
+body.ds.com-trilho>main.org .real-nav{display:none}
+.nvd{position:fixed;z-index:40;display:flex;background:#0d120f;font-family:inherit}
+.nvd__item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1;min-height:60px;text-decoration:none;color:#a9b8a6;-webkit-tap-highlight-color:transparent}
+.nvd__ic{display:grid;place-items:center;width:56px;height:32px;border-radius:16px;transition:background-color .15s,color .15s}
+.nvd__ic svg{width:24px;height:24px}
+.nvd__nome{font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.2}
+.nvd__item:hover .nvd__ic{background:rgba(180,232,196,.08)}
+.nvd__item[aria-current] .nvd__ic{background:#23402d;color:#d8f5c4}
+.nvd__item[aria-current] .nvd__nome{color:#f2ebd9}
+.nvd__item--kai .nvd__ic .tata-kai{width:30px;height:30px}
+.nvd__item--kai[aria-current] .nvd__ic{background:#23402d}
+.nvd__item:focus-visible{outline:none}.nvd__item:focus-visible .nvd__ic{box-shadow:0 0 0 2px #b4e8c4}
+.nvd__item--central{display:none}
+@media (max-width:759px){
+ .nvd{left:0;right:0;bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid #1f2b24}
+ body.ds.com-trilho{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media (min-width:760px){
+ .nvd{top:0;bottom:0;left:0;width:92px;flex-direction:column;padding:14px 0;gap:6px;border-right:1px solid #1f2b24}
+ .nvd__item{flex:none;min-height:72px}
+ .nvd__item--central{display:flex;margin-top:auto}
+ body.ds.com-trilho{padding-left:92px}
+}
+/* Estação touch do Delivery (alta visibilidade, ver touch-delivery-claro.css): trilho claro desenhado à mão. */
+body.ds[data-estacao=touch-delivery] .nvd{background:#e9e2cf;border-color:#c9bfa4}
+body.ds[data-estacao=touch-delivery] .nvd__item{color:#33463a}
+body.ds[data-estacao=touch-delivery] .nvd__nome{font-size:13px;font-weight:650}
+body.ds[data-estacao=touch-delivery] .nvd__item:hover .nvd__ic{background:rgba(31,94,55,.1)}
+body.ds[data-estacao=touch-delivery] .nvd__item[aria-current] .nvd__ic{background:#1f5e37;color:#fbf8ef}
+body.ds[data-estacao=touch-delivery] .nvd__item[aria-current] .nvd__nome{color:#10231a;font-weight:750}
+body.ds[data-estacao=touch-delivery] .nvd__item:focus-visible .nvd__ic{box-shadow:0 0 0 3px #1f5e37}
+@media print{.nvd{display:none}body.ds.com-trilho{padding:0}}
