@@ -5,6 +5,7 @@
 import {kaiHTML,controlarKai} from './surfaces/tata-kai.js';
 import {leituraCentral,aceitar} from './inteligencia-tata.js';
 import {estadoDelivery} from './surfaces/janela-delivery.js';
+import {real as relogioReal,acertarPeloServidor} from './surfaces/relogio-leitura.js';
 
 const CHAVE_ESTACAO='tata.itaim.estacao-touch';
 const ESTACAO={'touch-salao':['salao','/operacao-real#/copiloto?unidade=ITAIM&menu=salao'],'touch-delivery':['delivery-os','/operacao-real#/copiloto?unidade=ITAIM&menu=delivery']};
@@ -58,7 +59,7 @@ function desenhar(r){
 const CURTO={PAUSA_PROGRAMADA:'Pausa programada',RETOMANDO:'Retomando',FALHA_DE_LEITURA:'Sem leitura',LEITOR_EM_DIA:'Lendo',SEM_PEDIDOS:'Sem pedidos',COM_PEDIDOS:'Com pedidos'};
 function estadoApps(){
  const el=document.querySelector('[data-estado-app="delivery-os"]');if(!el)return;
- let e=null;try{e=ultima&&viva(ultima,Date.now())?estadoDelivery(ultima,Date.now()):null}catch{e=null}
+ let e=null;try{e=ultima&&viva(ultima,relogioReal())?estadoDelivery(ultima,relogioReal()):null}catch{e=null}
  el.textContent=e?CURTO[e.estado]??'':'';el.title=e?.texto??'';
 }
 
@@ -104,12 +105,12 @@ async function ler(){
  try{
   const now=Date.now();tentativaEm=now;
   // A previsão (lenta, a cada 10 min) corre junto e nunca atrasa a leitura da operação.
-  const operacao=async()=>{try{const r=await fetch('/api/operacao-real?unit_id=ITAIM',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch{return null}};
+  const operacao=async()=>{try{const t0=Date.now(),r=await fetch('/api/operacao-real?unit_id=ITAIM',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});acertarPeloServidor(r,t0,Date.now());return r.ok?await r.json():null}catch{return null}};
   const [nova]=await Promise.all([operacao(),lerPrevisao(now)]);
-  const a=aceitar(ultima,nova,Date.now());
+  const a=aceitar(ultima,nova,relogioReal());
   if(a.aceita)ultima=nova;
   // Repetida ou fora de ordem: fica a última aceita (uma leitura velha nunca desfaz um Pronto já lido).
-  desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao,modulos}));
+  desenhar(leituraCentral(ultima,relogioReal(),{perfil,z:previsao,modulos}));
  }catch{
   desenhar({estado:'sem_leitura',kai:'ausente',titulo:'Sem leitura atual da operação',detalhe:'Os aplicativos seguem funcionando. Confira no Gestor.',itens:[],cruzamentos:[],sem_fonte:[]});
  }finally{lendo=false;agendar()}
@@ -118,11 +119,11 @@ const viva=(v,now)=>Number.isSafeInteger(v?.observed_at)&&v.observed_at<=now&&no
 function agendar(){
  clearTimeout(timer);clearTimeout(expira);timer=expira=null;
  if(document.visibilityState!=='visible')return;
- const now=Date.now(),ok=viva(ultima,now),alvo=ok?Math.min(LEITURA_MS,ultima.observed_at+VALIDADE_MS-FOLGA_MS-now):RETOMADA_MS;
- timer=setTimeout(ler,Math.max(0,alvo,INTERVALO_MIN_MS-(now-tentativaEm)));
+ const now=relogioReal(),ok=viva(ultima,now),alvo=ok?Math.min(LEITURA_MS,ultima.observed_at+VALIDADE_MS-FOLGA_MS-now):RETOMADA_MS;
+ timer=setTimeout(ler,Math.max(0,alvo,INTERVALO_MIN_MS-(Date.now()-tentativaEm)));
  // No instante em que a leitura vence, a Kai deixa de afirmar a operação, mesmo que a consulta ainda não tenha voltado.
- if(ok)expira=setTimeout(()=>{if(!lendo)desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao,modulos}))},ultima.observed_at+VALIDADE_MS-now+1);
+ if(ok)expira=setTimeout(()=>{if(!lendo)desenhar(leituraCentral(ultima,relogioReal(),{perfil,z:previsao,modulos}))},ultima.observed_at+VALIDADE_MS-now+1);
 }
 // Ao voltar a ficar visível, julga a leitura guardada ANTES de consultar: o que venceu escondido não aparece como atual.
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ultima&&!lendo)desenhar(leituraCentral(ultima,Date.now(),{perfil,z:previsao,modulos}));void ler()}else{clearTimeout(timer);clearTimeout(expira)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ultima&&!lendo)desenhar(leituraCentral(ultima,relogioReal(),{perfil,z:previsao,modulos}));void ler()}else{clearTimeout(timer);clearTimeout(expira)}});
 void ler();

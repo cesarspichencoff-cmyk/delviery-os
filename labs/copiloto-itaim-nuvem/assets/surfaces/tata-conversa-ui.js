@@ -12,6 +12,7 @@
 // frase que mudou se acende uma vez; a Kai não tem mais laço de transform (ambiente só de opacidade). O motor é o mesmo.
 import {PERGUNTAS,panorama,responder,previsaoDoDia,reservasDoDia,sintese,sinais,sugestoes,criarMemoriaTurno} from './tata-conversa.js';
 import {kaiHTML,controlarKai,kaiDaOperacao} from './tata-kai.js';
+import {real as relogioReal} from './relogio-leitura.js';
 
 const ROTULO={fato:'Agora',estimativa:'Estimativa',previsao:'Previsão',acao:'Fazer',limite:'Limite'};
 const SETOR={delivery:'Delivery',producao:'Produção',salao:'Salão',gerencia:'Gerência'};
@@ -80,7 +81,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   return true;
  }
  function calcular(){
-  const s=setor(),now=agora??Date.now();let estados=null;try{estados=assistant?.estados?.()??null}catch{}
+  const s=setor(),now=agora??relogioReal();let estados=null;try{estados=assistant?.estados?.()??null}catch{}
   pan=panorama(fresca?leitura:{observed_at:leitura?.observed_at},now,{estados,setor:s,previsaoDia:prev,reservasDia:resv,memoria});sint=sintese(pan);
  }
  // Kai: o estado da operação manda; transitórios (conferir, orientar, concluir) duram pouco e nunca escondem piora.
@@ -125,7 +126,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  async function buscarPrevisao(){
   if(prevBusy||Date.now()-prevEm<PREVISAO_MS)return;prevBusy=true;if(dlg?.open){desenharTopo();kai()}
   try{const r=await fetcher('/api/previsao-diaria',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(7000)});
-   if(r.ok){const j=await r.json();prev=previsaoDoDia(j,Date.now());resv=reservasDoDia(j,Date.now())}else{prev=null;resv=null}prevEm=Date.now()}catch{prev=null;resv=null;prevEm=Date.now()-PREVISAO_MS+60_000}
+   if(r.ok){const j=await r.json();prev=previsaoDoDia(j,relogioReal());resv=reservasDoDia(j,relogioReal())}else{prev=null;resv=null}prevEm=Date.now()}catch{prev=null;resv=null;prevEm=Date.now()-PREVISAO_MS+60_000}
   finally{prevBusy=false}
   calcular();if(dlg?.open)desenhar(false);else kai();
  }

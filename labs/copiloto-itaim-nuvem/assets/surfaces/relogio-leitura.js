@@ -10,8 +10,24 @@
 //  - avaliado_em    : instante em que a tela julga a validade dos blocos (a "lente": captura + 5 s, nunca depois do real).
 //
 // Só o código do produto lê `agora()`; bibliotecas e o navegador seguem vendo o Date.now verdadeiro.
-let lente = null;
-export function agora() { return lente ?? Date.now(); }
+//
+// Hora do servidor (revisão 10/12-al). A validade da leitura não pode depender do relógio do aparelho: o touch do delivery
+// com o relógio atrasado via "Delivery sem leitura" enquanto o celular, com a mesma leitura, via "Lendo" (César, 09/12).
+// Cada leitura da própria origem traz o cabeçalho Date do servidor; a diferença medida (com metade do tempo de ida e volta)
+// corrige o relógio do aparelho. Até 2 s de diferença nada muda (o aparelho de relógio certo fica exatamente como antes).
+let lente = null, desvio = 0;
+export const DESVIO_MIN_MS = 2000;
+export function real() { return Date.now() + desvio; }
+export function desvioDoAparelho() { return desvio; }
+export function acertarPeloServidor(resp, t0, t1) {
+  try {
+    const d = Date.parse(resp?.headers?.get?.('Date') ?? '');
+    if (!Number.isFinite(d) || !Number.isFinite(t0) || !Number.isFinite(t1) || t1 < t0 || t1 - t0 > 15000) return;
+    const est = d + 500 - (t0 + t1) / 2; // Date tem resolução de 1 s (truncada): +500 ms centra o erro
+    desvio = Math.abs(est) > DESVIO_MIN_MS ? Math.round(est) : 0;
+  } catch { /* sem cabeçalho legível: mantém a última medida */ }
+}
+export function agora() { return lente ?? real(); }
 export function avaliadoEm() { return lente; }
 export function comLente(t, fn) {
   const anterior = lente;
