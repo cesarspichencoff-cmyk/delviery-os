@@ -97,7 +97,7 @@ export function modeloExpedicao(v, now = __agoraLeitura()) {
   return {
     capturado_em: cap,
     fontes: {motoboys: m?.source_at ?? null, producao: p?.source_at ?? null, gestor: g?.source_at ?? null, rota_propria: rotaPropria?.observed_at ?? null},
-    resumo: g ? {preparo:g.preparo, prontos:g.prontos, rota:g.rota, chegada:g.chegada} : null,
+    resumo: g ? {preparo:g.preparo, prontos:g.prontos, rota:g.rota, aceite:g.aceite, ativos:g.preparo + g.prontos + g.rota + g.aceite, chegada:g.chegada} : null,
     agir, naLoja, prontos, conferir, atrasados, gargalos,
     rota: {proprias: rotaPropria ? rotaPropria.trips : null, ifood: g ? g.rota : null},
   };
@@ -110,7 +110,7 @@ export function expedicaoAgoraView(v, now = __agoraLeitura()) {
   const x = modeloExpedicao(v, now);
   if (!x) return '<section class="real-card" data-expedicao><h2>Expedição agora</h2><p>Sem leitura atual do Itaim.</p></section>';
   const f = x.fontes, metric = (l, n) => '<div class="refino-metric"><small>' + esc(l) + '</small><strong>' + esc(n ?? '—') + '</strong></div>';
-  const resumo = x.resumo ? '<div class="refino-metrics">' + metric('Em preparo', x.resumo.preparo) + metric('Prontos', x.resumo.prontos) + metric('Em rota', x.resumo.rota) + metric('Com entregador na loja', x.resumo.chegada) + '</div>' : '<p>Contagens do Gestor sem leitura agora.</p>';
+  const resumo = x.resumo ? '<div class="refino-metrics">' + metric('Em preparo', x.resumo.preparo) + metric('Prontos', x.resumo.prontos) + metric('Em rota', x.resumo.rota) + metric('Com entregador na loja', x.resumo.chegada) + '</div><p class="agora-ativos" data-ativos-gestor="' + esc(x.resumo.ativos) + '"><small>Ativos no Gestor: <b>' + esc(x.resumo.ativos) + '</b>' + (x.resumo.aceite ? ' · inclui ' + esc(x.resumo.aceite) + ' aguardando aceite' : '') + '</small></p>' : '<p>Contagens do Gestor sem leitura agora.</p>';
   const semMotoboys = f.motoboys === null ? '<p>TV de motoboys do Gestor sem leitura agora: sem como dizer quem está na loja.</p>' : '';
   const propria = x.rota.proprias === null ? '<p>Entregas próprias: sem leitura agora.</p>'
     : x.rota.proprias.length ? '<ul class="exp-lista">' + x.rota.proprias.map(tr => '<li><b>' + esc(tr.rider || 'Motoboy') + '</b> · ' + esc(ESTADO_VIAGEM[tr.state] ?? 'estado a conferir') + ' · ' + esc(tr.stops) + ' parada(s), ' + esc(tr.delivered) + ' entregue(s)</li>').join('') + '</ul>'

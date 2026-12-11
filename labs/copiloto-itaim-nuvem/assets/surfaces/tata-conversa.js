@@ -18,6 +18,7 @@ import {inteligenciaMedias,PRACAS} from './inteligencia-medias.js';
 import {turnoSignals} from './turno-alertas.js';
 import {modeloSetorial} from './previsao-intradiaria.js';
 import {estadoDelivery} from './janela-delivery.js';
+import {pedidosDoDia} from './resumo-dia-agora.js';
 
 // setores: onde a pergunta aparece na lista. Qualquer pergunta escrita é respondida com o que a sessão já recebe.
 // curto: o rótulo do atalho (sugestão); texto: a pergunta inteira, que vira o título da resposta.
@@ -140,6 +141,8 @@ export function panorama(v,now=__agoraLeitura(),{estados=null,setor='producao',p
  const setorial=s=>{try{const m=modeloSetorial(v,s,{agora:now});return m&&m.rows.length?m:null}catch{return null}};
  const hoje=diaSP(now),gd=v.gestor_daily,od=v.operational_daily,sl=v.salao;
  const gestorDia=gd?.day===hoje&&Number.isSafeInteger(gd.total)&&gd.total>=0?{almoco:gd.lunch??null,jantar:gd.dinner??null,total:gd.total}:null;
+ // 11/12 contagem única: Pedidos do dia = Gestor (iFood) + App + Celular, pela mesma regra do Resumo do dia; Teknisa fica como conferência.
+ if(gestorDia){const u=pedidosDoDia(v,now);if(u){gestorDia.fora=u.fora;gestorDia.app=u.app;gestorDia.celular=u.celular;gestorDia.unificado=u.total;gestorDia.completo=u.completo}}
  const embalagensDia=od?.day===hoje&&Array.isArray(od.packaging)&&Number.isSafeInteger(od.known_orders)?{pedidos:od.known_orders,itens:[...od.packaging].filter(x=>typeof x?.code==='string'&&Number.isSafeInteger(x.quantity)&&x.quantity>0).sort((a,b)=>b.quantity-a.quantity)}:null;
  const salao=typeof sl?.status==='string'&&sl.status.startsWith('OBSERVED')&&Array.isArray(sl.mesas)?{mesas:sl.mesas.length,pessoas:sl.mesas.reduce((n,m)=>n+(Number.isSafeInteger(m?.pessoas)?m.pessoas:0),0)}:null;
  // Q-046 (09/12-y): o resumo do chat do Gestor que o caixa manda (contagens, espera, código iFood ligado pelo Gestor).
@@ -423,7 +426,7 @@ const R={
    if(at||es)out.push(fato((s<=3?'Entrada e saída no mesmo ritmo nos últimos 30 min':'Entrou mais do que ficou pronto ('+f.entradas[30]+' e '+f.saidas[30]+')')+', mas a produção está atrasada: '+[at?plural(at,'pedido além do prazo','pedidos além do prazo'):null,es?plural(es,'entregador esperando pedido','entregadores esperando pedido'):null].filter(Boolean).join(' e ')+'.'));
    else if(s>=4)out.push(fato('Entrou mais do que ficou pronto ('+f.entradas[30]+' e '+f.saidas[30]+'), ainda sem atraso: vale acompanhar a fila.'));
    else out.push(fato('Entrada e saída próximas: a produção está acompanhando a demanda.'))}
-  if(pan.gestorDia)out.push(fato('Hoje no Gestor: '+(pan.gestorDia.almoco??'—')+' pedidos no almoço e '+(pan.gestorDia.jantar??'—')+' no jantar até agora (contagem parcial).'));
+  if(pan.gestorDia){const g=pan.gestorDia;out.push(fato('Hoje no Gestor: '+(g.almoco??'—')+' pedidos no almoço e '+(g.jantar??'—')+' no jantar até agora (contagem parcial).'+(Number.isSafeInteger(g.unificado)?' Pedidos do dia no Delivery: '+g.unificado+(g.completo?' (iFood '+g.total+', App '+g.app+', Celular '+g.celular+')':' (só iFood, App e Celular sem leitura agora)')+'.':'')))}
   const pd=pan.previsaoDia;if(pd?.delivery)out.push(previsao('Previsão do dia para o delivery: ~'+Math.round(pd.delivery.total)+' itens (modelo '+pd.modelo+'). É do dia inteiro: não vira meta por hora.'));
   const r30=pan.ref.delivery?.rows.find(r=>r.id==='30');if(r30&&Number.isFinite(r30.d))out.push(previsao('Referência histórica para '+r30.start+'–'+r30.end+': ~'+Math.round(r30.d)+' pedidos de delivery.'));
   out.push(limite('Contagem pelos pedidos do iFood vistos nesta leitura; cancelados ficam de fora. Salão e app da casa não entram.'));

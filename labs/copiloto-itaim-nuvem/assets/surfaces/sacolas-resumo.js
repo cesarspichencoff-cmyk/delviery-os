@@ -10,6 +10,7 @@ import {agora as __agoraLeitura} from './relogio-leitura.js';
 // previsão é instável, mas não diz qual está certa.
 import {regraDeVolumes} from './volumes-academia-v124.js';
 import {adviceByRevision} from './embalagem-advice-ui.js';
+import {validGestorStatus} from './gestor-status-native.contract.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 /** Contagens das duas previsões e onde divergem. Exportado para teste. */
@@ -32,7 +33,10 @@ export function resumoSacolas(v,now=__agoraLeitura()){
    const diverge=r.group==='MULTIPLE_RULE'?nEncaixe<nRegra:nEncaixe!==nRegra;
    if(diverge){divergem++;if(exemplos.length<5)exemplos.push({codigo:o.codigo_curto??null,regra:r.group==='MULTIPLE_RULE'?'mínimo '+nRegra:String(nRegra),encaixe:a.sizes.join(' + ')})}}
  }
- return {ativos:ativos.length,regra,encaixe,comparaveis,divergem,exemplos,separacao_simula_2_ou_mais:separacaoSimula2,confirmados:null};
+ // Regra única (11/12): "ativos" oficiais vêm só do Gestor (preparo + prontos + rota + aguardando aceite). A lista do
+ // leitor só traz o estado do Gestor quando é encerramento; o que sobra aqui é "sem encerramento registrado", não ativo.
+ const g=validGestorStatus(v?.gestor_status,v?.observed_at,now)?v.gestor_status:null;
+ return {ativos:ativos.length,ativos_gestor:g?g.preparo+g.prontos+g.rota+g.aceite:null,regra,encaixe,comparaveis,divergem,exemplos,separacao_simula_2_ou_mais:separacaoSimula2,confirmados:null};
 }
 
 const linha=(rotulo,n)=>n?'<li>'+esc(rotulo)+': <strong>'+esc(n)+'</strong></li>':'';
@@ -42,7 +46,7 @@ export function sacolasResumoView(v,now=__agoraLeitura(),confirmadas=null){
  const r=x.regra,e=x.encaixe;
  return '<section class="real-card" data-sacolas-resumo><h2>Sacolas · só previsão</h2>'
   +(confirmadas instanceof Map&&confirmadas.size?'<p data-sacolas-confirmado><strong>Confirmado pela equipe hoje: '+esc(confirmadas.size)+' '+(confirmadas.size===1?'pedido':'pedidos')+'</strong> (aviso de sacolas enviado pelo canal do caixa): '+[...confirmadas].slice(-8).map(([c,n])=>'#'+esc(c)+' · '+esc(n)+' sacolas').join(' · ')+'. Os demais seguem só previsão.</p>':'<p data-sacolas-confirmado><strong>Confirmado na montagem: sem registro.</strong> A contagem física das sacolas não chega ao sistema; tudo abaixo é previsão para conferir na bancada. Conferiu? Use “Avisar sacolas” acima: o aviso confirmado passa a contar aqui.</p>')
-  +'<h3>Previsão pela regra de montagem · '+esc(x.ativos)+' pedidos ativos</h3><ul>'
+  +'<p data-ativos-gestor="'+esc(x.ativos_gestor??'')+'"><strong>Ativos no Gestor: '+(x.ativos_gestor===null?'sem leitura agora':esc(x.ativos_gestor))+'.</strong> A previsão abaixo usa a lista do leitor: '+esc(x.ativos)+' pedidos sem encerramento registrado'+(x.ativos_gestor!==null&&x.ativos>x.ativos_gestor?', '+esc(x.ativos-x.ativos_gestor)+' a mais que o Gestor, a conferir':'')+'.</p>'+'<h3>Previsão pela regra de montagem · '+esc(x.ativos)+' pedidos da lista do leitor</h3><ul>'
   +linha('1 sacola',r.uma)+linha('2 ou mais sacolas (latas ou garrafas)',r.duas_ou_mais)+(r.separacao?'<li>Quente e frio separados dentro da sacola, sacolas externas a medir no balcão: <strong>'+esc(r.separacao)+'</strong>'+(x.separacao_simula_2_ou_mais?' · o encaixe simula 2 ou mais sacolas em '+esc(x.separacao_simula_2_ou_mais):'')+'</li>':'')+linha('Regras divergentes',r.divergentes)+linha('Sem regra aplicável',r.sem_regra)+'</ul>'
   +'<h3>Encaixe simulado das caixas</h3><ul>'
   +linha('Simulação consistente',e.consistente)+linha('Regra de referência confirmada pelo César',e.referencia)+linha('Encaixe a conferir',e.conferir)+linha('Dados incompletos',e.incompleto)+linha('Sem simulação',e.sem_simulacao)+'</ul>'
