@@ -100,8 +100,10 @@ const medir=()=>{const d=document.getElementById('tata-conversa');if(!d)return n
    t(nome+': "Como a Tatá sabe" abre e mostra as fontes desta leitura, com alvos ≥ 48 px e texto ≥ 14 px', dc.como?.aberto&&dc.como.fontesVisiveis&&!dc.peq.length&&!dc.menores.length,{como:dc.como,peq:dc.peq,menores:dc.menores.slice(0,6)});
    await foto('como-sabe');
    // Pergunta sugerida.
-   const s0=d.sugestoes[0];await page.click('[data-c=sugestoes] [data-q='+s0+']');await page.waitForTimeout(250);d=await page.evaluate(medir);
-   t(nome+': pergunta sugerida responde e sai das sugestões', d.pressionada===s0&&d.tipos.length>0&&!d.sugestoes.includes(s0)&&d.sugestoes.length===4,d);
+   // 11/12 (César, toque fluido): a pergunta tocada fica no mesmo lugar, só marcada; as outras não andam.
+   const s0=d.sugestoes[0],antes=d.sugestoes.join();await page.click('[data-c=sugestoes] [data-q='+s0+']');await page.waitForTimeout(250);d=await page.evaluate(medir);
+   const marcada=await page.evaluate(()=>[...document.querySelectorAll('[data-c=sugestoes] [data-q][aria-pressed=true]')].map(b=>b.dataset.q));
+   t(nome+': pergunta sugerida responde, fica no mesmo lugar e marcada', d.pressionada===s0&&d.tipos.length>0&&d.sugestoes.join()===antes&&marcada.join()===s0,{d,marcada});
    // Todas as perguntas.
    await page.click('#tata-conversa summary');await page.waitForTimeout(200);
    await page.click('nav [data-q=antecipar]');await page.waitForTimeout(400);d=await page.evaluate(medir);

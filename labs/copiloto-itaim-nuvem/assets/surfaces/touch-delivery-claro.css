@@ -240,6 +240,7 @@ body.ds[data-estacao=touch-delivery] .turno-sinal>summary{color:#0c1711}
 body.ds[data-estacao=touch-delivery] .turno-sinal>summary b{background:#f5f1e9;border:1px solid #aca8a0;color:#505c55}
 body.ds[data-estacao=touch-delivery] .turno-sinal[data-ativo]>summary b{background:#07120c;border-color:#07120c;color:#efebe3}
 body.ds[data-estacao=touch-delivery] .turno-sinal[data-sinal=pronto-parado][data-ativo]>summary b,body.ds[data-estacao=touch-delivery] .turno-sinal[data-sinal=preparo-longo][data-ativo]>summary b,body.ds[data-estacao=touch-delivery] .turno-sinal[data-sinal=motoboy-esperando][data-ativo]>summary b{background:#452f05;border-color:#452f05}
+body.ds[data-estacao=touch-delivery] .turno-sinal[open]>summary b{outline:3px solid #452f05}
 body.ds[data-estacao=touch-delivery] .turno-sinal__corpo{border-top:1px solid #bfbbb3}
 body.ds[data-estacao=touch-delivery] .turno-sinal__corpo small{color:#2d3832}
 body.ds[data-estacao=touch-delivery] .turno-alertas>small{color:#2d3832}
@@ -352,6 +353,7 @@ body.ds[data-estacao=touch-delivery] #pronto-rapido [data-r84] input:focus-visib
 body.ds[data-estacao=touch-delivery] #pronto-rapido [data-r84] button{border:1px solid #033905;color:#06100a}
 body.ds[data-estacao=touch-delivery] #pronto-rapido [data-r84] button[data-r84-ready],body.ds[data-estacao=touch-delivery] #pronto-rapido [data-r84] button[data-r84-confirm]{background:#033905;color:#f4f0e7}
 body.ds[data-estacao=touch-delivery] #pronto-rapido [data-r84] [data-r84-status]{color:#29331c}
+body.ds[data-estacao=touch-delivery] #tata-conversa .tata-painel__sugestoes button[aria-pressed=true]{background:#06110b;border-color:#06110b;color:#f0ece3}
 /* ← surfaces/motoboy-andons.css */
 body.ds[data-estacao=touch-delivery] .painel-motoboys .pm-andon{border:1px solid #644708;background:#f9f6ee;color:#06100a}
 body.ds[data-estacao=touch-delivery] .painel-motoboys .pm-andon__grupo h3{color:#221600}

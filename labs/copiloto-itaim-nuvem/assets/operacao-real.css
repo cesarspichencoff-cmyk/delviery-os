@@ -442,14 +442,22 @@ body.ds>main.org .turno-alertas{padding:14px 14px 10px}
 body.ds>main.org .turno-alertas h2{font-size:20px;margin:0 0 10px}
 .turno-sinais{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 4px}
 .turno-sinal{flex:0 1 auto}
-.turno-sinal[open]{flex-basis:100%;order:0}
+.turno-sinais__detalhe>.turno-sinal__corpo{display:none}
+.turno-alertas:has(#turno-sinal-preparo-longo[open]) .turno-sinal__corpo[data-de=preparo-longo]{display:block}
+.turno-alertas:has(#turno-sinal-so-quentes[open]) .turno-sinal__corpo[data-de=so-quentes]{display:block}
+.turno-alertas:has(#turno-sinal-quentes-enrolados[open]) .turno-sinal__corpo[data-de=quentes-enrolados]{display:block}
+.turno-alertas:has(#turno-sinal-item-unico[open]) .turno-sinal__corpo[data-de=item-unico]{display:block}
+.turno-alertas:has(#turno-sinal-pronto-parado[open]) .turno-sinal__corpo[data-de=pronto-parado]{display:block}
+.turno-alertas:has(#turno-sinal-sacolas[open]) .turno-sinal__corpo[data-de=sacolas]{display:block}
+.turno-alertas:has(#turno-sinal-motoboy-esperando[open]) .turno-sinal__corpo[data-de=motoboy-esperando]{display:block}
+.turno-alertas:has(#turno-sinal-mensagens[open]) .turno-sinal__corpo[data-de=mensagens]{display:block}
 .turno-sinal>summary{list-style:none;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:76px;max-width:104px;min-height:48px;padding:4px;text-align:center;font-size:12px;line-height:1.15;color:#d9dfd6}
 .turno-sinal>summary::-webkit-details-marker{display:none}
 .turno-sinal>summary b{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#1c2620;border:1px solid #3d4b40;color:#8d988c;font:700 19px/1 system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
 .turno-sinal[data-ativo]>summary b{background:#eae5d9;border-color:#eae5d9;color:#14140f}
 .turno-sinal[data-sinal=pronto-parado][data-ativo]>summary b,.turno-sinal[data-sinal=preparo-longo][data-ativo]>summary b,.turno-sinal[data-sinal=motoboy-esperando][data-ativo]>summary b{background:#f0b44c;border-color:#f0b44c}
-.turno-sinal[open]>summary{flex-direction:row;max-width:none;gap:10px;font-size:14px}
-.turno-sinal__corpo{padding:6px 4px 10px;border-top:1px solid #303a32}
+.turno-sinal[open]>summary b{outline:3px solid #f0b44c;outline-offset:3px}.turno-sinal[open]>summary span{text-decoration:underline;text-underline-offset:3px}
+.turno-sinal__corpo{margin-top:8px;padding:8px 4px 10px;border-top:1px solid #303a32}.turno-sinal__corpo h3{margin:0 0 4px;font-size:16px}
 .turno-sinal__corpo ul{margin:6px 0;padding-left:18px}.turno-sinal__corpo li{margin:4px 0;line-height:1.35}
 .turno-sinal__corpo small{display:block;color:#b8c1b6}
 .turno-alertas>small{display:block;margin-top:8px;color:#b8c1b6}
@@ -767,3 +775,14 @@ body.ds .mural-aviso.mural-aviso p,body.ds .mural-aviso.mural-aviso b{color:#1c2
 #pronto-rapido [data-r84] .r84-sacolas{display:inline-flex;align-items:center;gap:8px}
 #pronto-rapido [data-r84] [data-r84-status]{flex-basis:100%;margin:0;color:#bfcbb2;font-size:14px}
 #pronto-rapido [data-r84] [data-r84-status]:empty{display:none}
+/* Toque fluido (11/12): pergunta rápida tocada fica marcada no lugar; com o teclado na tela (área visível baixa) o topo
+   da Tatá encolhe e rola por dentro, para o campo de pergunta e as perguntas rápidas continuarem à vista. */
+#tata-conversa .tata-painel__sugestoes button[aria-pressed=true]{background:#d6eedd;border-color:#d6eedd;color:#0e1512}
+@media (max-height:560px){
+ #tata-conversa .tata-painel__topo{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+ #tata-conversa .tata-painel__sinais,#tata-conversa .tata-painel__fila{display:none}
+ #tata-conversa .tata-painel__sugestoes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+ #tata-conversa .tata-painel__sugestoes button{flex:0 0 auto}
+}
+/* 11/12: sem pronto por voz nem formulário de pronto, o cartão vazio some (não ocupa a tela à toa). */
+#pronto-rapido:not(:has(>:not([hidden]))){display:none}

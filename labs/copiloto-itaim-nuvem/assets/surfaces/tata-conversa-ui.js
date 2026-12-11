@@ -74,7 +74,7 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
   // Toque fora do painel (no fundo escurecido) fecha; um toque num vão do próprio painel não.
   dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()});
   dlg.addEventListener('close',()=>{btn.setAttribute('aria-expanded','false');btn.focus?.()});
-  const perguntar=(id,texto=null)=>{pergunta=id;livre=texto;desenhar(true);sug=sugestoes(pan??{semLeitura:true},pergunta);desenharSugestoes();q('[data-c=corpo]').scrollTop=0};
+  const perguntar=(id,texto=null)=>{pergunta=id;livre=texto;desenhar(true);if(!sug.length)sug=sugestoes(pan??{semLeitura:true},pergunta);desenharSugestoes();q('[data-c=corpo]').scrollTop=0};
   dlg.addEventListener('click',e=>{const b=e.target.closest?.('[data-q]');if(b&&dlg.contains(b)){q('#tata-conversa-texto').value='';perguntar(b.dataset.q)}});
   dlg.addEventListener('click',e=>{const b=e.target.closest?.('[data-p]');if(!b||!dlg.contains(b))return;const p=sint?.problemas?.[Number(b.dataset.p)];if(!p)return;q('#tata-conversa-texto').value='';perguntar('ponto:'+p.id)});
   q('[data-c=livre]').addEventListener('submit',e=>{e.preventDefault();const i=q('#tata-conversa-texto'),t=i.value.trim();if(t){perguntar(t,t);i.value=''}});
@@ -109,7 +109,8 @@ export function ligarConversa({assistant=null,setor=()=>'producao',fetcher=(...a
  }
  function desenharSugestoes(){
   por('[data-c=sugestoes]',sug.map(id=>(p=>'<button type="button" data-q="'+id+'" title="'+esc(p.texto)+'" aria-label="'+esc(p.texto)+'">'+esc(p.curto)+'</button>')(PERGUNTAS.find(p=>p.id===id))).join(''),'sug');
-  for(const b of dlg.querySelectorAll('nav [data-q]')){const on=String(b.dataset.q===pergunta);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
+  // Toque fluido (11/12): as perguntas rápidas não trocam de lugar quando tocadas; a tocada só fica marcada.
+  for(const b of dlg.querySelectorAll('nav [data-q],[data-c=sugestoes] [data-q]')){const on=String(b.dataset.q===pergunta);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
  }
  function desenhar(forcar){
   if(!dlg)return;if(!pan)calcular();

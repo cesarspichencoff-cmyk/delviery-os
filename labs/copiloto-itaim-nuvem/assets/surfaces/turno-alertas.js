@@ -32,6 +32,10 @@ export function attentionStrip(v,now=__agoraLeitura()){
  const s=turnoSignals(v,now);
  if(!s)return '<section class="real-card turno-alertas" data-turno-sinais><h2>Sinais do turno</h2><p>Sem leitura atual do Itaim.</p></section>';
  const bubble=(x,i)=>{const n=x.local?x.count:x.list?.length;const body=x.local?(n===null?'<p>Sem leitura recente do chat agora; isso não significa que não haja mensagem. Confira no Gestor.</p>':'')+'<a href="#/copiloto?unidade=ITAIM&amp;menu=atendimento">Abrir atendimento</a>':x.list===null?'<p>Fonte deste sinal sem leitura agora.</p>':x.list.length?'<ul>'+x.list.slice(0,30).map(y=>'<li><b>'+esc(y.id)+'</b> · '+esc(y.detail)+'</li>').join('')+'</ul>'+(x.list.length>30?'<p>Mais '+(x.list.length-30)+' no relatório de impressão.</p>':''):'<p>Nenhum agora.</p>';
-  return '<details class="turno-sinal" id="turno-sinal-'+esc(x.id)+'" data-sinal="'+esc(x.id)+'"'+(n?' data-ativo':'')+'><summary><b>'+esc(n??'—')+'</b><span>'+esc(x.label)+'</span></summary><div class="turno-sinal__corpo">'+(x.hint?'<small>'+esc(x.hint)+'</small>':'')+body+'</div></details>'};
- return '<section class="real-card turno-alertas" data-turno-sinais><h2>Sinais do turno</h2><div class="turno-sinais">'+s.map(bubble).join('')+'</div><small>Ordem do fluxo: preparo → montagem → saída. Pedidos observados no Itaim nesta leitura.</small></section>';
+  // Toque fluido (11/12): a bolinha só abre/fecha; o detalhe fica num painel EMBAIXO da fileira (mostrado pelo CSS
+  // com :has), então nenhuma bolinha muda de lugar. name= deixa uma aberta por vez.
+  return {bolinha:'<details class="turno-sinal" name="turno-sinal" id="turno-sinal-'+esc(x.id)+'" data-sinal="'+esc(x.id)+'"'+(n?' data-ativo':'')+'><summary><b>'+esc(n??'—')+'</b><span>'+esc(x.label)+'</span></summary></details>',
+   corpo:'<div class="turno-sinal__corpo" data-de="'+esc(x.id)+'"><h3>'+esc(x.label)+'</h3>'+(x.hint?'<small>'+esc(x.hint)+'</small>':'')+body+'</div>'}};
+ const b=s.map(bubble);
+ return '<section class="real-card turno-alertas" data-turno-sinais><h2>Sinais do turno</h2><div class="turno-sinais">'+b.map(x=>x.bolinha).join('')+'</div><div class="turno-sinais__detalhe">'+b.map(x=>x.corpo).join('')+'</div><small>Toque numa bolinha para ver os pedidos. Ordem do fluxo: preparo → montagem → saída.</small></section>';
 }
