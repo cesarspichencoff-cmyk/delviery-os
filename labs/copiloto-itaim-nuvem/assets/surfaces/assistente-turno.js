@@ -94,7 +94,8 @@ export function createAssistant({ciclo=criarMemoriaCiclo(),setor=()=>null}={}){
     if((s.segura[c.kind]??0)>now)return visto!==undefined&&c.degrau>=visto+2; // atenção segurada: só se piorou 2 degraus
     return true});
    pendentes=vivos.length;
-   if(shown){const ainda=vivos.find(c=>c.key===shown.key);if(!ainda){hide()}else if(NIVEL[vivos[0].nivel]<NIVEL[shown.nivel]){hide()}else{const r=document.querySelector('#tata-assistente [data-nivel-rotulo]');if(r)r.textContent=ROTULO[shown.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');return}}
+   // 11/12: o mesmo aviso continua aberto, mas o texto (minutos, degrau, alvo) acompanha a leitura nova.
+   if(shown){const ainda=vivos.find(c=>c.key===shown.key);if(!ainda){hide()}else if(NIVEL[vivos[0].nivel]<NIVEL[shown.nivel]){hide()}else{const r=document.querySelector('#tata-assistente [data-nivel-rotulo]');if(r)r.textContent=ROTULO[shown.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');Object.assign(shown,ainda);const t=document.querySelector('#tata-assistente p');if(t&&t.textContent!==shown.text)t.textContent=shown.text;return}}
    if(vivos[0])show(vivos[0],now);
   },
   clear(){hide()},
