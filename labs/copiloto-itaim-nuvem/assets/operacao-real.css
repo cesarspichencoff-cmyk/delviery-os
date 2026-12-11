@@ -747,13 +747,13 @@ body.ds .mural-aviso.mural-aviso p,body.ds .mural-aviso.mural-aviso b{color:#1c2
 
 /* 11/12: formulário rápido do Pronto (r84) na identidade do app. Antes saía com campos e botões brancos do navegador.
    Só aparência: rótulos, campos e botões continuam os mesmos, com a mesma ação. */
-#pronto-rapido [data-r84]{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font:15px/1.4 "Noto Sans",system-ui,-apple-system,sans-serif;color:#f1ebdd}
+#pronto-rapido [data-r84]{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:15px;line-height:1.4;color:#f1ebdd}
 #pronto-rapido [data-r84][hidden]{display:none}
 #pronto-rapido [data-r84] label{color:#bfcbb2;font-size:14px}
-#pronto-rapido [data-r84] input{min-height:44px;padding:6px 10px;border:1px solid #39483d;border-radius:8px;background:#0a0c0b;color:#f1ebdd;font:600 18px/1 "Noto Sans",system-ui,sans-serif;letter-spacing:.08em}
+#pronto-rapido [data-r84] input{min-height:44px;padding:6px 10px;border:1px solid #39483d;border-radius:8px;background:#0a0c0b;color:#f1ebdd;font:inherit;font-size:18px;font-weight:600;letter-spacing:.08em}
 #pronto-rapido [data-r84] #r84-code{width:6.5em}#pronto-rapido [data-r84] #r84-n{width:4em}
 #pronto-rapido [data-r84] input:focus-visible,#pronto-rapido [data-r84] button:focus-visible{outline:2px solid #20f02a;outline-offset:2px}
-#pronto-rapido [data-r84] button{min-height:44px;padding:8px 14px;border:1px solid #20f02a;border-radius:8px;background:transparent;color:#f1ebdd;font:600 15px "Noto Sans",system-ui,sans-serif;cursor:pointer}
+#pronto-rapido [data-r84] button{min-height:44px;padding:8px 14px;border:1px solid #20f02a;border-radius:8px;background:transparent;color:#f1ebdd;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 #pronto-rapido [data-r84] button[data-r84-ready],#pronto-rapido [data-r84] button[data-r84-confirm]{background:#20f02a;color:#0a0c0b}
 #pronto-rapido [data-r84] button[hidden]{display:none}
 #pronto-rapido [data-r84] button:disabled{opacity:.5;cursor:not-allowed}
