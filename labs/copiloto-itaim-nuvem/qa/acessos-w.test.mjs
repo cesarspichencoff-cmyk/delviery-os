@@ -267,6 +267,10 @@ function cenario({ banco = novoBanco(), quem = null, renovado = false, falhar = 
   const rp = await eq.ir("/central/usuarios", { method: "POST", headers: { Origin: ORIG, "Content-Type": "application/x-www-form-urlencoded" }, body: "acao=desativar&alvo=bar" });
   t("equipe não muda acesso (POST → 403, nada gravado)", rp.status === 403 && conta(banco, "bar").status === "active");
   const an = cenario({ banco }); t("anônimo não abre a administração", (await an.ir("/central/usuarios")).status === 303);
+  // 11/12: a tela antiga de pedidos (/usuarios) abre a nova
+  const ru = await c.ir("/usuarios"); t("/usuarios abre a tela nova de usuários", ru.status === 302 && ru.headers.get("Location") === "/central/usuarios");
+  t("anônimo em /usuarios segue para a tela nova, que pede login", (await an.ir("/usuarios")).headers.get("Location") === "/central/usuarios" && (await an.ir("/central/usuarios")).status === 303);
+  t("o envio antigo (/usuarios/revisar) não é redirecionado", (await c.ir("/usuarios/revisar", { method: "POST", headers: { Origin: ORIG, "Content-Type": "application/x-www-form-urlencoded" }, body: "" })).headers.get("Location") !== "/central/usuarios");
 }
 // Kai: a leitura respeita os módulos
 {
