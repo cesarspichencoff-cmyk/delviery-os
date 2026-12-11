@@ -61,7 +61,14 @@ export function createAssistant({ciclo=criarMemoriaCiclo(),setor=()=>null}={}){
  const host=()=>{let el=document.getElementById('tata-assistente');if(!el){el=document.createElement('aside');el.id='tata-assistente';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;document.body.appendChild(el)}return el};
  // O balão nunca cobre a navegação: a página ganha folga embaixo enquanto ele está aberto.
  const folga=on=>{const el=document.getElementById('tata-assistente');document.body.style.paddingBottom=on&&el&&!el.hidden?(el.offsetHeight+24)+'px':''};
- function hide(){clearTimeout(timer);const el=document.getElementById('tata-assistente');if(el){el.hidden=true;el.innerHTML='';delete el.dataset.nivel}shown=null;folga(false)}
+ function hide(){clearTimeout(timer);const el=document.getElementById('tata-assistente');if(el){el.hidden=true;el.innerHTML='';delete el.dataset.nivel;delete el.dataset.recolhido;el.onclick=null;el.onkeydown=null}shown=null;folga(false)}
+ // 11/12: o aviso crítico continua na tela, mas depois de 30 s vira uma faixa fina vermelha que não cobre o conteúdo.
+ // Um toque na faixa abre o aviso de novo, e ele volta a recolher 30 s depois. Os botões Ver e Ok só aparecem aberto.
+ const RECOLHER_CRITICO_MS=30000;
+ function recolher(on){const el=document.getElementById('tata-assistente');if(!el||!shown)return;clearTimeout(timer);
+  if(on){el.dataset.recolhido='';el.tabIndex=0;el.setAttribute('aria-expanded','false');el.setAttribute('aria-label','Aviso crítico. Toque para abrir.')}
+  else{delete el.dataset.recolhido;el.tabIndex=-1;el.setAttribute('aria-expanded','true');el.setAttribute('aria-label','Aviso crítico');const c=shown;timer=setTimeout(()=>{if(shown===c)recolher(true)},RECOLHER_CRITICO_MS)}
+  folga(true)}
  function nota(text){const el=host();el.dataset.nivel='info';el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><p></p>';el.querySelector('p').textContent=text;el.hidden=false;folga(true);clearTimeout(timer);timer=setTimeout(hide,6000)}
  function dismiss(opened,now){if(!shown)return;const c=shown,s=load(now),u=s.uso[c.kind]??={abertos:0,dispensados:0};
   s.seen[c.key]=Math.max(s.seen[c.key]??-1,c.degrau);
@@ -75,13 +82,16 @@ export function createAssistant({ciclo=criarMemoriaCiclo(),setor=()=>null}={}){
   if(alvo.menu==='rua'){location.hash='#/copiloto?unidade=ITAIM&menu=rua';setTimeout(()=>{const el=alvo.code&&document.querySelector('[data-exp-code="'+CSS.escape(alvo.code)+'"]');if(el){el.closest('details')?.setAttribute('open','');el.scrollIntoView({behavior:'smooth',block:'center'})}},400);return}
   if(alvo.menu==='pracas'){location.hash='#/copiloto?unidade=ITAIM&menu=pracas&area='+encodeURIComponent(alvo.area);return}
   const d=alvo.sinal&&document.getElementById('turno-sinal-'+alvo.sinal);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'})}else location.hash='#/copiloto?unidade=ITAIM&menu=agora'}
- function show(c,now){const el=host();shown=c;el.dataset.nivel=c.nivel;
+ function show(c,now){const el=host();shown=c;el.dataset.nivel=c.nivel;delete el.dataset.recolhido;el.onclick=null;el.onkeydown=null;
   el.innerHTML='<img src="icons/tata-simbolo.svg" alt="" width="28" height="28"><div class="tata-assistente__texto"><small data-nivel-rotulo></small><p></p></div><div><button type="button" data-a="ver">Ver</button><button type="button" data-a="ok" aria-label="Dispensar aviso">Ok</button></div>';
   el.querySelector('[data-nivel-rotulo]').textContent=ROTULO[c.nivel]+(pendentes>1?' · mais '+(pendentes-1)+' na fila':'');
   el.querySelector('p').textContent=c.text;el.hidden=false;folga(true);
   el.querySelector('[data-a=ver]').onclick=()=>{const alvo=c.alvo;dismiss(true,__agoraLeitura());irPara(alvo)};
   el.querySelector('[data-a=ok]').onclick=()=>{dismiss(false,__agoraLeitura());if(!shown&&ultimo&&document.getElementById('tata-assistente')?.hidden!==false)api.update(...ultimo)};
-  clearTimeout(timer);if(c.nivel!=='critico')timer=setTimeout(()=>{if(shown===c)hide()},45000)}
+  clearTimeout(timer);if(c.nivel!=='critico')timer=setTimeout(()=>{if(shown===c)hide()},45000);
+  else{el.setAttribute('aria-expanded','true');timer=setTimeout(()=>{if(shown===c)recolher(true)},RECOLHER_CRITICO_MS);
+   el.onclick=e=>{if(el.dataset.recolhido===undefined||e?.target?.closest?.('button'))return;e.preventDefault?.();recolher(false)};
+   el.onkeydown=e=>{if(el.dataset.recolhido!==undefined&&(e.key==='Enter'||e.key===' ')){e.preventDefault?.();recolher(false)}}}}
  return api={
   update(v,now,fresh){
    ultimo=fresh?[v,now,fresh]:null;

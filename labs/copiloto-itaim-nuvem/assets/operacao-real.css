@@ -469,6 +469,13 @@ body[data-leitura=anterior] #real-status::before{content:"LEITURA ANTERIOR · ";
 #tata-assistente small[data-nivel-rotulo]{font:700 11px/1.2 system-ui;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
 #tata-assistente[data-nivel=critico]{border-left:6px solid #b3261e;background:#f4d6cc}
 #tata-assistente[data-nivel=atencao]{border-left:6px solid #b97800}
+/* 11/12: aviso crítico recolhido depois de 30 s: faixa fina vermelha, uma linha, toque para abrir. */
+#tata-assistente[data-nivel=critico][data-recolhido]{align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:0;border-radius:999px;background:#b3261e;color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#tata-assistente[data-recolhido]>img,#tata-assistente[data-recolhido]>div:not(.tata-assistente__texto){display:none}
+#tata-assistente[data-recolhido] .tata-assistente__texto{flex-direction:row;align-items:center;gap:8px;min-width:0}
+#tata-assistente[data-recolhido] small[data-nivel-rotulo]{opacity:1;white-space:nowrap}
+#tata-assistente[data-recolhido] p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#tata-assistente[data-recolhido]:focus-visible{outline:3px solid #20f02a;outline-offset:2px}
 .expedicao-agora .exp-lista{list-style:none;padding:0;margin:6px 0 12px}
 .expedicao-agora .exp-lista li{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.04);border-left:4px solid transparent}
 .expedicao-agora .exp-lista li[data-nivel=critico]{border-left-color:#e0674f;background:rgba(224,103,79,.12)}
