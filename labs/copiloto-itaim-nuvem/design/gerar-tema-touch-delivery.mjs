@@ -14,7 +14,7 @@ export const FOLHAS = ['shared/tokens.css', 'tokens/product-tokens.css', 'tokens
   'surfaces/copiloto-salao-v117.css', 'operacao-real.css', 'surfaces/motoboy-andons.css', 'surfaces/restored-motoboys.css', 'surfaces/kds-sushi-itaim.css',
   'surfaces/sushi-tv-v112.css', 'surfaces/boqueta-quentes-itaim.css', 'surfaces/restored-production.css', 'surfaces/cozinha-tv-v112.css',
   'surfaces/restored-workflow.css', 'surfaces/anticipation-r29.css', 'surfaces/refino-20261201/estilo.css'];
-export const ESCOPO = 'body.ds[data-estacao=touch-delivery]';
+export const ESCOPO = 'body.ds[data-estacao=touch-delivery]:not(.real-production-tv)'; // as TVs da cozinha são desenhadas escuras: o tema claro não vale nelas (11/12)
 const FORA = /tata-kai|tata-assistente|\.nvd|@media\s+print/; // o trilho tem versão clara desenhada à mão (navegacao-delivery.css)
 
 // ── cor: sRGB ↔ OKLab ↔ OKLCH ──────────────────────────────────────────────────────────────────────────────────────

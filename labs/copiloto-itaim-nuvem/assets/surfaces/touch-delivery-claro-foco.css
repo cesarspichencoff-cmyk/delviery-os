@@ -36,3 +36,7 @@ body.ds.estacao-touch[data-estacao=touch-delivery]>main.org .menu-itaim .fluxo[d
 body.ds.estacao-touch[data-estacao=touch-delivery]>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-motoboy[open]) a.fluxo__celula[data-no="motoboy"]{background:#e0a25a!important}
 body.ds.estacao-touch[data-estacao=touch-delivery]>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-motoboy[open]) a.fluxo__celula[data-no="motoboy"][data-brilho="critico"]{background:#b5482f!important}
 body.ds.estacao-touch[data-estacao=touch-delivery]>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-motoboy[open]) a.fluxo__celula[data-no="motoboy"][data-brilho="critico"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#fff!important}
+/* 11/12 corrigir tudo: sinais de alerta continuam âmbar no claro, caixas de marcar claras, Atendimento sem moldura solta */
+body.ds.estacao-touch[data-estacao=touch-delivery]:not(.real-production-tv)>main.org :is(.turno-sinal[data-sinal=pronto-parado],.turno-sinal[data-sinal=preparo-longo],.turno-sinal[data-sinal=motoboy-esperando])[data-ativo]>summary b{background:#e0a25a;border-color:#c98a3e;color:#1d1408}
+body.ds.estacao-touch[data-estacao=touch-delivery]:not(.real-production-tv)>main.org :is(input[type=checkbox],input[type=radio]){color-scheme:light;accent-color:#1f5a3a}
+body.ds.estacao-touch[data-estacao=touch-delivery]:not(.real-production-tv)>main.org #real-content>.sac-quiet{border:0;background:transparent;box-shadow:none;padding:8px 0;border-radius:0}

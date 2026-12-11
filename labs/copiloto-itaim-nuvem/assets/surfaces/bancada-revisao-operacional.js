@@ -25,8 +25,8 @@ export function reviewBancada(v,now=__agoraLeitura()){
 }
 export function renderBancadaReview(host,v,now=__agoraLeitura()){
  const data=reviewBancada(v,now),el=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e};
- const opened=new Set([...host.querySelectorAll('details[data-review-group][open]')].map(x=>x.dataset.reviewGroup));host.replaceChildren(el('p','Consulta de apoio: nenhuma confirmação física é registrada nesta tela.'));
- if(!data.available){host.append(el('p','Sem leitura atual conciliada para a Boqueta. Isso não significa fila vazia.'));return}
+ const opened=new Set([...host.querySelectorAll('details[data-review-group][open]')].map(x=>x.dataset.reviewGroup));host.replaceChildren(el('p','Tela só de consulta: o que você conferir aqui não fica registrado.'));
+ if(!data.available){host.append(el('p','Sem leitura da Boqueta agora. Isso não quer dizer que a fila está vazia.'));return}
  host.append(el('p',data.matched.length+' comandas com conteúdo conciliado · '+data.review.length+' para revisão · '+data.excluded+' com evento de pronto/saída/encerramento registrado. Amostra, não fila física.'));
  for(const [name,rows] of [['Conteúdo conciliado por praça',data.matched],['Comandas para revisão',data.review]]){const detail=el('details');detail.dataset.reviewGroup=name;detail.open=opened.has(name);detail.append(el('summary',name+' ('+rows.length+')'));for(const r of rows){const p=el('p'),a=el('a','Comanda '+(r.code??'sem código'));a.href='#/copiloto?unidade=ITAIM&menu=delivery&ref='+encodeURIComponent(r.ref);p.append(a,document.createTextNode(' · revisão '+r.revision.slice(0,8)+' · '+(r.parts.length?r.parts.map(p=>p.label+' '+p.quantity).join(' / ')+(r.mappingComplete?'':' · mapeamento parcial'):'praças não comprovadas')+' · '+(r.reason==='CONTENT_MATCH_NOT_PHYSICAL'?'conferir componentes e chegada física':'conferir no Gestor')));if(r.notes==='PRESENT_IN_GESTOR'||r.notes==='CHECK_IN_GESTOR'||r.options==='PRESENT_IN_GESTOR')p.append(document.createTextNode(' · conferir observações/opções no original'));detail.append(p)}host.append(detail)}
 }
