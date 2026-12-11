@@ -749,6 +749,56 @@ body.ds.estacao-touch #tata-conversa button,body.ds.estacao-touch #tata-conversa
 body.ds.estacao-touch #tata-conversa .tata-painel__fechar{width:56px;height:56px}
 body.ds.estacao-touch #tata-conversa .tata-painel__campo input,body.ds.estacao-touch #tata-conversa .tata-painel__linha button{min-height:56px;height:56px}
 body.ds.estacao-touch #tata-conversa .tata-painel__linha button{width:56px}
+/* Foco do desenho (César, 11/12): a bolinha que trava o fluxo entra em foco e brilha; o toque abre o que fazer logo abaixo.
+   Âmbar = atenção (atraso, risco, ritmo, fila, pronto parado); vermelho-tijolo = crítico (motoboy na loja, 10 min além do prazo).
+   O brilho respira devagar (2,4 s), não pisca; com "reduzir movimento" fica parado. */
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__praca{position:relative}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__selo{position:relative;z-index:2;display:block;width:max-content;max-width:100%;margin:0 auto -13px;padding:0 10px;height:26px;border-radius:999px;background:#e8704f;color:#160a06;font:600 14px/26px var(--org-interface);white-space:nowrap}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__praca[data-brilho="atencao"] .fluxo__selo{background:#e0a25a}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula[data-brilho]{--brilho:#e0a25a;--brilho-veu:rgba(224,162,90,.2);--brilho-luz:rgba(224,162,90,.42);border:2.5px solid #e0a25a!important;border-style:solid!important;background:radial-gradient(ellipse at 50% 30%,#2b2216,#16120c 80%)!important;animation:fluxo-respira 2.4s ease-in-out infinite;cursor:pointer}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula[data-brilho="critico"]{--brilho:#e8704f;--brilho-veu:rgba(232,112,79,.2);--brilho-luz:rgba(232,112,79,.45);border-color:#e8704f!important;background:radial-gradient(ellipse at 50% 30%,#2f1a13,#190f0b 80%)!important}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula[data-brilho] .fluxo__numero{color:#e0a25a!important}
+body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula[data-brilho="critico"] .fluxo__numero{color:#ef8a6e!important}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__organismo:has(a.fluxo__celula[data-brilho]) a.fluxo__celula:not([data-brilho]){opacity:.55;transition:opacity .3s}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fio[data-intensidade="quente"]{stroke:#e8704f;opacity:1;stroke-width:2.5;stroke-dasharray:5 7;animation:fluxo-corre 1.2s linear infinite}
+@keyframes fluxo-respira{0%,100%{box-shadow:0 0 0 0 transparent,0 0 18px 2px var(--brilho-veu)}50%{box-shadow:0 0 0 10px var(--brilho-veu),0 0 38px 8px var(--brilho-luz)}}
+@keyframes fluxo-corre{to{stroke-dashoffset:-24}}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-combinados[open]) a.fluxo__celula[data-no="combinados"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-duplas[open]) a.fluxo__celula[data-no="duplas"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-enrolados[open]) a.fluxo__celula[data-no="enrolados"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-enrolados_quentes[open]) a.fluxo__celula[data-no="enrolados_quentes"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-cozinha_quentes[open]) a.fluxo__celula[data-no="cozinha_quentes"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-prontos[open]) a.fluxo__celula[data-no="prontos"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-motoboy[open]) a.fluxo__celula[data-no="motoboy"]{background:#e0a25a!important;transform:scale(1.05)}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-combinados[open]) a.fluxo__celula[data-no="combinados"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-duplas[open]) a.fluxo__celula[data-no="duplas"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-enrolados[open]) a.fluxo__celula[data-no="enrolados"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-enrolados_quentes[open]) a.fluxo__celula[data-no="enrolados_quentes"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-cozinha_quentes[open]) a.fluxo__celula[data-no="cozinha_quentes"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-prontos[open]) a.fluxo__celula[data-no="prontos"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-motoboy[open]) a.fluxo__celula[data-no="motoboy"][data-brilho="critico"]{background:#e8704f!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-combinados[open]) a.fluxo__celula[data-no="combinados"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-duplas[open]) a.fluxo__celula[data-no="duplas"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-enrolados[open]) a.fluxo__celula[data-no="enrolados"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-enrolados_quentes[open]) a.fluxo__celula[data-no="enrolados_quentes"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-cozinha_quentes[open]) a.fluxo__celula[data-no="cozinha_quentes"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-prontos[open]) a.fluxo__celula[data-no="prontos"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+body.ds>main.org .menu-itaim .fluxo[data-observacao-real]:has(#fluxo-foco-motoboy[open]) a.fluxo__celula[data-no="motoboy"] :is(.fluxo__nome,.fluxo__numero,.fluxo__unidade,.fluxo__nota){color:#160a06!important}
+
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acoes{margin:12px 6px 4px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao:not([open]){display:none}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao{border-left:6px solid #e0a25a;border-radius:14px;background:#141c16;padding:16px 20px;color:#f1ebdd}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao[data-nivel="critico"]{border-left-color:#e8704f}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao>summary{list-style:none;display:block;margin:0 0 6px;font:500 20px/1.2 var(--org-serifa)!important;color:#f1ebdd;cursor:pointer}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao>summary::-webkit-details-marker{display:none}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao p{margin:4px 0;font:400 16px/1.4 var(--org-interface);color:#d6d0c2}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao p b{font-weight:600;color:#f1ebdd}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao small{display:block;margin-top:6px;font:500 14px/1.35 var(--org-interface);color:#a8b1a5}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao-botoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao-botoes a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;background:#f1ebdd;color:#0b1a11;font:600 16px var(--org-interface);text-decoration:none}
+body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__acao-botoes a[data-secundario]{background:#141c16;color:#f1ebdd;box-shadow:inset 0 0 0 1.5px #8a968c}
+@media (prefers-reduced-motion:reduce){body.ds>main.org .menu-itaim [data-observacao-real] a.fluxo__celula[data-brilho]{animation:none;box-shadow:0 0 0 6px var(--brilho-veu),0 0 24px 4px var(--brilho-luz)}body.ds>main.org .menu-itaim [data-observacao-real] .fluxo__fio[data-intensidade="quente"]{animation:none}}
+
 /* 09/12-af — mural de avisos da gerência nas estações (surfaces/mural-avisos.js): papel creme com alfinete, abaixo do
    cabeçalho. Nunca o balão nem a cor das notificações da Kai; sem movimento. */
 #mural-avisos:empty{display:none}

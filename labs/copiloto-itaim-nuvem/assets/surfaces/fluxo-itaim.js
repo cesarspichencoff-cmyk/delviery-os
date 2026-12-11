@@ -49,10 +49,10 @@ const intensidadeDe = (estado, soberano) => estado === "sem_dado" || estado === 
 const marca = degrau => '<span class="fluxo__marca" aria-hidden="true">' +
   (degrau === 0 ? '<i data-solida="nao"></i><i data-solida="nao"></i>' : '<i></i>'.repeat(degrau)) + "</span>";
 
-function celula({ id, forma, nome, href, estado, soberano = false, numero, unidade, unidadeCurta = "", detalhe = "", alerta, nota = "", observed = false }) {
+function celula({ id, forma, nome, href, estado, soberano = false, numero, unidade, unidadeCurta = "", detalhe = "", alerta, nota = "", observed = false, brilho = "" }) {
   const degrau = degrauDe(estado, soberano);
   return '<a class="fluxo__celula fluxo__celula--' + forma + '" data-no="' + esc(id) + '" data-forma="' + forma + '" data-estado="' + esc(estado) + '" data-degrau="' + degrau + '"' +
-    (soberano && degrau > 0 ? ' data-soberano="sim"' : "") + (observed ? ' data-observed="yes"' : '') + ' href="' + esc(href) + '">' + (forma === "nucleo" ? marca(degrau) : "") +
+    (soberano && degrau > 0 ? ' data-soberano="sim"' : "") + (observed ? ' data-observed="yes"' : '') + (brilho ? ' data-brilho="' + esc(brilho) + '" aria-controls="fluxo-foco-' + esc(id) + '"' : '') + ' href="' + esc(href) + '">' + (forma === "nucleo" ? marca(degrau) : "") +
     '<span class="fluxo__nome">' + esc(nome) + "</span>" +
     '<span class="fluxo__leitura"><strong class="fluxo__numero">' + esc(numero) + '</strong> <span class="fluxo__unidade">' +
     (unidadeCurta ? esc(unidadeCurta) + '<span class="fluxo__unidade-resto">' + esc(unidade.slice(unidadeCurta.length)) + "</span>" : esc(unidade)) + "</span></span>" +
@@ -235,7 +235,54 @@ function productionCounts(p){
  return {at:p.source_at,total:p.orders.length,stations};
 }
 
-export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copiloto?unidade=ITAIM',continuity=null}={}){
+
+// Foco do desenho (César, 11/12): a bolinha que trava o fluxo entra em foco e brilha, e o toque diz o que fazer.
+// Só usa o que a inteligência já calcula (inteligenciaMedias) e o sinal "Pronto parado"; nada estimado aqui.
+//  crítico  = a praça segura comanda com motoboy na loja ou 10 min ou mais além do prazo;
+//  atenção  = comanda atrasada ou em risco, praça mais lenta que o normal do turno, ou gargalo de fila.
+const NOME_DA_PRACA = { combinados: "Combinados", duplas: "Duplas", enrolados: "Enrolados", enrolados_quentes: "Sushi Quentes", cozinha_quentes: "Cozinha" };
+const ID_DA_PRACA = Object.fromEntries(Object.entries(NOME_DA_PRACA).map(([id, nome]) => [nome, id]));
+const identCurta = x => x.sequence ? "Comanda " + x.sequence : "iFood " + x.code;
+export function focoDoFluxo(intel, parados, rota = "/copiloto?unidade=ITAIM") {
+  const foco = new Map();
+  if (intel) {
+    const ritmo = id => { const x = intel.pracas?.find(p => p.id === id); return !x || x.relacao === "sem_base" || x.relacao === "sem_agora" ? "Ritmo da praça: ainda sem amostra suficiente hoje." : x.relacao === "pior" ? "Ritmo da praça: " + x.agora + " min agora, típico " + x.base + " min." : "Ritmo da praça: dentro do normal (" + x.agora + " min, típico " + x.base + ")."; };
+    for (const x of intel.pedidos ?? []) {
+      const nivel = x.motoboy || (x.atrasado && x.passou >= 10) ? "critico" : "atencao", c = identCurta(x);
+      const fato = x.motoboy ? "Motoboy na loja" + (x.atrasado ? " e " + x.passou + " min além do prazo." : " e o pedido ainda em preparo.") : x.atrasado ? x.passou + " min além do prazo." : "Prazo em " + x.faltaPrazo + " min, e o ritmo de hoje pede cerca de " + x.esperadoFalta + " min.";
+      const acao = x.motoboy ? "Termine e libere a " + (x.sequence ?? x.code) + " antes das outras comandas desta praça." : x.atrasado ? "Priorize a " + (x.sequence ?? x.code) + " nesta praça." : "Adiante a " + (x.sequence ?? x.code) + " nesta praça.";
+      for (const nome of x.pracas ?? []) {
+        const id = ID_DA_PRACA[nome]; if (!id || foco.has(id)) continue;
+        const outras = x.pracas.filter(n => n !== nome);
+        foco.set(id, { nivel, selo: c, titulo: nome + " está segurando a " + c, fato, extra: outras.length ? "Esta comanda também passa por " + outras.join(" e ") + "." : "",
+          acao, porque: (x.motoboy ? "Por que brilha: pedido com motoboy esperando. " : x.atrasado ? "Por que brilha: pedido além do prazo. " : "Por que brilha: pedido em risco de atrasar. ") + ritmo(id),
+          links: [{ rotulo: "Ver " + c.toLowerCase().replace("ifood", "iFood"), href: rotaItaim(rota, { menu: "delivery", ref: x.code }) }, { rotulo: "Imprimir só " + nome, href: rotaItaim(rota, { menu: "pracas", area: id, imprimir: "1" }) }] });
+      }
+    }
+    for (const x of intel.pracas ?? []) if (x.relacao === "pior" && !foco.has(x.id)) foco.set(x.id, { nivel: "atencao", selo: "Mais lenta", titulo: x.rotulo + " está mais lenta que o normal",
+      fato: "Comandas só de " + x.rotulo + " levando " + x.agora + " min até o pronto (típico " + x.base + " min).", extra: "", acao: "Veja se falta gente, insumo ou se há comanda travada na praça.",
+      porque: "Por que brilha: ritmo abaixo do normal do turno.", links: [{ rotulo: "Ver a praça", href: rotaItaim(rota, { menu: "pracas", area: x.id }) }] });
+    const g = intel.gargalo;
+    if (g && !foco.has(g.id)) foco.set(g.id, { nivel: "atencao", selo: "Fila", titulo: g.rotulo + " concentra a fila agora", fato: g.unidades + " itens em " + g.comandas + " comandas" + (g.maisAntiga !== null ? ", a mais antiga há " + g.maisAntiga + " min." : "."),
+      extra: "", acao: "Reforce esta praça antes das outras.", porque: "Por que brilha: pelo menos o dobro de itens da praça seguinte. " + ritmo(g.id), links: [{ rotulo: "Ver a praça", href: rotaItaim(rota, { menu: "pracas", area: g.id }) }] });
+    const espera = (intel.pedidos ?? []).filter(x => x.motoboy);
+    if (espera.length) foco.set("motoboy", { nivel: "critico", selo: "", titulo: espera.length === 1 ? "Motoboy esperando a " + identCurta(espera[0]) : espera.length + " motoboys esperando pedidos em preparo",
+      fato: espera.map(x => identCurta(x) + " em " + x.pracas.join(" e ")).join(" · ") + ".", extra: "", acao: "Termine e libere " + (espera.length === 1 ? "este pedido" : "estes pedidos") + " primeiro.",
+      porque: "Por que brilha: entregador na loja com o pedido ainda em preparo.", links: espera.slice(0, 2).map(x => ({ rotulo: "Ver " + identCurta(x).toLowerCase().replace("ifood", "iFood"), href: rotaItaim(rota, { menu: "delivery", ref: x.code }) })) });
+  }
+  if (Array.isArray(parados) && parados.length) foco.set("prontos", { nivel: "atencao", selo: "", titulo: parados.length === 1 ? "1 pedido pronto esperando sair" : parados.length + " pedidos prontos esperando sair",
+    fato: parados.slice(0, 4).map(x => x.id + " " + String(x.detail ?? "").replace(/, sem sair$/, "")).join(" · ") + (parados.length > 4 ? " · e mais " + (parados.length - 4) : "") + ".", extra: "",
+    acao: "Chame o motoboy ou confira na expedição se já saiu.", porque: "Por que brilha: pronto há 10 min ou mais sem sair.", links: [{ rotulo: "Ver quais", href: rotaItaim(rota, { menu: "rua" }) }] });
+  return foco;
+}
+function painelDoFoco(id, f) {
+  return '<details class="fluxo__acao" name="fluxo-foco" id="fluxo-foco-' + esc(id) + '" data-de="' + esc(id) + '" data-nivel="' + esc(f.nivel) + '"><summary>' + esc(f.titulo) + "</summary>" +
+    '<p><b>' + esc(f.fato) + "</b>" + (f.extra ? " " + esc(f.extra) : "") + "</p><p>" + esc(f.acao) + "</p><small>" + esc(f.porque) + "</small>" +
+    '<nav class="fluxo__acao-botoes">' + f.links.map((l, i) => '<a' + (i ? ' data-secundario' : '') + ' href="' + esc(l.href) + '">' + esc(l.rotulo) + "</a>").join("") + "</nav></details>";
+}
+
+export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copiloto?unidade=ITAIM',continuity=null,intel=null,parados=null}={}){
+ const foco=focoDoFluxo(intel,parados,route);
  const groups=stationGroups;
  const t=snapshot?.observed_at, fresh=snapshot?.schema==='deliveryos-real-viewmodels@1'&&snapshot.unit==='ITAIM'&&snapshot.demonstracao===false&&snapshot.operational_authority===false&&snapshot.somente_leitura===true&&Number.isSafeInteger(t)&&t<=now&&now-t<=46000;
  const currentGestor=fresh&&validGestorStatus(snapshot.gestor_status,t,now)?snapshot.gestor_status:null;
@@ -259,7 +306,7 @@ export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copil
  const reference=choose('commercial',observedCommercial);
  const usableCommercial=!p&&reference;
  const hasCommercial=usableCommercial&&[...reference.counts.values()].some(x=>x.units>0);
- const intens=groups.map(([id])=>p&&!p.stale&&p.stations.get(id).units>0?'normal':'inerte');
+ const intens=groups.map(([id])=>foco.has(id)?'quente':p&&!p.stale&&p.stations.get(id).units>0?'normal':'inerte');
  const nodes=groups.map(([id,nome],i)=>{
   const station=p?.stations.get(id),known=station?.orders>0,c=usableCommercial?reference.counts.get(id):null,seen=!p&&c&&c.units>0;
   const label=known?(p.stale?'itens na última leitura':'itens em preparo'):seen?(reference.stale?'itens registrados na última leitura':'itens registrados'):
@@ -267,8 +314,9 @@ export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copil
   // Impressão rápida da praça (missão final 06/12): ícone pequeno acima da bolinha, alvo de toque próprio de 44 px, que NÃO
   // fica sobre a bolinha; leva ao resumo da praça com imprimir=1 e imprime exatamente o que esse resumo mostra.
   const imprimir='<a class="fluxo__imprimir" data-imprimir-praca="'+esc(id)+'" href="'+esc(rotaItaim(route,{menu:'pracas',area:id,imprimir:'1'}))+'" aria-label="Imprimir a lista de '+esc(nome)+'" title="Imprimir '+esc(nome)+'">'+'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 3h10v5H7zM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 7v3h6v-3zm8-5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>'+'</a>';
-  return '<div class="fluxo__praca" data-intensidade="'+intens[i]+'">'+imprimir+'<span class="fluxo__haste" aria-hidden="true"></span>'+
-   celula({...base(id,'nucleo',nome,'pracas',id),numero:known?station.units:seen?c.units:'—',unidade:label,
+  const f=foco.get(id);
+  return '<div class="fluxo__praca" data-intensidade="'+intens[i]+'"'+(f?' data-brilho="'+f.nivel+'"':'')+'>'+imprimir+'<span class="fluxo__haste" aria-hidden="true"></span>'+(f?.selo?'<span class="fluxo__selo">'+esc(f.selo)+'</span>':'')+
+   celula({...base(id,'nucleo',nome,'pracas',id),brilho:f?f.nivel:'',numero:known?station.units:seen?c.units:'—',unidade:label,
     observed:!!(known||seen),alerta:'conferir na comanda',
     nota:known?station.orders+' '+(station.orders===1?'pedido':'pedidos'):seen?(c.unknown?'parcial · qtd. a conferir':'leitura comercial parcial'):''})+
    '<span class="fluxo__haste fluxo__haste--baixo" aria-hidden="true"></span></div>';
@@ -285,5 +333,5 @@ export function fluxoObservado({snapshot=null,now=__agoraLeitura(),route='/copil
  const stageText=g?(g.stale?'última leitura':'no Gestor'):'consulte o Gestor';
  const ativosGestor=x=>{const n=[x?.preparo,x?.prontos,x?.rota,x?.aceite];if(!n.every(k=>Number.isSafeInteger(k)&&k>=0))return '';const total=n.reduce((a,b)=>a+b,0);return '<p class="agora-ativos" data-ativos-gestor="'+total+'"><small>Ativos no Gestor: <b>'+esc(total)+'</b>'+(x.aceite?' · inclui '+esc(x.aceite)+' aguardando aceite':'')+'</small></p>'};
  const count=(label,value,desc)=>'<div><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><small>'+esc(desc)+'</small></div>';
- return '<div class="fluxo" data-cena="ambiente" data-dados="'+(g||p||m||hasCommercial?'parcial':'indisponivel')+'" data-observacao-real="sim"><div class="fluxo__cabeca"><h2 class="fluxo__titulo">Operação agora</h2><p class="fluxo__manchete" data-estado="ambiente">'+esc(age)+'</p></div><div class="agora-etapas" aria-label="Etapas dos pedidos">'+count('Em preparo',g?g.preparo:p?p.total:'—',prepText)+count('Prontos',g?g.prontos:'—',stageText)+count('Em rota',g?g.rota:'—',stageText)+'</div>'+ativosGestor(g)+'<div class="fluxo__organismo" role="group" aria-label="Itens dos pedidos em preparo por praça"><div class="fluxo__fileira" data-fileira="entrada">'+celula({...base('caixa','pilula','Pedidos em preparo','delivery'),numero:g?g.preparo:p?p.total:'—',unidade:prepText,observed:!!(g||p),alerta:g?'confira as comandas na praça':'amostra, não total da loja'})+'</div><span class="fluxo__elo" aria-hidden="true"></span>'+fios(xs,intens,'abre')+'<div class="fluxo__fileira" data-fileira="producao" style="--n:5">'+nodes.join('')+'</div><span class="fluxo__elo" aria-hidden="true"></span>'+fios(xs,intens,'fecha')+'<div class="fluxo__fileira" data-fileira="saida">'+celula(base('sacolas','pilula','Sacolas','sacolas'))+'<span class="fluxo__saida"><span class="fluxo__passagem" data-intensidade="inerte" aria-hidden="true"></span>'+celula({...base('motoboy','pilula','Motoboys','motoboys'),numero:wait===null?'—':wait,unidade:wait===null?'sem leitura':arrival.stale?'chegadas na última leitura':'pedidos com chegada registrada',observed:wait!==null,alerta:'não é contagem de pessoas',nota:arrival?'Leitura '+clock(arrival.at):''})+'</span></div></div></div>';
+ return '<div class="fluxo" data-cena="ambiente" data-dados="'+(g||p||m||hasCommercial?'parcial':'indisponivel')+'" data-observacao-real="sim"><div class="fluxo__cabeca"><h2 class="fluxo__titulo">Operação agora</h2><p class="fluxo__manchete" data-estado="ambiente">'+esc(age)+'</p></div><div class="agora-etapas" aria-label="Etapas dos pedidos">'+count('Em preparo',g?g.preparo:p?p.total:'—',prepText)+count('Prontos',g?g.prontos:'—',stageText)+count('Em rota',g?g.rota:'—',stageText)+'</div>'+ativosGestor(g)+'<div class="fluxo__organismo" role="group" aria-label="Itens dos pedidos em preparo por praça"><div class="fluxo__fileira" data-fileira="entrada">'+celula({...base('caixa','pilula','Pedidos em preparo','delivery'),numero:g?g.preparo:p?p.total:'—',unidade:prepText,observed:!!(g||p),alerta:g?'confira as comandas na praça':'amostra, não total da loja'})+'</div><span class="fluxo__elo" aria-hidden="true"></span>'+fios(xs,intens,'abre')+'<div class="fluxo__fileira" data-fileira="producao" style="--n:5">'+nodes.join('')+'</div><span class="fluxo__elo" aria-hidden="true"></span>'+fios(xs,intens,'fecha')+'<div class="fluxo__fileira" data-fileira="saida">'+celula({...base('prontos','pilula','Prontos para sair','rua'),numero:g?g.prontos:'—',unidade:g?(g.stale?'na última leitura':'no Gestor'):'sem leitura',observed:!!g,alerta:'chame o motoboy',nota:Array.isArray(parados)&&parados.length?parados.length+(parados.length===1?' parado':' parados')+' há 10 min ou mais':'',brilho:foco.get('prontos')?.nivel??''})+'<span class="fluxo__saida"><span class="fluxo__passagem" data-intensidade="inerte" aria-hidden="true"></span>'+celula({...base('motoboy','pilula','Motoboys','motoboys'),brilho:foco.get('motoboy')?.nivel??'',numero:wait===null?'—':wait,unidade:wait===null?'sem leitura':arrival.stale?'chegadas na última leitura':'pedidos com chegada registrada',observed:wait!==null,alerta:'não é contagem de pessoas',nota:arrival?'Leitura '+clock(arrival.at):''})+'</span></div></div>'+(foco.size?'<div class="fluxo__acoes" data-fluxo-acoes>'+[...foco].map(([id,f])=>painelDoFoco(id,f)).join('')+'</div>':'')+'</div>';
 }

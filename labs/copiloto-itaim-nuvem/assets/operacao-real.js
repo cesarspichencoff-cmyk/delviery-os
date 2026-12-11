@@ -1,6 +1,6 @@
 import {agora as __agoraLeitura} from './surfaces/relogio-leitura.js';
 import {attentionStrip,turnoSignals} from './surfaces/turno-alertas.js';
-import {focoDelivery,definirHabitual} from './surfaces/inteligencia-medias.js';
+import {focoDelivery,definirHabitual,inteligenciaMedias} from './surfaces/inteligencia-medias.js';
 import {cartaoTVs,ligarTVs} from './surfaces/gerencia-tvs.js';import {criarEstacaoTouch} from './surfaces/estacao-touch.js';import {cartaoSaude,ligarSaude} from './surfaces/saude-caixa.js';
 const prontosParados=v=>{try{const s=turnoSignals(v,__agoraLeitura())?.find(x=>x.id==='pronto-parado');return Array.isArray(s?.list)?s.list.length:null}catch{return null}};
 import {comLente,real as relogioReal,acertarPeloServidor} from './surfaces/relogio-leitura.js';
@@ -78,7 +78,7 @@ function coordinationDetails(c,v){if(!c)return '';const names={enrolados_quentes
 function timingView(o){const p=prazoVisivel(o);if(!p)return '';return '<p>Prazo registrado no iFood: '+esc(clock(p.deadline))+' · '+(p.ready!==null?'Pronto registrado '+esc(clock(p.ready))+' ('+(p.deltaMs>0?'após':'dentro do')+' prazo)':'Sem evento de pronto nesta leitura'+(p.evidence==='RECENT_CACHE_ONLY'?' · cache atualizado, estado individual a conferir':''))+'. Estado físico não confirmado.</p>'}
 function outcomeText(){return outcomes?'<p>Orientações de prazo exibidas neste navegador nas últimas 24h: '+esc(outcomes.displayed)+' · pronto às depois da exibição: '+esc(outcomes.readyAfter)+' · sem desfecho comprovado: '+esc(outcomes.unobserved)+' · em acompanhamento: '+esc(outcomes.open)+' · canceladas: '+esc(outcomes.cancelled)+'. Não mede leitura humana, eficácia ou conclusão física.</p>':''}
 function agoraMap(v){
- const now=__agoraLeitura(),html=fluxoObservado({snapshot:v,now,continuity:agoraContinuity}),expiry=agoraContinuity.expiresAt(now);
+ const now=__agoraLeitura(),intel=(()=>{try{return inteligenciaMedias(focoCiclo(v),now)}catch{return null}})(),parados=(()=>{try{const l=turnoSignals(v,now)?.find(x=>x.id==='pronto-parado')?.list;return Array.isArray(l)?l:null}catch{return null}})(),html=fluxoObservado({snapshot:v,now,continuity:agoraContinuity,intel,parados}),expiry=agoraContinuity.expiresAt(now);
  clearTimeout(agoraExpiry);
  if(expiry!==null)agoraExpiry=setTimeout(render,Math.max(5,expiry-now+5));
  return '<div class="menu-itaim" data-agora-organismo><div data-copiloto-ifood>'+html+'</div></div>';
@@ -272,6 +272,8 @@ async function refresh(){if(loading||exiting||sessionUnavailable)return;clearCon
 let consultationExpiry=null;
 let tvWake=null,tvWakePending=false;async function syncTvWake(){const want=()=>(params().get('tela')==='motoboys'||document.body.classList.contains('estacao-touch'))&&document.visibilityState==='visible'&&!exiting&&!sessionUnavailable;if(!want()){const old=tvWake;tvWake=null;try{await old?.release()}catch{}return}if(tvWake&&!tvWake.released||tvWakePending||!navigator.wakeLock?.request)return;tvWakePending=true;try{const w=await navigator.wakeLock.request('screen');if(!want())await w.release();else{tvWake=w;w.addEventListener('release',()=>{if(tvWake===w)tvWake=null},{once:true})}}catch{}finally{tvWakePending=false}}
 document.addEventListener('click',e=>{const b=e.target instanceof Element?e.target.closest('[data-tata-reativar]'):null;if(b&&reativarTipo(b.dataset.tataReativar))render()});
+// Foco do desenho (11/12): tocar na bolinha que brilha abre, logo abaixo do desenho, o que fazer; tocar de novo fecha.
+document.addEventListener('click',e=>{const a=e.target instanceof Element?e.target.closest('a.fluxo__celula[data-brilho]'):null;if(!a||e.ctrlKey||e.metaKey)return;const d=document.getElementById(a.getAttribute('aria-controls'));if(!d)return;e.preventDefault();d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 document.addEventListener('visibilitychange',()=>void syncTvWake());window.addEventListener('pagehide',()=>{const w=tvWake;tvWake=null;void w?.release().catch(()=>{})});
 
 const QUEUE_VIEW_HOLD_MS=5*60_000;
