@@ -40,7 +40,7 @@ export function createFinalCandidate({original=base,authorize=owner,readyService
     const text=await r.clone().text();
     // A transient identity disagreement must not silently switch to fixtures.
     if(text.includes('class="demo-session-exit"'))return out(503,{error:'SESSION_RECHECK_REQUIRED'});
-    if(text.includes('Homologação privada · pedidos fictícios, sem ações operacionais.')){const h=new Headers(r.headers);h.delete('Content-Length');h.delete('ETag');return new Response(text.replace('Homologação privada · pedidos fictícios, sem ações operacionais.','Acesso privado · operação observada, somente leitura. Demonstração separada.'),{status:r.status,headers:h})}
+    if(text.includes('Homologação privada · pedidos fictícios, sem ações operacionais.')){const h=new Headers(r.headers);h.delete('Content-Length');h.delete('ETag');return new Response(text.replace('Homologação privada · pedidos fictícios, sem ações operacionais.','Acesso privado · operação observada, somente leitura.'),{status:r.status,headers:h})}
    }return r;
   }
   if(p==='/demonstracao'){
