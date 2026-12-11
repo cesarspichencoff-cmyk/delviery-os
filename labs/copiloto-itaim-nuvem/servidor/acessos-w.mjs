@@ -285,13 +285,15 @@ export function acessosW(base,deps){
   const hist=[...(eventos.results??[]).map(e=>({em:e.em,txt:quem(e.ator)+' '+(ROT[e.acao]??esc(e.acao))+' '+(e.modulo?esc(CAMADAS[e.modulo]?.[0]??e.modulo)+' para ':'')+'<strong>'+esc(e.alvo)+'</strong>'+(e.setor?' → '+esc(PERFIL_ROTULO[perfilDaConta({sector:e.setor,kind:e.tipo})]??e.setor):'')+(e.email?' ('+esc(e.email)+')':'')})),
    ...(auditoria.results??[]).map(a=>({em:a.at,txt:quem(a.actor)+' '+(ROT[a.event]??esc(a.event))+' a vaga <strong>'+esc(a.target)+'</strong>'}))].sort((a,b)=>String(b.em).localeCompare(String(a.em))).slice(0,100);
   const historico='<section><h2>Histórico das mudanças de acesso</h2><p class="mudo">Só acrescenta: nenhuma linha é alterada ou apagada.</p>'+(hist.length?'<table><tbody>'+hist.map(h=>'<tr><td><small>'+esc(h.em)+' UTC</small></td><td>'+h.txt+'</td></tr>').join('')+'</tbody></table>':'<p>Nenhuma mudança registrada.</p>')+'</section>';
-  return pagina(200,'Usuários e acessos','<p><a href="/central">← Central</a> · <a href="/usuarios">Pedidos (endereço antigo)</a></p>'+aviso+camadas+pend+criar+'<h2>Contas</h2>'+C.map(contaHTML).join('')+historico);
+  return pagina(200,'Usuários e acessos','<p><a href="/central">← Central</a></p>'+aviso+camadas+pend+criar+'<h2>Contas</h2>'+C.map(contaHTML).join('')+historico);
  }
 
  /** 09/12-af: quem é a pessoa e quais módulos valem para ela (a MESMA regra da Central), para as rotas novas da Central. */
  async function quem(req,env,ctx){const ps=await pessoa(req,env,ctx);if(!ps.perfil)return null;return {...ps,mods:ps.perfil==='dono'?padrao('dono'):efetivos(ps.perfil,await linhas(env,ps.username))}}
  return {quem,async fetch(req,env,ctx){
   const p=new URL(req.url).pathname,leitura=req.method==='GET'||req.method==='HEAD';
+  // 11/12: a tela antiga de pedidos (/usuarios) abre a nova, que já aprova e recusa pedidos. O envio antigo (/usuarios/revisar) segue igual.
+  if(leitura&&p==='/usuarios')return new Response(null,{status:302,headers:{Location:'/central/usuarios','Cache-Control':'no-store'}});
   if(p==='/central/usuarios')return admin(req,env,ctx);
   if(leitura&&(p==='/central'||p==='/central.html'))return central(req,env,ctx);
   if(ROTAS.includes(p))return rota(req,env,ctx,p);
