@@ -93,6 +93,9 @@ Limites da medição:
 
 ### Mapa de decisões: pedidos travados por uma única pergunta
 
+> **Substituído** por `V718_RESPOSTAS_1812_GEOMETRIA_E_MAPA_CORRIGIDO_20261218.md` §5. Duas perguntas abaixo
+> (750 genérica e quente+frio) já tinham resposta de 06/11 e 26/11, e "Carpaccio sozinho" estava mal escrita.
+
 | pergunta para o César | pedidos (7 dias) |
 |---|---|
 | **Sacola da caixa 750 genérica: P, M ou G?** | **210** |
