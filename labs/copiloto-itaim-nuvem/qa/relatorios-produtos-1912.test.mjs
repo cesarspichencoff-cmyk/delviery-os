@@ -29,7 +29,7 @@ const LINHAS = [
   salon('2026-12-17', [['0000001178', 20]]),
 ];
 const PREVS = [
-  prev('2026-12-18', 1, [{ channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 100 }, { channel: 'delivery', sku: '9800001000', name: 'COMBINADO KIDS', qty: 50 }, { channel: 'delivery', sku: '9100003000', name: 'GUIOZA', qty: 10 }, { channel: 'salon', sku: '8000501000', name: 'COCA COLA ZERO 350ML - UN', qty: 25 }]),
+  prev('2026-12-18', 1, [{ channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 100 }, { channel: 'delivery', sku: '9800001000', name: 'COMBINADO KIDS', qty: 50 }, { channel: 'delivery', sku: '9100003000', name: 'GUIOZA', qty: 10 }, { channel: 'salon', sku: '8000501000', name: 'COCA COLA ZERO 350ML - UN', qty: 25 }, { channel: 'salon', sku: '9700000000', name: 'SEQUENCIA TATA 6 CURSOS', qty: 34 }]),
   prev('2026-12-18', 0, [{ channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 999 }]),
   prev('2026-12-19', 5, [{ channel: 'delivery', sku: '9800001000', name: 'COMBINADO KIDS', qty: 30, family: 'combinado' }, { channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 71.4, family: 'enrolado' }, { channel: 'delivery', sku: '9500001000', name: 'URAMAKI', qty: 20, family: 'ENROLADOS' }, { channel: 'delivery', sku: '1', name: 'X', qty: 8.6, family: 'UNKNOWN' }, { channel: 'salon', sku: '8000501000', name: 'COCA COLA ZERO 350ML - UN', qty: 55, family: 'BAR' }]),
   { target: '2026-12-17', issued: 3, payload: 'nao-json' },
@@ -61,6 +61,7 @@ await t('previsto × real no delivery liga pelo código sem pontos', () => {
   assert.equal(pr.previsto, 160); assert.equal(pr.real, 179);
   assert.equal(Math.round(pr.wape * 10) / 10, Math.round((16 + 13 + 10) / 179 * 1000) / 10);
 });
+await t('previsto × real no salão: nome sem par não vira venda zero', () => { const pr = previstoReal(F.salao.get('2026-12-18'), P.get('2026-12-18'), 'salao', nomeProduto); assert.equal(pr.itens.some((x) => /SEQUENCIA/.test(x.nome ?? '')), false); assert.equal(pr.previsto, 25); });
 await t('previsto × real no salão liga pelo nome e conta os sem par', () => {
   const pr = previstoReal(F.salao.get('2026-12-18'), P.get('2026-12-18'), 'salao', nomeProduto);
   assert.equal(pr.comparados, 1); assert.equal(pr.semPrevisao, 1); assert.equal(pr.real, 29); assert.equal(pr.previsto, 25);
@@ -106,7 +107,7 @@ await t('dia a dia: 7 colunas e dia sem fechamento marcado', () => { assert.matc
 await t('dia a dia: produto não vendido em dia fechado é 0, dia sem fechamento é —', () => assert.match(dia, /COMBINADO KIDS<\/td><td>63<\/td><td>40<\/td><td><small>—<\/small><\/td><td><small>—<\/small><\/td><td>0<\/td>/));
 
 const sal = htmlProdutos({ F, P, hoje: HOJE, params: params('canal=salao'), nomeProduto });
-await t('salão: sem embalagens, código sem nome aparece como código', () => { assert.doesNotMatch(sal, /Embalagens por dia/); assert.match(sal, /Código 0000009999/); assert.match(sal, /sem par na previsão/); assert.match(sal, /Nenhum dia desta semana \(desde 14\/12\) tem par/); assert.match(sal, /sem par/); assert.doesNotMatch(sal, /ilegível/); });
+await t('salão: sem embalagens, código sem nome aparece como código', () => { assert.doesNotMatch(sal, /Embalagens por dia/); assert.match(sal, /Código 0000009999/); assert.match(sal, /ficaram sem par e fora da conta/); assert.match(sal, /Nenhum dia desta semana \(desde 14\/12\) tem par/); assert.match(sal, /sem par/); assert.doesNotMatch(sal, /ilegível/); });
 await t('salão: previsão de hoje pelo nome', () => assert.match(sal, /Coca-Cola Zero 350ml - UN<\/td>(<td>(?:(?!<\/td>).)*<\/td>){4}<td>55<\/td>/));
 
 const busca = htmlProdutos({ F, P, hoje: HOJE, params: params('busca=kids'), nomeProduto });

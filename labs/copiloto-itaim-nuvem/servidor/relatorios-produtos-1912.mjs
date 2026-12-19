@@ -127,7 +127,7 @@ function pares(dias, ontem) {
 }
 const listaDias = (ds) => ds.map((d) => SEMANA[dow(d)] + ' ' + dBR(d)).join(', ');
 
-// Compara o previsto com o real de um dia fechado. Produto previsto e não vendido conta como real 0.
+// Compara o previsto com o real de um dia fechado.
 export function previstoReal(f, p, canal, nomeDeCodigo) {
   if (!f || !p) return null;
   const itens = new Map();
@@ -138,8 +138,9 @@ export function previstoReal(f, p, canal, nomeDeCodigo) {
     it.real += q;
     itens.set(k, it);
   }
-  const fonte = canal === 'delivery' ? p.delivery : p.salao;
-  for (const [k, q] of fonte) if (!itens.has(k)) itens.set(k, { codigo: null, nome: canal === 'delivery' ? p.nomes.get(k) ?? null : k, real: 0, previsto: q });
+  // Previsto e não vendido só vira 0 no delivery, onde a ligação é pelo código. No salão a ligação é pelo nome:
+  // um nome sem par não prova que não vendeu, então fica fora da conta.
+  if (canal === 'delivery') for (const [k, q] of p.delivery) if (!itens.has(k)) itens.set(k, { codigo: null, nome: p.nomes.get(k) ?? null, real: 0, previsto: q });
   const comparados = [...itens.values()].filter((x) => x.previsto != null);
   const totP = comparados.reduce((a, x) => a + x.previsto, 0), totR = comparados.reduce((a, x) => a + x.real, 0);
   const erro = comparados.reduce((a, x) => a + Math.abs(x.previsto - x.real), 0);
@@ -253,7 +254,7 @@ export function htmlProdutos({ F, P, T = new Map(), hoje, params, nomeProduto })
     const pr = previstoReal(dias.get(dPR), P.get(dPR), canal, nomeDeCodigo);
     const top = pr.itens.filter((x) => x.previsto != null && (!busca || normalizar(x.nome ?? x.codigo ?? '').includes(busca))).sort((a, b) => Math.abs(b.previsto - b.real) - Math.abs(a.previsto - a.real)).slice(0, 15);
     const hist = fechados.slice(-14).reverse().map((d) => { const x = previstoReal(dias.get(d), P.get(d), canal, nomeDeCodigo); return [SEMANA[dow(d)] + ' ' + dBR(d), n0(x.previsto), n0(x.real), variacao(x.real, x.previsto), x.wape == null ? '—' : n1(x.wape) + '%', x.comparados + ''] });
-    corpo += '<h2>Previsão × real</h2><p><small>Previsão gravada pelo motor ' + esc(P.get(dPR).modelo ?? '') + ' antes do dia. Erro por produto = soma das diferenças de cada produto ÷ total real; quanto menor, melhor.' + (canal === 'salao' ? ' No salão a ligação é pelo nome do produto; ' + pr.semPrevisao + ' produto(s) vendidos em ' + dBR(dPR) + ' ficaram sem par na previsão.' : '') + '</small></p>' +
+    corpo += '<h2>Previsão × real</h2><p><small>Previsão gravada pelo motor ' + esc(P.get(dPR).modelo ?? '') + ' antes do dia. Erro por produto = soma das diferenças de cada produto ÷ total real; quanto menor, melhor.' + (canal === 'salao' ? ' No salão a ligação é pelo nome do produto e só entram os que têm par dos dois lados; ' + pr.semPrevisao + ' produto(s) vendidos em ' + dBR(dPR) + ' ficaram sem par e fora da conta.' : ' Produto previsto e não vendido conta como 0.') + '</small></p>' +
       tabela(['Dia', 'Previsto', 'Real', 'Real × previsto', 'Erro por produto', 'Produtos comparados'], hist) +
       '<h3>Maiores diferenças em ' + SEMANA[dow(dPR)] + ' ' + dBR(dPR) + '</h3>' + tabela(['Produto', 'Previsto', 'Real', 'Diferença'], top.map((x) => [esc(x.nome ?? 'Código ' + x.codigo), n0(x.previsto), n0(x.real), (x.real - x.previsto >= 0 ? '+' : '') + n0(x.real - x.previsto)]));
   } else corpo += '<h2>Previsão × real</h2><p>Nenhum dia fechado deste canal tem previsão gravada ainda.</p>';
