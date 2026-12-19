@@ -80,7 +80,7 @@ await t('hoje: embalagens para hoje pela taxa por item', () => {
   assert.match(semana.split('Embalagens para hoje')[1], new RegExp('<td>Sacola G</td><td>' + esperado + '</td><td>4</td>'));
 });
 await t('hoje sem previsão gravada: diz isso e mostra a média', () => { const h = htmlProdutos({ F, P: previsoes(PREVS.filter((x) => x.target !== '2026-12-19')), T, hoje: HOJE, params: params(''), nomeProduto }); assert.match(h, /A previsão de hoje ainda não foi gravada\. Nos últimos 2 sábados com fechamento saíram, em média, 100 itens/); });
-await t('o que mudou: período desta semana até ontem', () => assert.match(semana, /Média por dia de 14\/12 a 18\/12 \(3 dia\(s\)/));
+await t('o que mudou: só dias com par', () => assert.match(semana, /Média por dia em seg 14\/12, qui 17\/12, sex 18\/12 contra os mesmos dias/));
 await t('o que mudou: subiu e caiu com volume', () => { const sub = semana.split('<h3>Subiu</h3>')[1].split('<h3>Caiu</h3>')[0], cai = semana.split('<h3>Caiu</h3>')[1].split('<h2>')[0]; assert.match(sub, /COMBINADO KIDS/); assert.match(sub, /TEMAKI DE SALMAO/); assert.match(cai, /CAINDO<\/td><td>10,0<\/td><td>2,0<\/td><td>-80,0%/); });
 await t('o que mudou: ignora mudança pequena e produto de pouco volume', () => { const bloco = semana.split('<h2>O que mudou na semana</h2>')[1].split('<h2>Produtos</h2>')[0]; assert.doesNotMatch(bloco, /ESTAVEL/); assert.doesNotMatch(bloco, /PEQUENO/); });
 await t('o que mudou some quando a semana passada não tem fechamento', () => assert.doesNotMatch(htmlProdutos({ F, P, T, hoje: HOJE, params: params('canal=salao'), nomeProduto }), /O que mudou/));
@@ -91,10 +91,10 @@ await t('tempo por praça: mínimo 5 comandas e comparação com 7 dias antes', 
 await t('dia de 7 dias antes fica fora da tabela diária', () => assert.doesNotMatch(semana, /<td>qui 10\/12<\/td><td>1<\/td>/));
 await t('salão não mostra tempo de preparo', () => assert.doesNotMatch(htmlProdutos({ F, P, T, hoje: HOJE, params: params('canal=salao'), nomeProduto }), /Tempo de preparo/));
 await t('padrão: delivery, semana', () => { assert.match(semana, /aria-current="page">Delivery</); assert.match(semana, /aria-current="page">Semana</); });
-await t('semana: 14/12 a 18/12 contra 07/12 a 11/12, com dias observados', () => { assert.match(semana, /14\/12 a 18\/12, 3 dia\(s\)/); assert.match(semana, /07\/12 a 11\/12, 5 dia\(s\)/); assert.match(semana, /Dias observados diferentes/); });
-await t('semana: totais e variação por dia', () => {
-  // temaki: A = 116+80+50 = 246 em 3 dias (82/dia); B = 60*4+70 = 310 em 5 dias (62/dia) → +32,3%
-  assert.match(semana, /TEMAKI DE SALMAO<\/td><td>246<\/td><td>310<\/td><td>\+32,3%<\/td>/);
+await t('semana: só dias com par nas duas semanas', () => assert.match(semana, /Comparação só nos dias com fechamento nas duas semanas: seg 14\/12, qui 17\/12, sex 18\/12 contra/));
+await t('semana: totais e variação nos mesmos dias', () => {
+  // temaki: A = 116+80+50 = 246 (seg, qui, sex); B = 07, 10, 11 = 60+60+70 = 190 → +29,5%
+  assert.match(semana, /TEMAKI DE SALMAO<\/td><td>246<\/td><td>190<\/td><td>\+29,5%<\/td>/);
 });
 await t('previsão de hoje aparece', () => assert.match(semana, /TEMAKI DE SALMAO<\/td>(<td>(?:(?!<\/td>).)*<\/td>){4}<td>71<\/td>/));
 await t('previsão × real e histórico de erro', () => { assert.match(semana, /Previsão × real/); assert.match(semana, /Maiores diferenças em sex 18\/12/); assert.match(semana, /motor R86/); });
@@ -106,7 +106,7 @@ await t('dia a dia: 7 colunas e dia sem fechamento marcado', () => { assert.matc
 await t('dia a dia: produto não vendido em dia fechado é 0, dia sem fechamento é —', () => assert.match(dia, /COMBINADO KIDS<\/td><td>63<\/td><td>40<\/td><td><small>—<\/small><\/td><td><small>—<\/small><\/td><td>0<\/td>/));
 
 const sal = htmlProdutos({ F, P, hoje: HOJE, params: params('canal=salao'), nomeProduto });
-await t('salão: sem embalagens, código sem nome aparece como código', () => { assert.doesNotMatch(sal, /Embalagens por dia/); assert.match(sal, /Código 0000009999/); assert.match(sal, /sem par na previsão/); assert.match(sal, /Semana passada sem fechamento/); assert.doesNotMatch(sal, /ilegível/); });
+await t('salão: sem embalagens, código sem nome aparece como código', () => { assert.doesNotMatch(sal, /Embalagens por dia/); assert.match(sal, /Código 0000009999/); assert.match(sal, /sem par na previsão/); assert.match(sal, /Nenhum dia desta semana \(desde 14\/12\) tem par/); assert.match(sal, /sem par/); assert.doesNotMatch(sal, /ilegível/); });
 await t('salão: previsão de hoje pelo nome', () => assert.match(sal, /Coca-Cola Zero 350ml - UN<\/td>(<td>(?:(?!<\/td>).)*<\/td>){4}<td>55<\/td>/));
 
 const busca = htmlProdutos({ F, P, hoje: HOJE, params: params('busca=kids'), nomeProduto });

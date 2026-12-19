@@ -118,6 +118,15 @@ function somaPeriodo(dias, de, ate) {
   return { n, m };
 }
 
+// Esta semana × semana passada só nos dias que têm fechamento nas duas (mesmo dia da semana, sem mistura).
+function pares(dias, ontem) {
+  const iniA = segunda(ontem), ds = [];
+  for (let d = iniA; d <= ontem; d = soma(d, 1)) if (dias.has(d) && dias.has(soma(d, -7))) ds.push(d);
+  const juntar = (lista) => { const m = new Map(); for (const d of lista) for (const [c, q] of dias.get(d).produtos) m.set(c, (m.get(c) ?? 0) + q); return { n: lista.length, m }; };
+  return { iniA, ds, A: juntar(ds), B: juntar(ds.map((d) => soma(d, -7))) };
+}
+const listaDias = (ds) => ds.map((d) => SEMANA[dow(d)] + ' ' + dBR(d)).join(', ');
+
 // Compara o previsto com o real de um dia fechado. Produto previsto e não vendido conta como real 0.
 export function previstoReal(f, p, canal, nomeDeCodigo) {
   if (!f || !p) return null;
@@ -168,14 +177,14 @@ function hojeHtml({ dias, P, hoje, canal }) {
 
 // O que mudou: média por dia desta semana contra a dos mesmos dias da semana passada (só produtos com volume).
 function mudancasHtml({ dias, ontem, nomeCel }) {
-  const iniA = segunda(ontem), A = somaPeriodo(dias, iniA, ontem), B = somaPeriodo(dias, soma(iniA, -7), soma(ontem, -7));
-  if (!A.n || !B.n) return '';
+  const { ds, A, B } = pares(dias, ontem);
+  if (!ds.length) return '';
   const xs = [...new Set([...A.m.keys(), ...B.m.keys()])].map((c) => ({ c, a: (A.m.get(c) ?? 0) / A.n, b: (B.m.get(c) ?? 0) / B.n })).filter((x) => Math.max(x.a, x.b) >= 3 && x.b > 0);
   const linha = (x) => [nomeCel(x.c), n1(x.b), n1(x.a), variacao(x.a, x.b)];
   const sobe = xs.filter((x) => x.a > x.b * 1.2).sort((p, q) => q.a / q.b - p.a / p.b).slice(0, 5);
   const cai = xs.filter((x) => x.a < x.b * 0.8).sort((p, q) => p.a / p.b - q.a / q.b).slice(0, 5);
   if (!sobe.length && !cai.length) return '<h2>O que mudou na semana</h2><p>Nenhum produto com volume mudou mais de 20% contra a semana passada.</p>';
-  return '<h2>O que mudou na semana</h2><p><small>Média por dia de ' + dBR(iniA) + ' a ' + dBR(ontem) + ' (' + A.n + ' dia(s) com fechamento) contra os mesmos dias da semana passada (' + B.n + '). Só produtos com 3 ou mais por dia e mudança acima de 20%.</small></p>' +
+  return '<h2>O que mudou na semana</h2><p><small>Média por dia em ' + listaDias(ds) + ' contra os mesmos dias da semana passada. Só dias com fechamento nas duas semanas, produtos com 3 ou mais por dia e mudança acima de 20%.</small></p>' +
     (sobe.length ? '<h3>Subiu</h3>' + tabela(['Produto', 'Semana passada/dia', 'Esta semana/dia', 'Variação'], sobe.map(linha)) : '') +
     (cai.length ? '<h3>Caiu</h3>' + tabela(['Produto', 'Semana passada/dia', 'Esta semana/dia', 'Variação'], cai.map(linha)) : '');
 }
@@ -221,15 +230,13 @@ export function htmlProdutos({ F, P, T = new Map(), hoje, params, nomeProduto })
   corpo += mudancasHtml({ dias, ontem, nomeCel });
   corpo += '<h2>Produtos</h2>' + navVisao + form;
   if (visao === 'semana') {
-    const iniA = segunda(ontem), A = somaPeriodo(dias, iniA, ontem);
-    const B = somaPeriodo(dias, soma(iniA, -7), soma(ontem, -7));
+    const { iniA, ds, A, B } = pares(dias, ontem), tem = ds.length > 0;
     const linhas = codigos.map((c) => {
-      const a = A.m.get(c) ?? (A.n ? 0 : null), b = B.m.get(c) ?? (B.n ? 0 : null);
-      const ma = A.n ? a / A.n : null, mb = B.n ? b / B.n : null;
-      return [nomeCel(c), A.n ? n0(a) : '<small>não observado</small>', B.n ? n0(b) : '<small>não observado</small>', variacao(ma, mb), ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))];
+      const a = tem ? A.m.get(c) ?? 0 : null, b = tem ? B.m.get(c) ?? 0 : null;
+      return [nomeCel(c), tem ? n0(a) : '<small>sem par</small>', tem ? n0(b) : '<small>sem par</small>', tem ? variacao(a, b) : '—', ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))];
     });
-    const aviso = !B.n ? ' <strong>Semana passada sem fechamento: sem comparação.</strong>' : A.n !== B.n ? ' <strong>Dias observados diferentes: a variação compara a média por dia, não o total.</strong>' : '';
-    corpo += '<h3>Esta semana × mesmos dias da semana passada</h3><p><small>Esta semana: ' + dBR(iniA) + ' a ' + dBR(ontem) + ', ' + A.n + ' dia(s) com fechamento. Semana passada: ' + dBR(soma(iniA, -7)) + ' a ' + dBR(soma(ontem, -7)) + ', ' + B.n + ' dia(s).' + aviso + ' Média por dia: últimos 28 dias, ' + ult28.n + ' com fechamento.</small></p>' + tabela(['Produto', 'Esta semana', 'Semana passada', 'Variação por dia', 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
+    const quais = tem ? 'Comparação só nos dias com fechamento nas duas semanas: ' + listaDias(ds) + ' contra os mesmos dias da semana passada.' : '<strong>Nenhum dia desta semana (desde ' + dBR(iniA) + ') tem par com fechamento na semana passada: sem comparação.</strong>';
+    corpo += '<h3>Esta semana × mesmos dias da semana passada</h3><p><small>' + quais + ' Média por dia: últimos 28 dias, ' + ult28.n + ' com fechamento.</small></p>' + tabela(['Produto', 'Esta semana', 'Semana passada', 'Variação', 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
   } else {
     const ult7 = Array.from({ length: 7 }, (_, i) => soma(ontem, -i));
     const linhas = codigos.map((c) => [nomeCel(c), ...ult7.map((d) => dias.has(d) ? n0(dias.get(d).produtos.get(c) ?? 0) : '<small>—</small>'), ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))]);
