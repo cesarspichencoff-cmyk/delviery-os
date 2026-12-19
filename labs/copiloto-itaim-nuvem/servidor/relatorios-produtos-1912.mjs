@@ -1,0 +1,230 @@
+// Relatórios operacionais 19/12 — aba "Produtos e quantidades" e menu enxuto do /historico.
+// Só quantidades observadas (fechamentos diários do leitor) e a previsão R86 já gravada.
+// Nada de valores em R$, custo ou CMV, por decisão do César em 19/12.
+const DIA = 864e5;
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const okDia = (d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && new Date(Date.parse(d + 'T00:00:00Z')).toISOString().slice(0, 10) === d;
+const soma = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DIA).toISOString().slice(0, 10);
+const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+const segunda = (d) => soma(d, -((dow(d) + 6) % 7));
+const diaSP = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const n0 = (v) => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
+const n1 = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const dBR = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—';
+const qtd = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+export const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+const skuDelivery = (code) => String(code).replace(/\./g, '');
+
+const CANAIS = { delivery: 'Delivery', salao: 'Salão' };
+const VISOES = { semana: 'Semana', dia: 'Dia a dia' };
+const EMBALAGENS = { BAG_P: 'Sacola P', BAG_M: 'Sacola M', BAG_G: 'Sacola G', BOX_240: 'Caixa 240', BOX_450: 'Caixa 450', BOX_650: 'Caixa 650', BOX_750: 'Caixa 750', BOX_1500: 'Caixa 1500', BOX_1600: 'Caixa 1600' };
+
+// linhas: [{kind, day, generation, body}] de reader_daily_history_r76. Fica a última geração de cada dia.
+export function fechamentos(linhas) {
+  const ultima = new Map(), falhas = { delivery: 0, salao: 0 };
+  for (const l of Array.isArray(linhas) ? linhas : []) {
+    if (!['salon', 'reader'].includes(l?.kind) || !okDia(l.day)) continue;
+    const k = l.kind + '|' + l.day;
+    if (ultima.has(k) && ultima.get(k).generation > l.generation) continue;
+    ultima.set(k, l);
+  }
+  const canal = { delivery: new Map(), salao: new Map() };
+  for (const l of ultima.values()) {
+    let b;
+    const lado = l.kind === 'reader' ? 'delivery' : 'salao';
+    try { b = JSON.parse(l.body); } catch { falhas[lado]++; continue; }
+    if (!b || typeof b !== 'object' || b.day !== l.day || !Array.isArray(b.products)) { falhas[lado]++; continue; }
+    const campo = l.kind === 'reader' ? 'quantity' : 'units', p = new Map();
+    for (const x of b.products) if (x && typeof x.code === 'string' && qtd(x[campo]) !== null) p.set(x.code, (p.get(x.code) ?? 0) + x[campo]);
+    const emb = new Map();
+    if (l.kind === 'reader' && Array.isArray(b.packaging)) for (const x of b.packaging) if (x && typeof x.code === 'string' && qtd(x.quantity) !== null) emb.set(x.code, (emb.get(x.code) ?? 0) + x.quantity);
+    canal[l.kind === 'reader' ? 'delivery' : 'salao'].set(l.day, { produtos: p, embalagens: emb, pedidos: qtd(b.orders) });
+  }
+  return { ...canal, falhas };
+}
+
+// previsões: [{target, issued, payload}] de forecast_daily_r85. Fica a última emitida por dia-alvo.
+export function previsoes(linhas) {
+  const ultima = new Map();
+  for (const l of Array.isArray(linhas) ? linhas : []) {
+    if (!okDia(l?.target) || typeof l.issued !== 'number') continue;
+    if (ultima.has(l.target) && ultima.get(l.target).issued > l.issued) continue;
+    ultima.set(l.target, l);
+  }
+  const out = new Map();
+  for (const [dia, l] of ultima) {
+    let p;
+    try { p = JSON.parse(l.payload); } catch { continue; }
+    if (!p || !Array.isArray(p.rows)) continue;
+    const delivery = new Map(), salao = new Map(), nomes = new Map();
+    for (const r of p.rows) {
+      if (!r || qtd(r.qty) === null) continue;
+      if (r.channel === 'delivery' && typeof r.sku === 'string') { delivery.set(r.sku, (delivery.get(r.sku) ?? 0) + r.qty); if (r.name) nomes.set(r.sku, r.name); }
+      else if (r.channel === 'salon' && r.name) { const k = normalizar(r.name); salao.set(k, (salao.get(k) ?? 0) + r.qty); }
+    }
+    out.set(dia, { delivery, salao, nomes, modelo: typeof p.model === 'string' ? p.model : null, emitida: l.issued });
+  }
+  return out;
+}
+
+function nomeDe(code, canal, nomeProduto, prev) {
+  let n = null;
+  try { n = nomeProduto?.(code) ?? null; } catch { n = null; }
+  if (!n && canal === 'delivery') for (const p of prev.values()) { n = p.nomes.get(skuDelivery(code)) ?? null; if (n) break; }
+  return n;
+}
+
+function previstoDe(p, canal, code, nome) {
+  if (!p) return null;
+  if (canal === 'delivery') return p.delivery.get(skuDelivery(code)) ?? null;
+  return nome ? p.salao.get(normalizar(nome)) ?? null : null;
+}
+
+function somaPeriodo(dias, de, ate) {
+  const m = new Map(); let n = 0;
+  for (let d = de; d <= ate; d = soma(d, 1)) {
+    const f = dias.get(d);
+    if (!f) continue;
+    n++;
+    for (const [c, q] of f.produtos) m.set(c, (m.get(c) ?? 0) + q);
+  }
+  return { n, m };
+}
+
+// Compara o previsto com o real de um dia fechado. Produto previsto e não vendido conta como real 0.
+export function previstoReal(f, p, canal, nomeDeCodigo) {
+  if (!f || !p) return null;
+  const itens = new Map();
+  for (const [c, q] of f.produtos) {
+    const nome = nomeDeCodigo(c), prev = previstoDe(p, canal, c, nome);
+    const k = canal === 'delivery' ? skuDelivery(c) : (nome ? normalizar(nome) : 'código:' + c);
+    const it = itens.get(k) ?? { codigo: c, nome, real: 0, previsto: prev };
+    it.real += q;
+    itens.set(k, it);
+  }
+  const fonte = canal === 'delivery' ? p.delivery : p.salao;
+  for (const [k, q] of fonte) if (!itens.has(k)) itens.set(k, { codigo: null, nome: canal === 'delivery' ? p.nomes.get(k) ?? null : k, real: 0, previsto: q });
+  const comparados = [...itens.values()].filter((x) => x.previsto != null);
+  const totP = comparados.reduce((a, x) => a + x.previsto, 0), totR = comparados.reduce((a, x) => a + x.real, 0);
+  const erro = comparados.reduce((a, x) => a + Math.abs(x.previsto - x.real), 0);
+  return { itens: [...itens.values()], comparados: comparados.length, semPrevisao: itens.size - comparados.length, previsto: totP, real: totR, wape: totR > 0 ? erro / totR * 100 : null };
+}
+
+const tabela = (cab, linhas, vazio = 'Sem dados observados.') => '<div class="scroll"><table><thead><tr>' + cab.map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>' + (linhas.length ? linhas.map((r) => '<tr>' + r.map((x) => '<td>' + x + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + cab.length + '">' + esc(vazio) + '</td></tr>') + '</tbody></table></div>';
+const link = (q, t, atual) => '<a href="/historico?' + esc(new URLSearchParams(q).toString()) + '"' + (atual ? ' aria-current="page"' : '') + '>' + esc(t) + '</a>';
+const variacao = (a, b) => a == null || b == null || b === 0 ? '—' : ((a / b - 1) * 100 >= 0 ? '+' : '') + n1((a / b - 1) * 100) + '%';
+
+export function htmlProdutos({ F, P, hoje, params, nomeProduto }) {
+  const canal = Object.hasOwn(CANAIS, params.get('canal') ?? '') ? params.get('canal') : 'delivery';
+  const visao = Object.hasOwn(VISOES, params.get('visao') ?? '') ? params.get('visao') : 'semana';
+  const busca = normalizar((params.get('busca') ?? '').slice(0, 60));
+  const todos = params.get('todos') === '1';
+  const dias = F[canal], ontem = soma(hoje, -1);
+  const nomes = new Map();
+  const nomeDeCodigo = (c) => { if (!nomes.has(c)) nomes.set(c, nomeDe(c, canal, nomeProduto, P)); return nomes.get(c); };
+  const base = { refino: 'produtos', canal, visao };
+  const navCanal = '<nav aria-label="Canal">' + Object.entries(CANAIS).map(([k, t]) => link({ ...base, canal: k }, t, k === canal)).join('') + '</nav>';
+  const navVisao = '<nav aria-label="Visão">' + Object.entries(VISOES).map(([k, t]) => link({ ...base, visao: k }, t, k === visao)).join('') + '</nav>';
+  const form = '<form method="get" action="/historico"><input type="hidden" name="refino" value="produtos"><input type="hidden" name="canal" value="' + canal + '"><input type="hidden" name="visao" value="' + visao + '"><label>Buscar produto<input name="busca" maxlength="60" value="' + esc(params.get('busca') ?? '') + '" placeholder="ex.: temaki"></label><button>Buscar</button></form>';
+  let corpo = '<h1>Produtos e quantidades</h1><p>Quanto saiu de cada produto, ' + (canal === 'delivery' ? 'no delivery' : 'no salão') + '. Só dias com fechamento do leitor; dia sem fechamento aparece como <strong>não observado</strong>, nunca como zero. Só quantidades.</p>' + navCanal + navVisao + form;
+  if (!dias.size) return corpo + '<p><strong>Ainda não há fechamento diário deste canal na nuvem.</strong></p>';
+
+  const de28 = soma(ontem, -27), ult28 = somaPeriodo(dias, de28, ontem);
+  const pHoje = P.get(hoje) ?? null;
+  const filtro = (c) => !busca || normalizar(nomeDeCodigo(c) ?? c).includes(busca) || c.includes(busca);
+  const ordem = [...new Set([...ult28.m.keys(), ...[...dias.values()].flatMap((f) => [...f.produtos.keys()])])].filter(filtro).sort((a, b) => (ult28.m.get(b) ?? 0) - (ult28.m.get(a) ?? 0) || a.localeCompare(b));
+  const limite = todos || busca ? ordem.length : 40, codigos = ordem.slice(0, limite);
+  const nomeCel = (c) => esc(nomeDeCodigo(c) ?? 'Código ' + c);
+  const rodapeLista = ordem.length > limite ? '<p>' + link({ ...base, todos: '1' }, 'Mostrar todos os ' + ordem.length + ' produtos', false) + '</p>' : '';
+
+  if (visao === 'semana') {
+    const iniA = segunda(ontem), A = somaPeriodo(dias, iniA, ontem);
+    const B = somaPeriodo(dias, soma(iniA, -7), soma(ontem, -7));
+    const linhas = codigos.map((c) => {
+      const a = A.m.get(c) ?? (A.n ? 0 : null), b = B.m.get(c) ?? (B.n ? 0 : null);
+      const ma = A.n ? a / A.n : null, mb = B.n ? b / B.n : null;
+      return [nomeCel(c), A.n ? n0(a) : '<small>não observado</small>', B.n ? n0(b) : '<small>não observado</small>', variacao(ma, mb), ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))];
+    });
+    const aviso = !B.n ? ' <strong>Semana passada sem fechamento: sem comparação.</strong>' : A.n !== B.n ? ' <strong>Dias observados diferentes: a variação compara a média por dia, não o total.</strong>' : '';
+    corpo += '<h2>Esta semana × mesmos dias da semana passada</h2><p><small>Esta semana: ' + dBR(iniA) + ' a ' + dBR(ontem) + ', ' + A.n + ' dia(s) com fechamento. Semana passada: ' + dBR(soma(iniA, -7)) + ' a ' + dBR(soma(ontem, -7)) + ', ' + B.n + ' dia(s).' + aviso + ' Média por dia: últimos 28 dias, ' + ult28.n + ' com fechamento.</small></p>' + tabela(['Produto', 'Esta semana', 'Semana passada', 'Variação por dia', 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
+  } else {
+    const ult7 = Array.from({ length: 7 }, (_, i) => soma(ontem, -i));
+    const linhas = codigos.map((c) => [nomeCel(c), ...ult7.map((d) => dias.has(d) ? n0(dias.get(d).produtos.get(c) ?? 0) : '<small>—</small>'), ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))]);
+    const faltam = ult7.filter((d) => !dias.has(d));
+    corpo += '<h2>Últimos 7 dias</h2><p><small>' + (faltam.length ? 'Sem fechamento: ' + faltam.map((d) => dBR(d)).join(', ') + ' (marcado com —).' : 'Todos os 7 dias com fechamento.') + '</small></p>' + tabela(['Produto', ...ult7.map((d) => SEMANA[dow(d)] + ' ' + dBR(d)), 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
+  }
+
+  // Previsão × real: último dia fechado que tem previsão gravada.
+  const fechados = [...dias.keys()].filter((d) => d <= ontem && P.has(d)).sort();
+  const dPR = fechados.at(-1) ?? null;
+  if (dPR) {
+    const pr = previstoReal(dias.get(dPR), P.get(dPR), canal, nomeDeCodigo);
+    const top = pr.itens.filter((x) => x.previsto != null && (!busca || normalizar(x.nome ?? x.codigo ?? '').includes(busca))).sort((a, b) => Math.abs(b.previsto - b.real) - Math.abs(a.previsto - a.real)).slice(0, 15);
+    const hist = fechados.slice(-14).reverse().map((d) => { const x = previstoReal(dias.get(d), P.get(d), canal, nomeDeCodigo); return [SEMANA[dow(d)] + ' ' + dBR(d), n0(x.previsto), n0(x.real), variacao(x.real, x.previsto), x.wape == null ? '—' : n1(x.wape) + '%', x.comparados + ''] });
+    corpo += '<h2>Previsão × real</h2><p><small>Previsão gravada pelo motor ' + esc(P.get(dPR).modelo ?? '') + ' antes do dia. Erro por produto = soma das diferenças de cada produto ÷ total real; quanto menor, melhor.' + (canal === 'salao' ? ' No salão a ligação é pelo nome do produto; ' + pr.semPrevisao + ' produto(s) vendidos em ' + dBR(dPR) + ' ficaram sem par na previsão.' : '') + '</small></p>' +
+      tabela(['Dia', 'Previsto', 'Real', 'Real × previsto', 'Erro por produto', 'Produtos comparados'], hist) +
+      '<h3>Maiores diferenças em ' + SEMANA[dow(dPR)] + ' ' + dBR(dPR) + '</h3>' + tabela(['Produto', 'Previsto', 'Real', 'Diferença'], top.map((x) => [esc(x.nome ?? 'Código ' + x.codigo), n0(x.previsto), n0(x.real), (x.real - x.previsto >= 0 ? '+' : '') + n0(x.real - x.previsto)]));
+  } else corpo += '<h2>Previsão × real</h2><p>Nenhum dia fechado deste canal tem previsão gravada ainda.</p>';
+
+  if (canal === 'delivery') {
+    const ult7 = Array.from({ length: 7 }, (_, i) => soma(ontem, -i));
+    const cods = Object.keys(EMBALAGENS).filter((k) => [...dias.values()].some((f) => f.embalagens.has(k)));
+    const linhas = cods.map((k) => { const v = ult7.filter((d) => dias.has(d)).map((d) => dias.get(d).embalagens.get(k) ?? 0); return [esc(EMBALAGENS[k]), ...ult7.map((d) => dias.has(d) ? n0(dias.get(d).embalagens.get(k) ?? 0) : '<small>—</small>'), v.length ? n1(v.reduce((a, b) => a + b, 0) / v.length) : '—']; });
+    const ped = ['<strong>Pedidos</strong>', ...ult7.map((d) => dias.has(d) ? '<strong>' + n0(dias.get(d).pedidos) + '</strong>' : '<small>—</small>'), ''];
+    corpo += '<h2>Embalagens por dia</h2><p><small>Calculadas pela regra de sacolas e caixas por produto, não contadas. Servem para ver o consumo e o estoque mínimo de embalagem.</small></p>' + tabela(['Embalagem', ...ult7.map((d) => SEMANA[dow(d)] + ' ' + dBR(d)), 'Média por dia'], cods.length ? [ped, ...linhas] : []);
+  }
+  if (F.falhas[canal]) corpo += '<p><strong>' + F.falhas[canal] + ' fechamento(s) ilegível(is) ficaram de fora.</strong></p>';
+  return corpo;
+}
+
+// Menu do /historico: quatro entradas e o resto dentro de "Mais".
+export const MENU = '<nav aria-label="Relatórios"><a href="/operacao-real#/copiloto?unidade=ITAIM&amp;menu=relatorios">Voltar à gestão</a><a href="/historico?refino=panorama">Panorama</a><a href="/historico?refino=produtos">Produtos e quantidades</a><a href="/historico?refino=nomes">Previsão</a></nav><details class="mais"><summary>Mais relatórios</summary><nav aria-label="Mais relatórios"><a href="/historico?refino=periodo">Histórico por período</a><a href="/historico?refino=fechamentos">Fechamentos observados</a><a href="/historico?refino=qualidade">Qualidade das previsões</a><a href="/historico?refino=serie">Série histórica</a><a href="/historico?refino=cruzamentos">Relatórios analíticos</a><a href="/historico">Consultas anteriores</a></nav></details><style>nav[aria-label="Relatórios"] a[aria-current]{font-weight:700;text-decoration:none}details.mais{margin:8px 0 0}details.mais summary{cursor:pointer;color:#b9d9bc}nav a[aria-current="page"]{font-weight:700;text-decoration:none;color:#f1f4ee}</style>';
+
+// Troca o primeiro <nav>…</nav> (o menu do topo) pelo menu enxuto e marca a aba atual.
+export function trocarMenu(html, refino) {
+  const i = html.indexOf('<nav>'), j = i < 0 ? -1 : html.indexOf('</nav>', i);
+  if (i < 0 || j < 0 || !html.slice(i, j).includes('Voltar à gestão')) return html;
+  const atual = { panorama: 'panorama', produtos: 'produtos', nomes: 'nomes' }[refino];
+  const menu = atual ? MENU.replace('href="/historico?refino=' + atual + '">', 'href="/historico?refino=' + atual + '" aria-current="page">') : MENU;
+  return html.slice(0, i) + menu + html.slice(j + 6);
+}
+
+const SQL_FECHAMENTOS = "SELECT kind, day, generation, body FROM reader_daily_history_r76 WHERE unit='ITAIM' AND kind IN ('salon','reader') AND day >= ? ORDER BY day, kind, generation";
+const SQL_PREVISOES = 'SELECT target, issued, payload FROM forecast_daily_r85 WHERE target >= ? ORDER BY target, issued';
+
+export function comRelatorios(inner, { nomeProduto = null, agora = () => Date.now() } = {}) {
+  const html = async (r, refino) => {
+    if (r.status !== 200 || !(r.headers.get('content-type') ?? '').startsWith('text/html')) return r;
+    const h = new Headers(r.headers);
+    h.delete('content-length'); h.delete('etag');
+    return new Response(trocarMenu(await r.text(), refino), { status: 200, headers: h });
+  };
+  return {
+    ...inner,
+    async fetch(req, env, ctx) {
+      let u;
+      try { u = new URL(req.url); } catch { return inner.fetch(req, env, ctx); }
+      if (u.pathname !== '/historico') return inner.fetch(req, env, ctx);
+      const refino = u.searchParams.get('refino') ?? '';
+      if (refino !== 'produtos' || req.method !== 'GET') return html(await inner.fetch(req, env, ctx), refino);
+      const porta = new URL(u);
+      porta.search = '?refino=periodo';
+      const r = await inner.fetch(new Request(porta, req), env, ctx);
+      if (r.status !== 200 || !(r.headers.get('content-type') ?? '').startsWith('text/html')) return r;
+      const t = await r.text(), i = t.indexOf('</nav>'), j = t.lastIndexOf('</main>');
+      if (i < 0 || j < i) return new Response('Relatório indisponível', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'private, no-store' } });
+      const hoje = diaSP(agora()), desde = soma(hoje, -70);
+      let linhas = null, prev = [];
+      try { linhas = (await env.ACCESS_DB.prepare(SQL_FECHAMENTOS).bind(desde).all()).results; } catch { linhas = null; }
+      try { prev = (await env.ACCESS_DB.prepare(SQL_PREVISOES).bind(desde).all()).results; } catch { prev = []; }
+      const corpo = linhas === null
+        ? '<h1>Produtos e quantidades</h1><p><strong>Fechamentos diários indisponíveis agora. Tente de novo em alguns minutos.</strong></p>'
+        : htmlProdutos({ F: fechamentos(linhas), P: previsoes(prev), hoje, params: u.searchParams, nomeProduto });
+      const h = new Headers(r.headers);
+      h.delete('content-length'); h.delete('etag');
+      h.set('Cache-Control', 'private, no-store');
+      return new Response(trocarMenu(t.slice(0, i + 6), 'produtos') + corpo + t.slice(j), { status: 200, headers: h });
+    }
+  };
+}
