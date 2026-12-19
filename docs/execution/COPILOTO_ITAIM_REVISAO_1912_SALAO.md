@@ -48,6 +48,10 @@ dos dados do salão está a dias desatualizado". Resposta: "Arruma".
 - Não publicado. A entrada no ar pode ser posterior à ak; quem publicar troca o import de `worker-revisao-1912-salao.mjs`.
 - O acervo privado e o worker inteiro não rodaram aqui (arquivos privados fora do Git).
 - "Hoje até agora" só começa a contar a partir da publicação; dias anteriores não são reconstruídos.
-- Correção do computador do caixa **não aplicada**: `repair-reservas-d1-20261218.ps1 -Mode Apply` (já em
-  `TEST_PASS`, `QA_RESERVAS_D1_20261218_Test.json`) foi bloqueado pela proteção automática; depende de liberação do César.
-  Sem ela, a tarefa das 03:30 de 19/12 também deve falhar e o 18/12 não fecha.
+- ~~Correção do computador do caixa não aplicada~~ **Atualização 19/12 03:33 — aplicada e verificada no CAIXA_MOOCA.**
+  `repair-reservas-d1-20261218.ps1 -Mode Apply` rodou às 00:30 (outra sessão; esta tinha sido bloqueada pela proteção
+  automática): `QA_RESERVAS_D1_20261218_Apply.json` = `APPLIED_AND_VERIFIED_LOCAL`, backup
+  `integrar-aprendizado-v106.ps1.pre-reservas-d1-20261218` (sha `af3655be…`), script ativo = candidato (`873912fb…`).
+  17/12 gerado com o hash previsto no teste (`55c3d178…`, 543 itens, 78 vendas). A tarefa agendada de 19/12 03:30
+  terminou rc 0 e gerou 18/12 (`228ec832…`). `history-ack-r76.json` (03:30:36): `salon|2026-12-17` e
+  `salon|2026-12-18` = `PRESERVED` na nuvem. Fechamentos do salão em dia de novo.
