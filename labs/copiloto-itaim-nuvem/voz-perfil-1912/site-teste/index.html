@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><body><details><summary>Conta</summary><button id="tata-voz-alternar">Desligar a voz da Tatá</button></details>
+<script>
+window.falas=[];
+const fake={speak(u){falas.push(u.text)},getVoices(){return []},cancel(){}};
+Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});
+window.SpeechSynthesisUtterance=function(t){this.text=t};
+localStorage.setItem('tata-voz-v1',JSON.stringify({ligada:true}));
+</script>
+<script type=module src="/operacao-real.js"></script>
