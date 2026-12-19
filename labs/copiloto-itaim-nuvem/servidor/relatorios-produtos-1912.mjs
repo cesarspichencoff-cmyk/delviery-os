@@ -1,4 +1,4 @@
-// Relatórios operacionais 19/12 — aba "Produtos e quantidades" e menu enxuto do /historico.
+// Relatórios operacionais 19/12 — aba "Produção" e menu enxuto do /historico.
 // Só quantidades observadas (fechamentos diários do leitor) e a previsão R86 já gravada.
 // Nada de valores em R$, custo ou CMV, por decisão do César em 19/12.
 const DIA = 864e5;
@@ -15,6 +15,13 @@ const dBR = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—';
 const qtd = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
 export const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
 const skuDelivery = (code) => String(code).replace(/\./g, '');
+
+// Grupos da previsão: o motor grava a família com grafias diferentes; aqui elas viram um nome só.
+const GRUPOS = { enrolado: 'Enrolados', enrolados: 'Enrolados', enrolado_quente: 'Enrolados quentes', combinado: 'Combinados', combinados: 'Combinados', dupla: 'Duplas', duplas: 'Duplas', entrada: 'Entradas', montagem: 'Montagem (carpaccio, ceviche…)', cozinha: 'Cozinha quente', prato_quente: 'Cozinha quente', bar: 'Bebidas', bebida: 'Bebidas', sobremesa: 'Sobremesas', acompanhamento: 'Acompanhamentos', 'sequências': 'Sequências', sequencias: 'Sequências' };
+const grupoDe = (f) => GRUPOS[String(f ?? '').toLowerCase()] ?? 'Sem grupo no cadastro';
+const PRACAS = { cozinha_quentes: 'Cozinha quentes', enrolados: 'Enrolados', enrolados_quentes: 'Enrolados quentes', combinados: 'Combinados', duplas: 'Duplas' };
+export const quantil = (xs, q) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+const minutos = (v) => v == null ? '—' : Math.round(v) + ' min';
 
 const CANAIS = { delivery: 'Delivery', salao: 'Salão' };
 const VISOES = { semana: 'Semana', dia: 'Dia a dia' };
@@ -57,15 +64,34 @@ export function previsoes(linhas) {
     let p;
     try { p = JSON.parse(l.payload); } catch { continue; }
     if (!p || !Array.isArray(p.rows)) continue;
-    const delivery = new Map(), salao = new Map(), nomes = new Map();
+    const delivery = new Map(), salao = new Map(), nomes = new Map(), grupos = { delivery: new Map(), salao: new Map() }, total = { delivery: 0, salao: 0 };
     for (const r of p.rows) {
       if (!r || qtd(r.qty) === null) continue;
+      const lado = r.channel === 'delivery' ? 'delivery' : r.channel === 'salon' ? 'salao' : null;
+      if (lado) { total[lado] += r.qty; const g = grupoDe(r.family); grupos[lado].set(g, (grupos[lado].get(g) ?? 0) + r.qty); }
       if (r.channel === 'delivery' && typeof r.sku === 'string') { delivery.set(r.sku, (delivery.get(r.sku) ?? 0) + r.qty); if (r.name) nomes.set(r.sku, r.name); }
       else if (r.channel === 'salon' && r.name) { const k = normalizar(r.name); salao.set(k, (salao.get(k) ?? 0) + r.qty); }
     }
-    out.set(dia, { delivery, salao, nomes, modelo: typeof p.model === 'string' ? p.model : null, emitida: l.issued });
+    out.set(dia, { delivery, salao, nomes, grupos, total, modelo: typeof p.model === 'string' ? p.model : null, emitida: l.issued });
   }
   return out;
+}
+
+// desempenho_dia: tempo da comanda (iFood: início → pronto), amostra por turno e por praça.
+export function tempos(linhas) {
+  const dias = new Map();
+  for (const l of Array.isArray(linhas) ? linhas : []) {
+    if (!okDia(l?.dia)) continue;
+    let b;
+    try { b = JSON.parse(l.body); } catch { continue; }
+    const t = b?.turnos?.JANTAR;
+    if (!t || !Array.isArray(t.comanda)) continue;
+    const ok = (a) => Array.isArray(a) ? a.filter((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0) : [];
+    const praca = {};
+    for (const [k, a] of Object.entries(t.praca ?? {})) if (Object.hasOwn(PRACAS, k)) praca[k] = ok(a);
+    dias.set(l.dia, { comanda: ok(t.comanda), praca });
+  }
+  return dias;
 }
 
 function nomeDe(code, canal, nomeProduto, prev) {
@@ -115,7 +141,60 @@ const tabela = (cab, linhas, vazio = 'Sem dados observados.') => '<div class="sc
 const link = (q, t, atual) => '<a href="/historico?' + esc(new URLSearchParams(q).toString()) + '"' + (atual ? ' aria-current="page"' : '') + '>' + esc(t) + '</a>';
 const variacao = (a, b) => a == null || b == null || b === 0 ? '—' : ((a / b - 1) * 100 >= 0 ? '+' : '') + n1((a / b - 1) * 100) + '%';
 
-export function htmlProdutos({ F, P, hoje, params, nomeProduto }) {
+// Hoje: total previsto contra o mesmo dia da semana nas últimas 4 semanas observadas, grupos e embalagens.
+function hojeHtml({ dias, P, hoje, canal }) {
+  const p = P.get(hoje);
+  const iguais = [7, 14, 21, 28].map((k) => soma(hoje, -k)).filter((d) => dias.has(d));
+  const totDia = (d) => [...dias.get(d).produtos.values()].reduce((a, b) => a + b, 0);
+  const media = iguais.length ? iguais.reduce((a, d) => a + totDia(d), 0) / iguais.length : null;
+  const nomeDia = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'][dow(hoje)];
+  let h = '<h2>Hoje, ' + SEMANA[dow(hoje)] + ' ' + dBR(hoje) + ': o que esperar</h2>';
+  if (!p) return h + '<p>A previsão de hoje ainda não foi gravada. ' + (media != null ? 'Nos últimos ' + iguais.length + ' ' + nomeDia + ' com fechamento saíram, em média, ' + n0(media) + ' itens.' : '') + '</p>';
+  const tot = p.total[canal];
+  h += '<p><strong>' + n0(tot) + ' itens previstos</strong>' + (media != null ? ' · nos últimos ' + iguais.length + ' ' + nomeDia + ' com fechamento a média foi ' + n0(media) + ' (' + variacao(tot, media) + ').' : '.') + '</p>';
+  const gr = [...p.grupos[canal]].sort((a, b) => b[1] - a[1]).filter(([, q]) => q >= 0.5);
+  h += tabela(['Grupo', 'Previsto hoje', 'Parte do dia'], gr.map(([g, q]) => [esc(g), n0(q), tot ? n0(q / tot * 100) + '%' : '—']));
+  if (canal === 'delivery') {
+    const ult = [...dias.keys()].filter((d) => d < hoje).sort().slice(-7);
+    const itens = ult.reduce((a, d) => a + totDia(d), 0), ped = ult.reduce((a, d) => a + (dias.get(d).pedidos ?? 0), 0);
+    const emb = Object.keys(EMBALAGENS).map((k) => [k, ult.reduce((a, d) => a + (dias.get(d).embalagens.get(k) ?? 0), 0)]).filter(([, q]) => q > 0);
+    if (itens > 0) {
+      h += '<p><small>Pedidos esperados ≈ <strong>' + n0(ped ? tot / (itens / ped) : null) + '</strong> (' + n1(ped ? itens / ped : null) + ' itens por pedido nos últimos ' + ult.length + ' dias com fechamento).</small></p>';
+      if (emb.length) h += '<h3>Embalagens para hoje</h3><p><small>Estimativa: o consumo por item dos últimos ' + ult.length + ' dias com fechamento × itens previstos. Para conferir estoque antes do serviço.</small></p>' + tabela(['Embalagem', 'Previsto hoje', 'Média por dia'], emb.map(([k, q]) => [esc(EMBALAGENS[k]), n0(q / itens * tot), n0(q / ult.length)]));
+    }
+  }
+  return h;
+}
+
+// O que mudou: média por dia desta semana contra a dos mesmos dias da semana passada (só produtos com volume).
+function mudancasHtml({ dias, ontem, nomeCel }) {
+  const iniA = segunda(ontem), A = somaPeriodo(dias, iniA, ontem), B = somaPeriodo(dias, soma(iniA, -7), soma(ontem, -7));
+  if (!A.n || !B.n) return '';
+  const xs = [...new Set([...A.m.keys(), ...B.m.keys()])].map((c) => ({ c, a: (A.m.get(c) ?? 0) / A.n, b: (B.m.get(c) ?? 0) / B.n })).filter((x) => Math.max(x.a, x.b) >= 3 && x.b > 0);
+  const linha = (x) => [nomeCel(x.c), n1(x.b), n1(x.a), variacao(x.a, x.b)];
+  const sobe = xs.filter((x) => x.a > x.b * 1.2).sort((p, q) => q.a / q.b - p.a / p.b).slice(0, 5);
+  const cai = xs.filter((x) => x.a < x.b * 0.8).sort((p, q) => p.a / p.b - q.a / q.b).slice(0, 5);
+  if (!sobe.length && !cai.length) return '<h2>O que mudou na semana</h2><p>Nenhum produto com volume mudou mais de 20% contra a semana passada.</p>';
+  return '<h2>O que mudou na semana</h2><p><small>Média por dia de ' + dBR(iniA) + ' a ' + dBR(ontem) + ' (' + A.n + ' dia(s) com fechamento) contra os mesmos dias da semana passada (' + B.n + '). Só produtos com 3 ou mais por dia e mudança acima de 20%.</small></p>' +
+    (sobe.length ? '<h3>Subiu</h3>' + tabela(['Produto', 'Semana passada/dia', 'Esta semana/dia', 'Variação'], sobe.map(linha)) : '') +
+    (cai.length ? '<h3>Caiu</h3>' + tabela(['Produto', 'Semana passada/dia', 'Esta semana/dia', 'Variação'], cai.map(linha)) : '');
+}
+
+// Tempo de preparo no delivery iFood (jantar): por dia e por praça, últimos 7 dias contra os 7 anteriores.
+function temposHtml(T, ontem) {
+  const dias = [...T.keys()].filter((d) => d <= ontem).sort().reverse();
+  if (!dias.length) return '<h2>Tempo de preparo</h2><p>Sem medição de tempo gravada ainda.</p>';
+  const recentes = dias.filter((d) => d > soma(ontem, -7)), antes = dias.filter((d) => d <= soma(ontem, -7) && d > soma(ontem, -14));
+  const linhas = recentes.map((d) => { const c = T.get(d).comanda; return [SEMANA[dow(d)] + ' ' + dBR(d), c.length + '', minutos(quantil(c, 0.5)), minutos(quantil(c, 0.9))]; });
+  const junta = (ds, k) => ds.flatMap((d) => T.get(d).praca[k] ?? []);
+  const pracas = Object.keys(PRACAS).map((k) => { const a = junta(recentes, k), b = junta(antes, k); return { k, a, b }; }).filter((x) => x.a.length >= 5);
+  const pl = pracas.map(({ k, a, b }) => [esc(PRACAS[k]), a.length + '', minutos(quantil(a, 0.5)), minutos(quantil(a, 0.9)), b.length >= 5 ? minutos(quantil(b, 0.5)) : '<small>pouca amostra</small>']);
+  return '<h2>Tempo de preparo · delivery iFood, jantar</h2><p><small>Do início da comanda até ficar pronta, como o iFood registra; cancelados fora. "1 em 10 passou de" é o tempo que só os 10% mais lentos ultrapassaram. Por praça, só comandas inteiras daquela praça.</small></p>' +
+    tabela(['Dia', 'Comandas medidas', 'Tempo típico', '1 em 10 passou de'], linhas) +
+    '<h3>Por praça · últimos 7 dias</h3>' + tabela(['Praça', 'Comandas', 'Tempo típico', '1 em 10 passou de', 'Tempo típico 7 dias antes'], pl, 'Amostra pequena demais por praça.');
+}
+
+export function htmlProdutos({ F, P, T = new Map(), hoje, params, nomeProduto }) {
   const canal = Object.hasOwn(CANAIS, params.get('canal') ?? '') ? params.get('canal') : 'delivery';
   const visao = Object.hasOwn(VISOES, params.get('visao') ?? '') ? params.get('visao') : 'semana';
   const busca = normalizar((params.get('busca') ?? '').slice(0, 60));
@@ -127,8 +206,9 @@ export function htmlProdutos({ F, P, hoje, params, nomeProduto }) {
   const navCanal = '<nav aria-label="Canal">' + Object.entries(CANAIS).map(([k, t]) => link({ ...base, canal: k }, t, k === canal)).join('') + '</nav>';
   const navVisao = '<nav aria-label="Visão">' + Object.entries(VISOES).map(([k, t]) => link({ ...base, visao: k }, t, k === visao)).join('') + '</nav>';
   const form = '<form method="get" action="/historico"><input type="hidden" name="refino" value="produtos"><input type="hidden" name="canal" value="' + canal + '"><input type="hidden" name="visao" value="' + visao + '"><label>Buscar produto<input name="busca" maxlength="60" value="' + esc(params.get('busca') ?? '') + '" placeholder="ex.: temaki"></label><button>Buscar</button></form>';
-  let corpo = '<h1>Produtos e quantidades</h1><p>Quanto saiu de cada produto, ' + (canal === 'delivery' ? 'no delivery' : 'no salão') + '. Só dias com fechamento do leitor; dia sem fechamento aparece como <strong>não observado</strong>, nunca como zero. Só quantidades.</p>' + navCanal + navVisao + form;
+  let corpo = '<h1>Produção · ' + (canal === 'delivery' ? 'delivery' : 'salão') + '</h1><p>Para se programar e acompanhar: o que esperar hoje, o que mudou na semana, quanto sai de cada produto' + (canal === 'delivery' ? ', tempo de preparo' : '') + ' e quanto a previsão acerta. Só dias com fechamento do leitor; dia sem fechamento aparece como <strong>não observado</strong>, nunca como zero. Só quantidades.</p>' + navCanal;
   if (!dias.size) return corpo + '<p><strong>Ainda não há fechamento diário deste canal na nuvem.</strong></p>';
+  corpo += hojeHtml({ dias, P, hoje, canal });
 
   const de28 = soma(ontem, -27), ult28 = somaPeriodo(dias, de28, ontem);
   const pHoje = P.get(hoje) ?? null;
@@ -138,6 +218,8 @@ export function htmlProdutos({ F, P, hoje, params, nomeProduto }) {
   const nomeCel = (c) => esc(nomeDeCodigo(c) ?? 'Código ' + c);
   const rodapeLista = ordem.length > limite ? '<p>' + link({ ...base, todos: '1' }, 'Mostrar todos os ' + ordem.length + ' produtos', false) + '</p>' : '';
 
+  corpo += mudancasHtml({ dias, ontem, nomeCel });
+  corpo += '<h2>Produtos</h2>' + navVisao + form;
   if (visao === 'semana') {
     const iniA = segunda(ontem), A = somaPeriodo(dias, iniA, ontem);
     const B = somaPeriodo(dias, soma(iniA, -7), soma(ontem, -7));
@@ -147,13 +229,15 @@ export function htmlProdutos({ F, P, hoje, params, nomeProduto }) {
       return [nomeCel(c), A.n ? n0(a) : '<small>não observado</small>', B.n ? n0(b) : '<small>não observado</small>', variacao(ma, mb), ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))];
     });
     const aviso = !B.n ? ' <strong>Semana passada sem fechamento: sem comparação.</strong>' : A.n !== B.n ? ' <strong>Dias observados diferentes: a variação compara a média por dia, não o total.</strong>' : '';
-    corpo += '<h2>Esta semana × mesmos dias da semana passada</h2><p><small>Esta semana: ' + dBR(iniA) + ' a ' + dBR(ontem) + ', ' + A.n + ' dia(s) com fechamento. Semana passada: ' + dBR(soma(iniA, -7)) + ' a ' + dBR(soma(ontem, -7)) + ', ' + B.n + ' dia(s).' + aviso + ' Média por dia: últimos 28 dias, ' + ult28.n + ' com fechamento.</small></p>' + tabela(['Produto', 'Esta semana', 'Semana passada', 'Variação por dia', 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
+    corpo += '<h3>Esta semana × mesmos dias da semana passada</h3><p><small>Esta semana: ' + dBR(iniA) + ' a ' + dBR(ontem) + ', ' + A.n + ' dia(s) com fechamento. Semana passada: ' + dBR(soma(iniA, -7)) + ' a ' + dBR(soma(ontem, -7)) + ', ' + B.n + ' dia(s).' + aviso + ' Média por dia: últimos 28 dias, ' + ult28.n + ' com fechamento.</small></p>' + tabela(['Produto', 'Esta semana', 'Semana passada', 'Variação por dia', 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
   } else {
     const ult7 = Array.from({ length: 7 }, (_, i) => soma(ontem, -i));
     const linhas = codigos.map((c) => [nomeCel(c), ...ult7.map((d) => dias.has(d) ? n0(dias.get(d).produtos.get(c) ?? 0) : '<small>—</small>'), ult28.n ? n1((ult28.m.get(c) ?? 0) / ult28.n) : '—', n0(previstoDe(pHoje, canal, c, nomeDeCodigo(c)))]);
     const faltam = ult7.filter((d) => !dias.has(d));
-    corpo += '<h2>Últimos 7 dias</h2><p><small>' + (faltam.length ? 'Sem fechamento: ' + faltam.map((d) => dBR(d)).join(', ') + ' (marcado com —).' : 'Todos os 7 dias com fechamento.') + '</small></p>' + tabela(['Produto', ...ult7.map((d) => SEMANA[dow(d)] + ' ' + dBR(d)), 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
+    corpo += '<h3>Últimos 7 dias</h3><p><small>' + (faltam.length ? 'Sem fechamento: ' + faltam.map((d) => dBR(d)).join(', ') + ' (marcado com —).' : 'Todos os 7 dias com fechamento.') + '</small></p>' + tabela(['Produto', ...ult7.map((d) => SEMANA[dow(d)] + ' ' + dBR(d)), 'Média por dia (28 d)', 'Previsão hoje'], linhas, busca ? 'Nenhum produto com esse nome.' : undefined) + rodapeLista;
   }
+
+  if (canal === 'delivery') corpo += temposHtml(T, ontem);
 
   // Previsão × real: último dia fechado que tem previsão gravada.
   const fechados = [...dias.keys()].filter((d) => d <= ontem && P.has(d)).sort();
@@ -179,7 +263,7 @@ export function htmlProdutos({ F, P, hoje, params, nomeProduto }) {
 }
 
 // Menu do /historico: quatro entradas e o resto dentro de "Mais".
-export const MENU = '<nav aria-label="Relatórios"><a href="/operacao-real#/copiloto?unidade=ITAIM&amp;menu=relatorios">Voltar à gestão</a><a href="/historico?refino=panorama">Panorama</a><a href="/historico?refino=produtos">Produtos e quantidades</a><a href="/historico?refino=nomes">Previsão</a></nav><details class="mais"><summary>Mais relatórios</summary><nav aria-label="Mais relatórios"><a href="/historico?refino=periodo">Histórico por período</a><a href="/historico?refino=fechamentos">Fechamentos observados</a><a href="/historico?refino=qualidade">Qualidade das previsões</a><a href="/historico?refino=serie">Série histórica</a><a href="/historico?refino=cruzamentos">Relatórios analíticos</a><a href="/historico">Consultas anteriores</a></nav></details><style>nav[aria-label="Relatórios"] a[aria-current]{font-weight:700;text-decoration:none}details.mais{margin:8px 0 0}details.mais summary{cursor:pointer;color:#b9d9bc}nav a[aria-current="page"]{font-weight:700;text-decoration:none;color:#f1f4ee}</style>';
+export const MENU = '<nav aria-label="Relatórios"><a href="/operacao-real#/copiloto?unidade=ITAIM&amp;menu=relatorios">Voltar à gestão</a><a href="/historico?refino=panorama">Panorama</a><a href="/historico?refino=produtos">Produção</a><a href="/historico?refino=nomes">Previsão</a></nav><details class="mais"><summary>Mais relatórios</summary><nav aria-label="Mais relatórios"><a href="/historico?refino=periodo">Histórico por período</a><a href="/historico?refino=fechamentos">Fechamentos observados</a><a href="/historico?refino=qualidade">Qualidade das previsões</a><a href="/historico?refino=serie">Série histórica</a><a href="/historico?refino=cruzamentos">Relatórios analíticos</a><a href="/historico">Consultas anteriores</a></nav></details><style>nav[aria-label="Relatórios"] a[aria-current]{font-weight:700;text-decoration:none}details.mais{margin:8px 0 0}details.mais summary{cursor:pointer;color:#b9d9bc}nav a[aria-current="page"]{font-weight:700;text-decoration:none;color:#f1f4ee}</style>';
 
 // Troca o primeiro <nav>…</nav> (o menu do topo) pelo menu enxuto e marca a aba atual.
 export function trocarMenu(html, refino) {
@@ -191,6 +275,7 @@ export function trocarMenu(html, refino) {
 }
 
 const SQL_FECHAMENTOS = "SELECT kind, day, generation, body FROM reader_daily_history_r76 WHERE unit='ITAIM' AND kind IN ('salon','reader') AND day >= ? ORDER BY day, kind, generation";
+const SQL_TEMPOS = "SELECT dia, body FROM desempenho_dia WHERE unit='ITAIM' AND canal='delivery_ifood' AND dia >= ? ORDER BY dia";
 const SQL_PREVISOES = 'SELECT target, issued, payload FROM forecast_daily_r85 WHERE target >= ? ORDER BY target, issued';
 
 export function comRelatorios(inner, { nomeProduto = null, agora = () => Date.now() } = {}) {
@@ -217,10 +302,12 @@ export function comRelatorios(inner, { nomeProduto = null, agora = () => Date.no
       const hoje = diaSP(agora()), desde = soma(hoje, -70);
       let linhas = null, prev = [];
       try { linhas = (await env.ACCESS_DB.prepare(SQL_FECHAMENTOS).bind(desde).all()).results; } catch { linhas = null; }
-      try { prev = (await env.ACCESS_DB.prepare(SQL_PREVISOES).bind(desde).all()).results; } catch { prev = []; }
+      try { prev = (await env.ACCESS_DB.prepare(SQL_PREVISOES).bind(soma(hoje, -16)).all()).results; } catch { prev = []; }
+      let temp = [];
+      try { temp = (await env.ACCESS_DB.prepare(SQL_TEMPOS).bind(soma(hoje, -20)).all()).results; } catch { temp = []; }
       const corpo = linhas === null
-        ? '<h1>Produtos e quantidades</h1><p><strong>Fechamentos diários indisponíveis agora. Tente de novo em alguns minutos.</strong></p>'
-        : htmlProdutos({ F: fechamentos(linhas), P: previsoes(prev), hoje, params: u.searchParams, nomeProduto });
+        ? '<h1>Produção</h1><p><strong>Fechamentos diários indisponíveis agora. Tente de novo em alguns minutos.</strong></p>'
+        : htmlProdutos({ F: fechamentos(linhas), P: previsoes(prev), T: tempos(temp), hoje, params: u.searchParams, nomeProduto });
       const h = new Headers(r.headers);
       h.delete('content-length'); h.delete('etag');
       h.set('Cache-Control', 'private, no-store');

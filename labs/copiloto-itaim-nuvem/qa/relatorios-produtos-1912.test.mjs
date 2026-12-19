@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { fechamentos, previsoes, previstoReal, htmlProdutos, trocarMenu, comRelatorios, normalizar, MENU } from '../servidor/relatorios-produtos-1912.mjs';
+import { fechamentos, previsoes, previstoReal, htmlProdutos, trocarMenu, comRelatorios, normalizar, MENU, tempos, quantil } from '../servidor/relatorios-produtos-1912.mjs';
 
 let ok = 0, falha = 0;
 const t = async (nome, f) => { try { await f(); ok++; } catch (e) { falha++; console.log('FALHOU:', nome, '\n ', e.message); } };
@@ -7,21 +7,23 @@ const t = async (nome, f) => { try { await f(); ok++; } catch (e) { falha++; con
 const reader = (day, gen, products, extra = {}) => ({ kind: 'reader', day, generation: gen, body: JSON.stringify({ day, kind: 'reader', orders: 10, products: products.map(([code, quantity]) => ({ code, quantity })), packaging: [{ code: 'BAG_G', quantity: 4 }, { code: 'BOX_450', quantity: 9 }], ...extra }) });
 const salon = (day, products) => ({ kind: 'salon', day, generation: 0, body: JSON.stringify({ day, kind: 'salon', products: products.map(([code, units]) => ({ code, units })) }) });
 const prev = (target, issued, rows, model = 'R86') => ({ target, issued, payload: JSON.stringify({ model, rows }) });
-const NOMES = { '9.60.00.000.00': 'TEMAKI DE SALMAO', '9.80.00.010.00': 'COMBINADO KIDS', '0000001178': 'Coca-Cola Zero 350ml - UN', '0000009999': null };
+const NOMES = { '7.01': 'ESTAVEL', '7.02': 'PEQUENO', '7.03': 'CAINDO', '9.60.00.000.00': 'TEMAKI DE SALMAO', '9.80.00.010.00': 'COMBINADO KIDS', '0000001178': 'Coca-Cola Zero 350ml - UN', '0000009999': null };
 const nomeProduto = (c) => NOMES[c] ?? null;
 const HOJE = '2026-12-19'; // sábado
 const params = (q) => new URLSearchParams(q);
 
 const LINHAS = [
-  reader('2026-12-18', 2, [['9.60.00.000.00', 116], ['9.80.00.010.00', 63]]),
+  reader('2026-12-18', 2, [['7.01', 11], ['7.02', 2], ['7.03', 2], ['9.60.00.000.00', 116], ['9.80.00.010.00', 63]]),
   reader('2026-12-18', 1, [['9.60.00.000.00', 1]]),
-  reader('2026-12-17', 1, [['9.60.00.000.00', 80], ['9.80.00.010.00', 40]]),
-  reader('2026-12-14', 1, [['9.60.00.000.00', 50]]),
-  reader('2026-12-11', 1, [['9.60.00.000.00', 70], ['9.80.00.010.00', 30]]),
-  reader('2026-12-10', 1, [['9.60.00.000.00', 60]]),
-  reader('2026-12-09', 1, [['9.60.00.000.00', 60]]),
-  reader('2026-12-08', 1, [['9.60.00.000.00', 60]]),
-  reader('2026-12-07', 1, [['9.60.00.000.00', 60]]),
+  reader('2026-12-17', 1, [['7.01', 11], ['7.02', 2], ['7.03', 2], ['9.60.00.000.00', 80], ['9.80.00.010.00', 40]]),
+  reader('2026-12-14', 1, [['7.01', 11], ['7.02', 2], ['7.03', 2], ['9.60.00.000.00', 50]]),
+  reader('2026-12-12', 1, [['9.60.00.000.00', 90], ['9.80.00.010.00', 10]], { orders: 40 }),
+  reader('2026-11-28', 1, [['9.60.00.000.00', 100]], { orders: 50 }),
+  reader('2026-12-11', 1, [['7.01', 10], ['7.02', 1], ['7.03', 10], ['9.60.00.000.00', 70], ['9.80.00.010.00', 30]]),
+  reader('2026-12-10', 1, [['7.01', 10], ['7.02', 1], ['7.03', 10], ['9.60.00.000.00', 60]]),
+  reader('2026-12-09', 1, [['7.01', 10], ['7.02', 1], ['7.03', 10], ['9.60.00.000.00', 60]]),
+  reader('2026-12-08', 1, [['7.01', 10], ['7.02', 1], ['7.03', 10], ['9.60.00.000.00', 60]]),
+  reader('2026-12-07', 1, [['7.01', 10], ['7.02', 1], ['7.03', 10], ['9.60.00.000.00', 60]]),
   { kind: 'reader', day: '2026-12-05', generation: 1, body: '{quebrado' },
   salon('2026-12-18', [['0000001178', 29], ['0000009999', 3]]),
   salon('2026-12-17', [['0000001178', 20]]),
@@ -29,10 +31,17 @@ const LINHAS = [
 const PREVS = [
   prev('2026-12-18', 1, [{ channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 100 }, { channel: 'delivery', sku: '9800001000', name: 'COMBINADO KIDS', qty: 50 }, { channel: 'delivery', sku: '9100003000', name: 'GUIOZA', qty: 10 }, { channel: 'salon', sku: '8000501000', name: 'COCA COLA ZERO 350ML - UN', qty: 25 }]),
   prev('2026-12-18', 0, [{ channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 999 }]),
-  prev('2026-12-19', 5, [{ channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 71.4 }, { channel: 'salon', sku: '8000501000', name: 'COCA COLA ZERO 350ML - UN', qty: 55 }]),
+  prev('2026-12-19', 5, [{ channel: 'delivery', sku: '9800001000', name: 'COMBINADO KIDS', qty: 30, family: 'combinado' }, { channel: 'delivery', sku: '9600000000', name: 'TEMAKI DE SALMAO', qty: 71.4, family: 'enrolado' }, { channel: 'delivery', sku: '9500001000', name: 'URAMAKI', qty: 20, family: 'ENROLADOS' }, { channel: 'delivery', sku: '1', name: 'X', qty: 8.6, family: 'UNKNOWN' }, { channel: 'salon', sku: '8000501000', name: 'COCA COLA ZERO 350ML - UN', qty: 55, family: 'BAR' }]),
   { target: '2026-12-17', issued: 3, payload: 'nao-json' },
 ];
 const F = fechamentos(LINHAS), P = previsoes(PREVS);
+const TEMPOS = [
+  { dia: '2026-12-18', body: JSON.stringify({ turnos: { JANTAR: { comanda: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110], praca: { enrolados: [10, 20, 30, 40, 50], duplas: [1, 2], inventada: [1, 1, 1, 1, 1, 1] } } } }) },
+  { dia: '2026-12-17', body: JSON.stringify({ turnos: { JANTAR: { comanda: [20, 20, 'x', -1], praca: { enrolados: [60] } } } }) },
+  { dia: '2026-12-10', body: JSON.stringify({ turnos: { JANTAR: { comanda: [5], praca: { enrolados: [5, 6, 7, 8, 9] } } } }) },
+  { dia: '2026-12-09', body: 'quebrado' },
+];
+const T = tempos(TEMPOS);
 
 await t('fechamento fica com a última geração do dia', () => assert.equal(F.delivery.get('2026-12-18').produtos.get('9.60.00.000.00'), 116));
 await t('fechamento ilegível é contado, não vira zero', () => { assert.equal(F.falhas.delivery, 1); assert.equal(F.falhas.salao, 0); assert.equal(F.delivery.has('2026-12-05'), false); });
@@ -58,7 +67,29 @@ await t('previsto × real no salão liga pelo nome e conta os sem par', () => {
 });
 await t('sem previsão ou sem fechamento → null', () => { assert.equal(previstoReal(null, P.get('2026-12-18'), 'delivery', nomeProduto), null); assert.equal(previstoReal(F.delivery.get('2026-12-18'), undefined, 'delivery', nomeProduto), null); });
 
-const semana = htmlProdutos({ F, P, hoje: HOJE, params: params(''), nomeProduto });
+const semana = htmlProdutos({ F, P, T, hoje: HOJE, params: params(''), nomeProduto });
+await t('previsão soma o total e junta grafias de família', () => { const p = P.get('2026-12-19'); assert.equal(p.total.delivery, 130); assert.equal(p.grupos.delivery.get('Enrolados'), 91.4); assert.equal(p.grupos.delivery.get('Sem grupo no cadastro'), 8.6); assert.equal(p.grupos.salao.get('Bebidas'), 55); });
+await t('hoje: total previsto contra os últimos sábados com fechamento', () => { assert.match(semana, /Hoje, sáb 19\/12: o que esperar/); assert.match(semana, /<strong>130 itens previstos<\/strong> · nos últimos 2 sábados com fechamento a média foi 100 \(\+30,0%\)/); });
+await t('hoje: grupos com parte do dia, maior primeiro', () => assert.match(semana, /<td>Enrolados<\/td><td>91<\/td><td>70%<\/td><\/tr><tr><td>Combinados<\/td><td>30<\/td>/));
+await t('hoje: pedidos esperados pelos itens por pedido', () => assert.match(semana, /Pedidos esperados ≈ <strong>/));
+await t('hoje: embalagens para hoje pela taxa por item', () => {
+  assert.match(semana, /Embalagens para hoje/); assert.match(semana, /Para conferir estoque/);
+  const ult = [...F.delivery.keys()].filter((d) => d < HOJE).sort().slice(-7);
+  const itens = ult.reduce((a, d) => a + [...F.delivery.get(d).produtos.values()].reduce((x, y) => x + y, 0), 0);
+  const esperado = Math.round(4 * ult.length / itens * 130);
+  assert.match(semana.split('Embalagens para hoje')[1], new RegExp('<td>Sacola G</td><td>' + esperado + '</td><td>4</td>'));
+});
+await t('hoje sem previsão gravada: diz isso e mostra a média', () => { const h = htmlProdutos({ F, P: previsoes(PREVS.filter((x) => x.target !== '2026-12-19')), T, hoje: HOJE, params: params(''), nomeProduto }); assert.match(h, /A previsão de hoje ainda não foi gravada\. Nos últimos 2 sábados com fechamento saíram, em média, 100 itens/); });
+await t('o que mudou: período desta semana até ontem', () => assert.match(semana, /Média por dia de 14\/12 a 18\/12 \(3 dia\(s\)/));
+await t('o que mudou: subiu e caiu com volume', () => { const sub = semana.split('<h3>Subiu</h3>')[1].split('<h3>Caiu</h3>')[0], cai = semana.split('<h3>Caiu</h3>')[1].split('<h2>')[0]; assert.match(sub, /COMBINADO KIDS/); assert.match(sub, /TEMAKI DE SALMAO/); assert.match(cai, /CAINDO<\/td><td>10,0<\/td><td>2,0<\/td><td>-80,0%/); });
+await t('o que mudou: ignora mudança pequena e produto de pouco volume', () => { const bloco = semana.split('<h2>O que mudou na semana</h2>')[1].split('<h2>Produtos</h2>')[0]; assert.doesNotMatch(bloco, /ESTAVEL/); assert.doesNotMatch(bloco, /PEQUENO/); });
+await t('o que mudou some quando a semana passada não tem fechamento', () => assert.doesNotMatch(htmlProdutos({ F, P, T, hoje: HOJE, params: params('canal=salao'), nomeProduto }), /O que mudou/));
+await t('quantil igual ao do motor de referência', () => { assert.equal(quantil([10, 20, 30, 40], 0.5), 25); assert.equal(quantil([1], 0.9), 1); assert.equal(quantil([], 0.5), null); });
+await t('tempos: ignora valor inválido, praça inventada e corpo quebrado', () => { assert.deepEqual(T.get('2026-12-17').comanda, [20, 20]); assert.equal(T.get('2026-12-18').praca.inventada, undefined); assert.equal(T.has('2026-12-09'), false); });
+await t('tempo de preparo por dia: típico e 1 em 10', () => { assert.match(semana, /Tempo de preparo · delivery iFood, jantar/); assert.match(semana, /<td>sex 18\/12<\/td><td>11<\/td><td>60 min<\/td><td>100 min<\/td>/); });
+await t('tempo por praça: mínimo 5 comandas e comparação com 7 dias antes', () => { assert.match(semana, /<td>Enrolados<\/td><td>6<\/td><td>35 min<\/td>(<td>[^<]*<\/td>)<td>7 min<\/td>/); assert.doesNotMatch(semana, /<td>Duplas<\/td><td>2<\/td>/); });
+await t('dia de 7 dias antes fica fora da tabela diária', () => assert.doesNotMatch(semana, /<td>qui 10\/12<\/td><td>1<\/td>/));
+await t('salão não mostra tempo de preparo', () => assert.doesNotMatch(htmlProdutos({ F, P, T, hoje: HOJE, params: params('canal=salao'), nomeProduto }), /Tempo de preparo/));
 await t('padrão: delivery, semana', () => { assert.match(semana, /aria-current="page">Delivery</); assert.match(semana, /aria-current="page">Semana</); });
 await t('semana: 14/12 a 18/12 contra 07/12 a 11/12, com dias observados', () => { assert.match(semana, /14\/12 a 18\/12, 3 dia\(s\)/); assert.match(semana, /07\/12 a 11\/12, 5 dia\(s\)/); assert.match(semana, /Dias observados diferentes/); });
 await t('semana: totais e variação por dia', () => {
@@ -71,7 +102,7 @@ await t('embalagens com pedidos e "não contadas"', () => { assert.match(semana,
 await t('sem R$, custo ou CMV', () => assert.doesNotMatch(semana, /R\$|CMV|[Cc]usto/));
 
 const dia = htmlProdutos({ F, P, hoje: HOJE, params: params('visao=dia'), nomeProduto });
-await t('dia a dia: 7 colunas e dia sem fechamento marcado', () => { assert.match(dia, /<th>sex 18\/12<\/th>/); assert.match(dia, /<th>sáb 12\/12<\/th>/); assert.match(dia, /Sem fechamento: 16\/12, 15\/12, 13\/12, 12\/12/); });
+await t('dia a dia: 7 colunas e dia sem fechamento marcado', () => { assert.match(dia, /<th>sex 18\/12<\/th>/); assert.match(dia, /<th>sáb 12\/12<\/th>/); assert.match(dia, /Sem fechamento: 16\/12, 15\/12, 13\/12 \(/); });
 await t('dia a dia: produto não vendido em dia fechado é 0, dia sem fechamento é —', () => assert.match(dia, /COMBINADO KIDS<\/td><td>63<\/td><td>40<\/td><td><small>—<\/small><\/td><td><small>—<\/small><\/td><td>0<\/td>/));
 
 const sal = htmlProdutos({ F, P, hoje: HOJE, params: params('canal=salao'), nomeProduto });
@@ -101,18 +132,19 @@ await t('menu: 3 abas + Voltar no topo, 6 em Mais', () => { const topo = MENU.sp
 const html = (body, status = 200, type = 'text/html; charset=utf-8') => new Response(body, { status, headers: { 'content-type': type, etag: 'x', 'content-length': String(body.length) } });
 const pedidos = [];
 const inner = { fetch: async (req) => { const u = new URL(req.url); pedidos.push(u.pathname + u.search); if (u.pathname === '/historico') return html(SHELL); if (u.pathname === '/api') return new Response('{}', { headers: { 'content-type': 'application/json' } }); return html('<p>outra</p>'); }, scheduled: () => 'agendado' };
-const banco = (falhar = false) => ({ ACCESS_DB: { prepare: (sql) => ({ bind: (d) => ({ all: async () => { if (falhar) throw new Error('d1 fora'); return { results: sql.includes('forecast') ? PREVS.filter((x) => x.target >= d) : LINHAS.filter((x) => x.day >= d) }; } }) }) } });
+const banco = (falhar = false) => ({ ACCESS_DB: { prepare: (sql) => ({ bind: (d) => ({ all: async () => { if (falhar) throw new Error('d1 fora'); return { results: sql.includes('forecast') ? PREVS.filter((x) => x.target >= d) : sql.includes('desempenho') ? TEMPOS.filter((x) => x.dia >= d) : LINHAS.filter((x) => x.day >= d) }; } }) }) } });
 const W = comRelatorios(inner, { nomeProduto, agora: () => Date.parse('2026-12-19T10:00:00-03:00') });
 await t('worker: mantém scheduled e outras chaves', () => assert.equal(W.scheduled(), 'agendado'));
 await t('worker: rota fora do /historico passa intacta', async () => { const r = await W.fetch(new Request('https://x/api'), banco()); assert.equal(await r.text(), '{}'); });
+await t('worker: página de delivery traz tempo de preparo do banco', async () => { const b = await (await W.fetch(new Request('https://x/historico?refino=produtos'), banco())).text(); assert.match(b, /sex 18\/12<\/td><td>11<\/td>/); });
 await t('worker: /historico?refino=produtos monta a página no casco', async () => {
   pedidos.length = 0;
   const r = await W.fetch(new Request('https://x/historico?refino=produtos&canal=salao'), banco());
   const b = await r.text();
   assert.equal(r.status, 200); assert.equal(r.headers.get('etag'), null); assert.equal(r.headers.get('cache-control'), 'private, no-store');
   assert.deepEqual(pedidos, ['/historico?refino=periodo']);
-  assert.match(b, /Produtos e quantidades<\/h1>/); assert.match(b, /Coca-Cola Zero/); assert.doesNotMatch(b, /corpo original/); assert.match(b, /<\/main><\/html>$/);
-  assert.match(b, /refino=produtos" aria-current="page">Produtos e quantidades/);
+  assert.match(b, /Produção · salão<\/h1>/); assert.match(b, /Tempo de preparo|Hoje, sáb 19\/12/); assert.match(b, /Coca-Cola Zero/); assert.doesNotMatch(b, /corpo original/); assert.match(b, /<\/main><\/html>$/);
+  assert.match(b, /refino=produtos" aria-current="page">Produção/);
 });
 await t('worker: banco fora → aviso, sem número inventado', async () => { const b = await (await W.fetch(new Request('https://x/historico?refino=produtos'), banco(true))).text(); assert.match(b, /indisponíveis agora/); assert.doesNotMatch(b, /<table>/); });
 await t('worker: outras abas do /historico ganham o menu novo', async () => { const b = await (await W.fetch(new Request('https://x/historico?refino=periodo'), banco())).text(); assert.match(b, /Mais relatórios/); assert.match(b, /corpo original/); });
