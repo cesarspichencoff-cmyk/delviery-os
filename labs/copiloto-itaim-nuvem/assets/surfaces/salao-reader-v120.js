@@ -1,5 +1,6 @@
 import {agora as __agoraLeitura} from './relogio-leitura.js';
 import {tableAdviceR93,resultsR93} from './salao-insight-r93.js';
+import {resultadosDoDia} from './salao-resultados-dia-r1.js';
 import {actorIndex,tableActors,itemActors,teamView} from './salao-atores-ui-r9.js';
 import {attentionView,chronologyView} from './salao-atencao-r8.js';
 import {tableSummaries,floorMap,tableCard,recentRows} from './salao-organizado-r1.js';
@@ -28,7 +29,7 @@ export function telaReaderV120(v,{view="agora",mesa=null,agora=__agoraLeitura(),
  const map=tv?'<div class="sv-tv-pracas" aria-label="Mesas por praça">'+MAPA_SALAO.pracas.map(p=>'<section><h3>'+esc(p.nome)+'</h3><div>'+p.mesas.map(nr=>'<a data-mesa="'+nr+'" data-estado="'+(sm.has(nr)?"abertura_candidata":"desconhecido")+'" href="'+esc(href("mesa",nr))+'"><b>'+nr+'</b><small>'+esc(sm.has(nr)?n(sm.get(nr).pessoas)+" pess.":"—")+'</small></a>').join("")+'</div></section>').join("")+'</div>':'<div class="sv-floor">'+floorMap(r,summaries,agora,actors)+'</div>';
  let body;
  if(view==="equipe")body=teamView(r,actors);
- else if(view==="resultados")body=resultsR93(r)+'<details id="salon-legacy-results"><summary>Referências anteriores e estudos</summary>'+painelSetorial(v,"salao",{agora,delivery})+inteligenciaDiaria(v,agora)+history(v)+estudoHtml(v,agora)+'</details>';
+ else if(view==="resultados")body=resultadosDoDia(v,agora)+resultsR93(r)+'<details id="salon-legacy-results"><summary>Referências anteriores e estudos</summary>'+painelSetorial(v,"salao",{agora,delivery})+inteligenciaDiaria(v,agora)+estudoHtml(v,agora)+'</details>';
  else if(view==="mesa"&&!(m>0))body='<p>Toque numa mesa no <a href="'+esc(href("agora"))+'">mapa do Salão</a> para ver o atendimento dela.</p>';
  else if(view==="mesa"){const t=sequence?.tables.find(x=>x.mesa===m);body=(sm.has(m)?details(sm.get(m)):"<p>Sem atendimento confirmado.</p>")+'<section><h3>Últimos lançamentos</h3><p>Mais recentes primeiro.</p>'+chronologyView(ll.filter(i=>i.mesa===m),r?.observed_at,i=>itemActors(i,actors)||'<small>Lançamento sem identificação na fonte</small>')+'</section>'}
  else if(view==="comandas")body=rows(ll,i=>itemActors(i,actors)||'<small>Lançamento sem identificação na fonte</small>');
