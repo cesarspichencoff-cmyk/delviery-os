@@ -157,6 +157,19 @@ uso dele hoje (domingo, almoço): mais clientes remotos na mesma conta admin é 
 casa com "pior no pico" e "qualquer canal" — continua a hipótese 1 acima, agora mais forte.
 Script: `tools/visual/gatilho_quedas.js`.
 
+#### 3.1.2 Tarde de 20/12 (13:15 → 18:08, monitor a cada 30 s)
+- **[FATO]** Uma queda só: 15:59 (log) / 16:00:04 (monitor), 0 de 15 tiles, 15 de volta às 16:02:09.
+  Gatilho: Canal16. O log ficou **mudo** nos 4,5 min anteriores — a sessão cai de repente, sem aviso.
+- **[FATO]** Fora do pico (16h) a queda aconteceu; por volta de 18:00, quando os 16 canais do DVR-B
+  foram abertos no app do celular (prints enviados por César, OSD 18:01–18:04), **não houve queda**
+  nem erro no log.
+- **[REVISÃO DAS HIPÓTESES]** "Outro cliente na mesma conta derruba o SIM Next" e "sobrecarga no pico"
+  **enfraqueceram** (uma observação contra cada, não prova). Sobe a hipótese 2 — incompatibilidade
+  entre o SDK do SIM Next (2023) e o firmware do DVR-B: queda súbita, de sessão, em qualquer canal, a
+  qualquer hora. Teste barato e reversível: ligar "Modo de compatibilidade" **só no cadastro do DVR-B**
+  num horário sem operação (exige reiniciar o SIM Next, ~3 min de mosaico fora) e comparar quedas/dia
+  no monitor. O mosaico preto do DVR-B Canal1 (sem vídeo) também sai do layout no mesmo momento.
+
 ### 3.2 Decodificação SW → HW
 | medida | antes (SW) | depois (HW) | nota |
 |---|---|---|---|
@@ -220,8 +233,10 @@ a leitura não afetou o vídeo (15 tiles estáveis antes, durante e depois).
 - **[NÃO FEITO, de propósito]** Acertar o relógio dos DVRs exige credencial e mexe na linha do tempo da
   gravação (o DVR-B voltaria 3,5 min — trecho com horário duplicado). Fazer de madrugada, com NTP
   `a.ntp.br` no próprio DVR. Até lá, o desvio medido é aplicado por software (`src/visual/custodia.ts`).
-- **[UNKNOWN]** Taxa de deriva (s/dia) de cada DVR — precisa de uma segunda medição em ≥24 h
-  (`tools/visual/probe_sem_login.js`, agora que o PC está certo).
+- **[FATO] Deriva desprezível:** segunda medição 18:08 (PC a −0,18 s do a.ntp.br): DVR-A +9,2 s (igual),
+  DVR-B +206,1 s (−1 s em 5 h, dentro da resolução de 1 s do relógio do DVR). O erro é de **acerto
+  inicial**, não de relógio ruim: o desvio medido continua válido por dias, e a correção por software
+  em `src/visual/custodia.ts` é confiável. Reconfirmar 1×/semana até o NTP dos DVRs estar ligado.
 
 ### 3.4 Medição sem expor pessoas
 A homologação visual foi feita **sem enviar nenhuma imagem para fora do Lucas-PC**: o script captura a
