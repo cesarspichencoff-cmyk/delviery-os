@@ -51,3 +51,17 @@ A função que usa os desvios medidos está em `src/visual/custodia.ts` (prova: 
 | `login_simnext.ps1` | `-SoLer`: mostra os campos de login; sem ele, faz login com foco conferido | `mudancas.log` |
 
 Ordem para ligar/desligar: `fechar_simnext` → `confirmar_saida` → `set_compat` → `login_simnext`.
+
+### Quarta rodada (20/12/2026, 18:45–19:05) — sentido do mosaico
+
+| script | faz | escreve |
+|---|---|---|
+| `sentido.ps1` | `-Calibrar`: acha as bordas reais da grade (colunas/linhas paradas em 15 quadros). Sem ele: mede movimento, "algo novo" e luminância das 21 células, 1×/s, só números | `evidencias\sentido_*.csv` (+ `.meta.txt`) |
+| `ver_sentido.js` | resume o CSV por célula, opcionalmente numa janela de tempo | console |
+| `janelas_simnext.ps1` | lista as janelas de topo do SIM Next com posição e estado | console |
+| `ler_janela.ps1` | lista o texto e os botões de uma janela do SIM Next | console |
+| `fechar_aviso.ps1` | **altera a tela**: fecha pelo X o aviso "Conta Intelbras" sem clicar em "Vincular" | `mudancas.log` |
+| `cpu_pid.ps1` | CPU/RAM de um processo em N segundos | console |
+
+Coleta: `sentido.ps1 -X0 221 -Y0 70 -GW 1134 -GH 654 -Ate <fim>` (valores medidos com `-Calibrar` em 20/12; refazer se a resolução da tela ou o layout mudar).
+

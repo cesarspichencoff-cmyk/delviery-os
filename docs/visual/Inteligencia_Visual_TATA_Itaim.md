@@ -188,7 +188,19 @@ Script: `tools/visual/gatilho_quedas.js`.
 - **[FATO]** Quedas do DVR-B em 20/12, para comparar: 10:52, 11:30, 11:52, 11:58, 12:41, 12:58, 15:59 (7).
 - **Não feito, de propósito:** tirar o DVR-B Canal1 do mosaico. A medição de vivacidade das 18:27 mostrou
   essa célula **parada, mas clara** (luminância 159), enquanto o print do celular a mostrava **preta**. Com
-  evidências em conflito, não foi mexido. [FATO das duas medições; causa UNKNOWN]
+  evidências em conflito, não foi mexido. **Resolvido às 19:00 (§3.5):** `tile_liveness.ps1` dividia a janela
+  inteira em 5×5, mas o mosaico começa depois de um painel lateral de 221 px — a "célula 0,0" era quase toda
+  painel. Medida na grade certa, a célula do DVR-B Canal1 tem luminância **16** (preta). O print estava certo.
+  **Correção retroativa:** a contagem de "regiões vivas" de `tile_liveness.ps1` (§3.2) usava a grade errada;
+  vale como contagem grosseira, não por célula.
+- **[FATO] Efeito colateral de 19 min:** depois do login, o SIM Next abriu uma janela "Conta Intelbras"
+  (566×400 px, no meio da tela, sobre o mosaico): *"Você possui dispositivos que contêm o método de conexão
+  Intelbras Cloud ativo. Este método de conexão requer vínculo com a Conta Intelbras."* Único botão: "Vincular".
+  Ficou aberta de ~18:38 a 18:57:13, quando foi fechada pelo X (`fechar_aviso.ps1`). **"Vincular" não foi
+  clicado.** Ao reiniciar o SIM Next, conferir sempre se esse aviso voltou.
+- **[FATO] Achado:** pelo menos um dispositivo cadastrado tem o método de conexão **Intelbras Cloud** ligado —
+  é provavelmente por ele que o app do celular vê as câmeras de fora. Não é exposição criada por esta missão,
+  mas existe: é um caminho da internet até os DVRs, via nuvem da Intelbras. Registrado, não alterado.
 - **[FATO] Efeito colateral descoberto:** ao reabrir, o SIM Next exige **login** (usuário/senha, "Lembrar
   senha" desligado). Depois de qualquer reinício do Lucas-PC ou do app, o mosaico fica numa tela de login
   até alguém digitar a senha. Não foi alterado (é decisão de segurança, não de técnica).
@@ -271,6 +283,26 @@ janela duas vezes, calcula só diferença e luminância por região e descarta o
 que a inteligência futura deve usar sempre que um número basta.
 
 ---
+
+### 3.5 Sentido do mosaico — primeiro sensor operacional (20/12 19:01)
+Mede **localmente**, 1 vez por segundo, em cada uma das 21 células do mosaico: movimento (`mot`, % de pontos
+que mudaram em 1 s), "algo novo que ficou" (`novo`, % de pontos diferentes de um fundo que se adapta em ~30
+min) e luminância. Grava só números a cada 5 s em `C:\TATA_Visual\evidencias\sentido_*.csv`. **Nenhuma
+imagem é salva ou enviada; nada identifica pessoas.** Roda oculto até 22/12 00:30 (`tools/visual/sentido.ps1`;
+resumo: `ver_sentido.js`).
+- **Grade medida, não suposta** [FATO]: com 15 quadros seguidos, as colunas e linhas que nunca mudam são as
+  bordas. Mosaico começa em x=221, y=70 da janela; células de 226×131 px; bordas em x=446/673/901/1128 e
+  y=199/330/461/592.
+- **Honestidade embutida:** se a janela muda de tamanho, é minimizada, some, ou se outra janela cobre uma
+  célula, a linha sai como `janela_mudou` / `minimizada` / `sem_janela` / `coberta` — nunca com número.
+- **Primeira leitura (domingo 19:01–19:02, 3 janelas de 5 s — amostra mínima):** balcão de cima (B14) 20% de
+  pontos mudando por segundo, a maior de todas; cozinha (B13) e lavagem (A02) 15%; preparo (A03) 11%; salão
+  1–4%; DVR-B Canal1 preto (lum 16). [FATO da medida; que "movimento no B14" = "sacola/expedição" é HIPÓTESE
+  até ser comparado com horários de pedido]
+- **Limite conhecido:** mede o que está **na tela**. Se alguém amplia uma câmera, as outras saem do quadro e a
+  janela muda → o sensor marca e para de contar. A versão robusta lê o stream extra direto do DVR (precisa de
+  usuário só-visualização).
+- **Custo medido** [FATO, 30 s, 19:03]: 2,3% de CPU da máquina e 84 MB de RAM (processo PID 11896).
 
 ## 4. IA nativa disponível (e o que de fato está homologado)
 
@@ -485,6 +517,7 @@ Estado em 20/12/2026 ~18:41 (horário de Brasília). Atualizado da versão das ~
 | Decodificação SIM Next SW → HW (`SelectedDecodeType` 1 → 2) | `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | `powershell -File C:\TATA_Visual\scripts\set_decode.ps1 -Valor 1` (esperar ~90 s o SIM Next sair; reabrir "Favoritos" depois) |
 | Relógio do Windows apontado para `a.ntp.br`/`time.windows.com` (estava 39 s atrasado, sem sincronizar) | serviço W32Time | `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` (backup da config em `backup_inicial\ntp_config_antes_20261220_131035.txt`) |
 | "Modo de compatibilidade" **só no DVR-B** + "Exibir última visualização" (A4, desde 18:35:51) | `DatabaseContext.sdf`, tabelas `Device` (Id 2) e `SystemSettings` | `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin`. A senha de saída/login vai na variável de ambiente `SIMNEXT_SAIDA` do processo, nunca em arquivo |
+| Sentido do mosaico (21 células, só números), oculto | PID 11896, `C:\TATA_Visual\evidencias\sentido_20261220_1901.csv` | encerra sozinho 22/12 00:30; ou `Stop-Process -Id 11896` |
 | Monitor de saúde, somente leitura, oculto | processo PowerShell PID 2936, CSV em `C:\TATA_Visual\evidencias\monitor_saude.csv` | encerra sozinho ~21/12 12:46; ou `Stop-Process -Id 2936` |
 
 **Backups** (`C:\TATA_Visual\backup_inicial\`): `DatabaseContext_20261220_122833.sdf` (original,
