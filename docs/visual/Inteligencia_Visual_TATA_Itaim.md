@@ -24,7 +24,11 @@
    dado um pedido e um horário que o DeliveryOS já conhece, devolver os trechos de vídeo certos dos DVRs —
    a dor que aparece há 4 anos no WhatsApp ("Agora terei que olhar as câmeras para ver quem pegou").
    Isso funciona **hoje**, sem câmera nova, sem GPU, sem modelo, usando o arquivo e a busca nativa dos DVRs.
-5. **Bloqueio honesto:** a leitura autenticada dos DVRs (modelo/firmware exatos, codec, bitrate, HD,
+5. **Os relógios não batem** (medido contra a.ntp.br, 20/12 13:11): DVR-A **+9 s**, DVR-B **+3 min 27 s**,
+   ambos em hora manual, sem NTP. O Lucas-PC estava 39 s atrasado e nunca tinha sincronizado — corrigido.
+   Sem isso, qualquer busca de vídeo pelo horário de um pedido erra o momento no DVR-B. A correção por
+   DVR já está embutida na função de custódia (`src/visual/custodia.ts`).
+6. **Bloqueio honesto:** a leitura autenticada dos DVRs (modelo/firmware exatos, codec, bitrate, HD,
    retenção, regras de IA ativas, nomes reais dos canais) **não foi feita** — a busca pela credencial já
    resolvida de RTSP foi recusada pela política desta sessão. Tudo que depende disso está marcado UNKNOWN.
 
@@ -98,9 +102,11 @@
 |---|---|---|---|---|
 | A1 | `SystemSettings.SelectedDecodeType` 1 (SW) → **2 (HW)** nas 2 linhas | SIM Next fechado pelo fluxo normal, campo alterado na base, app reaberto | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_decode2_20261220_124432.sdf` · rollback: `tools/visual/set_decode.ps1 -Valor 1` | **ativo** |
 | A2 | Monitor de saúde, somente leitura (tiles vivos por DVR, CPU, RAM a cada 30 s) | PowerShell oculto, encerra sozinho em 24 h | apagar `C:\TATA_Visual` | ativo até 21/12 ~12:46 |
+| A3 | Relógio do Lucas-PC: cliente NTP do Windows apontado para `a.ntp.br` + `time.windows.com` e sincronizado | `w32tm /config /manualpeerlist:... /syncfromflags:manual /update` + `/resync` (`tools/visual/ntp_config.ps1`) | `C:\TATA_Visual\backup_inicial\ntp_config_antes_20261220_131035.txt` · rollback: `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` | **ativo**: desvio +39,08 s → −0,0008 s (13:11) |
 
-Nada foi alterado nos DVRs, nas gravações, nas credenciais, no firewall, nos serviços do Windows ou no
-CAIXA_MOOCA. O backup integral da base original está em
+Nada foi alterado nos DVRs, nas gravações, nas credenciais, no firewall ou no CAIXA_MOOCA. No Windows,
+a única mudança é a fonte de hora (A3); o serviço já estava ligado e automático.
+Efeito colateral de A3: o `monitor_saude.csv` tem um salto de +39 s às 13:11 (correção de relógio, não evento). O backup integral da base original está em
 `C:\TATA_Visual\backup_inicial\DatabaseContext_20261220_122833.sdf` (1.900.544 bytes) e o
 `SIMNext.exe.config` original ao lado.
 
@@ -130,7 +136,26 @@ foi reaberto via automação de interface. As gravações dos DVRs não são afe
   1. *Conta admin compartilhada com outros clientes (app iSIC/Guardian, Intelbras Cloud, monitor local do DVR) disputando sessões ou derrubando a do SIM Next.* → Teste: ver no log do próprio DVR-B (Info › Log) os logins/logouts no horário das quedas; ou criar um usuário só-visualização para o SIM Next e observar 24 h no monitor.
   2. *Firmware do DVR-B mais novo que o SDK embarcado no SIM Next (DLLs de 21/04/2023).* → Teste: ler a versão de firmware dos dois DVRs; se diferentes, testar "Modo de compatibilidade" do cadastro do DVR-B.
   3. *DVR-B sobrecarregado (11 canais 1080p + extras + clientes remotos).* → Teste: CPU/usuários online no DVR-B durante uma queda.
-- **Depois da reinicialização das 12:44 o DVR-B manteve 15 tiles ao vivo** — mas isso não prova correção (17/12 também foi estável). Prova virá do monitor de 24 h.
+- **Depois da reinicialização das 12:44 o DVR-B voltou a cair às 12:58:21** (0 de 15 tiles; 15 de volta às
+  13:02:57 — ~4,5 min sem as câmeras dele). Confirmado no monitor e no errorLog. [FATO] A troca de
+  decodificação não muda isso (nem deveria: a queda é na sessão de rede/SDK, antes de qualquer decodificação).
+
+#### 3.1.1 Anatomia de uma queda (12:58, errorLog)
+1. 12:58:21 — **um** canal (Canal12) falha ao pedir vídeo, erro 85.
+2. No mesmo segundo o SIM Next **desconecta o DVR inteiro** ("disconnect by realPlayHandler invalid") —
+   os outros 14 tiles caem junto, mesmo estando bons.
+3. 12:58:36 → 13:01:13 — tentativas de reconexão com "Protocol error … network timeout" em pedidos de
+   configuração (`GetDeviceConfigJson`, `SetChannelsResolution`, `IsFisheye` canal a canal, 2 s cada).
+4. 13:01:13 — reconecta; 13:01:17 → 13:02:57 reabre os 15 canais.
+
+**[FATO] Amplificação:** uma falha de um canal custa os 15. **[FATO] Não há canal culpado:** nas 16
+quedas "frias" do DVR-B em 15 dias (sessão estável há ≥5 min), o canal que disparou se espalha por 8
+canais diferentes (Canal5 ×4; Canal1, Canal2, CAIXA, Canal11, Canal12 ×2; Canal7, Canal16 ×1). Hipótese
+"câmera com defeito" **descartada**. **[FATO] Hoje piorou:** 6 quedas frias só em 20/12 (10:52, 11:30,
+11:52, 11:58, 12:41, 12:58) contra 10 nos 14 dias anteriores. **[HIPÓTESE]** algo mudou no DVR-B ou no
+uso dele hoje (domingo, almoço): mais clientes remotos na mesma conta admin é a explicação que melhor
+casa com "pior no pico" e "qualquer canal" — continua a hipótese 1 acima, agora mais forte.
+Script: `tools/visual/gatilho_quedas.js`.
 
 ### 3.2 Decodificação SW → HW
 | medida | antes (SW) | depois (HW) | nota |
@@ -177,7 +202,28 @@ medição rodando), 21 tiles (6 do DVR-A + 15 do DVR-B), SIM Next pid 3424:
   crescer). Não testar HW_FAST agora: custaria mais ~3 min de mosaico fora do ar para ganho esperado
   marginal, já que o custo dominante é a interface, não o decodificador.
 
-### 3.3 Medição sem expor pessoas
+### 3.3 Relógios (segunda rodada, 13:06–13:11)
+Leitura **sem credencial** pelo ONVIF `GetSystemDateAndTime` (a norma ONVIF permite sem autenticação;
+os demais pedidos responderam 401 como esperado — nenhum login foi tentado). O monitor confirma que
+a leitura não afetou o vídeo (15 tiles estáveis antes, durante e depois).
+
+| relógio | antes da correção do PC | contra hora real (a.ntp.br) | modo |
+|---|---|---|---|
+| Lucas-PC | — | **−39,1 s** → corrigido para −0,0008 s | Windows nunca tinha sincronizado ("Free-running System Clock") |
+| DVR-A 192.168.0.52 | +47,6 s vs PC | **+9,2 s** | Manual, GMT−03:00, sem horário de verão |
+| DVR-B 192.168.0.60 | +245,5 s vs PC | **+207,1 s (3 min 27 s)** | Manual, GMT−03:00, sem horário de verão |
+
+- **[FATO]** O SIM Next não sincroniza os DVRs (`SyncTime=False`), e mesmo se sincronizasse teria
+  empurrado a hora errada do PC até agora.
+- **[CONSEQUÊNCIA]** Um gerente que procure no DVR-B "o pedido pronto às 12:30" vê 12:26:33 da vida
+  real — 3,5 min antes do fato. Numa custódia de saco no balcão isso é a diferença entre achar e não achar.
+- **[NÃO FEITO, de propósito]** Acertar o relógio dos DVRs exige credencial e mexe na linha do tempo da
+  gravação (o DVR-B voltaria 3,5 min — trecho com horário duplicado). Fazer de madrugada, com NTP
+  `a.ntp.br` no próprio DVR. Até lá, o desvio medido é aplicado por software (`src/visual/custodia.ts`).
+- **[UNKNOWN]** Taxa de deriva (s/dia) de cada DVR — precisa de uma segunda medição em ≥24 h
+  (`tools/visual/probe_sem_login.js`, agora que o PC está certo).
+
+### 3.4 Medição sem expor pessoas
 A homologação visual foi feita **sem enviar nenhuma imagem para fora do Lucas-PC**: o script captura a
 janela duas vezes, calcula só diferença e luminância por região e descarta os quadros. É a mesma régua
 que a inteligência futura deve usar sempre que um número basta.
@@ -297,6 +343,17 @@ indexa (leve), visão pesada só sob demanda num único mini-PC quando a Geraç�
 
 ---
 
+### 7.1 Primeira peça de G1 já escrita: janela de custódia
+`src/visual/custodia.ts` — função pura: transições de um pedido (`pronto_expedicao` → `saiu_entrega`)
++ relógio medido de cada DVR + mapa de câmeras ⇒ janelas de busca **no relógio de cada DVR**, no
+formato de busca dos DVRs (`YYYY_MM_DD_HH_MM_SS`), com margem e avisos explícitos:
+sem "pronto" ⇒ nenhuma janela; carimbo inferido ⇒ margem ×3; sem saída ⇒ janela aberta com teto de
+20 min; relógio nunca medido ⇒ +5 min; medição com mais de 24 h ⇒ +1 min; mapa ausente ⇒ canais vazios
+e aviso (não inventa canal); fuso do playback ainda não validado ⇒ aviso sempre presente.
+Prova: `demo/custodia_demo.ts` (pedidos **sintéticos**, desvios **reais**), 12 verificações, por exemplo
+"pronto 12:30:00 real → DVR-B busca a partir de 12:32:27". Não está ligada a nada: não acessa DVR, não
+guarda credencial, não vê imagem. Ligar exige o mapa de câmeras e aprovação.
+
 ## 8. Recomendações para substituição de câmeras (Geração 2)
 
 Princípio: **comprar pixel no alvo, não megapixel.** Cada câmera nova tem uma pergunta operacional.
@@ -356,11 +413,13 @@ SIM Next "abortou" aos 45 s mas o app fechou depois (saída lenta) — o script 
 | 1 | Fechar o app Claude desktop e abas de navegador não usadas no Lucas-PC | equipe | 1 min | — |
 | 2 | Ligar "Exibir última visualização" no SIM Next (Configuração de Sistema) | equipe | 1 min | — |
 | 3 | Ler 24 h de `monitor_saude.csv`: o DVR-B voltou a cair? | Claude | 5 min | monitor rodando |
+| 3b | Segunda medição de relógio dos DVRs (deriva por dia) | Claude | 1 min | ≥24 h depois da primeira |
+| 3c | NTP `a.ntp.br` nos dois DVRs, de madrugada | César/técnico ou Claude com credencial | 10 min | credencial; janela sem movimento |
 | 4 | Criar no DVR-B um usuário só-visualização para o SIM Next; olhar o log do DVR-B nos horários de queda | César/técnico | 15 min | acesso ao DVR |
 | 5 | Mapa câmera → local → pergunta operacional (21 câmeras) | César + 1 pessoa da operação | 20 min | — |
 | 6 | Leitura autenticada dos 2 DVRs: firmware, HD, retenção, codec, bitrate, IA ativa | Claude | 30 min | credencial de leitura entregue de forma segura |
 | 7 | SMD pessoa nos canais úteis + 4 IVS por DVR, calibrados e testados com passagem real | Claude + 1 pessoa no local | 1 h | 5, 6 |
-| 8 | Coletor de eventos + marcadores de custódia (G1) ligado a horários de pedido do DeliveryOS | Claude | 1–2 dias | 6, 7, aprovação |
+| 8 | Coletor de eventos + marcadores de custódia (G1) ligado a horários de pedido do DeliveryOS — **função de janela já escrita e testada** (§7.1) | Claude | 1–2 dias | 5, 6, 7, aprovação |
 | 9 | Câmera top-down na bancada de fechamento | César | compra | 8 provado útil |
 | 10 | Mini-PC dedicado (Intel com QuickSync/OpenVINO) para G2 | César | compra | 9 |
 
@@ -372,12 +431,13 @@ construir qualquer tela nova.
 
 ## 12. Checkpoint para continuidade
 
-Estado em 20/12/2026 ~12:56 (horário de Brasília).
+Estado em 20/12/2026 ~13:20 (horário de Brasília).
 
 **Mudanças vivas no Lucas-PC**
 | o quê | onde | rollback |
 |---|---|---|
 | Decodificação SIM Next SW → HW (`SelectedDecodeType` 1 → 2) | `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | `powershell -File C:\TATA_Visual\scripts\set_decode.ps1 -Valor 1` (esperar ~90 s o SIM Next sair; reabrir "Favoritos" depois) |
+| Relógio do Windows apontado para `a.ntp.br`/`time.windows.com` (estava 39 s atrasado, sem sincronizar) | serviço W32Time | `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` (backup da config em `backup_inicial\ntp_config_antes_20261220_131035.txt`) |
 | Monitor de saúde, somente leitura, oculto | processo PowerShell PID 2936, CSV em `C:\TATA_Visual\evidencias\monitor_saude.csv` | encerra sozinho ~21/12 12:46; ou `Stop-Process -Id 2936` |
 
 **Backups** (`C:\TATA_Visual\backup_inicial\`): `DatabaseContext_20261220_122833.sdf` (original,
@@ -385,14 +445,16 @@ Estado em 20/12/2026 ~12:56 (horário de Brasília).
 1.966.080 bytes) · cópia de `SIMNext.exe.config`.
 
 **Nada foi alterado** em: DVRs (nenhum login, nenhuma configuração, nenhuma gravação tocada),
-CAIXA_MOOCA, credenciais, firmware, rede, Windows do Lucas-PC.
+CAIXA_MOOCA, credenciais, firmware, rede. No Windows do Lucas-PC, só a fonte de hora (linha acima).
 
 **Evidências brutas** ficam no Lucas-PC (`C:\TATA_Visual\evidencias\`), fora do Git (política de dados).
 Scripts: `tools/visual/` (cópia fiel dos usados).
 
 **Pendências, em ordem**
-1. Ler o monitor de 24 h: o DVR-B (192.168.0.60) cai de novo? Em que horário? (`monitor_saude.csv`,
-   colunas `tiles_60`).
+1. Ler o monitor de 24 h: quantas quedas do DVR-B, em que horários (`node tools\status_monitor.js` no
+   Lucas-PC, ou `monitor_saude.csv` coluna `tiles_60`). Já houve uma às 12:58 (§3.1.1).
+1b. Medir de novo o relógio dos DVRs (`node probe_sem_login.js 192.168.0.52 192.168.0.60`) para obter a
+   deriva por dia; depois NTP nos DVRs, de madrugada.
 2. Mapa câmera → local → finalidade (César/equipe, 15 min no balcão). Sem isso a matriz fica UNKNOWN.
 3. Credencial de **leitura** dos DVRs, entregue por canal seguro (nunca no chat/repo), ou usuário
    só-visualização criado no DVR. Destrava: firmware, codec, bitrate real, HD/retenção, IA nativa, log

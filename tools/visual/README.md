@@ -4,7 +4,7 @@ Cópia fiel dos scripts rodados no Lucas-PC em `C:\TATA_Visual\scripts\` em 20/1
 Dossiê: `docs/visual/Inteligencia_Visual_TATA_Itaim.md`.
 
 Regras: nenhum script loga no DVR, guarda senha, salva imagem ou envia dado para fora da máquina.
-O único que **altera** algo é `set_decode.ps1` (com backup e rollback).
+Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1` e `ntp_config.ps1` (todos com registro e rollback).
 
 | script | faz | escreve |
 |---|---|---|
@@ -20,3 +20,19 @@ O único que **altera** algo é `set_decode.ps1` (com backup e rollback).
 | `errorlog_stats.js` / `daily60.js` / `timeline60.js` | estatística do errorLog por dia, DVR, canal, hora | console |
 | `portscan.js` | portas TCP abertas nos DVRs (LAN) | console |
 | `ui_find.ps1` | acha/aciona elementos de UI do SIM Next (reabrir o mosaico) | console |
+
+### Segunda rodada (20/12/2026, 13:00–13:15)
+
+| script | faz | escreve |
+|---|---|---|
+| `status_monitor.js` | resume o `monitor_saude.csv`: CPU média, mudanças de estado dos tiles por DVR | console |
+| `probe_sem_login.js` | relógio dos DVRs via ONVIF `GetSystemDateAndTime` (sem credencial; nenhum login tentado) + RTSP OPTIONS | console |
+| `copiar_errorlog.js` | copia o errorLog aberto pelo SIM Next | `evidencias\errorLog_copia.txt` |
+| `janela_log.js` | errorLog numa janela de tempo | console |
+| `gatilho_quedas.js` | para cada queda do DVR, qual canal disparou; separa quedas "frias" de cascata | console |
+| `relogio_pc.js` | desvio do relógio do PC pelo cabeçalho `Date` de sites públicos (~1 s) | console |
+| `relogio_estado.ps1` | estado do serviço de hora e do `SyncTime` do SIM Next | console |
+| `resync_relogio.ps1` | **altera**: força resync com a config existente (falhou: config não aplicada) | `mudancas.log` |
+| `ntp_config.ps1` | **altera**: aponta o NTP do Windows para `a.ntp.br` e sincroniza, com backup | `mudancas.log`, `backup_inicial\ntp_config_antes_*.txt` |
+
+A função que usa os desvios medidos está em `src/visual/custodia.ts` (prova: `demo/custodia_demo.ts`).
