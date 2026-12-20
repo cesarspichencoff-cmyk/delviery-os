@@ -1,0 +1,410 @@
+# Inteligência Visual — TATÁ Sushi Itaim
+
+> Dossiê da missão de 20/12/2026 (domingo, durante o almoço). Executado remotamente no Lucas-PC.
+> Tudo aqui é marcado com a classe de verdade: **[FATO]** medido/lido nesta sessão, com fonte ·
+> **[INFERÊNCIA]** dedução a partir de fatos · **[HIPÓTESE]** ainda não testada · **[UNKNOWN]** não
+> observado. Dado ausente não é preenchido. Matriz por canal: [`matriz_cameras.csv`](matriz_cameras.csv).
+> Scripts reproduzíveis: [`tools/visual/`](../../tools/visual/). Evidências brutas ficam **no Lucas-PC**
+> em `C:\TATA_Visual\evidencias` (não versionadas: contêm logs de operação).
+
+---
+
+## 0. Veredito em uma tela
+
+1. **O problema real de vídeo não era qualidade nem CPU: era o DVR-B (192.168.0.60) caindo.** 15 dos 21
+   tiles do mosaico vêm dele, e ele oscilava entre "todos ao vivo" e "nenhum ao vivo" — 84 falhas de
+   abertura de vídeo só na manhã de 20/12 (1.640 erros em 7 dias contra 83 do DVR-A). A rede está
+   perfeita (0% de perda, <1 ms). O erro é de **sessão do SDK** (código 85 = `NET_ERROR_GETCFG_SESSION`).
+2. **A troca de decodificação por software → hardware foi aplicada e homologada parcialmente**: sem erro,
+   vídeo vivo nos 21 tiles, fluidez provavelmente melhor (9 → 16–23 regiões vivas, amostra pequena); ganho de CPU **nenhum mensurável** (42,3% → 41,6%), porque o custo dominante do SIM
+   Next nesta máquina é fixo (interface/renderização), não decodificação.
+3. **O Lucas-PC está saturado por coisas que não são o CFTV** (CPU média 80%, ~340 MB livres de 4 GB):
+   app de desktop do Claude aberto, Chrome, Edge, módulos bancários. Isso é ação de 1 minuto, com dono humano.
+4. **A inteligência visual que vale construir não é "IA olhando câmera".** É **recuperação de custódia**:
+   dado um pedido e um horário que o DeliveryOS já conhece, devolver os trechos de vídeo certos dos DVRs —
+   a dor que aparece há 4 anos no WhatsApp ("Agora terei que olhar as câmeras para ver quem pegou").
+   Isso funciona **hoje**, sem câmera nova, sem GPU, sem modelo, usando o arquivo e a busca nativa dos DVRs.
+5. **Bloqueio honesto:** a leitura autenticada dos DVRs (modelo/firmware exatos, codec, bitrate, HD,
+   retenção, regras de IA ativas, nomes reais dos canais) **não foi feita** — a busca pela credencial já
+   resolvida de RTSP foi recusada pela política desta sessão. Tudo que depende disso está marcado UNKNOWN.
+
+---
+
+## 1. Inventário técnico (o que foi realmente encontrado)
+
+### 1.1 Lucas-PC — estação de monitoramento
+| item | valor | fonte |
+|---|---|---|
+| SO | Windows 10 Pro 22H2 (build 19045), 64 bits | [FATO] WMI |
+| CPU | Intel Core 2 Duo E7500 @ 2,93 GHz — 2 núcleos, sem SSE4.2 | [FATO] WMI |
+| RAM | 4 GB; **~340 MB livres** em regime | [FATO] WMI, 14 amostras |
+| GPU | NVIDIA GeForce GT 710 (GK208), 1 GB, driver 456.71; ociosa em P8 | [FATO] nvidia-smi |
+| Decodificação de vídeo da GPU | H.264 sim; **H.265/HEVC não** (Kepler) | [FATO externo] tabela NVDEC |
+| Rede | Atheros AR8132 **Fast Ethernet 100 Mbps**, IP 192.168.0.177/24, gw 192.168.0.1 | [FATO] Get-NetAdapter |
+| Acesso remoto já instalado | TightVNC (serviço), AnyDesk, Desktop Commander | [FATO] processos |
+| Co-inquilinos pesados | app Claude desktop (~293 MB), Chrome (~206 MB), Defender (~167 MB), Trusteer Rapport + scpbrad (módulos bancários), AdobeCollabSync | [FATO] perf 12:38 |
+
+> O Lucas-PC é também uma máquina de **financeiro/banco** (usuário `Financeiro`, Rapport, scpbrad).
+> Nada foi alterado fora do SIM Next.
+
+### 1.2 SIM Next
+| item | valor | fonte |
+|---|---|---|
+| Versão | 1.25.5.409 (binários de 09/04/2026; posterior à 1.25.4 do changelog público) | [FATO] errorLog |
+| Base | SQL Server Compact 4.0, `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | [FATO] config |
+| Dispositivos | 2 × "MHDX 3116-C", grupo "TATA SUSHI", porta SDK 37777 | [FATO] tabela Device |
+| Mosaico | "TATÁ LAYOUT", grade 5×5, **21 tiles**, todos em **stream extra** (D1 704×480) | [FATO] LayoutChannelIndex |
+| Janela de vídeo | ~1376×614 px → cada tile ~275×123 px | [FATO] medição local |
+| Decodificação | **era `DECODE_SW` (1)** → agora `DECODE_HW` (2) | [FATO] SystemSettings + enum do assembly |
+| Render | `RENDER_NOTSET` (o app carrega d3d9/d3d11) | [FATO] |
+| Capacidade de rede declarada | `_100M` | [FATO] |
+| Buffer de vídeo | ligado | [FATO] |
+| Abrir última visualização ao iniciar | **desligado** → após reiniciar, abre na tela inicial sem mosaico | [FATO] observado às 12:44 |
+| Desenho de regras/eventos IVS | ligado | [FATO] |
+| Alarmes, ações, gravação local, LPR, faces | **nenhum configurado** (todas as tabelas vazias) | [FATO] |
+| Usuários do SIM Next | `admin` e `caixa` | [FATO] (senhas não lidas) |
+
+### 1.3 DVRs
+| | DVR-A | DVR-B |
+|---|---|---|
+| IP | 192.168.0.52 | 192.168.0.60 |
+| MAC | 80:85:44:35:C5:C3 | 30:E1:F1:93:F5:5C |
+| Modelo | MHDX 3116-C [FATO SIM Next: ProductName e Model] | MHDX 3116-C [FATO: ProductName] · Model "Unknown" no SIM Next |
+| Portas abertas | 80 (HTTP), 554 (RTSP), 37777 (SDK) | 80, 554, 37777 |
+| Usuário cadastrado no SIM Next | conta não-admin | conta **admin** |
+| Canais no mosaico | 6 (canais 1,2,3,4,6,7) | 15 (todos exceto o 15) |
+| Resolução principal reportada | 720p (canal 4 em 1080p) | 1080p em 11 canais, 720p em 4 |
+| Estabilidade ao vivo | estável | **instável** (ver §3.1) |
+| Firmware, HD, retenção, codec, bitrate, regras de IA ativas, nomes reais | **UNKNOWN** | **UNKNOWN** |
+
+**Especificação oficial do MHDX 3116-C** (datasheet Intelbras, fev/2026 — baixado e lido no Lucas-PC):
+- 16 BNC + 8 IP (ou 24 IP em modo NVR); HDCVI/AHD/HDTVI 5MP/4MP/1080p/720p; IP até 6 MP.
+- **Gravação principal**: 16 canais 1080p a **15 FPS**, ou 720p a 30 FPS; ou 4 canais 1080p a 30 FPS + 12 canais a 7 FPS.
+- **Stream extra**: D1/CIF a **15 FPS** (HDCVI/AHD/HDTVI).
+- Bitrate máximo **4096 kbps por canal**; H.265+, H.265, H.264+, H.264H, H.264, H.264B.
+- **IA**: Inteligência de Vídeo (linha virtual, cerca virtual) em **até 4 canais** HDCVI/AHD/HDTVI, 10 regras por canal (ou recebida de até 8 câmeras IP) · **Detecção Inteligente pessoa/veículo em 16 canais** (não recebe de IP) · **Busca inteligente de pessoas e veículos** na reprodução.
+- **POS em 16 canais**, com "Pesquisa POS" na reprodução.
+- Rede: throughput 128 Mbps, 128 conexões; HTTP/HTTPS, RTSP, ONVIF, RTMP, SNMP, FTP, Intelbras Cloud.
+- 1 HD SATA; 2 USB 2.0.
+
+> Não generalizado de outros modelos: tudo acima é do datasheet do **MHDX 3116-C**. O manual da linha
+> antiga (3104/3108/3116, 2021) foi baixado mas não usado como fonte do "-C".
+
+---
+
+## 2. O que foi aplicado (com rollback)
+
+| # | mudança | como | backup / rollback | estado |
+|---|---|---|---|---|
+| A1 | `SystemSettings.SelectedDecodeType` 1 (SW) → **2 (HW)** nas 2 linhas | SIM Next fechado pelo fluxo normal, campo alterado na base, app reaberto | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_decode2_20261220_124432.sdf` · rollback: `tools/visual/set_decode.ps1 -Valor 1` | **ativo** |
+| A2 | Monitor de saúde, somente leitura (tiles vivos por DVR, CPU, RAM a cada 30 s) | PowerShell oculto, encerra sozinho em 24 h | apagar `C:\TATA_Visual` | ativo até 21/12 ~12:46 |
+
+Nada foi alterado nos DVRs, nas gravações, nas credenciais, no firewall, nos serviços do Windows ou no
+CAIXA_MOOCA. O backup integral da base original está em
+`C:\TATA_Visual\backup_inicial\DatabaseContext_20261220_122833.sdf` (1.900.544 bytes) e o
+`SIMNext.exe.config` original ao lado.
+
+**Custo operacional da mudança:** o visualizador ficou **~3 min fora do ar** (12:43:58 → 12:47:23):
+a saída do SIM Next demora mais de 45 s e, ao reabrir, ele não restaura o mosaico sozinho; o layout
+foi reaberto via automação de interface. As gravações dos DVRs não são afetadas por isso.
+
+---
+
+## 3. Evidências
+
+### 3.1 DVR-B (192.168.0.60) — a causa número 1 de "câmera travada"
+- **Erros no errorLog do SIM Next, últimos 7 dias:** DVR-B 1.640 · DVR-A 83. [FATO]
+- **Por dia (aberturas de canal / falhas "RealPlayHandle not acquired"):** 17/12: 15 / 0 · 20/12 (até 12:30): 109 / **84**. [FATO]
+  → o DVR-B **funciona** (17/12 abriu os 15 canais sem falha); a falha é intermitente.
+- **Rede até o DVR-B:** 60 pings, 0% de perda, RTT médio 0,7 ms; 10 handshakes TCP em 37777/554/80, 0 falhas. [FATO] → **rede descartada**.
+- **Código de erro:** 85 = `NET_ERROR_GETCFG_SESSION` (lido do próprio wrapper `NetSDKCS.dll` instalado). Junto aparecem
+  "Protocol error it may result from network timeout", "Error occurs when verify returned data",
+  "User parameter is illegal" e "The current SDK does not support this function" — sempre no DVR-B. [FATO]
+- **Padrão observado ao vivo:** 12:27 → 1 conexão (0 tiles) · 12:39 → 16 conexões (15 tiles) · 12:42 → 2 conexões (1 tile). [FATO, monitor]
+- **Nenhum outro programa no Lucas-PC conecta aos DVRs.** [FATO]
+- **[INFERÊNCIA]** É a sessão SDK entre o SIM Next e o DVR-B que se degrada: o login completa, mas os
+  pedidos de configuração/vídeo dentro da sessão falham. Diferenças concretas entre os DVRs que
+  explicam melhor do que "rede": o DVR-B é cadastrado com a conta **admin** e nunca teve o modelo
+  identificado ("Unknown", porta HTTP 0) — sinais de cadastro/sessão diferente do DVR-A.
+- **[HIPÓTESES em ordem de probabilidade, cada uma com o teste que a derruba]**
+  1. *Conta admin compartilhada com outros clientes (app iSIC/Guardian, Intelbras Cloud, monitor local do DVR) disputando sessões ou derrubando a do SIM Next.* → Teste: ver no log do próprio DVR-B (Info › Log) os logins/logouts no horário das quedas; ou criar um usuário só-visualização para o SIM Next e observar 24 h no monitor.
+  2. *Firmware do DVR-B mais novo que o SDK embarcado no SIM Next (DLLs de 21/04/2023).* → Teste: ler a versão de firmware dos dois DVRs; se diferentes, testar "Modo de compatibilidade" do cadastro do DVR-B.
+  3. *DVR-B sobrecarregado (11 canais 1080p + extras + clientes remotos).* → Teste: CPU/usuários online no DVR-B durante uma queda.
+- **Depois da reinicialização das 12:44 o DVR-B manteve 15 tiles ao vivo** — mas isso não prova correção (17/12 também foi estável). Prova virá do monitor de 24 h.
+
+### 3.2 Decodificação SW → HW
+| medida | antes (SW) | depois (HW) | nota |
+|---|---|---|---|
+| CPU do SIM Next, 21 tiles | 42,3% (1 amostra limpa, 12:41) | **41,6%** média (39,4–44,1; 10 amostras 12:50–12:55) | % da máquina (2 núcleos) |
+| CPU do SIM Next, 7 tiles | 32,7–33,8% | — | DVR-B caído |
+| Regiões do mosaico com vídeo em movimento (de 25) | **9** | **20, 16, 23** | medição local, sem imagem salva |
+| Regiões pretas paradas | 0 | 0 | |
+| Erros de decodificação no log | — | **0** desde 12:44 | |
+
+- **[FATO]** Custo marginal por tile em software ≈ 0,7% de CPU; custo fixo ≈ 28%. Ou seja, decodificar
+  21 streams D1 não é o gargalo; interface WPF + renderização + painel de eventos ao vivo são.
+- **[INFERÊNCIA]** A melhora de fluidez (mais regiões vivas) é coerente com a CPU saindo de 100% de
+  saturação nos picos; mas há **uma só amostra "antes"** e as cenas mudam com o movimento real do
+  restaurante. Classificação honesta: **melhora provável, não provada**.
+- **[UNKNOWN]** Codec dos streams extra. Se forem H.265, a GT 710 não decodifica e o dhplay cai em
+  software silenciosamente — o que também explicaria o ganho pequeno de CPU.
+
+#### 3.2.1 Medição limpa depois
+Fonte: `C:\TATA_Visual\evidencias\monitor_saude.csv` (amostra a cada 30 s, sem nenhum outro script de
+medição rodando), 21 tiles (6 do DVR-A + 15 do DVR-B), SIM Next pid 3424:
+
+| ts | CPU SIM Next | CPU máquina | RAM livre MB |
+|---|---|---|---|
+| 12:50:18 | 39,9 | 70 | 496 |
+| 12:50:49 | 43,4 | 67 | 521 |
+| 12:51:21 | 39,4 | 65 | 456 |
+| 12:51:54 | 39,9 | 100 | 498 |
+| 12:52:26 | 42,5 | 100 | 702 |
+| 12:52:57 | 40,4 | 57 | 669 |
+| 12:53:29 | 42,2 | 53 | 682 |
+| 12:54:01 | 42,5 | 67 | 662 |
+| 12:54:32 | 41,5 | 63 | 700 |
+| 12:55:17 | 44,1 | 97 | 622 |
+
+- **[FATO]** CPU do SIM Next com HW: média 41,6% contra 42,3% antes. **Ganho de CPU: nenhum
+  mensurável** (diferença dentro do ruído de uma amostra só).
+- **[FATO]** Memória privada do SIM Next 530 MB depois contra 614 MB antes — mas o "antes" era um
+  processo com horas de uso; isto é efeito de reinício, não da decodificação. Não reivindicar.
+- **[FATO]** Zero erros de decodificação e zero falhas de RealPlay desde a mudança.
+- **[FATO]** A CPU da máquina continua batendo 100% em picos. O Lucas-PC segue no limite; o
+  restante do consumo é Chrome/Edge/Claude desktop/antifraude bancário, não vídeo.
+- **Decisão:** manter HW (funciona, não piora, libera a CPU de picos de decodificação se o mosaico
+  crescer). Não testar HW_FAST agora: custaria mais ~3 min de mosaico fora do ar para ganho esperado
+  marginal, já que o custo dominante é a interface, não o decodificador.
+
+### 3.3 Medição sem expor pessoas
+A homologação visual foi feita **sem enviar nenhuma imagem para fora do Lucas-PC**: o script captura a
+janela duas vezes, calcula só diferença e luminância por região e descarta os quadros. É a mesma régua
+que a inteligência futura deve usar sempre que um número basta.
+
+---
+
+## 4. IA nativa disponível (e o que de fato está homologado)
+
+| função (MHDX 3116-C) | capacidade oficial | ativa hoje? | homologada? |
+|---|---|---|---|
+| Detecção de movimento / perda de vídeo / mascaramento | todos os canais | UNKNOWN | não |
+| Detecção Inteligente pessoa/veículo (SMD) | 16 canais analógicos HD | UNKNOWN | não |
+| Inteligência de Vídeo: linha virtual / cerca virtual | **4 canais**, 10 regras cada | UNKNOWN | não |
+| Busca inteligente pessoa/veículo na gravação | sim | UNKNOWN | não |
+| POS/PDV (sobreposição de texto do caixa no vídeo + "Pesquisa POS") | 16 canais | UNKNOWN | não |
+| Eventos no SIM Next (alarmes/ações) | suportado | **nenhum configurado** [FATO] | — |
+
+**Nada de IA nativa foi homologado nesta sessão.** Homologar exige ler/escrever a configuração dos DVRs
+(credencial) e observação física (alguém passando na linha às 15h, por exemplo). Ativar sem calibrar
+seria o "grita lobo" da Lei 12.
+
+**A combinação recomendada para o TATÁ (a testar, não aplicada):**
+- **SMD pessoa em todos os canais úteis** — é o "índice de presença" gratuito: o DVR marca quando há
+  gente em cada câmera, sem custar nada ao Lucas-PC.
+- **Os 4 slots de IVS por DVR** gastos só onde uma **passagem** significa um evento de processo:
+  porta de retirada dos motoboys (linha), porta de recebimento/estoque (linha), balcão de expedição
+  (cerca), área do caixa (cerca). Nunca em cozinha/linha de montagem (gente passando o tempo todo = ruído).
+- **POS no canal que enxerga o caixa** — ver §9: cruzar texto do caixa com vídeo é o único "foco" de
+  vídeo que o sistema poderia gerar sozinho com confiança.
+
+---
+
+## 5. Matriz de capacidade visual por câmera
+
+A matriz completa (32 canais) está em [`matriz_cameras.csv`](matriz_cameras.csv). O que se pode afirmar
+com responsabilidade hoje, por classe de câmera, sem ter visto o conteúdo:
+
+| capacidade | tile do mosaico (275×123) | stream extra D1 | stream principal 720p | principal 1080p |
+|---|---|---|---|---|
+| Presença de pessoa / movimento | comprovada (tiles vivos) | **comprovada** | comprovada | comprovada |
+| Contagem de pessoas numa área | limitada | limitada | dependente de validação | dependente de validação |
+| Fluxo (entrar/sair por uma porta) | limitada | dependente de validação | dependente de validação | dependente de validação |
+| Sacola/volume na mão de alguém | inviável | limitada | dependente de validação | dependente de validação |
+| Identificar o pedido / ler etiqueta | inviável | inviável | **inviável atualmente** (informado pelo César) | inviável atualmente |
+| Identificar produto dentro da sacola | inviável | inviável | inviável atualmente | inviável atualmente |
+| Reconhecer pessoa (rosto) | fora de escopo — não fazer | | | |
+
+Regra de ouro adotada: **capacidade = densidade de pixels no alvo**, não resolução do sensor. Pela
+IEC 62676-4 (DORI): detecção 25 px/m · observação 63 px/m · reconhecimento 125 px/m · identificação
+250 px/m (calibrado em rosto humano). Para **ler uma etiqueta de pedido** ou **contar peças numa
+bandeja**, a régua equivalente é muito acima de 250 px/m no plano da bancada — é por isso que nenhuma
+câmera atual (1080p em ângulo aberto) chega lá, e por isso nada da Geração 2 deve ser construído sobre elas.
+
+**Diagnóstico de limitação (por tipo):**
+- *Hardware:* sensores 720p/1080p analógicos HD; extra limitado a D1 15 FPS; 1080p em 16 canais limitado a 15 FPS.
+- *Instalação/ângulo:* UNKNOWN por canal — é o que mais decide; exige o mapa câmera→local (§12, pendência P1).
+- *Configuração:* decodificação do SIM Next (corrigida); estado do DVR-B (em observação); IA nativa possivelmente desligada (UNKNOWN).
+- *Iluminação:* UNKNOWN (luminância média dos tiles entre 58 e 210 em 0–255 às 12:41 — dia; noite não medida).
+
+---
+
+## 6. Pesquisa de fronteira (síntese crítica)
+
+| abordagem | maturidade / licença | compute | o que entrega ao TATÁ | veredito |
+|---|---|---|---|---|
+| **Nativo do DVR** (SMD, IVS, busca inteligente, POS) | maduro, já pago | zero no PC | índice de presença/passagem por câmera, busca por pessoa | **base da Geração 1** |
+| Frigate NVR 0.17/0.18 (MIT) | maduro; 0.15+ busca semântica (CLIP), 0.17 resumo por GenAI de itens de revisão, gatilhos semânticos | precisa iGPU Intel/Coral; inviável no Lucas-PC | detecção própria + revisão + busca semântica sobre RTSP extra | **Geração 2**, em mini-PC dedicado |
+| go2rtc (MIT) | maduro | baixo | reemissão de streams; evita abrir N sessões no DVR | junto com Frigate |
+| OpenCV + Supervision (Apache/MIT) | maduro | baixo-médio | zonas, contagem, linhas, sobre detecções próprias | ferramenta de experimento |
+| Intel Order Accuracy (intel-retail, Apache) | referência 2026, Qwen2.5-VL via OpenVINO Model Server | pesado (GPU/NPU Intel) | conferência de prato/sacola contra pedido | **Geração 2/3**, só com câmera de bancada dedicada |
+| Video-RAG / CCTV-RAG (VLM + índice vetorial + BM25) | experimental | pesado | "pergunte ao vídeo" | **não agora** — sem índice de eventos confiável é alucinação cara (Lei 11) |
+| VLMs pequenos (SmolVLM, Qwen3.5 0.8–2B, LFM2-VL) em CPU/OpenVINO | jovem | médio por quadro | descrever um quadro sob demanda | só **sob demanda, por evento**, nunca contínuo |
+| Anomalib (Apache) | maduro p/ inspeção industrial | médio | "isso está diferente do normal" | baixa utilidade aqui: cozinha é anomalia contínua |
+| PM4Py / OCEL 2.0 | maduro | baixo | mineração de processo objeto-cêntrica (pedido × praça × sacola) | **o elo certo**: eventos visuais viram mais uma fonte de eventos do DeliveryOS |
+| Bibliotecas Dahua/Intelbras (DahuaSharp, python-amcrest, CGI `eventManager`, `cam/playback`) | comunitário | mínimo | assinatura de eventos, snapshot, playback por horário | **é a cola da Geração 1** |
+
+**O que devs independentes estão de fato fazendo com DVR comum:** assinar o fluxo de eventos do DVR
+(`SmartMotionHuman`, `CrossLineDetection`) via HTTP, puxar snapshot/clipe sob demanda e indexar —
+o DVR vira o sensor e o arquivo, o PC só guarda o índice. É exatamente a arquitetura que cabe aqui.
+
+**Descartado com motivo:** rodar detecção contínua no Lucas-PC (sem SSE4.2, 2 núcleos, 340 MB livres);
+mandar quadros para API de nuvem (privacidade de equipe e clientes, e custo recorrente); reconhecimento
+facial (Lei 4); placar de produtividade por câmera (Lei 4, cortado no próprio red team das Leis).
+
+---
+
+## 7. Arquitetura recomendada — "o DVR é o sensor; o DeliveryOS é a memória"
+
+```
+ DVR-A / DVR-B (gravam, detectam pessoa, linha/cerca, POS)   ← já existe, já pago
+        │ eventos (HTTP attach)      │ playback/snapshot por horário (RTSP/HTTP), sob demanda
+        ▼                            ▼
+ ┌────────────────── coletor leve (Node, ~30 MB) ──────────────────┐
+ │ 1. assina eventos dos 2 DVRs → grava (ts, dvr, canal, tipo)     │  Geração 1: nada de vídeo
+ │ 2. nunca processa vídeo continuamente                           │  passa pelo PC
+ │ 3. sob pedido: monta "marcadores" (dvr, canal, início, fim)     │
+ └─────────────────────────────────────────────────────────────────┘
+        │ eventos visuais = mais uma fonte de sinais (adaptador descartável, Lei 10)
+        ▼
+ DeliveryOS: pedido 4821 saiu às 13:42 →  "custódia": 3 marcadores prontos
+   [retirada 13:39–13:43] [expedição 13:30–13:42] [montagem 13:18–13:31]
+```
+
+- **Geração 1 (agora, infraestrutura atual):** coletor de eventos nativos + marcadores por pedido +
+  busca por horário. Valor: investigação de "cadê/quem fechou/saiu com tudo?" cai de varrer vídeo para
+  abrir 3 trechos. **Não acusa ninguém**: entrega o trecho, o humano olha (Leis 4 e 6).
+- **Geração 2 (câmeras melhores):** mesma tubulação; os marcadores ganham um passo opcional de visão
+  **sob demanda** num mini-PC dedicado (Frigate/OpenVINO; VLM pequeno só no quadro do "lacre da sacola").
+  A matriz de capacidade muda de "inviável" para "dependente de validação" por câmera — sem reconstruir nada.
+- **Geração 3:** agente de investigação que formula hipóteses ("as omissões de molho se concentram
+  quando a praça X está sem ninguém às 20h?"), cruzando sinais do DeliveryOS com o índice visual,
+  sempre como **proposta → evidência → aprovação humana → regra** (CLAUDE.md §4).
+
+**Centralizado × distribuído × híbrido:** centralizado na nuvem perde por privacidade e custo; distribuído
+(IA em cada câmera) exige trocar todas as câmeras; **híbrido** vence: DVR detecta (grátis), coletor local
+indexa (leve), visão pesada só sob demanda num único mini-PC quando a Geração 2 chegar.
+
+---
+
+## 8. Recomendações para substituição de câmeras (Geração 2)
+
+Princípio: **comprar pixel no alvo, não megapixel.** Cada câmera nova tem uma pergunta operacional.
+| posição | pergunta que deve responder | recomendação |
+|---|---|---|
+| Bancada de montagem / fechamento de sacola | "a sacola saiu completa?" | câmera **dedicada, de cima (top-down)**, a ~1–1,5 m, lente fixa estreita, 4–5 MP, luz difusa sobre a bancada; enquadrar só a bancada |
+| Retirada dos motoboys | "quem retirou, quando, quantos volumes?" | 1080p em ângulo de porta, altura de ombro-cabeça, contra-luz controlado (WDR real); linha IVS na soleira |
+| Caixa / expedição | "o que o caixa registrou bate com o que saiu?" | canal com **POS** do DVR ligado |
+| Recebimento | "chegou o que foi pedido, a que horas?" | 1080p cobrindo a doca/porta + linha IVS |
+
+Como as câmeras novas serão HDCVI no mesmo DVR, os limites do §1.3 continuam valendo (4 IVS por DVR,
+15 FPS em 1080p com 16 canais). Se a bancada exigir detalhe fino, uma **câmera IP** no modo híbrido
+(até 8 IP por DVR, até 6 MP) é o caminho — com IA própria da câmera somando aos 4 slots do DVR.
+
+---
+
+## 9. Ideias que os outros sistemas não entregam (filtradas pelas Leis)
+
+Sobreviveram:
+1. **Custódia por pedido** (G1) — já descrita. A mais valiosa e a mais barata.
+2. **Ritmo físico da operação** (G1): densidade de presença por câmera ao longo do turno, como *clima*
+   (Mapa de Sinais), nunca como foco. Ex.: "retirada parada há 12 min com pedidos prontos" é sinal; quem
+   estava lá não é.
+3. **Abertura e fechamento** (G1): primeiro e último movimento por área, contra o horário esperado —
+   sinal de ambiente, sem nome de pessoa.
+4. **POS × vídeo** (G1, se o DVR aceitar a integração do caixa): busca "mostre o vídeo do cupom 1234".
+5. **Exemplos de treino autorizados** (G2): trechos escolhidos por um humano como "assim se fecha uma
+   sacola" — memória de padrão, nunca de flagrante.
+
+Cortadas: ranking de velocidade por pessoa, alerta automático de "ociosidade", reconhecimento facial,
+alerta de "acúmulo de pessoas" na cozinha, qualquer tela de mosaico nova (isso é dashboard).
+
+---
+
+## 10. Experimentos
+
+| experimento | resultado | classe |
+|---|---|---|
+| Rede até os DVRs (ICMP + TCP) | perfeita nos dois | provado |
+| Causa do "travamento" | DVR-B, falha de sessão SDK intermitente | provado o *onde*; *porquê* em hipótese |
+| Decodificação HW no SIM Next | funciona, 0 erros; fluidez melhor; CPU quase igual | provado parcialmente |
+| Vivacidade do mosaico sem imagem | método funciona e é reproduzível | provado |
+| Codec dos streams | não medido (sem credencial) | UNKNOWN |
+| Leitura autenticada dos DVRs / IA nativa | não executado | bloqueado |
+| Descobrir o modelo de erro "Unknown" do DVR-B | não resolvido | pendente |
+
+Experimento que **falhou e fica registrado**: o primeiro contador de desempenho usou nomes de contador
+em inglês e devolveu zero amostras no Windows em português — refeito via WMI. O primeiro fechamento do
+SIM Next "abortou" aos 45 s mas o app fechou depois (saída lenta) — o script deveria esperar ~90 s.
+
+---
+
+## 11. Plano evolutivo priorizado
+
+| ordem | ação | quem | custo | depende de |
+|---|---|---|---|---|
+| 1 | Fechar o app Claude desktop e abas de navegador não usadas no Lucas-PC | equipe | 1 min | — |
+| 2 | Ligar "Exibir última visualização" no SIM Next (Configuração de Sistema) | equipe | 1 min | — |
+| 3 | Ler 24 h de `monitor_saude.csv`: o DVR-B voltou a cair? | Claude | 5 min | monitor rodando |
+| 4 | Criar no DVR-B um usuário só-visualização para o SIM Next; olhar o log do DVR-B nos horários de queda | César/técnico | 15 min | acesso ao DVR |
+| 5 | Mapa câmera → local → pergunta operacional (21 câmeras) | César + 1 pessoa da operação | 20 min | — |
+| 6 | Leitura autenticada dos 2 DVRs: firmware, HD, retenção, codec, bitrate, IA ativa | Claude | 30 min | credencial de leitura entregue de forma segura |
+| 7 | SMD pessoa nos canais úteis + 4 IVS por DVR, calibrados e testados com passagem real | Claude + 1 pessoa no local | 1 h | 5, 6 |
+| 8 | Coletor de eventos + marcadores de custódia (G1) ligado a horários de pedido do DeliveryOS | Claude | 1–2 dias | 6, 7, aprovação |
+| 9 | Câmera top-down na bancada de fechamento | César | compra | 8 provado útil |
+| 10 | Mini-PC dedicado (Intel com QuickSync/OpenVINO) para G2 | César | compra | 9 |
+
+O que **não** fazer agora: instalar Frigate/VLM no Lucas-PC; atualizar firmware dos DVRs; trocar o
+mosaico para stream principal (a placa de rede é 100 Mbps e o tile tem 275 px — não há ganho visível);
+construir qualquer tela nova.
+
+---
+
+## 12. Checkpoint para continuidade
+
+Estado em 20/12/2026 ~12:56 (horário de Brasília).
+
+**Mudanças vivas no Lucas-PC**
+| o quê | onde | rollback |
+|---|---|---|
+| Decodificação SIM Next SW → HW (`SelectedDecodeType` 1 → 2) | `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | `powershell -File C:\TATA_Visual\scripts\set_decode.ps1 -Valor 1` (esperar ~90 s o SIM Next sair; reabrir "Favoritos" depois) |
+| Monitor de saúde, somente leitura, oculto | processo PowerShell PID 2936, CSV em `C:\TATA_Visual\evidencias\monitor_saude.csv` | encerra sozinho ~21/12 12:46; ou `Stop-Process -Id 2936` |
+
+**Backups** (`C:\TATA_Visual\backup_inicial\`): `DatabaseContext_20261220_122833.sdf` (original,
+1.900.544 bytes) · `DatabaseContext_pre_decode2_20261220_124432.sdf` (imediato antes da mudança,
+1.966.080 bytes) · cópia de `SIMNext.exe.config`.
+
+**Nada foi alterado** em: DVRs (nenhum login, nenhuma configuração, nenhuma gravação tocada),
+CAIXA_MOOCA, credenciais, firmware, rede, Windows do Lucas-PC.
+
+**Evidências brutas** ficam no Lucas-PC (`C:\TATA_Visual\evidencias\`), fora do Git (política de dados).
+Scripts: `tools/visual/` (cópia fiel dos usados).
+
+**Pendências, em ordem**
+1. Ler o monitor de 24 h: o DVR-B (192.168.0.60) cai de novo? Em que horário? (`monitor_saude.csv`,
+   colunas `tiles_60`).
+2. Mapa câmera → local → finalidade (César/equipe, 15 min no balcão). Sem isso a matriz fica UNKNOWN.
+3. Credencial de **leitura** dos DVRs, entregue por canal seguro (nunca no chat/repo), ou usuário
+   só-visualização criado no DVR. Destrava: firmware, codec, bitrate real, HD/retenção, IA nativa, log
+   do DVR-B.
+4. Homologação de IA nativa (§4) — exige credencial + teste físico com pessoa andando no balcão.
+5. No SIM Next: ligar "Exibir última visualização" e "Iniciar com Windows" (evita mosaico vazio
+   depois de reinício — observado nesta sessão).
+6. Liberar RAM do Lucas-PC: fechar Claude desktop e abas de navegador quando não estiverem em uso
+   (o PC tem 4 GB e passa grande parte do tempo com <400 MB livres).
+
+**Lições registradas**
+- SIM Next demora mais de 45 s para fechar; um script que espera 45 s aborta (abortou com segurança).
+- SIM Next reabre na tela inicial: alterar configuração = mosaico fora até alguém reabrir o layout.
+- Medir CPU com scripts de medição rodando contamina o número; só a série do monitor é limpa.
+- Contador de desempenho por nome em inglês não funciona em Windows PT-BR; use WMI.
