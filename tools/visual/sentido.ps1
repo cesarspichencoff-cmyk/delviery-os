@@ -4,13 +4,14 @@
 #  novo = % de pontos diferentes do fundo lento (constante ~$TauMin min) -> objeto/pessoa que chegou e ficou
 #  lum/desv = luminancia media e desvio (tile preto, noite, camera tapada)
 # Estado da tela: ok | sem_janela | minimizada | sem_tela (tela bloqueada/erro de captura) | janela_mudou | coberta (outra janela sobre a celula)
+#   | layout_mudou (as bordas da grade sumiram: camera ampliada, outro layout, tela de login)
 # A janela alvo e a de topo chamada exatamente 'SIM Next' (nao o MainWindowHandle, que pode ser um aviso).
 # Uso: sentido.ps1 -Calibrar   (mostra onde estao as linhas da grade)   |  sentido.ps1  (coleta)
 param([switch]$Calibrar,[string[]]$Celulas=@('B01:0,0','B07_calcada:0,1','B02:0,2','B11_portao:0,3','A04_corredor:0,4',
         'A01_corredor:1,0','B16_corredor:1,1','A06_bancada:1,2','B14_balcao:1,3','A03_preparo:1,4',
         'B13_cozinha:2,0','A02_lavagem:2,1','A07_quente:2,2','B10_caixa:2,3','B12:2,4',
         'B09_bar:3,0','B06_salao:3,1','B05_sushibar:3,2','B04_salao:3,3','B08_salao:3,4','B03_salao:4,0'),
-      [int]$Cols=5,[int]$Rows=5,[int]$X0=-1,[int]$Y0=-1,[int]$GW=-1,[int]$GH=-1,[int]$Passo=3,[int]$Janela=5,[double]$TauMin=30,
+      [int]$Cols=5,[int]$Rows=5,[int]$X0=-1,[int]$Y0=-1,[int]$GW=-1,[int]$GH=-1,[string]$BX='447,674,902,1129',[string]$BY='200,331,462,593',[int]$Passo=3,[int]$Janela=5,[double]$TauMin=30,
       [string]$Ate=(Get-Date).AddHours(30).ToString('s'),[string]$Saida="C:\TATA_Visual\evidencias\sentido_$(Get-Date -Format yyyyMMdd_HHmm).csv")
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
 using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
@@ -35,8 +36,14 @@ public static class Tela {
   public static string Faixas(double[] v,double lim,int minLen){ var sb=new System.Text.StringBuilder(); int ini=-1;
     for(int i=0;i<=v.Length;i++){ bool q=i<v.Length && v[i]<lim; if(q&&ini<0) ini=i; if(!q&&ini>=0){ if(i-ini>=minLen) sb.Append(ini+"-"+(i-1)+" "); ini=-1; } }
     return sb.ToString(); }
+  // luminancia media das bordas internas da grade (linhas de 1 px): muda muito se o layout deixa de ser a grade 5x5
+  public static double[] Bordas(int L,int T,int[] bx,int[] by,int x0,int y0,int gw,int gh){
+    var r=new double[bx.Length+by.Length]; int k=0;
+    foreach(int x in bx){ var b=Lum(L+x,T+y0,1,gh,1); double s=0; foreach(var v in b) s+=v; r[k++]=s/b.Length; }
+    foreach(int y in by){ var b=Lum(L+x0,T+y,gw,1,1); double s=0; foreach(var v in b) s+=v; r[k++]=s/b.Length; }
+    return r; }
   public static byte[] Lum(int x,int y,int w,int h,int step){
-    int gw=w/step, gh=h/step; var o=new byte[gw*gh];
+    int gw=Math.Max(1,w/step), gh=Math.Max(1,h/step); var o=new byte[gw*gh];
     using(var bmp=new Bitmap(w,h,PixelFormat.Format24bppRgb)){
       using(var g=Graphics.FromImage(bmp)){ g.CopyFromScreen(x,y,0,0,new Size(w,h)); }
       var d=bmp.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format24bppRgb);
@@ -48,6 +55,7 @@ public class Celula {
   public string Nome; public int X,Y,W,H,Step; public double Alpha;
   byte[] prev; float[] bg; public double SMot,MMot,SNovo,SLum,SDesv; public int N,NCob;
   public void Reset(){ SMot=MMot=SNovo=SLum=SDesv=0; N=0; NCob=0; }
+  public void Invalida(){ prev=null; }
   public void Passo(){
     var c=Tela.Lum(X,Y,W,H,Step); int n=c.Length;
     if(prev==null || prev.Length!=n){ prev=c; bg=new float[n]; for(int i=0;i<n;i++) bg[i]=c[i]; return; }
@@ -80,13 +88,18 @@ $cw=$GW/$Cols; $ch=$GH/$Rows; $alpha=1.0/($TauMin*60)
 $cel=foreach($c in $Celulas){ $nome,$pos=$c.Split(':'); $ry,$cx=$pos.Split(',')|%{[int]$_}
   $o=New-Object Celula; $o.Nome=$nome; $o.X=[int]($j.L+$X0+$cx*$cw+6); $o.Y=[int]($j.T+$Y0+$ry*$ch+6); $o.W=[int]($cw-12); $o.H=[int]($ch-12); $o.Step=$Passo; $o.Alpha=$alpha; $o }
 $ref="$($j.L),$($j.T),$($j.W),$($j.H)"
-"inicio $(Get-Date -Format s) ate $Ate | janela $ref | grade x0=$X0 y0=$Y0 ${GW}x$GH | celulas: $(($cel|%{"$($_.Nome)@$($_.X),$($_.Y) $($_.W)x$($_.H)"}) -join '; ')" | Out-File "$Saida.meta.txt" -Encoding utf8
+$bordasX=[int[]]($BX.Split(",")); $bordasY=[int[]]($BY.Split(","))
+$bref=[Tela]::Bordas($j.L,$j.T,$bordasX,$bordasY,$X0,$Y0,$GW,$GH)
+function LayoutOk($j){ $b=[Tela]::Bordas($j.L,$j.T,$bordasX,$bordasY,$X0,$Y0,$GW,$GH); $d=0; for($i=0;$i -lt $b.Length;$i++){ $d+=[math]::Abs($b[$i]-$bref[$i]) }; ($d/$b.Length) -lt 15 }
+"inicio $(Get-Date -Format s) ate $Ate | janela $ref | bordas_ref $(($bref|%{[math]::Round($_)}) -join '/') | grade x0=$X0 y0=$Y0 ${GW}x$GH | celulas: $(($cel|%{"$($_.Nome)@$($_.X),$($_.Y) $($_.W)x$($_.H)"}) -join '; ')" | Out-File "$Saida.meta.txt" -Encoding utf8
 if(-not (Test-Path $Saida)){ 'ts,celula,estado,n,mot_med,mot_max,novo_med,lum,desv' | Out-File $Saida -Encoding ascii }
 $fim=[datetime]$Ate; $prox=(Get-Date).AddSeconds($Janela)
 while((Get-Date) -lt $fim){
   $t0=Get-Date; $j=Janela; $est=$j.e
   if($est -eq 'ok' -and "$($j.L),$($j.T),$($j.W),$($j.H)" -ne $ref){ $est='janela_mudou' }
+  if($est -eq 'ok'){ try{ if(-not (LayoutOk $j)){ $est='layout_mudou' } } catch { $est='sem_tela' } }
   if($est -eq 'ok'){ try{ foreach($c in $cel){ if([Tela]::Dono($script:hw,$c.X+[int]($c.W/2),$c.Y+[int]($c.H/2))){ $c.Passo() } else { $c.NCob++ } } } catch { $est='sem_tela' } }
+  if($est -ne 'ok'){ foreach($c in $cel){ $c.Invalida() } }  # nao comparar quadros separados por um buraco
   if((Get-Date) -ge $prox){
     $ts=Get-Date -Format s
     $linhas=foreach($c in $cel){ if($c.N -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),ok,$($c.N),$([math]::Round($c.SMot/$c.N,2)),$([math]::Round($c.MMot,2)),$([math]::Round($c.SNovo/$c.N,2)),$([math]::Round($c.SLum/$c.N)),$([math]::Round($c.SDesv/$c.N,1))" } elseif($c.NCob -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),coberta,0,,,,," } else { "$ts,$($c.Nome),$est,0,,,,," }; $c.Reset() }

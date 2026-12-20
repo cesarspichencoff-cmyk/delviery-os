@@ -303,6 +303,28 @@ resumo: `ver_sentido.js`).
   janela muda → o sensor marca e para de contar. A versão robusta lê o stream extra direto do DVR (precisa de
   usuário só-visualização).
 - **Custo medido** [FATO, 30 s, 19:03]: 2,3% de CPU da máquina e 84 MB de RAM (processo PID 11896).
+- **v2 (19:13): guarda de layout.** Se alguém amplia uma câmera, a janela não muda de tamanho — a v1 continuaria
+  gravando números "ok" de outra imagem. A v2 confere a cada segundo a luminância das 8 bordas internas da
+  grade (medidas: x=447/674/902/1129, y=200/331/462/593) contra a referência; se mudarem, grava
+  `layout_mudou` e descarta a comparação de quadros através do buraco. Primeira tentativa (19:13) saiu toda
+  `sem_tela` por um erro meu (no PowerShell `$bx` e `$BX` são a mesma variável) — o sensor recusou-se a
+  inventar número, como deveria; corrigido na v2.1 (19:14, PID 14776). Referência medida: as 8 bordas valem
+  exatamente 128 (linhas cinza da grade) — vídeo no lugar delas dispara `layout_mudou`. [FATO]
+
+### 3.6 Peixaria — o que existe hoje
+- **[FATO, César 20/12]** Não há câmera dentro da peixaria. A porta dela fica num corredor com freezer, duas
+  geladeiras, duas portas de banheiro, bancada preta pequena e uma pia ao lado da bancada.
+- **[FATO]** Para identificar a câmera, 5 células candidatas foram capturadas **no tamanho do mosaico
+  (226×131 px)** numa folha temporária, vista e **apagada** em seguida (registrado em `mudancas.log`). Três
+  são corredores: DVR-A Canal4 (estoque com caixas), DVR-A Canal1 (corredor estreito com prateleiras e uma
+  bancada) e DVR-B Canal16 (corredor longo, piso de azulejo). **Qual delas mostra a porta da peixaria ainda
+  não está confirmado** — nessa resolução não dá para afirmar; falta César apontar.
+- **[FATO]** O sensor já grava as 3 desde 19:01; quando a câmera for confirmada, o histórico existe.
+- **Decisão de desenho (com César):** primeiro "porta da peixaria" — cada abertura com horário e duração,
+  porta aberta demais (cadeia de frio), entradas fora do horário e atalho para o vídeo do minuto no DVR.
+  Reconhecimento facial pela câmera de vigilância **não**: resolução insuficiente, ângulo de cima, LGPD
+  (biometria é dado sensível) e risco de acusação falsa. Se a identidade for necessária, o caminho é leitor
+  facial de controle de acesso na porta, com cadastro consciente (decisão e compra de César).
 
 ## 4. IA nativa disponível (e o que de fato está homologado)
 
@@ -517,7 +539,7 @@ Estado em 20/12/2026 ~18:41 (horário de Brasília). Atualizado da versão das ~
 | Decodificação SIM Next SW → HW (`SelectedDecodeType` 1 → 2) | `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | `powershell -File C:\TATA_Visual\scripts\set_decode.ps1 -Valor 1` (esperar ~90 s o SIM Next sair; reabrir "Favoritos" depois) |
 | Relógio do Windows apontado para `a.ntp.br`/`time.windows.com` (estava 39 s atrasado, sem sincronizar) | serviço W32Time | `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` (backup da config em `backup_inicial\ntp_config_antes_20261220_131035.txt`) |
 | "Modo de compatibilidade" **só no DVR-B** + "Exibir última visualização" (A4, desde 18:35:51) | `DatabaseContext.sdf`, tabelas `Device` (Id 2) e `SystemSettings` | `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin`. A senha de saída/login vai na variável de ambiente `SIMNEXT_SAIDA` do processo, nunca em arquivo |
-| Sentido do mosaico (21 células, só números), oculto | PID 11896, `C:\TATA_Visual\evidencias\sentido_20261220_1901.csv` | encerra sozinho 22/12 00:30; ou `Stop-Process -Id 11896` |
+| Sentido do mosaico v2.1 (21 células, só números, guarda de layout), oculto | PID 14776, `C:\TATA_Visual\evidencias\sentido_20261220_1914.csv` (v1 em `..._1901.csv`) | encerra sozinho 22/12 00:30; ou `Stop-Process -Id 14776` |
 | Monitor de saúde, somente leitura, oculto | processo PowerShell PID 2936, CSV em `C:\TATA_Visual\evidencias\monitor_saude.csv` | encerra sozinho ~21/12 12:46; ou `Stop-Process -Id 2936` |
 
 **Backups** (`C:\TATA_Visual\backup_inicial\`): `DatabaseContext_20261220_122833.sdf` (original,

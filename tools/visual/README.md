@@ -63,5 +63,8 @@ Ordem para ligar/desligar: `fechar_simnext` → `confirmar_saida` → `set_compa
 | `fechar_aviso.ps1` | **altera a tela**: fecha pelo X o aviso "Conta Intelbras" sem clicar em "Vincular" | `mudancas.log` |
 | `cpu_pid.ps1` | CPU/RAM de um processo em N segundos | console |
 
+v2: grava `layout_mudou` se as bordas da grade (`-BX`/`-BY`, medidas) deixarem de ser as linhas cinza — câmera ampliada não vira dado falso.
+`folha_celulas.ps1` junta células numa folha PNG **temporária** para identificar uma câmera; apagar logo depois de ver.
+
 Coleta: `sentido.ps1 -X0 221 -Y0 70 -GW 1134 -GH 654 -Ate <fim>` (valores medidos com `-Calibrar` em 20/12; refazer se a resolução da tela ou o layout mudar).
 
