@@ -4,7 +4,9 @@ Cópia fiel dos scripts rodados no Lucas-PC em `C:\TATA_Visual\scripts\` em 20/1
 Dossiê: `docs/visual/Inteligencia_Visual_TATA_Itaim.md`.
 
 Regras: nenhum script loga no DVR, guarda senha, salva imagem ou envia dado para fora da máquina.
-Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1` e `ntp_config.ps1` (todos com registro e rollback).
+Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1` e `set_compat.ps1` (todos com registro e rollback).
+`fechar_simnext.ps1` e `login_simnext.ps1` digitam a senha do SIM Next, que vem **só** da variável de ambiente `SIMNEXT_SAIDA` do processo,
+e só depois de confirmar que o foco está no campo de senha do próprio SIM Next. Ela nunca é escrita em arquivo ou log.
 
 | script | faz | escreve |
 |---|---|---|
@@ -36,3 +38,16 @@ Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1` e `ntp_confi
 | `ntp_config.ps1` | **altera**: aponta o NTP do Windows para `a.ntp.br` e sincroniza, com backup | `mudancas.log`, `backup_inicial\ntp_config_antes_*.txt` |
 
 A função que usa os desvios medidos está em `src/visual/custodia.ts` (prova: `demo/custodia_demo.ts`).
+
+### Terceira rodada (20/12/2026, 18:28–18:41) — "Modo de compatibilidade" no DVR-B
+
+| script | faz | escreve |
+|---|---|---|
+| `ver_dump.js` | mostra tabelas do `db_dump.txt` já mascarado (UTF-16 ou UTF-8) | console |
+| `set_compat.ps1` | **altera**: `CompatibilityMode` só do DVR-B + `ExhibitLastView`, com backup, transação e contagem de linhas | base do SIM Next, `mudancas.log`, `backup_inicial\DatabaseContext_pre_compat*.sdf` |
+| `fechar_simnext.ps1` | fecha o SIM Next respondendo à "Confirmação de Senha" (cancela se o foco não estiver no campo) | `mudancas.log` |
+| `confirmar_saida.ps1` | clica "Confirmar" só no diálogo "Tem certeza que deseja sair do SIM Next?" | `mudancas.log` |
+| `ui_dialogo.ps1` | lista o texto de diálogos do SIM Next (somente leitura) | console |
+| `login_simnext.ps1` | `-SoLer`: mostra os campos de login; sem ele, faz login com foco conferido | `mudancas.log` |
+
+Ordem para ligar/desligar: `fechar_simnext` → `confirmar_saida` → `set_compat` → `login_simnext`.

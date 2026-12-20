@@ -31,6 +31,11 @@
 6. **Bloqueio honesto:** a leitura autenticada dos DVRs (modelo/firmware exatos, codec, bitrate, HD,
    retenção, regras de IA ativas, nomes reais dos canais) **não foi feita** — a busca pela credencial já
    resolvida de RTSP foi recusada pela política desta sessão. Tudo que depende disso está marcado UNKNOWN.
+7. **Teste em curso desde 20/12 18:35 — "Modo de compatibilidade" ligado só no cadastro do DVR-B** (A4,
+   autorizado por César, com backup e rollback). O mosaico voltou inteiro às 18:39:05 (21/21 tiles) e não
+   houve nenhum erro 85 até 18:41. **Ainda não é resultado:** o DVR-B caía 1–6 vezes por dia, então só 24 h
+   de monitor dizem se a compatibilidade resolveu. Critério para dar como resolvido: em 24 h, zero quedas
+   ou no máximo 1, contra 7 em 20/12 até 16h.
 
 ---
 
@@ -102,6 +107,7 @@
 |---|---|---|---|---|
 | A1 | `SystemSettings.SelectedDecodeType` 1 (SW) → **2 (HW)** nas 2 linhas | SIM Next fechado pelo fluxo normal, campo alterado na base, app reaberto | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_decode2_20261220_124432.sdf` · rollback: `tools/visual/set_decode.ps1 -Valor 1` | **ativo** |
 | A2 | Monitor de saúde, somente leitura (tiles vivos por DVR, CPU, RAM a cada 30 s) | PowerShell oculto, encerra sozinho em 24 h | apagar `C:\TATA_Visual` | ativo até 21/12 ~12:46 |
+| A4 | `Device.CompatibilityMode` False → **True** **só no DVR-B** (Id 2, 192.168.0.60) + `SystemSettings.ExhibitLastView` False → **True** nas 2 linhas (o SIM Next reabre o último mosaico) | SIM Next fechado pelo fluxo normal (senha de saída + confirmação), alteração numa transação com contagem de linhas conferida (1 e 2), app reaberto, login feito (`tools/visual/set_compat.ps1`, `fechar_simnext.ps1`, `confirmar_saida.ps1`, `login_simnext.ps1`) | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_compat1_20261220_183550.sdf` (1.966.080 bytes) · rollback: `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin` (ou restaurar o backup com o SIM Next fechado) | **ativo desde 18:35:51**, em medição |
 | A3 | Relógio do Lucas-PC: cliente NTP do Windows apontado para `a.ntp.br` + `time.windows.com` e sincronizado | `w32tm /config /manualpeerlist:... /syncfromflags:manual /update` + `/resync` (`tools/visual/ntp_config.ps1`) | `C:\TATA_Visual\backup_inicial\ntp_config_antes_20261220_131035.txt` · rollback: `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` | **ativo**: desvio +39,08 s → −0,0008 s (13:11) |
 
 Nada foi alterado nos DVRs, nas gravações, nas credenciais, no firewall ou no CAIXA_MOOCA. No Windows,
@@ -110,9 +116,13 @@ Efeito colateral de A3: o `monitor_saude.csv` tem um salto de +39 s às 13:11 (c
 `C:\TATA_Visual\backup_inicial\DatabaseContext_20261220_122833.sdf` (1.900.544 bytes) e o
 `SIMNext.exe.config` original ao lado.
 
-**Custo operacional da mudança:** o visualizador ficou **~3 min fora do ar** (12:43:58 → 12:47:23):
-a saída do SIM Next demora mais de 45 s e, ao reabrir, ele não restaura o mosaico sozinho; o layout
-foi reaberto via automação de interface. As gravações dos DVRs não são afetadas por isso.
+**Custo operacional das mudanças:** A1 deixou o visualizador **~3 min fora do ar** (12:43:58 → 12:47:23);
+A4, **~3,5 min** (18:35:35 → 18:39:05). Em nenhuma das duas as gravações dos DVRs foram afetadas (o
+SIM Next só visualiza). **Correção de uma conclusão anterior:** a "saída lenta, mais de 45 s" de 12:43
+quase certamente não era lentidão — o SIM Next **pede senha para sair** ("Confirmação de Senha") e,
+depois, uma segunda confirmação ("Tem certeza que deseja sair do SIM Next?"). Às 18:28 o mesmo script
+esperou 150 s e abortou sem mudar nada; o diálogo de senha foi cancelado para não ficar sobre o
+mosaico. Às 12:43 alguém (não identificado) respondeu ao diálogo. [FATO para 18:28; INFERÊNCIA para 12:43]
 
 ---
 
@@ -169,6 +179,23 @@ Script: `tools/visual/gatilho_quedas.js`.
   qualquer hora. Teste barato e reversível: ligar "Modo de compatibilidade" **só no cadastro do DVR-B**
   num horário sem operação (exige reiniciar o SIM Next, ~3 min de mosaico fora) e comparar quedas/dia
   no monitor. O mosaico preto do DVR-B Canal1 (sem vídeo) também sai do layout no mesmo momento.
+
+#### 3.1.3 Teste de compatibilidade aplicado (18:35, A4)
+- **[FATO]** Aplicado às 18:35:51; SIM Next reaberto às 18:35:57, login às 18:38:01, os dois DVRs conectados
+  às 18:38:34 (errorLog: "Connected to device name 192.168.0.60 and ID 2"), 21/21 tiles às 18:39:05.
+- **[FATO]** Entre 18:35:50 e 18:38:38, o errorLog tem 1 exceção de tarefa não observada (18:36:18) e um
+  aviso de "Access Control" sem servidor, ambos **antes do login**; nenhum erro 85 e nenhuma falha de canal.
+- **[FATO]** Quedas do DVR-B em 20/12, para comparar: 10:52, 11:30, 11:52, 11:58, 12:41, 12:58, 15:59 (7).
+- **Não feito, de propósito:** tirar o DVR-B Canal1 do mosaico. A medição de vivacidade das 18:27 mostrou
+  essa célula **parada, mas clara** (luminância 159), enquanto o print do celular a mostrava **preta**. Com
+  evidências em conflito, não foi mexido. [FATO das duas medições; causa UNKNOWN]
+- **[FATO] Efeito colateral descoberto:** ao reabrir, o SIM Next exige **login** (usuário/senha, "Lembrar
+  senha" desligado). Depois de qualquer reinício do Lucas-PC ou do app, o mosaico fica numa tela de login
+  até alguém digitar a senha. Não foi alterado (é decisão de segurança, não de técnica).
+- **[FATO] Achado de segurança:** a senha do SIM Next é fraca (fácil de adivinhar). Ela protege a saída do
+  app e o login, e quem a sabe vê todas as câmeras pelo SIM Next. Recomendação: trocá-la (César), guardar no
+  Gerenciador de Credenciais do Windows, e não reutilizá-la nos DVRs. A senha não está escrita em nenhum
+  arquivo, log ou no repositório — os scripts a leem de uma variável de ambiente do processo.
 
 ### 3.2 Decodificação SW → HW
 | medida | antes (SW) | depois (HW) | nota |
@@ -415,9 +442,12 @@ alerta de "acúmulo de pessoas" na cozinha, qualquer tela de mosaico nova (isso 
 | Leitura autenticada dos DVRs / IA nativa | não executado | bloqueado |
 | Descobrir o modelo de erro "Unknown" do DVR-B | não resolvido | pendente |
 
-Experimento que **falhou e fica registrado**: o primeiro contador de desempenho usou nomes de contador
-em inglês e devolveu zero amostras no Windows em português — refeito via WMI. O primeiro fechamento do
-SIM Next "abortou" aos 45 s mas o app fechou depois (saída lenta) — o script deveria esperar ~90 s.
+| "Modo de compatibilidade" no DVR-B (A4) | aplicado 18:35; 0 erros nos primeiros minutos | **em medição (24 h)** |
+
+Experimentos que **falharam e ficam registrados**: o primeiro contador de desempenho usou nomes de
+contador em inglês e devolveu zero amostras no Windows em português — refeito via WMI. O primeiro
+fechamento do SIM Next "abortou" aos 45 s; o segundo, às 18:28, aos 150 s — nos dois casos a causa era o
+diálogo de senha de saída, não lentidão (§2).
 
 ---
 
@@ -426,8 +456,9 @@ SIM Next "abortou" aos 45 s mas o app fechou depois (saída lenta) — o script 
 | ordem | ação | quem | custo | depende de |
 |---|---|---|---|---|
 | 1 | Fechar o app Claude desktop e abas de navegador não usadas no Lucas-PC | equipe | 1 min | — |
-| 2 | Ligar "Exibir última visualização" no SIM Next (Configuração de Sistema) | equipe | 1 min | — |
-| 3 | Ler 24 h de `monitor_saude.csv`: o DVR-B voltou a cair? | Claude | 5 min | monitor rodando |
+| 2 | ~~Ligar "Exibir última visualização" no SIM Next~~ — **feito em 20/12 18:35 (A4)** | — | — | — |
+| 2b | Trocar a senha fraca do SIM Next; decidir se "Lembrar senha" fica ligado (sem isso, todo reinício para no login) | César | 5 min | — |
+| 3 | Ler 24 h de `monitor_saude.csv`: com compatibilidade ligada, o DVR-B voltou a cair? Comparar com 7 quedas em 20/12 | Claude | 5 min | monitor rodando até 21/12 ~12:46 |
 | 3b | Segunda medição de relógio dos DVRs (deriva por dia) | Claude | 1 min | ≥24 h depois da primeira |
 | 3c | NTP `a.ntp.br` nos dois DVRs, de madrugada | César/técnico ou Claude com credencial | 10 min | credencial; janela sem movimento |
 | 4 | Criar no DVR-B um usuário só-visualização para o SIM Next; olhar o log do DVR-B nos horários de queda | César/técnico | 15 min | acesso ao DVR |
@@ -446,18 +477,20 @@ construir qualquer tela nova.
 
 ## 12. Checkpoint para continuidade
 
-Estado em 20/12/2026 ~13:20 (horário de Brasília).
+Estado em 20/12/2026 ~18:41 (horário de Brasília). Atualizado da versão das ~13:20.
 
 **Mudanças vivas no Lucas-PC**
 | o quê | onde | rollback |
 |---|---|---|
 | Decodificação SIM Next SW → HW (`SelectedDecodeType` 1 → 2) | `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | `powershell -File C:\TATA_Visual\scripts\set_decode.ps1 -Valor 1` (esperar ~90 s o SIM Next sair; reabrir "Favoritos" depois) |
 | Relógio do Windows apontado para `a.ntp.br`/`time.windows.com` (estava 39 s atrasado, sem sincronizar) | serviço W32Time | `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` (backup da config em `backup_inicial\ntp_config_antes_20261220_131035.txt`) |
+| "Modo de compatibilidade" **só no DVR-B** + "Exibir última visualização" (A4, desde 18:35:51) | `DatabaseContext.sdf`, tabelas `Device` (Id 2) e `SystemSettings` | `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin`. A senha de saída/login vai na variável de ambiente `SIMNEXT_SAIDA` do processo, nunca em arquivo |
 | Monitor de saúde, somente leitura, oculto | processo PowerShell PID 2936, CSV em `C:\TATA_Visual\evidencias\monitor_saude.csv` | encerra sozinho ~21/12 12:46; ou `Stop-Process -Id 2936` |
 
 **Backups** (`C:\TATA_Visual\backup_inicial\`): `DatabaseContext_20261220_122833.sdf` (original,
 1.900.544 bytes) · `DatabaseContext_pre_decode2_20261220_124432.sdf` (imediato antes da mudança,
-1.966.080 bytes) · cópia de `SIMNext.exe.config`.
+1.966.080 bytes) · `DatabaseContext_pre_compat1_20261220_183550.sdf` (imediato antes de A4, 1.966.080 bytes) ·
+cópia de `SIMNext.exe.config`.
 
 **Nada foi alterado** em: DVRs (nenhum login, nenhuma configuração, nenhuma gravação tocada),
 CAIXA_MOOCA, credenciais, firmware, rede. No Windows do Lucas-PC, só a fonte de hora (linha acima).
@@ -466,8 +499,10 @@ CAIXA_MOOCA, credenciais, firmware, rede. No Windows do Lucas-PC, só a fonte de
 Scripts: `tools/visual/` (cópia fiel dos usados).
 
 **Pendências, em ordem**
-1. Ler o monitor de 24 h: quantas quedas do DVR-B, em que horários (`node tools\status_monitor.js` no
-   Lucas-PC, ou `monitor_saude.csv` coluna `tiles_60`). Já houve uma às 12:58 (§3.1.1).
+1. Ler o monitor até 21/12 ~12:46: quantas quedas do DVR-B **depois de 18:39:05** (compatibilidade ligada),
+   em que horários (`node C:\TATA_Visual\scripts\status_monitor.js` no Lucas-PC, ou `monitor_saude.csv`
+   coluna `tiles_60`). Linha de base: 7 quedas em 20/12 até 16h. Se continuar caindo, desfazer A4 (rollback
+   acima) e voltar à hipótese 1 (conta admin compartilhada), que pede o log do próprio DVR-B.
 1b. Medir de novo o relógio dos DVRs (`node probe_sem_login.js 192.168.0.52 192.168.0.60`) para obter a
    deriva por dia; depois NTP nos DVRs, de madrugada.
 2. Mapa câmera → local → finalidade (César/equipe, 15 min no balcão). Sem isso a matriz fica UNKNOWN.
@@ -475,13 +510,17 @@ Scripts: `tools/visual/` (cópia fiel dos usados).
    só-visualização criado no DVR. Destrava: firmware, codec, bitrate real, HD/retenção, IA nativa, log
    do DVR-B.
 4. Homologação de IA nativa (§4) — exige credencial + teste físico com pessoa andando no balcão.
-5. No SIM Next: ligar "Exibir última visualização" e "Iniciar com Windows" (evita mosaico vazio
-   depois de reinício — observado nesta sessão).
+5. No SIM Next: "Exibir última visualização" **feito** (A4). Faltam decisões de César: "Iniciar com
+   Windows" e "Lembrar senha" (os dois juntos evitam o mosaico parado no login depois de um reinício)
+   e a troca da senha fraca.
+5b. Confirmar com a equipe onde o motoboy pega o saco (DVR-B Canal14 ou DVR-A Canal6), se o DVR-B Canal11
+   é a porta dos motoboys, e mandar o print da página 2 do DVR-A (canais 10–16).
 6. Liberar RAM do Lucas-PC: fechar Claude desktop e abas de navegador quando não estiverem em uso
    (o PC tem 4 GB e passa grande parte do tempo com <400 MB livres).
 
 **Lições registradas**
-- SIM Next demora mais de 45 s para fechar; um script que espera 45 s aborta (abortou com segurança).
-- SIM Next reabre na tela inicial: alterar configuração = mosaico fora até alguém reabrir o layout.
+- ~~SIM Next demora mais de 45 s para fechar~~ — **corrigido:** ele pede a senha de saída e depois uma
+  confirmação. Fechar por script exige responder aos dois diálogos, conferindo o foco antes de digitar.
+- Reabrindo, o SIM Next pede login; com `ExhibitLastView` ligado, o mosaico volta sozinho depois do login.
 - Medir CPU com scripts de medição rodando contamina o número; só a série do monitor é limpa.
 - Contador de desempenho por nome em inglês não funciona em Windows PT-BR; use WMI.
