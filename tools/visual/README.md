@@ -68,3 +68,22 @@ v2: grava `layout_mudou` se as bordas da grade (`-BX`/`-BY`, medidas) deixarem d
 
 Coleta: `sentido.ps1 -X0 221 -Y0 70 -GW 1134 -GH 654 -Ate <fim>` (valores medidos com `-Calibrar` em 20/12; refazer se a resolução da tela ou o layout mudar).
 
+
+### Quinta rodada (20/12/2026, 21:15–21:40) — "trava quando amplio" e porta da peixaria
+
+| script | faz | escreve |
+|---|---|---|
+| `diag_amplia.ps1` | pausa o sensor (só se o PID for o `sentido.ps1`), mostra RAM/GPU/CPU, maiores consumidores e o monitor | `mudancas.log` |
+| `ampliacoes.js` | procura no errorLog (cópia) pedidos de stream e quedas, e conta os tipos de linha | console |
+| `achar_texto.js` | busca um texto em binários/DLLs do SIM Next (UTF-8 e UTF-16) | console |
+| `set_pin.ps1` | **altera**: `StreamType`/`IsStreamPinned` das células do DVR-B em **todas** as composições; aborta com o SIM Next aberto; backup + transação + contagem (15 × composições) | base do SIM Next, `mudancas.log`, `backup_inicial\DatabaseContext_pre_pin*.sdf` |
+| `ciclo_simnext.ps1` | fecha (senha+confirmação) → muda → login → fecha aviso | `mudancas.log` |
+| `ciclo_do_login.ps1` | o mesmo, partindo da tela de login (fechar dali não pede senha) | `mudancas.log` |
+| `recorte_celula.ps1` | captura **uma** célula ampliada com grade de 10 px, para localizar uma ROI. Temporária: apagar depois de ver | `tmp\*.png`, `mudancas.log` |
+| `iniciar_sentido_zonas.ps1` | sensor com 6 células e mapa 6×4 em A01/B16 (candidatas à porta da peixaria) | `evidencias\sentido_*.csv` |
+| `ver_ultimo_sentido.ps1` | últimas linhas do CSV do sensor + CPU/RAM dele + monitor | console |
+| `mapa_zonas.js` | soma, por zona, os segundos com movimento: mostra onde as pessoas passam | console |
+
+`sentido.ps1` v2.2: célula `'nome:l,c:6x4'` acrescenta as colunas `zonas_mot` (% médio de movimento por zona) e
+`zonas_ativas` (segundos com ≥5% de movimento), separadas por `|`, linha 0 = topo da imagem. Sem zonas, as
+colunas ficam vazias e o formato antigo continua legível (`ver_sentido.js`).

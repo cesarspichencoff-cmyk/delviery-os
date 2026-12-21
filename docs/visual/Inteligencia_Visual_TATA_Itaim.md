@@ -109,6 +109,7 @@
 | A2 | Monitor de saúde, somente leitura (tiles vivos por DVR, CPU, RAM a cada 30 s) | PowerShell oculto, encerra sozinho em 24 h | apagar `C:\TATA_Visual` | ativo até 21/12 ~12:46 |
 | A4 | `Device.CompatibilityMode` False → **True** **só no DVR-B** (Id 2, 192.168.0.60) + `SystemSettings.ExhibitLastView` False → **True** nas 2 linhas (o SIM Next reabre o último mosaico) | SIM Next fechado pelo fluxo normal (senha de saída + confirmação), alteração numa transação com contagem de linhas conferida (1 e 2), app reaberto, login feito (`tools/visual/set_compat.ps1`, `fechar_simnext.ps1`, `confirmar_saida.ps1`, `login_simnext.ps1`) | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_compat1_20261220_183550.sdf` (1.966.080 bytes) · rollback: `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin` (ou restaurar o backup com o SIM Next fechado) | **ativo desde 18:35:51**, em medição |
 | A3 | Relógio do Lucas-PC: cliente NTP do Windows apontado para `a.ntp.br` + `time.windows.com` e sincronizado | `w32tm /config /manualpeerlist:... /syncfromflags:manual /update` + `/resync` (`tools/visual/ntp_config.ps1`) | `C:\TATA_Visual\backup_inicial\ntp_config_antes_20261220_131035.txt` · rollback: `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` | **ativo**: desvio +39,08 s → −0,0008 s (13:11) |
+| A5 | Stream **fixado em extra** (`OpenChannelStream_StreamType=1`, `IsStreamPinned=True`) nas 30 células do DVR-B (canais 17–32) nas **2** composições de layout (1 = mosaico salvo; 4 = "última visualização", criada pelo `ExhibitLastView` de A4). DVR-A intocado (conferido no "depois"). **Achado:** na composição 4, alguém tinha deixado **Canal9 do DVR-B em stream PRINCIPAL e fixo** — e o Canal9 foi exatamente o gatilho da queda de 21:04 | SIM Next fechado a partir da tela de login (sem senha), transação com contagem conferida (15 × nº de composições; a 1ª tentativa abortou sozinha com n=30≠15 e fez rollback), app reaberto, login, aviso "Conta Intelbras" fechado pelo X (`tools/visual/set_pin.ps1`, `ciclo_do_login.ps1`) | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_pin1_20261220_212625.sdf` (1.966.080 bytes) · rollback: `set_pin.ps1 -Pin 0` pelo mesmo ciclo, ou restaurar o backup com o SIM Next fechado | **ativo desde 21:26:25**; mosaico 21/21 às 21:27:41 |
 
 Nada foi alterado nos DVRs, nas gravações, nas credenciais, no firewall ou no CAIXA_MOOCA. No Windows,
 a única mudança é a fonte de hora (A3); o serviço já estava ligado e automático.
@@ -117,7 +118,7 @@ Efeito colateral de A3: o `monitor_saude.csv` tem um salto de +39 s às 13:11 (c
 `SIMNext.exe.config` original ao lado.
 
 **Custo operacional das mudanças:** A1 deixou o visualizador **~3 min fora do ar** (12:43:58 → 12:47:23);
-A4, **~3,5 min** (18:35:35 → 18:39:05). Em nenhuma das duas as gravações dos DVRs foram afetadas (o
+A4, **~3,5 min** (18:35:35 → 18:39:05); A5, **~1,3 min** (21:26:21 → 21:27:41). Em nenhuma das duas as gravações dos DVRs foram afetadas (o
 SIM Next só visualiza). **Correção de uma conclusão anterior:** a "saída lenta, mais de 45 s" de 12:43
 quase certamente não era lentidão — o SIM Next **pede senha para sair** ("Confirmação de Senha") e,
 depois, uma segunda confirmação ("Tem certeza que deseja sair do SIM Next?"). Às 18:28 o mesmo script
@@ -311,6 +312,38 @@ resumo: `ver_sentido.js`).
   inventar número, como deveria; corrigido na v2.1 (19:14, PID 14776). Referência medida: as 8 bordas valem
   exatamente 128 (linhas cinza da grade) — vídeo no lugar delas dispara `layout_mudou`. [FATO]
 
+### 3.5.1 "Trava tudo quando amplio" (20/12 21:15, relato de César)
+- **[FATO]** Com o modo de compatibilidade ligado (A4), o DVR-B caiu **2 vezes**: 19:53:23 (gatilho Canal5)
+  e 21:04:14 (gatilho Canal9), de volta em ~1,5 min. **A4 não resolveu** (antes: 7 quedas até 16h).
+- **[FATO]** Nas duas, a primeira linha é `StartVisualizationSync ... RealPlayHandle not acquired ... Error
+  code: 85` — um **pedido novo** de vídeo para um canal **que já estava aberto** no mosaico. Em seguida o SIM
+  Next derruba as 15 câmeras do DVR-B ("disconnect by realPlayHandler invalid").
+- **[INFERÊNCIA]** O que faz o SIM Next pedir de novo um canal já aberto é, entre outras coisas, **ampliar a
+  câmera**: no layout as células estão em stream extra com `IsStreamPinned=False`, e no próprio SIM Next o
+  serviço lê `isMainStream` junto de `get_IsStreamPinned` (`SIMNext.Service.dll`) — sem stream fixo, ampliar
+  pede o stream principal (1080p no DVR-B). O DVR-B recusa às vezes, e a recusa de **um** canal derruba **15**.
+  Isso casa com "qualquer canal", "pior no pico" (mais gente ampliando) e com o relato de travar ao ampliar.
+  O log não registra ampliações bem-sucedidas, então a ligação ampliação→queda é **inferida, não provada**.
+- **[FATO] Máquina:** Windows 10 Pro, Core 2 Duo E7500, **GeForce GT 710** (1 GB; decodifica H.264 por
+  hardware, **não** H.265), 4 GB RAM, ~700 MB livres. CPU total frequentemente a 100% no monitor. Maiores
+  consumidores: SIM Next 336 MB, app Claude 280+100 MB, Chrome 220+103 MB, Windows Defender 211 MB com
+  4.525 s de CPU acumulada.
+- **[UNKNOWN]** Codec do stream principal dos DVRs (sem credencial). Se for H.265, ampliar também pesa na
+  máquina — a GT 710 não decodifica H.265 e o Core 2 Duo não dá conta de 1080p H.265 por software.
+- **Ação A5 (21:21):** sensor pausado (isolar variável) e stream **fixado** nas 15 células do DVR-B
+  (`set_pin.ps1`, via `ciclo_simnext.ps1`). Efeito esperado: ampliar uma câmera do DVR-B mostra o stream
+  extra (704×480, menos detalhe) e não faz pedido novo ao DVR. Critério: zero quedas do DVR-B ao ampliar.
+- **[FATO] A5 aplicada 21:26:25**, mosaico de volta 21/21 às 21:27:41 (monitor: DVR-A 6/6 tiles, DVR-B
+  15/15). SIM Next a ~46% de CPU, RAM livre 470–570 MB. **[A VALIDAR]** se as quedas acabaram: precisa de
+  um dia de operação com gente ampliando câmera. Teste direto: ampliar uma câmera do DVR-B e ver se as
+  outras 14 continuam vivas.
+- **[FATO, contradição resolvida]** A composição 4 tinha Canal9 do DVR-B em stream principal fixo (alguém
+  escolheu "principal" numa câmera). O gatilho da queda de 21:04 foi o Canal9. Isso reforça a inferência
+  acima (pedido de stream principal ao DVR-B → erro 85 → 15 câmeras caem), mas **não prova**: a queda de
+  19:53 foi no Canal5, que estava em extra sem fixar.
+- **Custo assumido:** câmera do DVR-B ampliada no Lucas-PC mostra 704×480. Para ver detalhe, usar a
+  reprodução do DVR ou o app no celular — o Lucas-PC não aguenta 1080p de 15 câmeras de qualquer jeito.
+
 ### 3.6 Peixaria — o que existe hoje
 - **[FATO, César 20/12]** Não há câmera dentro da peixaria. A porta dela fica num corredor com freezer, duas
   geladeiras, duas portas de banheiro, bancada preta pequena e uma pia ao lado da bancada.
@@ -320,6 +353,17 @@ resumo: `ver_sentido.js`).
   bancada) e DVR-B Canal16 (corredor longo, piso de azulejo). **Qual delas mostra a porta da peixaria ainda
   não está confirmado** — nessa resolução não dá para afirmar; falta César apontar.
 - **[FATO]** O sensor já grava as 3 desde 19:01; quando a câmera for confirmada, o histórico existe.
+- **[FATO, 20/12 ~21:35] A02 NÃO é a câmera da peixaria.** César indicou "A_02 Lavagem" (o nome era hipótese
+  minha, não do DVR). A célula (2,1) foi capturada uma vez e mostra **área de lavagem** — pia, panelas grandes,
+  pessoa de luva amarela — sem freezer, geladeiras ou portas de banheiro. Imagem apagada logo após a leitura.
+- **[FATO]** Recapturadas no mesmo instante e apagadas: A01 (1,0) — corredor com caixas de fornecedor à
+  esquerda, portas inox ao longo, pessoa numa bancada escura embaixo à direita, passagem no fundo; B16 (1,1) —
+  corredor de piso branco, portas à esquerda, porta no fundo, aparelho branco à direita. **[HIPÓTESE]** As
+  duas são compatíveis com a descrição; A01 parece ter "geladeiras + bancada preta", B16 parece ter "portas".
+  Não decido por imagem de 226×130.
+- **[FATO] Sensor v2.2 (21:3x):** mapa de zonas 6×4 em A01 e B16 — por zona, segundos com movimento. Onde
+  as pessoas passam vira zona quente **sem salvar imagem**. A porta aparece como zona de passagem com
+  entradas e saídas; isso localiza a ROI depois que César apontar a câmera (ou confirmar o lado da porta).
 - **Decisão de desenho (com César):** primeiro "porta da peixaria" — cada abertura com horário e duração,
   porta aberta demais (cadeia de frio), entradas fora do horário e atalho para o vídeo do minuto no DVR.
   Reconhecimento facial pela câmera de vigilância **não**: resolução insuficiente, ângulo de cima, LGPD
