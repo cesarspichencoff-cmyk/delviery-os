@@ -97,3 +97,9 @@ colunas ficam vazias e o formato antigo continua legível (`ver_sentido.js`).
 | `peixaria_ao_vivo.ps1` | roda o detector a cada 60 s | `evidencias\peixaria_eventos.txt`, `peixaria_historico.txt` |
 
 Limites em uso (provisórios, 21/12): `--lumMin=50 --lumMax=90 --azulMin=14 --foraMin=95`.
+| `aberturas_porta.js` | agrupa os movimentos da porta em episódios e mostra a japona antes/durante/depois (L/F/?) | console |
+| `serie_peixaria.js` | série de 5 s da japona e da porta | console |
+| `rotulo_escuro.ps1` | quando o visor fica escuro 20 s, captura a B16 **uma vez** (máx. 2) para rotular o estado; temporária | `tmp\rotulo_escuro_*.png`, `mudancas.log` |
+
+`eventos_japona.js` (21/12 tarde) também marca **"porta aberta com a japona sem sair do lugar"** (estado escuro, HIPÓTESE
+de entrada sem japona) com o horário para revisar no DVR-B (relógio do DVR +206 s, `--relogioDvr`).

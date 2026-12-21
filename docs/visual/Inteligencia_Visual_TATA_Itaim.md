@@ -389,6 +389,22 @@ resumo: `ver_sentido.js`).
 - **Limites conhecidos:** quem entra sem japona não é visto por este sinal (a porta tem recorte próprio,
   ainda sem regra); duas japonas, japona pendurada em outro lugar ou mudança de luz mudam a leitura;
   camera do DVR-B cai → "sem tela", e o detector não inventa estado no buraco.
+- **[FATO, César 21/12 ~14:30] Pedido:** "ver quem entra sem japona para advertir".
+- **[FATO] Almoço de 21/12 (12:41–14:33, 1.351 janelas de 5 s):** 72 episódios de movimento na folha da
+  porta (`aberturas_porta.js`); a maioria (42) é L→L — passagem na frente ou porta mexida sem mudança no
+  visor. **Seis** episódios têm o mesmo desenho: a porta mexe, o recorte da japona fica **escuro e parado**
+  (lum 44–53, azul +5 a +9) por 25 s a 3 min, a porta mexe de novo e a japona aparece no lugar — sem nunca
+  ter saído: 12:42:52 (30 s), 12:47:16 (1 min), 13:02:12 (3 min), 13:16:52 (2 min), 13:31:07 (1 min),
+  13:42:27 (25 s). No mesmo período, **uma** saída confirmada da japona: 14:12:37–14:15:57 (3 min).
+- **[HIPÓTESE]** A japona fica pendurada **na própria porta**, sobre o visor; com a porta aberta para dentro,
+  ela vai junto e o recorte vê o escuro da peixaria. Se for isso, "escuro com a japona sem sair" = **entrada
+  sem japona**. Explicação alternativa igualmente compatível com os números: alguém parado na frente da porta.
+  **Sem rótulo, não é fato.** `rotulo_escuro.ps1` captura a B16 uma vez quando o recorte fica escuro por
+  20 s (máx. 2 capturas, apagadas após leitura) para decidir.
+- **Limites do que o sistema pode afirmar:** horário e duração da porta aberta, e se a japona saiu ou não.
+  **Não diz quem**: 226×130 px de cima não identifica pessoa (e não deve — §3.6, reconhecimento facial
+  recusado). Cada evento traz o minuto para revisar no DVR-B (relógio dele ≈ +206 s; o horário já vem
+  corrigido). **Quem é, e se cabe advertência, é decisão humana depois de ver o vídeo** — nunca o evento sozinho.
 - **[FATO] Sensor v2.2 (21:3x):** mapa de zonas 6×4 em A01 e B16 — por zona, segundos com movimento. Onde
   as pessoas passam vira zona quente **sem salvar imagem**. A porta aparece como zona de passagem com
   entradas e saídas; isso localiza a ROI depois que César apontar a câmera (ou confirmar o lado da porta).
