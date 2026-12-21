@@ -341,6 +341,11 @@ resumo: `ver_sentido.js`).
   escolheu "principal" numa câmera). O gatilho da queda de 21:04 foi o Canal9. Isso reforça a inferência
   acima (pedido de stream principal ao DVR-B → erro 85 → 15 câmeras caem), mas **não prova**: a queda de
   19:53 foi no Canal5, que estava em extra sem fixar.
+- **[FATO, 21/12 12:42] Primeira noite e manhã com A5: zero quedas.** Monitor: 1.665 amostras desde
+  21:28 com DVR-B 15/15 o tempo todo (uma única mudança de estado, a própria volta às 21:28:13). errorLog:
+  última queda "fria" do DVR-B continua sendo 20/12 21:04 (Canal9). Antes de A5: 19 quedas frias do DVR-B
+  no errorLog (7 só em 20/12). **[A VALIDAR]** noite tem pouco uso; o critério fecha após um almoço e um jantar
+  de pico sem queda.
 - **Custo assumido:** câmera do DVR-B ampliada no Lucas-PC mostra 704×480. Para ver detalhe, usar a
   reprodução do DVR ou o app no celular — o Lucas-PC não aguenta 1080p de 15 câmeras de qualquer jeito.
 
@@ -361,6 +366,29 @@ resumo: `ver_sentido.js`).
   corredor de piso branco, portas à esquerda, porta no fundo, aparelho branco à direita. **[HIPÓTESE]** As
   duas são compatíveis com a descrição; A01 parece ter "geladeiras + bancada preta", B16 parece ter "portas".
   Não decido por imagem de 226×130.
+- **[FATO, César 21/12] A câmera da peixaria é a B16** (DVR-B Canal16, célula 1,1): "onde fica a japona,
+  que é obrigatória para entrar".
+- **Salto de desenho — a japona é o sensor.** Em vez de tentar ver gente numa imagem de 226×130, mede-se
+  um objeto parado e contrastado: a japona azul-escura pendurada sobre o visor da porta. Japona no lugar =
+  ninguém lá dentro (pela regra da casa); japona fora = entrada provável; volta = saída; a duração é o tempo
+  de exposição ao frio — métrica que **protege** quem entra, não vigia. Não identifica pessoa nenhuma.
+- **[FATO] Recortes (sensor v2.3, 21/12 12:41):** `B16_japona` = retângulo 12×32 px sobre o visor
+  (x 63–75, y 40–72 da célula) e `B16_porta` = folha da porta (22×60 px). Por janela de 5 s: luminância,
+  desvio, movimento e `azul` = média(B−R).
+- **[FATO] Rótulos (2 capturas, apagadas):** sem japona (≈12:39, pessoas no corredor) → lum ≈ 115;
+  japona pendurada (12:44) → lum ≈ 65, azul ≈ +21, movimento 0. Um terceiro estado estável (lum 44,
+  azul +9, 12:42:47–12:43:12, entre dois movimentos da porta) **não tem rótulo** — porta aberta ou alguém
+  parado na frente; o detector o trata como **indefinido** e não muda de estado por ele.
+- **Detector** (`eventos_japona.js`, a cada 60 s por `peixaria_ao_vivo.ps1`): no_lugar = lum 50–90 e
+  azul ≥ 14; fora = lum ≥ 95; precisa de 3 janelas seguidas paradas (15 s) para mudar; janela com
+  movimento > 4% ou sem tela não decide. Saída: `evidencias\peixaria_eventos.txt` (estado e eventos do
+  dia) e `peixaria_historico.txt` (acumula). **Limites PROVISÓRIOS — 1 rótulo de cada estado.**
+- **[A VALIDAR] Teste real:** alguém tira a japona, entra, sai e pendura de novo, 3 vezes, anotando os
+  horários no relógio do celular. Passa se os 3 pares saiu/voltou aparecerem com erro ≤ 30 s e nenhum
+  evento a mais no período. Depois, uma noite inteira sem evento falso.
+- **Limites conhecidos:** quem entra sem japona não é visto por este sinal (a porta tem recorte próprio,
+  ainda sem regra); duas japonas, japona pendurada em outro lugar ou mudança de luz mudam a leitura;
+  camera do DVR-B cai → "sem tela", e o detector não inventa estado no buraco.
 - **[FATO] Sensor v2.2 (21:3x):** mapa de zonas 6×4 em A01 e B16 — por zona, segundos com movimento. Onde
   as pessoas passam vira zona quente **sem salvar imagem**. A porta aparece como zona de passagem com
   entradas e saídas; isso localiza a ROI depois que César apontar a câmera (ou confirmar o lado da porta).

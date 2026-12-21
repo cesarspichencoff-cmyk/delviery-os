@@ -87,3 +87,13 @@ Coleta: `sentido.ps1 -X0 221 -Y0 70 -GW 1134 -GH 654 -Ate <fim>` (valores medido
 `sentido.ps1` v2.2: célula `'nome:l,c:6x4'` acrescenta as colunas `zonas_mot` (% médio de movimento por zona) e
 `zonas_ativas` (segundos com ≥5% de movimento), separadas por `|`, linha 0 = topo da imagem. Sem zonas, as
 colunas ficam vazias e o formato antigo continua legível (`ver_sentido.js`).
+
+### Sexta rodada (21/12/2026, 12:40–12:50) — japona da peixaria
+
+| script | faz | escreve |
+|---|---|---|
+| `sentido.ps1` v2.3 | recorte `'nome:l,c@x,y,w,h'` (px da célula, mesma grade de `recorte_celula.ps1`), lido ponto a ponto, com coluna `azul` = média(B−R) | `evidencias\sentido_*.csv` |
+| `eventos_japona.js` | `--calibrar`: série e histograma do recorte; com limites: eventos "japona saiu/voltou" e duração | console |
+| `peixaria_ao_vivo.ps1` | roda o detector a cada 60 s | `evidencias\peixaria_eventos.txt`, `peixaria_historico.txt` |
+
+Limites em uso (provisórios, 21/12): `--lumMin=50 --lumMax=90 --azulMin=14 --foraMin=95`.

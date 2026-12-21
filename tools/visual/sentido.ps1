@@ -6,6 +6,7 @@
 # Estado da tela: ok | sem_janela | minimizada | sem_tela (tela bloqueada/erro de captura) | janela_mudou | coberta (outra janela sobre a celula)
 #   | layout_mudou (as bordas da grade sumiram: camera ampliada, outro layout, tela de login)
 # A janela alvo e a de topo chamada exatamente 'SIM Next' (nao o MainWindowHandle, que pode ser um aviso).
+# Recorte (opcional, 'nome:l,c@x,y,w,h'): mede so o retangulo, ponto a ponto, e grava azul = media(B-R).
 # Zonas (opcional, 'nome:l,c:6x4'): zonas_mot = % medio de movimento por zona; zonas_ativas = segundos com >=5% de movimento na zona.
 # Uso: sentido.ps1 -Calibrar   (mostra onde estao as linhas da grade)   |  sentido.ps1  (coleta)
 param([switch]$Calibrar,[string[]]$Celulas=@('B01:0,0','B07_calcada:0,1','B02:0,2','B11_portao:0,3','A04_corredor:0,4',
@@ -43,6 +44,14 @@ public static class Tela {
     foreach(int x in bx){ var b=Lum(L+x,T+y0,1,gh,1); double s=0; foreach(var v in b) s+=v; r[k++]=s/b.Length; }
     foreach(int y in by){ var b=Lum(L+x0,T+y,gw,1,1); double s=0; foreach(var v in b) s+=v; r[k++]=s/b.Length; }
     return r; }
+  // media de (azul - vermelho) num retangulo: separa tecido azul-escuro (japona) de preto/cinza
+  public static double Azul(int x,int y,int w,int h){
+    using(var bmp=new Bitmap(w,h,PixelFormat.Format24bppRgb)){
+      using(var g=Graphics.FromImage(bmp)){ g.CopyFromScreen(x,y,0,0,new Size(w,h)); }
+      var d=bmp.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format24bppRgb);
+      int st=d.Stride; var raw=new byte[st*h]; Marshal.Copy(d.Scan0,raw,0,raw.Length); bmp.UnlockBits(d); double s=0;
+      for(int j=0;j<h;j++) for(int i=0;i<w;i++){ int p=j*st+i*3; s+=raw[p]-raw[p+2]; }
+      return s/(w*h); } }
   public static byte[] Lum(int x,int y,int w,int h,int step){
     int gw=Math.Max(1,w/step), gh=Math.Max(1,h/step); var o=new byte[gw*gh];
     using(var bmp=new Bitmap(w,h,PixelFormat.Format24bppRgb)){
@@ -53,11 +62,11 @@ public static class Tela {
     return o; }
 }
 public class Celula {
-  public string Nome; public int X,Y,W,H,Step,ZC=0,ZR=0; public double Alpha;
+  public string Nome; public int X,Y,W,H,Step,ZC=0,ZR=0; public double Alpha; public bool Roi; public double SAzul;
   byte[] prev; float[] bg; public double SMot,MMot,SNovo,SLum,SDesv; public int N,NCob;
   // zonas: grade ZC x ZR dentro da celula (mapa de onde acontece o movimento; so numeros)
   public double[] ZMot,ZNovo; public int[] ZAtiva; int gw,gh;
-  public void Reset(){ SMot=MMot=SNovo=SLum=SDesv=0; N=0; NCob=0; if(ZC>0){ ZMot=new double[ZC*ZR]; ZNovo=new double[ZC*ZR]; ZAtiva=new int[ZC*ZR]; } }
+  public void Reset(){ SMot=MMot=SNovo=SLum=SDesv=SAzul=0; N=0; NCob=0; if(ZC>0){ ZMot=new double[ZC*ZR]; ZNovo=new double[ZC*ZR]; ZAtiva=new int[ZC*ZR]; } }
   public void Invalida(){ prev=null; }
   public void Passo(){
     var c=Tela.Lum(X,Y,W,H,Step); int n=c.Length; gw=Math.Max(1,W/Step); gh=Math.Max(1,H/Step);
@@ -66,7 +75,7 @@ public class Celula {
     int mot=0,nov=0; double s=0,s2=0; int nz=ZC*ZR; var zm=new int[Math.Max(1,nz)]; var zn=new int[Math.Max(1,nz)]; var zt=new int[Math.Max(1,nz)];
     for(int i=0;i<n;i++){ int a=c[i]; bool bm=Math.Abs(a-prev[i])>12, bn=Math.Abs(a-bg[i])>25; if(bm) mot++; if(bn) nov++; s+=a; s2+=a*a; bg[i]+=(float)((a-bg[i])*Alpha);
       if(nz>0){ int zx=Math.Min(ZC-1,(i%gw)*ZC/gw), zy=Math.Min(ZR-1,(i/gw)*ZR/gh), z=zy*ZC+zx; zt[z]++; if(bm) zm[z]++; if(bn) zn[z]++; } }
-    prev=c; double m=100.0*mot/n; SMot+=m; if(m>MMot) MMot=m; SNovo+=100.0*nov/n; double mu=s/n; SLum+=mu; SDesv+=Math.Sqrt(Math.Max(0,s2/n-mu*mu)); N++;
+    prev=c; if(Roi) SAzul+=Tela.Azul(X,Y,W,H); double m=100.0*mot/n; SMot+=m; if(m>MMot) MMot=m; SNovo+=100.0*nov/n; double mu=s/n; SLum+=mu; SDesv+=Math.Sqrt(Math.Max(0,s2/n-mu*mu)); N++;
     for(int z=0;z<nz;z++){ if(zt[z]==0) continue; double pm=100.0*zm[z]/zt[z]; ZMot[z]+=pm; ZNovo[z]+=100.0*zn[z]/zt[z]; if(pm>=5) ZAtiva[z]++; } }
   public string Zonas(){ if(ZC==0||N==0) return ","; var a=new string[ZC*ZR]; var b=new string[ZC*ZR];
     for(int z=0;z<a.Length;z++){ a[z]=((int)Math.Round(ZMot[z]/N)).ToString(); b[z]=ZAtiva[z].ToString(); }
@@ -95,15 +104,20 @@ if($Calibrar){
 if($X0 -lt 0){ $X0=0 }; if($Y0 -lt 0){ $Y0=90 }; if($GW -lt 0){ $GW=$j.W }; if($GH -lt 0){ $GH=$j.H-90-40 }
 $cw=$GW/$Cols; $ch=$GH/$Rows; $alpha=1.0/($TauMin*60)
 # celula: 'nome:linha,coluna'  ou  'nome:linha,coluna:6x4' (com mapa de zonas 6 colunas x 4 linhas)
-$cel=foreach($c in $Celulas){ $nome,$pos,$zon=$c.Split(':'); $ry,$cx=$pos.Split(',')|%{[int]$_}
+#  ou  'nome:linha,coluna@x,y,w,h' (recorte: retangulo em px dentro da celula, origem logo apos a borda; mesma
+#  coordenada da grade de recorte_celula.ps1; lido ponto a ponto)
+$bordasX=[int[]]($BX.Split(",")); $bordasY=[int[]]($BY.Split(","))
+$cel=foreach($c in $Celulas){ $roi=$null; if($c -match '@'){ $c,$roi=$c.Split('@') }
+  $nome,$pos,$zon=$c.Split(':'); $ry,$cx=$pos.Split(',')|%{[int]$_}
   $o=New-Object Celula; $o.Nome=$nome; $o.X=[int]($j.L+$X0+$cx*$cw+6); $o.Y=[int]($j.T+$Y0+$ry*$ch+6); $o.W=[int]($cw-12); $o.H=[int]($ch-12); $o.Step=$Passo; $o.Alpha=$alpha
+  if($roi){ $rx,$ryy,$rw,$rh=$roi.Split(',')|%{[int]$_}; $ox=if($cx -eq 0){$X0}else{$bordasX[$cx-1]}; $oy=if($ry -eq 0){$Y0}else{$bordasY[$ry-1]}
+    $o.X=$j.L+$ox+1+$rx; $o.Y=$j.T+$oy+1+$ryy; $o.W=$rw; $o.H=$rh; $o.Step=1; $o.Roi=$true }
   if($zon -match '^(\d+)x(\d+)$'){ $o.ZC=[int]$matches[1]; $o.ZR=[int]$matches[2]; $o.Reset() }; $o }
 $ref="$($j.L),$($j.T),$($j.W),$($j.H)"
-$bordasX=[int[]]($BX.Split(",")); $bordasY=[int[]]($BY.Split(","))
 $bref=[Tela]::Bordas($j.L,$j.T,$bordasX,$bordasY,$X0,$Y0,$GW,$GH)
 function LayoutOk($j){ $b=[Tela]::Bordas($j.L,$j.T,$bordasX,$bordasY,$X0,$Y0,$GW,$GH); $d=0; for($i=0;$i -lt $b.Length;$i++){ $d+=[math]::Abs($b[$i]-$bref[$i]) }; ($d/$b.Length) -lt 15 }
 "inicio $(Get-Date -Format s) ate $Ate | janela $ref | bordas_ref $(($bref|%{[math]::Round($_)}) -join '/') | grade x0=$X0 y0=$Y0 ${GW}x$GH | celulas: $(($cel|%{"$($_.Nome)@$($_.X),$($_.Y) $($_.W)x$($_.H)"}) -join '; ')" | Out-File "$Saida.meta.txt" -Encoding utf8
-if(-not (Test-Path $Saida)){ 'ts,celula,estado,n,mot_med,mot_max,novo_med,lum,desv,zonas_mot,zonas_ativas' | Out-File $Saida -Encoding ascii }
+if(-not (Test-Path $Saida)){ 'ts,celula,estado,n,mot_med,mot_max,novo_med,lum,desv,zonas_mot,zonas_ativas,azul' | Out-File $Saida -Encoding ascii }
 $fim=[datetime]$Ate; $prox=(Get-Date).AddSeconds($Janela)
 while((Get-Date) -lt $fim){
   $t0=Get-Date; $j=Janela; $est=$j.e
@@ -113,6 +127,6 @@ while((Get-Date) -lt $fim){
   if($est -ne 'ok'){ foreach($c in $cel){ $c.Invalida() } }  # nao comparar quadros separados por um buraco
   if((Get-Date) -ge $prox){
     $ts=Get-Date -Format s
-    $linhas=foreach($c in $cel){ if($c.N -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),ok,$($c.N),$([math]::Round($c.SMot/$c.N,2)),$([math]::Round($c.MMot,2)),$([math]::Round($c.SNovo/$c.N,2)),$([math]::Round($c.SLum/$c.N)),$([math]::Round($c.SDesv/$c.N,1)),$($c.Zonas())" } elseif($c.NCob -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),coberta,0,,,,,,," } else { "$ts,$($c.Nome),$est,0,,,,,,," }; $c.Reset() }
+    $linhas=foreach($c in $cel){ if($c.N -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),ok,$($c.N),$([math]::Round($c.SMot/$c.N,2)),$([math]::Round($c.MMot,2)),$([math]::Round($c.SNovo/$c.N,2)),$([math]::Round($c.SLum/$c.N)),$([math]::Round($c.SDesv/$c.N,1)),$($c.Zonas()),$(if($c.Roi){[math]::Round($c.SAzul/$c.N,1)})" } elseif($c.NCob -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),coberta,0,,,,,,,," } else { "$ts,$($c.Nome),$est,0,,,,,,,," }; $c.Reset() }
     $linhas | Out-File $Saida -Append -Encoding ascii; $prox=$prox.AddSeconds($Janela) }
   $resto=1000-((Get-Date)-$t0).TotalMilliseconds; if($resto -gt 0){ Start-Sleep -Milliseconds $resto } }
