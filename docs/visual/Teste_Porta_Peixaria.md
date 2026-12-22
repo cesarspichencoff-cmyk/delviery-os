@@ -25,18 +25,24 @@ Depois, mandar as 4 horas para o Claude (ex.: `15:31:12 sem`, `15:33:50 sem`, `1
 **Cuidados:** a entrada sem japona é curta (30 s) e combinada — não é para trabalhar lá dentro sem proteção.
 Se alguém da operação precisar passar no meio, tudo bem: anote a hora também.
 
-## O que está gravando (Lucas-PC)
+## O que está gravando (Lucas-PC) — atualizado 22/12 01:08
 
-- `teste_porta.ps1`: segunda instância do sensor, **1 leitura por segundo**, recorte de 70×130 px da célula
-  B16 em volta da porta e da japona, dividido em 7×13 zonas de 10 px. Grava **só números** (luz, movimento e
-  "diferente do fundo" por zona) em `evidencias\teste_porta_*.csv`. Nenhuma imagem. Para sozinho em 24/12 00:30.
-- Análise: `node analisar_teste.js <csv> "15:31:12=sem" "15:33:50=sem" "15:36:40=com" "15:39:30=parado"`.
+**Regra do César (22/12):** quem anda no corredor e some para a esquerda, depois da prateleira preta, entrou na
+peixaria. A porta abre para dentro **e** para fora (a versão anterior deste texto supunha só para dentro).
+Seguir a pessoa é melhor do que tentar ver a porta; por isso o gravador mudou.
+
+- `rastro_b16.ps1`: célula B16 inteira, **4 leituras por segundo**, 22×13 zonas de ~10 px. Grava onde há
+  movimento e onde há algo diferente do fundo. **Só números**, nenhuma imagem. Custo medido parado: 0,9% CPU,
+  90 MB. Para sozinho em 24/12 00:30. Substitui o `teste_porta.ps1`.
+- `rastro_eventos.js <rastro.csv> --sentido=<sentido.csv> [--mapa] [--tudo]`: ENTROU / SAIU / parado na porta,
+  cruzado com a japona. Com luz baixa responde "não dá para dizer", nunca "sem japona".
+- **Estado:** testado só com dado **sintético** (4 trajetos). A área da porta é provisória (`--porta=5,2,8,9`)
+  até César confirmar na imagem e o teste rotular.
 
 ## Como ler o resultado (critério decidido antes do teste)
 
-- **Assinatura achada:** nas 2 entradas sem japona, as zonas da folha da porta ficam "diferentes do fundo"
-  por vários segundos, e no controle (pessoa parada na frente) **não**. Aí dá para propor um detector —
-  que ainda precisa de mais rótulos antes de valer para qualquer conversa com a equipe.
-- **Sem assinatura:** a porta abrindo não aparece diferente de alguém passando na frente. Conclusão: a câmera
-  não resolve; o caminho é o sensor de porta (contato magnético).
+- **Funciona:** as 3 entradas viram "ENTROU", o controle (parado na frente) **não** vira, e as 2 sem japona saem
+  diferentes da entrada com japona.
+- **Não funciona:** alguma entrada não aparece, ou o controle vira entrada e nenhum ajuste de área separa os dois
+  sem perder as entradas. O caminho passa a ser o sensor de porta (contato magnético).
 - Em qualquer caso: **advertência é decisão humana, depois de ver o vídeo do DVR**. O sistema só aponta o minuto.

@@ -110,3 +110,9 @@ fundo lento por zona), 1 leitura/s no recorte 70×130 px da B16 em volta da port
 Custo medido: 1% CPU, 85 MB; RAM livre 399 MB. Roteiro em `docs/visual/Teste_Porta_Peixaria.md`;
 análise `analisar_teste.js` (testado com CSV **sintético** antes de ir para o PC). Formato de célula com recorte e
 zonas: `nome:l,c:7x13@x,y,w,h` (zonas antes do `@`).
+
+### Rodada 8 — rastro da pessoa na B16 (22/12 01:08)
+`rastro_b16.ps1` (4 leituras/s, 22×13 zonas, só números) + `rastro_eventos.js` (ENTROU/SAIU pela trajetória, cruzado
+com a japona). Regra do César: some à esquerda depois da prateleira preta = entrou. Base: nos dados de 21/12
+(12:41–23:36, janelas de 5 s) 17 de 378 episódios de movimento terminam nas zonas da esquerda; 5 s é grosso demais
+para decidir, daí as 4 leituras/s. Substitui `teste_porta.ps1`. **HIPÓTESE** até o teste rotulado.
