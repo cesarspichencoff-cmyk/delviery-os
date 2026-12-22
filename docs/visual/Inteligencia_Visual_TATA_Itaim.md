@@ -346,6 +346,8 @@ resumo: `ver_sentido.js`).
   última queda "fria" do DVR-B continua sendo 20/12 21:04 (Canal9). Antes de A5: 19 quedas frias do DVR-B
   no errorLog (7 só em 20/12). **[A VALIDAR]** noite tem pouco uso; o critério fecha após um almoço e um jantar
   de pico sem queda.
+- **[FATO, 21/12 23:35] Critério de A5 atingido para um dia:** 2.850 amostras desde 21:28 de 20/12 (≈26 h,
+  incluindo almoço e jantar de 21/12) com o DVR-B 15/15 sem nenhuma queda; errorLog sem queda após 20/12 21:04.
 - **Custo assumido:** câmera do DVR-B ampliada no Lucas-PC mostra 704×480. Para ver detalhe, usar a
   reprodução do DVR ou o app no celular — o Lucas-PC não aguenta 1080p de 15 câmeras de qualquer jeito.
 
@@ -401,6 +403,18 @@ resumo: `ver_sentido.js`).
   sem japona**. Explicação alternativa igualmente compatível com os números: alguém parado na frente da porta.
   **Sem rótulo, não é fato.** `rotulo_escuro.ps1` captura a B16 uma vez quando o recorte fica escuro por
   20 s (máx. 2 capturas, apagadas após leitura) para decidir.
+- **[FATO, 21/12 ~23:35] HIPÓTESE REFUTADA.** As 2 capturas de rótulo (21/12 15:54 e 17:30, apagadas após
+  leitura) mostram a japona **pendurada e a porta fechada** no estado "escuro" (na 1ª há uma pessoa ao lado; na
+  2ª, ninguém). O escuro acompanha a **luz do fundo do corredor**: o estado disparou ~40 vezes entre 15:53 e
+  23:31, aumentando à noite. Logo, os 6 episódios do almoço **não** são evidência de entrada sem japona e
+  **não devem ser usados para advertir ninguém**. O detector passou a tratar "escuro" como japona no lugar; o
+  histórico antigo foi renomeado `peixaria_historico_21dez_REFUTADO_porta_aberta.txt` (guardado, não apagado).
+- **[FATO] O que sobrevive:** japona fora/volta — 21/12: 14:12→14:16 (3 min), 14:46→14:48 (2 min),
+  19:50→20:04 (**13 min**, maior exposição ao frio do dia; com "escuro" como japona no lugar a volta é 20:03:57). Ainda com 1 rótulo por estado.
+- **Entrada sem japona, como medir de verdade:** a câmera não vê a porta abrir (a folha abre para dentro e a
+  japona cobre o visor). Caminhos: (1) **sensor de porta** (contato magnético) na peixaria — "porta abriu com a
+  japona no lugar" passa a ser fato, não interpretação; é compra (decisão de César); (2) teste controlado com
+  alguém entrando 2× sem japona em horários anotados, para procurar uma assinatura no recorte da porta.
 - **Limites do que o sistema pode afirmar:** horário e duração da porta aberta, e se a japona saiu ou não.
   **Não diz quem**: 226×130 px de cima não identifica pessoa (e não deve — §3.6, reconhecimento facial
   recusado). Cada evento traz o minuto para revisar no DVR-B (relógio dele ≈ +206 s; o horário já vem

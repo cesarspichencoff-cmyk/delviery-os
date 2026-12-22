@@ -101,5 +101,5 @@ Limites em uso (provisórios, 21/12): `--lumMin=50 --lumMax=90 --azulMin=14 --fo
 | `serie_peixaria.js` | série de 5 s da japona e da porta | console |
 | `rotulo_escuro.ps1` | quando o visor fica escuro 20 s, captura a B16 **uma vez** (máx. 2) para rotular o estado; temporária | `tmp\rotulo_escuro_*.png`, `mudancas.log` |
 
-`eventos_japona.js` (21/12 tarde) também marca **"porta aberta com a japona sem sair do lugar"** (estado escuro, HIPÓTESE
-de entrada sem japona) com o horário para revisar no DVR-B (relógio do DVR +206 s, `--relogioDvr`).
+`eventos_japona.js`: a marcação "porta aberta com a japona sem sair" (21/12 tarde) foi **refutada** em 21/12 23:35 — era luz baixa —
+e saiu; o detector registra só japona fora/volta, com o minuto para ver no DVR-B (relógio do DVR +206 s, `--relogioDvr`).
