@@ -132,7 +132,7 @@ mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de ja
 ### Rodada 9 — trechos de vídeo da peixaria (22/12 16:20–17:00)
 - **Trechos antigos: dá para recuperar [FATO].** SIM Next → Nova Aba → Reprodução → Nova pesquisa (DVR-B, Canal16, Stream Principal) →
   Fazer backup de mídia. Três arquivos `.dav` 1920×1080 em `C:\ProgramData\Intelbras\SIMNext\Recording\2026\12\22`: 06:20:00–06:21:00,
-  06:29:30–06:33:30, 06:53:50–06:56:10 (relógio do DVR). **Ainda não assistidos: as 4 entradas seguem sem rótulo.**
+  06:29:30–06:33:30, 06:53:50–06:56:10 (relógio do DVR). **Duas das 4 entradas vistas em vídeo; falta o rótulo do César.**
   De madrugada/cedo e à tarde o DVR grava por movimento (faixa amarela); das 10h às 15h, contínuo (verde).
 - `clipes_peixaria.ps1`: autorizado por César em 22/12. 4 min em memória; a cada ~40 s roda `rastro_eventos.js` na cauda do rastro e só o
   trecho de um ENTROU (−10 s a +10 s) vira `clipes\peixaria_*.avi` (226×130, só no Lucas-PC, apaga em 7 dias). Teste: 46 quadros em 12 s.
@@ -143,3 +143,13 @@ mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de ja
 - Tentado sem efeito: recarregar o favorito, reabrir o SIM Next (2×), decodificação HW → SW (**A1 desfeito às 16:51**, valor original;
   backup `DatabaseContext_pre_decode1_20261222_165149.sdf`), reinício do driver de vídeo. HW não era a causa.
 - Erro meu: sensores religados às 16:21 com a tela errada tomaram o menu como referência; reiniciados às 16:30. Sem dado útil 10:46–monitor religado.
+- `quadros_dav.ps1`: lê o `.dav` exportado (H.265) com o decodificador que já vem no SIM Next (`dhplay.dll`), **sem tela, sem rede e sem instalar
+  nada**; gera folhas JPEG de quadros 640×360. ~1 min por trecho no Lucas-PC. Funciona com o monitor desligado.
+- **O que os vídeos mostram [FATO]:** 06:31:50 e 06:53:56 (DVR): uma pessoa de camiseta preta empurra a porta à esquerda e some por ela; a japona
+  azul do gancho não sai do lugar. Às 06:31:54 a porta da peixaria aparece balançando no corredor. A regra "esquerda depois da prateleira = entrou"
+  vale nesses 2 casos. **[UNKNOWN]** se a pessoa vestiu outra japona lá dentro (não há câmera).
+- Não recuperadas: a de 06:26:58 (PC) aconteceu antes do início do recorte (a porta já balançava às 06:29:29 DVR); a de 06:16:56 (PC) também ficou
+  provavelmente fora do recorte. Dá para exportar de novo começando 1 min antes.
+- **Horário previsto no DVR sai adiantado:** a luz acende no rastro às 06:29:02 e 06:50:51 (PC) e na gravação às 06:31:50 e 06:53:55, diferença de
+  ~168 s e ~184 s, não os 206 s medidos em 20/12. **[HIPÓTESE]** o "ao vivo" do SIM Next chega à tela ~20–40 s atrasado e o atraso varia (combina com
+  "está travando"). Testar comparando o relógio da imagem com o do PC. Até lá, exportar de 60 s antes a 15 s depois do horário previsto.
