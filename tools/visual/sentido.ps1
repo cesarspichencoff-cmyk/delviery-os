@@ -7,7 +7,8 @@
 #   | layout_mudou (as bordas da grade sumiram: camera ampliada, outro layout, tela de login)
 # A janela alvo e a de topo chamada exatamente 'SIM Next' (nao o MainWindowHandle, que pode ser um aviso).
 # Recorte (opcional, 'nome:l,c@x,y,w,h'): mede so o retangulo, ponto a ponto, e grava azul = media(B-R).
-# Zonas (opcional, 'nome:l,c:6x4'): zonas_mot = % medio de movimento por zona; zonas_ativas = segundos com >=5% de movimento na zona.
+# Zonas (opcional, 'nome:l,c:6x4'): zonas_mot = % medio de movimento por zona; zonas_ativas = segundos com >=5% de movimento na zona;
+#   zonas_novo = % medio de pontos diferentes do fundo lento (porta aberta, objeto parado). Recorte e zonas combinam: 'nome:l,c:7x13@x,y,w,h'.
 # Uso: sentido.ps1 -Calibrar   (mostra onde estao as linhas da grade)   |  sentido.ps1  (coleta)
 param([switch]$Calibrar,[string[]]$Celulas=@('B01:0,0','B07_calcada:0,1','B02:0,2','B11_portao:0,3','A04_corredor:0,4',
         'A01_corredor:1,0','B16_corredor:1,1','A06_bancada:1,2','B14_balcao:1,3','A03_preparo:1,4',
@@ -80,6 +81,9 @@ public class Celula {
   public string Zonas(){ if(ZC==0||N==0) return ","; var a=new string[ZC*ZR]; var b=new string[ZC*ZR];
     for(int z=0;z<a.Length;z++){ a[z]=((int)Math.Round(ZMot[z]/N)).ToString(); b[z]=ZAtiva[z].ToString(); }
     return string.Join("|",a)+","+string.Join("|",b); }
+  public string ZonasNovo(){ if(ZC==0||N==0) return ""; var a=new string[ZC*ZR];
+    for(int z=0;z<a.Length;z++) a[z]=((int)Math.Round(ZNovo[z]/N)).ToString();
+    return string.Join("|",a); }
 }
 "@
 function AcharJanela(){ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
@@ -117,7 +121,7 @@ $ref="$($j.L),$($j.T),$($j.W),$($j.H)"
 $bref=[Tela]::Bordas($j.L,$j.T,$bordasX,$bordasY,$X0,$Y0,$GW,$GH)
 function LayoutOk($j){ $b=[Tela]::Bordas($j.L,$j.T,$bordasX,$bordasY,$X0,$Y0,$GW,$GH); $d=0; for($i=0;$i -lt $b.Length;$i++){ $d+=[math]::Abs($b[$i]-$bref[$i]) }; ($d/$b.Length) -lt 15 }
 "inicio $(Get-Date -Format s) ate $Ate | janela $ref | bordas_ref $(($bref|%{[math]::Round($_)}) -join '/') | grade x0=$X0 y0=$Y0 ${GW}x$GH | celulas: $(($cel|%{"$($_.Nome)@$($_.X),$($_.Y) $($_.W)x$($_.H)"}) -join '; ')" | Out-File "$Saida.meta.txt" -Encoding utf8
-if(-not (Test-Path $Saida)){ 'ts,celula,estado,n,mot_med,mot_max,novo_med,lum,desv,zonas_mot,zonas_ativas,azul' | Out-File $Saida -Encoding ascii }
+if(-not (Test-Path $Saida)){ 'ts,celula,estado,n,mot_med,mot_max,novo_med,lum,desv,zonas_mot,zonas_ativas,azul,zonas_novo' | Out-File $Saida -Encoding ascii }
 $fim=[datetime]$Ate; $prox=(Get-Date).AddSeconds($Janela)
 while((Get-Date) -lt $fim){
   $t0=Get-Date; $j=Janela; $est=$j.e
@@ -127,6 +131,6 @@ while((Get-Date) -lt $fim){
   if($est -ne 'ok'){ foreach($c in $cel){ $c.Invalida() } }  # nao comparar quadros separados por um buraco
   if((Get-Date) -ge $prox){
     $ts=Get-Date -Format s
-    $linhas=foreach($c in $cel){ if($c.N -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),ok,$($c.N),$([math]::Round($c.SMot/$c.N,2)),$([math]::Round($c.MMot,2)),$([math]::Round($c.SNovo/$c.N,2)),$([math]::Round($c.SLum/$c.N)),$([math]::Round($c.SDesv/$c.N,1)),$($c.Zonas()),$(if($c.Roi){[math]::Round($c.SAzul/$c.N,1)})" } elseif($c.NCob -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),coberta,0,,,,,,,," } else { "$ts,$($c.Nome),$est,0,,,,,,,," }; $c.Reset() }
+    $linhas=foreach($c in $cel){ if($c.N -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),ok,$($c.N),$([math]::Round($c.SMot/$c.N,2)),$([math]::Round($c.MMot,2)),$([math]::Round($c.SNovo/$c.N,2)),$([math]::Round($c.SLum/$c.N)),$([math]::Round($c.SDesv/$c.N,1)),$($c.Zonas()),$(if($c.Roi){[math]::Round($c.SAzul/$c.N,1)}),$($c.ZonasNovo())" } elseif($c.NCob -gt 0 -and $est -eq 'ok'){ "$ts,$($c.Nome),coberta,0,,,,,,,,," } else { "$ts,$($c.Nome),$est,0,,,,,,,,," }; $c.Reset() }
     $linhas | Out-File $Saida -Append -Encoding ascii; $prox=$prox.AddSeconds($Janela) }
   $resto=1000-((Get-Date)-$t0).TotalMilliseconds; if($resto -gt 0){ Start-Sleep -Milliseconds $resto } }

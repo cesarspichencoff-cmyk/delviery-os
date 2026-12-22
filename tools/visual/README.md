@@ -103,3 +103,10 @@ Limites em uso (provisórios, 21/12): `--lumMin=50 --lumMax=90 --azulMin=14 --fo
 
 `eventos_japona.js`: a marcação "porta aberta com a japona sem sair" (21/12 tarde) foi **refutada** em 21/12 23:35 — era luz baixa —
 e saiu; o detector registra só japona fora/volta, com o minuto para ver no DVR-B (relógio do DVR +206 s, `--relogioDvr`).
+
+### Rodada 7 — teste da porta da peixaria (21/12 23:51)
+`teste_porta.ps1`: 2ª instância do sensor (v2.4, sha256 `c3656662…`, nova coluna `zonas_novo` = % diferente do
+fundo lento por zona), 1 leitura/s no recorte 70×130 px da B16 em volta da porta, 7×13 zonas. Só números.
+Custo medido: 1% CPU, 85 MB; RAM livre 399 MB. Roteiro em `docs/visual/Teste_Porta_Peixaria.md`;
+análise `analisar_teste.js` (testado com CSV **sintético** antes de ir para o PC). Formato de célula com recorte e
+zonas: `nome:l,c:7x13@x,y,w,h` (zonas antes do `@`).
