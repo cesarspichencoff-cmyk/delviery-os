@@ -123,3 +123,8 @@ dos pontos em movimento (`zona:%:azul:lum`), para medir a roupa da pessoa. Limit
 zonas diferentes do fundo da madrugada); é o "escuro" de 21/12. O rastro guarda um fundo por estado de luz. Corrigido também
 um erro: `[math]::Min(2,x)` em PowerShell arredondava o tempo entre leituras para 0 e congelava o fundo. Primeira
 leitura com gente real (22/12 06:05–06:55): 4 ENTROU e 4 SAIU, **sem rótulo ainda**; conferir no DVR-B.
+
+22/12 manhã (07:02–10:46, rastro + sentido, **sem rótulo**): 72 ENTROU detectadas, 30 delas sem saída pareada. Japona da
+porta: 15 não saiu, 1 saiu, 50 "não dá para dizer" (luz), 6 sem leitura. A cor da pessoa ficou quase toda perto de 0 e não
+mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de japona.** O PC caiu às 10:46 e voltou às 14:32
+(Kernel-Power 41); sensores religados às 16:21, lacuna 10:46–16:21.

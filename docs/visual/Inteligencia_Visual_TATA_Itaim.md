@@ -586,6 +586,32 @@ alerta de "acúmulo de pessoas" na cozinha, qualquer tela de mosaico nova (isso 
 
 ---
 
+### 9.1 Antirroubo (pedido de César, 22/12) — pesquisado, nada ligado ainda
+
+**Com confiança (documento oficial):**
+- O MHDX 3116-C classifica pessoa em 16 canais e tem linha/cerca virtual em até 4 canais; as ações de evento
+  listadas são gravação, push, e-mail, foto, buzzer, pop-up e alarme sonoro (datasheet Intelbras, fev/2026, pág. 3).
+  O datasheet não lista entrada nem saída física de alarme.
+- O MHDX 3116-C está no guia de compatibilidade das centrais AMT 8000 LITE, AMT 8000 PRO, AMT 1000 Smart e
+  AMT 2018 E Smart: linha/cerca virtual do **próprio gravador** pode acionar a central (guia Intelbras 03.26, pág. 6).
+  Funcionamento depende de versão de firmware e configuração.
+
+**Hipótese:** as câmeras atuais bastam para a cerca virtual com a loja vazia e escura. Não testado.
+
+**Falta validar:** firmware dos DVRs e regra por horário (exige acesso ao gravador); quais câmeras mostram portas,
+estoque, caixa e o próprio gravador (mapa de câmeras); horário real de fechamento e de limpeza.
+
+**Risco:** (1) alarme que grita à toa é desligado pela equipe; (2) o Lucas-PC não pode ser peça da proteção: em
+22/12 ele caiu às 10:46 e só voltou às 14:32 (Kernel-Power 41, desligamento inesperado; causa não medida);
+(3) quem leva o gravador leva a prova.
+
+**Ordem proposta:** A) aviso de pessoa no celular, fora do horário, em até 4 câmeras de acesso por gravador;
+B) central AMT 8000 PRO com sensor nas portas, sirene e nobreak, ligada ao gravador; C) perda interna por
+**processo** (contagem de itens caros e janela de vídeo do evento), nunca por câmera que "acusa" alguém.
+
+**Não fazer:** IA que "detecta furto" pelo gesto e reconhecimento facial — imagem insuficiente, falso positivo
+sobre a própria equipe, e a Lei contra vigilância/punição.
+
 ## 10. Experimentos
 
 | experimento | resultado | classe |
