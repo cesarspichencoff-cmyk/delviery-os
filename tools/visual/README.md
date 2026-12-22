@@ -116,3 +116,5 @@ zonas: `nome:l,c:7x13@x,y,w,h` (zonas antes do `@`).
 com a japona). Regra do César: some à esquerda depois da prateleira preta = entrou. Base: nos dados de 21/12
 (12:41–23:36, janelas de 5 s) 17 de 378 episódios de movimento terminam nas zonas da esquerda; 5 s é grosso demais
 para decidir, daí as 4 leituras/s. Substitui `teste_porta.ps1`. **HIPÓTESE** até o teste rotulado.
+22/12 07h: entrada = retângulo A (César). Existe mais de uma japona, então o rastro grava também azul e luminância
+dos pontos em movimento (`zona:%:azul:lum`), para medir a roupa da pessoa. Limite de cor: só depois do teste.

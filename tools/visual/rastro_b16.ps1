@@ -1,7 +1,8 @@
 # Rastro na camera B16 (corredor da peixaria): 4 leituras/s, ONDE ha movimento na celula. So numeros, nenhuma imagem.
 # Serve para a regra do Cesar: quem anda no corredor e some a esquerda, depois da prateleira preta, entrou na peixaria.
 # Linha 'm' = quadro com movimento; linha 'q' = quieto (1 a cada 5 s). Zonas de ~10 px: 22 colunas x 13 linhas, indice = linha*22+coluna.
-#  mot  = zona:% de pontos que mudaram desde a leitura anterior (so zonas >=15%)
+#  mot  = zona:%:azul:lum -> % de pontos que mudaram desde a leitura anterior (so zonas >=15%) e, SO nesses pontos, a cor media:
+#         azul = B-R (a japona e azul-escura: pendurada, com luz normal, mede ~+21) e luminancia. Camera em modo noturno nao tem cor.
 #  novo = zonas com >=40% de pontos diferentes do fundo -> pessoa parada continua "nova"; quem sumiu, nao
 #  fundo_reset = 1 quando a luz mudou (quase tudo novo e parado) e o fundo foi refeito
 param([string]$Ate='2026-12-24T00:30:00',[int]$Ms=250,[string]$Saida="C:\TATA_Visual\evidencias\rastro_b16_$(Get-Date -Format yyyyMMdd_HHmm).csv")
@@ -10,16 +11,23 @@ $src=[IO.File]::ReadAllText('C:\TATA_Visual\scripts\sentido.ps1'); $m=[regex]::M
 $extra=@'
 public class Rastro {
   public const int ZC=22, ZR=13; byte[] prev; float[] bg; int w,h; public int NMot,NNovo,Reset; public string Mot="",Novo=""; double cheio=0;
-  public void Invalida(){ prev=null; }
+  int[] az; public void Invalida(){ prev=null; }
+  byte[] Cap(int x,int y,int W,int H){ var o=new byte[W*H]; az=new int[W*H];
+    using(var bmp=new Bitmap(W,H,PixelFormat.Format24bppRgb)){
+      using(var g=Graphics.FromImage(bmp)){ g.CopyFromScreen(x,y,0,0,new Size(W,H)); }
+      var d=bmp.LockBits(new Rectangle(0,0,W,H),ImageLockMode.ReadOnly,PixelFormat.Format24bppRgb);
+      int st=d.Stride; var raw=new byte[st*H]; Marshal.Copy(d.Scan0,raw,0,raw.Length); bmp.UnlockBits(d);
+      for(int j=0;j<H;j++) for(int i=0;i<W;i++){ int p=j*st+i*3; o[j*W+i]=(byte)((raw[p]+raw[p+1]+raw[p+2])/3); az[j*W+i]=raw[p]-raw[p+2]; } }
+    return o; }
   public bool Passo(int x,int y,int W,int H,double dt,double tau){
-    var c=Tela.Lum(x,y,W,H,1); w=W; h=H; Reset=0;
+    var c=Cap(x,y,W,H); w=W; h=H; Reset=0;
     if(prev==null){ prev=c; if(bg==null){ bg=new float[c.Length]; for(int i=0;i<c.Length;i++) bg[i]=c[i]; } NMot=0; NNovo=0; Mot=Novo=""; return false; }
-    int nz=ZC*ZR; var zm=new int[nz]; var zn=new int[nz]; var zt=new int[nz]; float a=(float)(dt/tau);
+    int nz=ZC*ZR; var zm=new int[nz]; var zn=new int[nz]; var zt=new int[nz]; var za=new int[nz]; var zl=new int[nz]; float a=(float)(dt/tau);
     for(int j=0;j<h;j++){ int zy=j*ZR/h; for(int i=0;i<w;i++){ int p=j*w+i, z=zy*ZC+i*ZC/w; zt[z]++;
-      if(Math.Abs(c[p]-prev[p])>12) zm[z]++; if(Math.Abs(c[p]-bg[p])>25) zn[z]++; bg[p]+=(c[p]-bg[p])*a; } }
+      if(Math.Abs(c[p]-prev[p])>12){ zm[z]++; za[z]+=az[p]; zl[z]+=c[p]; } if(Math.Abs(c[p]-bg[p])>25) zn[z]++; bg[p]+=(c[p]-bg[p])*a; } }
     prev=c; NMot=0; NNovo=0; var sm=new System.Text.StringBuilder(); var sn=new System.Text.StringBuilder();
     for(int z=0;z<nz;z++){ int pm=100*zm[z]/zt[z], pn=100*zn[z]/zt[z];
-      if(pm>=15){ NMot++; if(sm.Length>0) sm.Append('|'); sm.Append(z).Append(':').Append(pm); }
+      if(pm>=15){ NMot++; if(sm.Length>0) sm.Append('|'); sm.Append(z).Append(':').Append(pm).Append(':').Append(za[z]/zm[z]).Append(':').Append(zl[z]/zm[z]); }
       if(pn>=40){ NNovo++; if(sn.Length>0) sn.Append('|'); sn.Append(z); } }
     Mot=sm.ToString(); Novo=sn.ToString();
     if(NNovo>nz/2 && NMot<nz/10) cheio+=dt; else cheio=0;
