@@ -156,3 +156,5 @@ mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de ja
 
 ### Rodada 10 — leitura direta dos DVRs (22/12 17:15)
 - `guardar_usuario_dvr.ps1` e `sondar_dvr.ps1` prontos, à espera do usuário de visualização (ver dossiê §9.1.1).
+- `loja_vazia.js`: a partir dos `sentido_*.csv`, mostra quando as câmeras internas param e voltam a mexer (2 noites: 00:23→05:46 e 00:27→06:04).
+  Desde 20/12 21:34 o sensor cobre só 5 câmeras internas; salão, caixa e estoque ficaram sem medição.

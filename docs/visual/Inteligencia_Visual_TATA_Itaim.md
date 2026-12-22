@@ -631,6 +631,50 @@ Pedido dele: ter **noção** do que acontece; nem tudo vira advertência.
   Nenhum dos dois rodou com usuário real ainda.
 - Tira a dependência do monitor e do SIM Next, **não** a do Lucas-PC. O alerta de roubo fica no DVR, que grava sem o PC.
 
+#### 9.1.2 Mapa de câmeras e "loja vazia" (22/12 17:40)
+**Mapa lido nas imagens [FATO do que aparece; o nome do lugar é INFERÊNCIA até César corrigir].** Imagens usadas: mosaico das 16:30 e 2 fotos do app
+enviadas por César em 20/12; cópias temporárias apagadas.
+
+| DVR-A (.52) | mostra | DVR-B (.60) | mostra |
+|---|---|---|---|
+| 1 | corredor dos armários, mochilas de entrega | 1 | **preta** |
+| 2 | lavagem | 2 | **só planta/fachada: câmera mal aproveitada** |
+| 3 | preparo | 3 | salão da frente, porta de vidro |
+| 4 | estoque de caixas, portão metálico escuro | 4 | salão |
+| 5 | **preta** | 5 | sushibar |
+| 6 | corredor com bancada | 6 | salão |
+| 7 | cozinha quente | 7 | calçada |
+| 8, 9 | **pretas** | 8 | área externa/pátio com vidro |
+| 10–16 | não vistas (2ª página do app) | 9 | bar |
+| | | 10 | caixa |
+| | | 11 | grade/portão |
+| | | 12, 14 | balcões de montagem/expedição |
+| | | 13 | cozinha |
+| | | 15 | **preta** |
+| | | 16 | corredor da peixaria |
+
+Nenhuma imagem vista mostra os próprios DVRs. **Escolha para antirroubo (até 4 por DVR):** A: 4, 1, 7, 6. B: 11, 3, 10, 8. Calçada (B7) fica fora:
+pedestre dispararia a noite toda. B3 e B8 têm vidro: reflexo e farol são risco de alarme falso, testar.
+
+**Loja vazia [FATO medido, `loja_vazia.js`, 5 câmeras internas: A1, A2, A6, B14, B16; salão e caixa NÃO medidos]:**
+
+| noite | último movimento | primeiro movimento |
+|---|---|---|
+| 20→21/12 | 00:23 | 05:46 (10 s no corredor A1, depois 80 min parado); contínuo desde 07:07 |
+| 21→22/12 | 00:27 | 06:04 |
+
+Movimento entre os extremos: zero minutos ativos. Bate com César ("fecha 23h–00:40, abre 06–08h, varia"). São só 2 noites.
+**[UNKNOWN]** o que foi 05:46:52 de 21/12 (A1, até 21,6% da imagem, claridade subiu de 91 para 113): pessoa, luz ou outra coisa. Ver na gravação.
+
+**Regra em duas camadas:**
+1. **DVR sozinho (funciona sem o Lucas-PC):** pessoa nas câmeras escolhidas entre **01:00 e 05:30**, todo dia → push no aplicativo.
+2. **Lucas-PC (acompanha o último a sair):** 20 min sem movimento interno depois das 22:30 = "fechou às HH:MM"; primeiro movimento depois das 05:30 =
+   "abriu às HH:MM", informativo. Falta escolher o canal de envio; ainda não construído.
+Limite: entre 05:30 e 08:00 o sistema não distingue quem abre de quem invade.
+
+**Decisões de César (22/12):** avisos só para ele; sem sirene. O número dele não fica no repositório. O push do DVR vai para o aplicativo, não para um número.
+Criar a regra no DVR exige administrador; o usuário `visualiza` não configura.
+
 ## 10. Experimentos
 
 | experimento | resultado | classe |
