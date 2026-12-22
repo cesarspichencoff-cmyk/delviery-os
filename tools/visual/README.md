@@ -127,4 +127,19 @@ leitura com gente real (22/12 06:05–06:55): 4 ENTROU e 4 SAIU, **sem rótulo a
 22/12 manhã (07:02–10:46, rastro + sentido, **sem rótulo**): 72 ENTROU detectadas, 30 delas sem saída pareada. Japona da
 porta: 15 não saiu, 1 saiu, 50 "não dá para dizer" (luz), 6 sem leitura. A cor da pessoa ficou quase toda perto de 0 e não
 mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de japona.** O PC caiu às 10:46 e voltou às 14:32
-(Kernel-Power 41); sensores religados às 16:21, lacuna 10:46–16:21.
+(Kernel-Power 41); lacuna desde 10:46 (os sensores religados às 16:21 não mediram nada válido: ver Rodada 9).
+
+### Rodada 9 — trechos de vídeo da peixaria (22/12 16:20–17:00)
+- **Trechos antigos: dá para recuperar [FATO].** SIM Next → Nova Aba → Reprodução → Nova pesquisa (DVR-B, Canal16, Stream Principal) →
+  Fazer backup de mídia. Três arquivos `.dav` 1920×1080 em `C:\ProgramData\Intelbras\SIMNext\Recording\2026\12\22`: 06:20:00–06:21:00,
+  06:29:30–06:33:30, 06:53:50–06:56:10 (relógio do DVR). **Ainda não assistidos: as 4 entradas seguem sem rótulo.**
+  De madrugada/cedo e à tarde o DVR grava por movimento (faixa amarela); das 10h às 15h, contínuo (verde).
+- `clipes_peixaria.ps1`: autorizado por César em 22/12. 4 min em memória; a cada ~40 s roda `rastro_eventos.js` na cauda do rastro e só o
+  trecho de um ENTROU (−10 s a +10 s) vira `clipes\peixaria_*.avi` (226×130, só no Lucas-PC, apaga em 7 dias). Teste: 46 quadros em 12 s.
+  Nenhum trecho real gravado ainda.
+- **Mosaico cinza (16:22 em diante) [FATO]:** conexões 6/6 e 15/15, mas nenhum quadro desenhado, inclusive na Reprodução. O Windows não
+  lista monitor ativo (WmiMonitor vazio, PnP "Unknown"). **[INFERÊNCIA]** monitor desligado ou cabo solto. Confirma quando religarem.
+  Consequência: **sem monitor ligado, sensores e clipes ficam cegos** — tudo que lê a tela depende dele.
+- Tentado sem efeito: recarregar o favorito, reabrir o SIM Next (2×), decodificação HW → SW (**A1 desfeito às 16:51**, valor original;
+  backup `DatabaseContext_pre_decode1_20261222_165149.sdf`), reinício do driver de vídeo. HW não era a causa.
+- Erro meu: sensores religados às 16:21 com a tela errada tomaram o menu como referência; reiniciados às 16:30. Sem dado útil 10:46–monitor religado.
