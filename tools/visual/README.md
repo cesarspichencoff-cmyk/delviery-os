@@ -153,3 +153,6 @@ mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de ja
 - **Horário previsto no DVR sai adiantado:** a luz acende no rastro às 06:29:02 e 06:50:51 (PC) e na gravação às 06:31:50 e 06:53:55, diferença de
   ~168 s e ~184 s, não os 206 s medidos em 20/12. **[HIPÓTESE]** o "ao vivo" do SIM Next chega à tela ~20–40 s atrasado e o atraso varia (combina com
   "está travando"). Testar comparando o relógio da imagem com o do PC. Até lá, exportar de 60 s antes a 15 s depois do horário previsto.
+
+### Rodada 10 — leitura direta dos DVRs (22/12 17:15)
+- `guardar_usuario_dvr.ps1` e `sondar_dvr.ps1` prontos, à espera do usuário de visualização (ver dossiê §9.1.1).

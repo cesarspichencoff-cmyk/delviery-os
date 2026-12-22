@@ -612,6 +612,25 @@ B) central AMT 8000 PRO com sensor nas portas, sirene e nobreak, ligada ao grava
 **Não fazer:** IA que "detecta furto" pelo gesto e reconhecimento facial — imagem insuficiente, falso positivo
 sobre a própria equipe, e a Lei contra vigilância/punição.
 
+#### 9.1.1 Autorizado por César em 22/12: usuário nos dois DVRs + antirroubo + "tudo que for relevante"
+Pedido dele: ter **noção** do que acontece; nem tudo vira advertência.
+
+| sinal | de onde vem | para quê | estado |
+|---|---|---|---|
+| Pessoa com a loja vazia | IA do próprio DVR (linha/cerca), aviso no celular | antirroubo | falta mapa de câmeras + horário vazio |
+| Câmera tapada, sem sinal, HD com falha | evento do próprio DVR | a proteção parou e ninguém viu | falta ler o que o firmware oferece |
+| Entrada na peixaria (com o vídeo) | B16 lida direto do DVR | higiene, conferência humana | 2 casos conferidos; sem leitura direta ainda |
+| Acesso a estoque/caixa por horário | DVR, contagem por faixa de hora | clima, não acusação | falta saber quais câmeras mostram |
+| Saco parado no balcão | mosaico hoje, DVR depois | custódia do pedido | gêmeo G1 existente |
+
+- **Fora do horário** pode chamar no celular (raro, acionável). **No horário** é registro consultável, por local e hora, **nunca por nome**.
+- **[FATO]** portas 80, 554 e 37777 abertas nos dois DVRs na rede interna; `snapshot.cgi` e `magicBox.cgi` respondem 401 Digest, ou seja, existe
+  leitura por HTTP com usuário. **[UNKNOWN]** permissões, taxa de fotos e lista de eventos com usuário comum.
+- `guardar_usuario_dvr.ps1`: senha digitada numa janela do Windows, cifrada (DPAPI), 1 tentativa por DVR, recusa admin.
+  `sondar_dvr.ps1`: só leitura; mede firmware, relógio, tempo de foto por canal e regras de IA existentes; descarta as imagens.
+  Nenhum dos dois rodou com usuário real ainda.
+- Tira a dependência do monitor e do SIM Next, **não** a do Lucas-PC. O alerta de roubo fica no DVR, que grava sem o PC.
+
 ## 10. Experimentos
 
 | experimento | resultado | classe |
