@@ -675,6 +675,39 @@ Limite: entre 05:30 e 08:00 o sistema não distingue quem abre de quem invade.
 **Decisões de César (22/12):** avisos só para ele; sem sirene. O número dele não fica no repositório. O push do DVR vai para o aplicativo, não para um número.
 Criar a regra no DVR exige administrador; o usuário `visualiza` não configura.
 
+#### 9.1.3 Leitura direta dos dois DVRs (22/12 19:10–19:25) — só leitura, nada alterado
+Contas de administrador fornecidas por César só para esta leitura; **não** ficam em arquivo nem em integração.
+
+| Item | DVR-A (.52) | DVR-B (.60) |
+|---|---|---|
+| Firmware (build) | 2023-01-30 | 2025-12-25 |
+| Relógio contra o Lucas-PC | +8 s | **+3 min 27 s** |
+| Acerto automático de hora (NTP) | **desligado** | **desligado** |
+| HD | 2 TB, estado normal | 2 TB, estado normal |
+| **Gravação mais antiga** | 13/11 (**39 dias**) | 13/12 21:30 (**9 dias**) |
+| Contínua | 07:31–23:00 | 10:01–15:00 e 18:01–23:00 (canais 1 e 7: 24 h) |
+| Fora disso | só movimento | só movimento |
+| **Detecção de pessoa (SMD)** | **existe, desligada em 16/16** | **existe, desligada em 16/16** |
+| Regras de linha/cerca | 0 ligadas | 0 ligadas |
+| Câmera tampada, sem sinal, falha de HD | detecta e só registra no log | idem |
+| E-mail de alerta | desligado | desligado |
+| Nuvem Intelbras (P2P, usada pelo app) | ligada | ligada |
+| UPnP, DDNS, SSH | desligados | desligados |
+| Reinício automático | 1x por semana, 02:00 | 1x por semana, 02:00 |
+
+- **[FATO] Eventos ao vivo:** `eventManager attach` respondeu nos dois; em 18 s, 5 eventos de movimento no A e 2 no B. O Lucas-PC pode reagir ao DVR
+  **sem tela, sem monitor e sem processar vídeo**. Com SMD ligado, a mesma via traria `SmartMotionHuman` [A VALIDAR].
+- **[FATO]** O canal 2 do B (planta) disparou movimento e parou no intervalo. **[HIPÓTESE]** vento nas folhas gasta gravação.
+- **[FATO] Stream extra** 704x480 a 160 kbps (baixo para essa resolução); B10 (caixa) está a **2048 kbps**, 12x os outros. **[HIPÓTESE]** pesa no mosaico.
+- **[INFERÊNCIA] 9 dias no B:** soma dos limites de bitrate 24,6 Mbps contra 9,2 Mbps no A, com o mesmo HD. Cortar só as câmeras inúteis ganha pouco;
+  o que resolve é HD maior ou menos bitrate (perde detalhe).
+- **[FATO] Segurança:** o Lucas-PC entra nos dois DVRs com conta do grupo administrador. O usuário `caixa` está correto: vê 1 câmera, não revê gravação.
+- **[FATO] Mosaico:** voltou às 21 câmeras às 19:22, com 1 monitor ativo. Reforça que o cinza da tarde era o monitor desligado; uma ocorrência só.
+- **[ERRO MEU]** A 1ª versão do leitor reaproveitou a autorização e levou ~18 recusas por DVR; o limite deles é 5 (bloqueio de 30 min). Não houve
+  bloqueio: a leitura seguinte entrou. Agora pede autorização nova a cada leitura e para na 1ª recusa.
+- **[UNKNOWN]** se o aviso no celular está configurado (nome da configuração não aceito); se linha/cerca funciona junto com SMD; se um usuário
+  comum recebe eventos.
+
 ## 10. Experimentos
 
 | experimento | resultado | classe |
