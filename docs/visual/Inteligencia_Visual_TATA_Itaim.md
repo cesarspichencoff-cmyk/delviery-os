@@ -647,7 +647,7 @@ enviadas por César em 20/12; cópias temporárias apagadas.
 | 8, 9 | **pretas** | 8 | área externa/pátio com vidro |
 | 10–16 | não vistas (2ª página do app) | 9 | bar |
 | | | 10 | caixa |
-| | | 11 | grade/portão |
+| | | 11 | grade/portão; **câmera dos motoboys [FATO, César 22/12]**, usada no caixa por RTSP |
 | | | 12, 14 | balcões de montagem/expedição |
 | | | 13 | cozinha |
 | | | 15 | **preta** |
