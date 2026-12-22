@@ -118,3 +118,8 @@ com a japona). Regra do César: some à esquerda depois da prateleira preta = en
 para decidir, daí as 4 leituras/s. Substitui `teste_porta.ps1`. **HIPÓTESE** até o teste rotulado.
 22/12 07h: entrada = retângulo A (César). Existe mais de uma japona, então o rastro grava também azul e luminância
 dos pontos em movimento (`zona:%:azul:lum`), para medir a roupa da pessoa. Limite de cor: só depois do teste.
+
+22/12 07h02: a luz do corredor acende com a pessoa e apaga ~90 s depois (dois estados estáveis nas zonas: ~113 e ~190
+zonas diferentes do fundo da madrugada); é o "escuro" de 21/12. O rastro guarda um fundo por estado de luz. Corrigido também
+um erro: `[math]::Min(2,x)` em PowerShell arredondava o tempo entre leituras para 0 e congelava o fundo. Primeira
+leitura com gente real (22/12 06:05–06:55): 4 ENTROU e 4 SAIU, **sem rótulo ainda**; conferir no DVR-B.
