@@ -203,6 +203,24 @@ Local: `data/raw/incoming/ifood_2026-06-20_a_2026-06-30/` (gitignorado, confirma
 | Camada servida | **Motor B (composição real)** em escala: 11 dias · casamento com seed **154/154 itens únicos = 100% exato** · viabilizou replays reais (ver `docs/Relatorio_Replays_Reais_Jun20-30.md`) |
 | Parser | `tools/parse_relatorio_pedidos_com_itens_html.js` → `data/generated/itens_pedido_reais_2026-06-20_a_2026-06-30.jsonl` (fora do Git) |
 
+## Lote `sombra_itaim_2026-12` (copiado em 23/12/2026)
+
+Local: `data/raw/incoming/sombra_itaim_2026-12/` (gitignorado, confirmado por `git check-ignore`).
+
+| Arquivo | `eventos-AAAA-MM-DD.jsonl` (28 arquivos, um por dia) |
+|---|---|
+| Tipo | JSONL do observador em sombra do Itaim: primeira vez que cada pedido foi visto, mudança de estado e resumo de cada leitura |
+| Período | 23/11, 24/11 e 27/11 a 22/12/2026 (28 dias; 25 e 26/11 não existem na origem) |
+| Tamanho / Hash SHA-256 | 41 MB, 55.854 linhas / `60ab7bfc2474ed2cec7328a189663ca03d70aa790b916ff8633b99986677be25` (de `cat *.jsonl`) |
+| Origem | cópia só de leitura do computador do caixa. O original continua lá |
+| Primário ou agregado | **Primário**: mudança de estado por pedido, com resolução de cerca de 1 min |
+| O que traz | 7.463 pedidos-dia, 18.840 mudanças de estado, 11.132 leituras, praças de cada pedido |
+| O que NÃO traz | itens, valores, **quem pausou a loja e quando**, motivo de atraso, Pronto por praça |
+| PII | Nenhuma. A chave do pedido é um código diário irreversível |
+| Entra no Git? | **Não** (bruto) |
+| Camada servida | Termômetro de Pausa: fila, ritmo e tempo de preparo reais minuto a minuto |
+| Parser | `tools/termometro-pausa/pedidos.js`. Relatório: `docs/Termometro_Pausa_V1.md`. **Integração ao vivo aguarda aprovação** |
+
 ## O que este lote NÃO resolve (honestidade)
 
 - **Não é uma integração contínua** — é uma janela de ~24h com composição (`relatorio_pedidos_01-07.html`)

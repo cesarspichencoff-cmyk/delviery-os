@@ -2,6 +2,7 @@
 
 > Última atualização: 04/07/2026, sobre o commit `d8f227f`. Quando este documento divergir do
 > repositório, o repositório vence — e este arquivo deve ser atualizado.
+> Acréscimo de 23/12/2026: só o item do Termômetro de Pausa em §5. O resto não foi revisado nessa data.
 
 ## 1. Função deste documento
 
@@ -65,6 +66,9 @@ documentada — aguardando aprovação para implementar.
   + `docs/Checklist_Fonte_Continua_iFood.md`).
 - Proposta conceitual de Conferência Dirigida (`docs/Proposta_Sinal_Conferencia_Dirigida.md`) — sem código.
 - Direção visual futura salva como inspiração (ver §13).
+- **Termômetro de Pausa V1** (23/12/2026, `docs/Termometro_Pausa_V1.md`): diz quando pausar e quando
+  reabrir a loja. Testado em 21 jantares reais, 13 de 15 avisos certos. Motor separado de `motor.js` e
+  `decisao.js`. **Não ligado ao vivo**: aguarda aprovação para rodar em sombra.
 
 ## 6. Evidências principais
 
