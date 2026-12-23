@@ -1,7 +1,7 @@
 # Vigia da porta da peixaria: le a GRAVACAO da camera 16 direto do DVR B, em blocos de 2 min, e guarda o video so de quem usa a porta (na ESQUERDA, ao lado da japona).
 # Nao usa tela, SIM Next, ordem do mosaico nem monitor ligado. Se o PC ficar desligado, retoma de onde parou (ate 24 h). So leitura no DVR, usuario comum do cofre.
 # Em C:\TATA_Visual\clipes\peixaria: porta_AAAAMMDD_hhmmss.dav (video), .jpg (tira) e DIA_AAAA-MM-DD_1.jpg (o dia numa imagem, uma linha por vez que a porta abriu). Apaga sozinho depois de 7 dias tudo o que esta em clipes, e depois de 30 dias o que esta em provas.
-# Nao diz quem e a pessoa nem se esta de japona: quem olha e decide e uma pessoa. 'entrou' = empurrou a porta para dentro. 'saiu?' = a porta abriu para o corredor: quase sempre e saida,
+# Nao diz quem e a pessoa nem se esta de japona: quem olha e decide e uma pessoa. 'entrou' = empurrou a porta para dentro ('entrou?' = visto em um quadro so). 'saiu?' = a porta abriu para o corredor: quase sempre e saida,
 # mas quem PUXA a porta para entrar faz o mesmo movimento (4 de 16 no almoco sorteado de 22/12). A tira mostra qual foi.
 # Uso: peixaria_porta.ps1                        liga (uma copia so; a segunda sai sozinha). O guarda_dvr.ps1 religa sozinho.
 #      peixaria_porta.ps1 -De '2026-12-22 19:30' -Ate '2026-12-22 20:00' [-Pasta x]     refaz um periodo passado e termina
@@ -15,10 +15,11 @@ $cred=Import-Clixml "$base\segredo\dvr_B.xml"; $env:G_B_U=$cred.UserName; $env:G
 . "$sc\porta_dav.ps1"; Add-Type -AssemblyName System.Drawing; $tmp="$base\tmp\porta_$PID.dav"; $script:g=$null; $script:feitos=@{}; $script:antes=[datetime]::MinValue; $script:comeco=[datetime]::MinValue; $nasceu=Get-Date
 
 # A decisao de cada quadro (E, F, S, M ou nada) esta em [Porta]::Olha, no porta_dav.ps1. Aqui so junto os quadros da mesma passagem (ate 8 s entre um e outro: a porta balanca uns 6 s depois de alguem passar).
-function Lado([string]$q,[bool]$cego){ # devolve o nome e a posicao da segunda passagem (-1 = so uma). cego = a gravacao ja comecou com a porta se mexendo: ai so a folha toda aberta (F) diz o lado
-  if($cego -and $q[0] -ne 'F'){ return @('usou a porta, lado incerto',-1) }
-  $i=$q.IndexOfAny([char[]]'EFS'); if($i -lt 0){ return @('mexeu na porta',-1) }; if($q[$i] -eq 'E'){ $j=$q.IndexOf('F',$i); if($j -gt 0){ return @('entrou e depois saiu?',$j) }; return @('entrou',-1) }
-  $j=$q.IndexOf('E',$i); if($j-$i -gt 2){ return @('saiu? e depois entrou',$j) }; @('saiu?',-1) }
+function Lado([string]$q,[bool]$cego){ # devolve o nome e a posicao da segunda passagem (-1 = so uma). Interrogacao = apoiado em um quadro so, ou movimento que serve para os dois lados: confira na tira
+  if($q.IndexOfAny([char[]]'EF') -lt 0){ return @('perto da porta, sem certeza',-1) } # so sinal fraco: das 22 de 23/12 (09:10 as 14:00), 15 eram uso de verdade e 7 gente parada na frente
+  if($cego -and $q[0] -ne 'F'){ return @('usou a porta, lado incerto',-1) } # a gravacao ja comecou com a porta se mexendo: ai so a folha toda aberta (F) diz o lado
+  $i=$q.IndexOfAny([char[]]'EFS'); if($q[$i] -eq 'E'){ $j=$q.IndexOf('F',$i); $um=if(@($(if($j -gt 0){ $q.Substring(0,$j) }else{ $q }).ToCharArray() | ? { $_ -eq 'E' }).Count -ge 2){''}else{'?'}; if($j -gt 0){ return @("entrou$um e depois saiu?",$j) }; return @("entrou$um",-1) }
+  $j=$q.IndexOf('E',$i); if($j-$i -gt 2){ return @("saiu? e depois entrou$(if($q.IndexOf('EE',$j) -lt 0){'?'})",$j) }; @('saiu?',-1) }
 function Monta_Dia([datetime]$d,[switch]$Tudo){ # so a primeira linha de cada tira (5 momentos), 40 aberturas por pagina, largura de celular
   $t=@(Get-ChildItem "$Pasta\porta_$($d.ToString('yyyyMMdd'))_*.jpg" | sort Name); $pag=[int][Math]::Ceiling([double]$t.Count/40)
   for($k=$(if($Tudo){1}else{$pag});$k -ge 1 -and $k -le $pag;$k++){ $s=@($t | select -Skip (40*($k-1)) -First 40); $bm=New-Object Drawing.Bitmap(1360,[int]($s.Count*309),[Drawing.Imaging.PixelFormat]::Format24bppRgb); $gr=[Drawing.Graphics]::FromImage($bm); $gr.Clear([Drawing.Color]::Black); $y=0
@@ -31,9 +32,9 @@ function Fecha{ $x=$script:g; $script:g=$null; if(-not $x){ return }
   $r="$(& $node "$sc\clipe_dvr.js" B 16 $x.ini.AddSeconds(-10).ToString('yyyy-MM-dd HH:mm:ss') ($dur+20) "$Pasta\$nome.dav")"; $video='sem video'
   if($r -match '"levou_s"'){ $video=$nome; $des=[int]([regex]::Match($r,'relogio_do_dvr":"([+-]?\d+)').Groups[1].Value); $v0=([datetime][regex]::Match($r,'"veio":"([\d\- :]{19})').Groups[1].Value).AddSeconds(-$des) # de madrugada o video pode comecar so quando houve movimento
     $c0=[Math]::Max(0,($x.ini-$v0).TotalSeconds); $c2=if($seg2 -ge 0){ ($x.hs[$seg2]-$v0).TotalSeconds }else{0}
-    $em=@($(switch($lado){ {$_ -in 'saiu?','usou a porta, lado incerto'}{0,1,2,3,4 | % {$c0+$_-1}} 'entrou e depois saiu?'{($c0-2),($c0-1),$c0,$c2,($c2+1)} 'saiu? e depois entrou'{$c0,($c0+1),($c2-2),($c2-1),$c2} default{0,1,2,3,5 | % {$c0+$_-3}} }) | % { [Math]::Max(0.9,$_) }) # 5 momentos no segundo exato: quem entra aparece antes de a porta abrir, quem sai aparece depois
+    $em=@($(switch -Wildcard ($lado){ 'saiu[?] e depois*'{$c0,($c0+1),($c2-2),($c2-1),$c2; break} 'entrou*e depois*'{($c0-2),($c0-1),$c0,$c2,($c2+1); break} {$_ -in 'saiu?','usou a porta, lado incerto'}{0,1,2,3,4 | % {$c0+$_-1}; break} default{0,1,2,3,5 | % {$c0+$_-3}} }) | % { [Math]::Max(0.9,$_) }) # 5 momentos no segundo exato: quem entra aparece antes de a porta abrir, quem sai aparece depois
     $passo=2*[Math]::Ceiling([double]($dur+8)/20); $resto=@(); for($e=$c0-4;$e -le $c0+$dur+4;$e+=$passo){ $resto+="$([Math]::Max(0,$e))k" }
-    [void](& "$sc\folha_dav.ps1" -Dav "$Pasta\$nome.dav;$Pasta\$nome.dav" -Saida "$Pasta\$nome.jpg" -Desvio $des -Em "$($em -join ',');$($resto -join ',')" -L 270 -Col 5 -Corte '10,0,54,100' -Titulo "$($x.ini.ToString('dd/MM HH:mm:ss'))  $lado$nota" 2>$null) }
+    foreach($vez in 1..3){ $o="$(& "$sc\folha_dav.ps1" -Dav "$Pasta\$nome.dav;$Pasta\$nome.dav" -Saida "$Pasta\$nome.jpg" -Desvio $des -Em "$($em -join ',');$($resto -join ',')" -L 270 -Col 5 -Corte '10,0,54,100' -Titulo "$($x.ini.ToString('dd/MM HH:mm:ss'))  $lado$nota" 2>$null)"; if(-not @([regex]::Matches($o,'chaves (\d+) decodificados (\d+)') | ? { [int]$_.Groups[2].Value -lt [int]$_.Groups[1].Value })){ break }; Start-Sleep 20 } } # tira incompleta: tenta de novo
   Add-Content $csv "$($x.ini.ToString('s')),$($x.fim.ToString('s')),$($x.q),$lado,$video"; & $dizer "porta: $($x.ini.ToString('HH:mm:ss')) a $($x.fim.ToString('HH:mm:ss')), $lado$nota [$($x.q)], $video"
   $script:feitos[$x.ini.Date]=1; if($vivo){ Monta_Dia $x.ini } }
 function Nota($h,[int[]]$v){ if($script:g -and ($h-$script:g.fim).TotalSeconds -gt 8){ Fecha }; $m=[Porta]::Olha($v,[int]($h-$nasceu.Date).TotalSeconds); if('E','F','S','M' -notcontains $m){ return }
@@ -51,7 +52,8 @@ while($ini -lt $fim){
   $seg=if($vivo){$Bloco}else{[int][Math]::Min([double]$Bloco,($fim-$ini).TotalSeconds)}; $falta=($ini.AddSeconds($seg+$Atraso)-(Get-Date)).TotalSeconds; if($falta -gt 0){ Start-Sleep -Seconds ([int][Math]::Min(60,[Math]::Ceiling($falta))); continue }
   $t0=Get-Date; $r="$(& $node "$sc\clipe_dvr.js" B 16 $ini.ToString('yyyy-MM-dd HH:mm:ss') $seg $tmp)"
   if($r -match '"levou_s"'){ $falhas=0; $des=[int]([regex]::Match($r,'relogio_do_dvr":"([+-]?\d+)').Groups[1].Value)
-    $linhas=[Porta]::Run($dll,$tmp,$des,999,'262,286,270,600','225,250,260,600',$true) -split "`r?`n"; Remove-Item $tmp -EA SilentlyContinue; if($vivo){ Add-Content "$ev\porta_medidas_$($ini.ToString('yyyyMMdd')).txt" ($linhas | ? { $_ -match ',' }) }
+    foreach($vez in 1..5){ $linhas=[Porta]::Run($dll,$tmp,$des,999,'262,286,270,600','225,250,260,600',$true) -split "`r?`n"; $n=[regex]::Match("$linhas",';quadros (\d+) de (\d+)'); $inteiro=-not $n.Success -or [int]$n.Groups[1].Value -ge [int]$n.Groups[2].Value-1; if($inteiro){ break }; if($vez -eq 1){ & $dizer "computador ocupado: li $($n.Groups[1].Value) de $($n.Groups[2].Value) quadros das $($ini.ToString('HH:mm:ss')), repetindo" }; Start-Sleep 20 } # nunca aceita calado um bloco pela metade: foi assim que quase se perderam passagens em 23/12 08:33
+    if(-not $inteiro){ & $dizer "bloco das $($ini.ToString('HH:mm:ss')) ficou incompleto: $($n.Groups[1].Value) de $($n.Groups[2].Value) quadros" }; Remove-Item $tmp -EA SilentlyContinue; if($vivo){ Add-Content "$ev\porta_medidas_$($ini.ToString('yyyyMMdd')).txt" ($linhas | ? { $_ -match ',' }) }
     Decide (Quadros $linhas $ini.Date $ini.TimeOfDay.TotalSeconds) }
   elseif($r -match 'resposta 400|sem video'){ $falhas=0 } # de madrugada e a tarde a camera so grava com movimento: sem gravacao = ninguem passou
   elseif($r -match '401'){ & $dizer 'login recusado: espero 40 min'; Start-Sleep 2400; continue }

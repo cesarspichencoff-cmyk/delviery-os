@@ -50,7 +50,7 @@ public static class Dav {
   CB cb=On; PLAY_SetDecCallBackEx(p,cb,IntPtr.Zero); if(PLAY_Play(p,IntPtr.Zero)==0) return "play "+PLAY_GetLastError(p); PLAY_SetPlaySpeed(p,64f);
   DateTime fim=DateTime.Now.AddSeconds(100);
   foreach(int[] f in use){ byte[] x=new byte[f[1]]; Buffer.BlockCopy(b,f[0],x,0,f[1]); while(PLAY_InputData(p,x,(uint)x.Length)==0&&DateTime.Now<fim) Thread.Sleep(15); }
-  int old=-1; DateTime mu=DateTime.Now; while(outp.Count<want&&DateTime.Now<fim){ if(k!=old){old=k;mu=DateTime.Now;} if((DateTime.Now-mu).TotalSeconds>6)break; Thread.Sleep(60); }
+  int old=-1; DateTime mu=DateTime.Now; while(outp.Count<want&&DateTime.Now<fim){ if(k!=old){old=k;mu=DateTime.Now;} if((DateTime.Now-mu).TotalSeconds>20)break; Thread.Sleep(60); }
   PLAY_Stop(p); PLAY_CloseStream(p); PLAY_ReleasePort(p); GC.KeepAlive(cb);
   ImageCodecInfo jc=null; foreach(ImageCodecInfo c in ImageCodecInfo.GetImageEncoders()) if(c.MimeType=="image/jpeg") jc=c; EncoderParameters ep=new EncoderParameters(1); ep.Param[0]=new EncoderParameter(System.Drawing.Imaging.Encoder.Quality,82L);
   int fo=0; for(int i=0;i<outp.Count;i+=9){ using(Bitmap m=new Bitmap(1920,1080,PixelFormat.Format24bppRgb)) using(Graphics g=Graphics.FromImage(m)){ for(int j=0;j<9&&i+j<outp.Count;j++) g.DrawImageUnscaled(outp[i+j],(j%3)*640,(j/3)*360); m.Save(saida+"_"+(fo++).ToString("00")+".jpg",jc,ep); } }

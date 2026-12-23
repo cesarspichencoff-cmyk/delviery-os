@@ -31,7 +31,7 @@ public static class Porta {
  // Decide se a porta mexeu, comparando cada faixa com ela mesma nos ultimos 5 min de porta fechada: a luz e o ponto em que a porta para mudam ao longo do dia, limite fixo erra.
  // Uma referencia para cada luz (duas lampadas, so a da frente, infravermelho): elas acendem e apagam com quem passa, e a entrada costuma ser logo depois de acender ou apagar.
  // E = fresta escura (quem entra) | F = folha toda aberta no corredor (quem sai) | S = folha um pouco para fora (saida, ou a porta balancando depois da entrada) | M = mexeu | L = luz mudando, nao decide | vazio = porta fechada.
- static List<double>[][] Bs=new List<double>[3][]; static List<double[]>[] Ini=new List<double[]>[3]; static List<double[]> Fo=new List<double[]>(); static int uL=-99,uS=-1;
+ static List<double>[][] Bs=new List<double>[3][]; static List<double[]>[] Ini=new List<double[]>[3]; static List<double[]> Fo=new List<double[]>(); static int uL=-99,uS=-1,parada=0; static List<int[]> Fila=new List<int[]>(); // parada = quadros seguidos de porta fechada | Fila = quadros do bloco ainda por decidir
  static double Med(List<double> a){ double[] b=a.ToArray(); Array.Sort(b); return b[b.Length/2]; }
  static double[] Raz(int[] v){ double p=Math.Max(1,v[6]); return new double[]{v[1]/p,v[2]/p,v[3]/p,v[4]/p,v[6]}; }
  static int Luz(int[] v){ return v.Length<8?0:v[7]<30?1:v[7]>=95?2:0; }
@@ -39,11 +39,15 @@ public static class Porta {
  static bool Igual(double[] a,double[] b){ return Math.Abs(a[0]-b[0])<0.03&&Math.Abs(a[1]-b[1])<0.03&&Math.Abs(a[4]/b[4]-1)<0.05; }
  static void Troca(int st,List<double[]> l){ Bs[st]=new List<double>[5]; for(int i=0;i<5;i++){ Bs[st][i]=new List<double>(); foreach(double[] x in l) Bs[st][i].Add(x[i]); } }
  // Primeira referencia de uma luz: 8 quadros iguais (porta parada). Passe aqui TODOS os quadros do bloco antes de decidir o primeiro: a luz pode mudar bem na hora em que alguem abre a porta.
- public static void Nasce(int[] v){ int st=Luz(v); if(Bs[st]!=null) return; if(Ini[st]==null) Ini[st]=new List<double[]>(); List<double[]> l=Ini[st]; double[] q=Raz(v); if(v[6]<60||(l.Count>0&&!Igual(l[0],q))) l.Clear(); if(v[6]>=60) l.Add(q); if(l.Count>=8) Troca(st,l); }
- public static string Olha(int[] v,int seg){ double[] q=Raz(v); int st=Luz(v); if(st!=uS){ if(uS>=0) uL=seg; uS=st; Fo.Clear(); } if(Bs[st]==null) return ""; List<double>[] B=Bs[st];
-  string m=""; if(v[6]<60) m="L"; else { double[] k=new double[5]; for(int i=0;i<5;i++) k[i]=q[i]/Med(B[i]); double mi=Math.Min(k[1],Math.Min(k[2],k[3]));
-    double cl=Math.Abs(k[4]-1); if(k[0]>=1.10&&mi<0.75&&cl<=0.25) m="F"; else if(cl>0.12||mi>1.10) m="L"; else if(k[0]>=1.10&&mi<0.85) m="F"; else if(k[0]>=1.22||(k[0]>=1.18&&k[1]>=1.09)) m="S"; else if(Math.Min(k[0],k[1])<=0.62) m="E"; else if(k[0]<0.72||mi<0.80) m="M"; if((m=="S"||m=="M")&&Trocando(v)) m="L"; } // lampada trocando agora: so vale sinal forte
-  if(m=="L") uL=seg; if(m=="M"&&seg-uL>=0&&seg-uL<=12) m="L";
+ public static void Nasce(int[] v){ Fila.Add(v); int st=Luz(v); if(Bs[st]!=null) return; if(Ini[st]==null) Ini[st]=new List<double[]>(); List<double[]> l=Ini[st]; double[] q=Raz(v); if(v[6]<60||(l.Count>0&&!Igual(l[0],q))) l.Clear(); if(v[6]>=60) l.Add(q); if(l.Count>=8) Troca(st,l); }
+ static string Letra(double[] q,List<double>[] B){ if(q[4]<60) return "L"; double[] k=new double[5]; for(int i=0;i<5;i++) k[i]=q[i]/Med(B[i]); double mi=Math.Min(k[1],Math.Min(k[2],k[3])), cl=Math.Abs(k[4]-1);
+    if(k[0]>=1.10&&mi<0.75&&cl<=0.25) return "F"; if(cl>0.12||mi>1.10) return "L"; if(k[0]>=1.10&&mi<0.85) return "F"; if(k[0]>=1.22||(k[0]>=1.18&&k[1]>=1.09)) return "S"; if(Math.Min(k[0],k[1])<=0.62) return "E"; return k[0]<0.72||mi<0.80?"M":""; }
+ // A luz trocou com a porta fechada e os 3 quadros seguintes sao iguais: ninguem mexeu nela. Se a referencia guardada dessa luz disser outra coisa, foi ela que envelheceu: aprende de novo.
+ // Sem isto, em 23/12 das 12:11 as 13:45, cada vez que a lampada do fundo apagava virava "porta aberta" (8 registros falsos e 2 com o comeco falso).
+ static void Confere(int st,double[] q){ if(Fila.Count<2) return; List<double[]> l=new List<double[]>(); l.Add(q); bool erra=Letra(q,Bs[st])!=""; for(int i=0;i<2;i++){ double[] x=Raz(Fila[i]); if(Luz(Fila[i])!=st||x[4]<60||!Igual(q,x)) return; if(Letra(x,Bs[st])!="") erra=true; l.Add(x); } if(q[4]>=60&&erra) Troca(st,l); }
+ public static string Olha(int[] v,int seg){ if(Fila.Count>0) Fila.RemoveAt(0); double[] q=Raz(v); int st=Luz(v); if(st!=uS){ if(uS>=0){ uL=seg; if(parada>=2&&Bs[st]!=null) Confere(st,q); } uS=st; Fo.Clear(); } if(Bs[st]==null) return ""; List<double>[] B=Bs[st];
+  string m=Letra(q,B); if((m=="S"||m=="M")&&Trocando(v)) m="L"; // lampada trocando agora: so vale sinal forte
+  if(m=="L") uL=seg; if(m=="M"&&seg-uL>=0&&seg-uL<=12) m="L"; if(m=="") parada++; else if(m!="L") parada=0;
   if(m==""){ for(int i=0;i<5;i++){ B[i].Add(q[i]); if(B[i].Count>150) B[i].RemoveAt(0); } Fo.Clear(); return m; }
   if(v[6]<60||(Fo.Count>0&&!Igual(Fo[0],q))) Fo.Clear(); if(v[6]>=60) Fo.Add(q); if(Fo.Count>=(m=="E"||m=="F"?300:30)){ Troca(st,Fo); Fo.Clear(); } return m; } // 1 min parada num ponto novo: e o novo normal. Aberta de verdade (E ou F) precisa de 10 min: alguem segurando a porta nao e porta fechada (23/12 08:11)
  public static string Run(string dll,string davs,int desvio,int lim,string fr,string pa,bool tudo){ F=Array.ConvertAll(fr.Split(','),int.Parse); P=Array.ConvertAll(pa.Split(','),int.Parse); N=(F[1]-F[0])/4; if(LoadLibraryEx(dll,IntPtr.Zero,8)==IntPtr.Zero) return "dll erro "+Marshal.GetLastWin32Error(); StringBuilder o=new StringBuilder();
@@ -51,8 +55,8 @@ public static class Porta {
    while(q+24<b.Length){ if(!(b[q]==68&&b[q+1]==72&&b[q+2]==65&&b[q+3]==86)){q++;continue;} int n=BitConverter.ToInt32(b,q+12); if(n<32||q+n>b.Length){q++;continue;} if(b[q+4]==0xfd){ int t=BitConverter.ToInt32(b,q+16); use.Add(new int[]{q,n,((t>>12)&31)*3600+((t>>6)&63)*60+(t&63)}); } q+=n; }
    int want=use.Count; if(want==0){ o.AppendLine(n0+";sem quadro-chave"); continue; }
    int p=0; PLAY_GetFreePort(ref p); PLAY_SetStreamOpenMode(p,1); PLAY_OpenStream(p,IntPtr.Zero,0,8*1024*1024); CB cb=On; PLAY_SetDecCallBackEx(p,cb,IntPtr.Zero); PLAY_Play(p,IntPtr.Zero); PLAY_SetPlaySpeed(p,64f);
-   DateTime fim=DateTime.Now.AddSeconds(20+want/2); for(int i=0;i<want+3;i++){ int[] f=use[Math.Min(i,want-1)]; byte[] x=new byte[f[1]]; Buffer.BlockCopy(b,f[0],x,0,f[1]); while(PLAY_InputData(p,x,(uint)x.Length)==0&&DateTime.Now<fim) Thread.Sleep(5); }
-   int old=-1; DateTime mu=DateTime.Now; while(k<want&&DateTime.Now<fim){ if(k!=old){old=k;mu=DateTime.Now;} if((DateTime.Now-mu).TotalSeconds>6)break; Thread.Sleep(20); }
+   DateTime fim=DateTime.Now.AddSeconds(60+want); for(int i=0;i<want+3;i++){ int[] f=use[Math.Min(i,want-1)]; byte[] x=new byte[f[1]]; Buffer.BlockCopy(b,f[0],x,0,f[1]); while(PLAY_InputData(p,x,(uint)x.Length)==0&&DateTime.Now<fim) Thread.Sleep(5); }
+   int old=-1; DateTime mu=DateTime.Now; while(k<want&&DateTime.Now<fim){ if(k!=old){old=k;mu=DateTime.Now;} if((DateTime.Now-mu).TotalSeconds>20)break; /* com o PC cheio 6 s eram pouco: perdia quadros calado */ Thread.Sleep(20); }
    PLAY_Stop(p); PLAY_CloseStream(p); PLAY_ReleasePort(p); GC.KeepAlive(cb); int m=Math.Min(want,med.Count), ab=0;
    int[] ant=null; for(int i=0;i<m;i++){ int s=(use[i][2]-desvio+86400)%86400; int[] v=med[i]; int mud=0; if(ant!=null) for(int j=0;j<N;j++) mud=Math.Max(mud,Math.Abs(v[j]-ant[j])); bool a=mud>=lim; if(a) ab++; ant=v;
     if(a||tudo) o.AppendLine(n0+";"+(s/3600).ToString("00")+":"+(s/60%60).ToString("00")+":"+(s%60).ToString("00")+";"+string.Join(",",Array.ConvertAll(v,z=>z.ToString()))+";"+mud+";"+(a?"MEXEU":"")); }

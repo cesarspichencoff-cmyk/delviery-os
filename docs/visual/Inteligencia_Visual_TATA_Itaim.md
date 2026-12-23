@@ -13,15 +13,17 @@
 
 1. **O sistema visual já trabalha sozinho, sem tela e sem ninguém olhando.** Ele lê os dois gravadores direto, por usuário comum que só vê. Continua
    funcionando com o monitor desligado e com o SIM Next fechado.
-2. **O que está pronto e medido:** aviso no celular de pessoa com a loja vazia (zero alarme falso em 2 h 14 min contra ~1.870 disparos do movimento
-   comum, §4) · registro em vídeo de quem usa a porta da peixaria (§3.6) · vídeo de qualquer hora e lugar em segundos (§7.1).
-3. **As câmeras pararam de cair:** foram 9 quedas do DVR-B só em 20/12 e **nenhuma** desde as 21:04 daquele dia (54 h medidas). O que mudou foi fixar o
+2. **O que está pronto e medido:** aviso no celular de pessoa com a loja vazia (zero alarme falso na noite inteira de 22 para 23/12, das 00:57 às 06:55; ainda
+   sem nenhum caso real, §4) · registro em vídeo de quem usa a porta da peixaria (§3.6) · vídeo de qualquer hora e lugar em segundos (§7.1).
+3. **As câmeras pararam de cair:** foram 9 quedas do DVR-B só em 20/12 e **nenhuma** desde as 21:04 daquele dia (65 h medidas, até 23/12 14:16). O que mudou foi fixar o
    mosaico na imagem leve; a causa provável, não provada, era o pedido da imagem pesada ao ampliar (§3.5.1).
-4. **Os relógios estão certos** desde 23/12 02:42. O do DVR-B andava 3 min 28 s adiantado: qualquer busca pela hora errava o momento.
-5. **A direção que vale construir é uma só: registro com prova** ([`Registro_Com_Prova.md`](Registro_Com_Prova.md)). Desconto, cortesia, saída de pedido
+4. **O ponto fraco agora é a energia.** Os dois gravadores apagaram juntos 11 vezes desde setembro. Eles voltam sozinhos em ~1 min 30 s; o computador que vigia,
+   não: em 22/12 ficou 3 h 46 min desligado (§9.1.6).
+5. **Os relógios estão certos** desde 23/12 02:42. O do DVR-B andava 3 min 28 s adiantado: qualquer busca pela hora errava o momento.
+6. **A direção que vale construir é uma só: registro com prova** ([`Registro_Com_Prova.md`](Registro_Com_Prova.md)). Desconto, cortesia, saída de pedido
    e reclamação chamam os seus ~20 segundos de vídeo antes de o gravador apagar. Ninguém assiste; só abre o que não fecha.
-6. **O que falta não é tecnologia.** Para os descontos, falta a lista de um dia. Para conteúdo de sacola, falta uma câmera de cima da bancada.
-7. **O que este sistema não faz, por decisão:** reconhecer rosto, dar nota a pessoas, avisar o tempo todo, acusar.
+7. **O que falta não é tecnologia.** Para os descontos, falta a lista de um dia. Para conteúdo de sacola, falta uma câmera de cima da bancada.
+8. **O que este sistema não faz, por decisão:** reconhecer rosto, dar nota a pessoas, avisar o tempo todo, acusar.
 
 *Veredito de 20/12, já superado, no histórico do Git (commit b14f9e8 e anteriores).*
 
@@ -137,6 +139,7 @@ mosaico. Às 12:43 alguém (não identificado) respondeu ao diálogo. [FATO para
   1. *Conta admin compartilhada com outros clientes (app iSIC/Guardian, Intelbras Cloud, monitor local do DVR) disputando sessões ou derrubando a do SIM Next.* → Teste: ver no log do próprio DVR-B (Info › Log) os logins/logouts no horário das quedas; ou criar um usuário só-visualização para o SIM Next e observar 24 h no monitor.
   2. *Firmware do DVR-B mais novo que o SDK embarcado no SIM Next (DLLs de 21/04/2023).* → Teste: ler a versão de firmware dos dois DVRs; se diferentes, testar "Modo de compatibilidade" do cadastro do DVR-B.
   3. *DVR-B sobrecarregado (11 canais 1080p + extras + clientes remotos).* → Teste: CPU/usuários online no DVR-B durante uma queda.
+  - **[FATO, 23/12]** O registro do próprio DVR-B **não tem nenhum reinício em 20/12**: as 9 quedas daquele dia foram da conexão com o SIM Next, não do gravador (§9.1.6).
 - **Depois da reinicialização das 12:44 o DVR-B voltou a cair às 12:58:21** (0 de 15 tiles; 15 de volta às
   13:02:57 — ~4,5 min sem as câmeras dele). Confirmado no monitor e no errorLog. [FATO] A troca de
   decodificação não muda isso (nem deveria: a queda é na sessão de rede/SDK, antes de qualquer decodificação).
@@ -341,6 +344,7 @@ resumo: `ver_sentido.js`).
 - **[FATO, 23/12 03:18] Segundo dia, mesmo resultado:** errorLog com 19 quedas frias do DVR-B desde 08/12, **9 delas em 20/12** e nenhuma depois das 21:04
   (54 h, dois almoços e dois jantares). As mudanças de estado de 22/12 entre 16:33 e 19:22 foram reinícios do SIM Next feitos por mim (mosaico cinza),
   não queda do DVR.
+- **[FATO, 23/12 14:16] Terceiro dia:** 65 h desde a última queda, 5.407 medidas do monitor; as únicas com câmera faltando são as dos meus reinícios.
 - **Custo assumido:** câmera do DVR-B ampliada no Lucas-PC mostra 704×480. Para ver detalhe, usar a
   reprodução do DVR ou o app no celular — o Lucas-PC não aguenta 1080p de 15 câmeras de qualquer jeito.
 
@@ -356,8 +360,9 @@ ligado. Se o PC ficar desligado, retoma de onde parou (até 24 h, enquanto o gra
 
 **Como decide [FATO]:** em cada quadro-chave (1 a cada 2 s) mede quatro faixas em pé na borda da porta, divididas pelo brilho da parede ao lado, e compara com a
 própria porta parada nos últimos 5 min. Há uma referência para cada luz (duas lâmpadas, só a da frente, infravermelho), porque a luz acende e apaga com quem passa.
-Fresta escura = a folha foi empurrada para dentro (**entrou**). Folha toda aberta no corredor = **saiu**. Quando a gravação já começa com a porta se mexendo, escreve
-"usou a porta, lado incerto" em vez de chutar.
+Fresta escura = a folha foi empurrada para dentro (**entrou**; se foi vista em um quadro só, **entrou?**). Folha toda aberta no corredor = **saiu?**. Quando a gravação já começa
+com a porta se mexendo, escreve "usou a porta, lado incerto". Quando só há sinal fraco, escreve "perto da porta, sem certeza". Se a luz do corredor troca com a porta fechada e
+nada se mexe nos 3 quadros seguintes, reaprende como é a porta fechada naquela luz.
 
 **Homologação [FATO]**
 
@@ -365,12 +370,19 @@ Fresta escura = a folha foi empurrada para dentro (**entrou**). Folha toda abert
 |---|---|---|---|---|
 | 22/12 manhã, 05:30–07:50 | 13 | 13 | 0 | — |
 | 22/12 almoço, 10:01–15:00, **teste cego** (a regra não foi ajustada nele) | 208 | 24, por sorteio | **0** | **0** em 3 janelas sorteadas de 3 min (3 usos da porta, 3 registrados) |
-| 22/12 noite, 19:00–00:30 | 24 | 10, as primeiras (parei a reconstrução às 08:44 porque alguém passou a usar o computador) | 0 | — |
-| 23/12, 07:08–08:33, **ao vivo**, sozinho | 40 | 40 | **0** com a regra final. A primeira versão errou 2 casos aqui (lâmpada acendendo; porta segurada aberta) e foi corrigida neles, então este não é teste cego | — |
+| 22/12 noite, 19:00–00:30 | 24 | 24 | 0 | — |
+| 23/12, 07:08–08:48, **ao vivo** | 49 | 49 | **0** com a regra final. A primeira versão errou 2 casos aqui (lâmpada acendendo; porta segurada aberta) e foi corrigida neles, então este não é teste cego | 1 (08:43:45): bloco lido pela metade com o computador cheio. Recuperada; causa corrigida |
+| 23/12, 09:10–14:00, **ao vivo**, sozinho, com o computador em uso | 236 | 88: as 24 de um sorteio e todas as suspeitas | no sorteio, 0 de 24. **No total, 16**: 8 da lâmpada do fundo apagando (corrigido) e 8 de gente parada na frente da porta (7 delas agora saem como "sem certeza") | nenhum bloco incompleto; não conferi imagem corrida neste período |
 
-- **Entrada** (porta empurrada para dentro): certa em 10 de 10 do sorteio. **"saiu?"** (porta abrindo para o corredor): 16 no sorteio, das quais **4 eram gente puxando a
+- **Buracos nas medidas da noite de 22/12:** dois, de ~1 min (22:56:31 e 22:58:45). Não faltou leitura: às 23:00 do relógio antigo do DVR (22:56:32 na hora certa) acaba a gravação
+  contínua, e dali em diante ele só grava com movimento.
+- **Lição do sorteio:** 24 certas em 24 não quer dizer zero erro. O sorteio de 23/12 não pegou nenhuma das 16 falsas; elas apareceram porque olhei os registros **estranhos**
+  (longos, no escuro, com sinal fraco). Daqui para a frente a conferência é sorteio **mais** os estranhos.
+- **O lado:** no sorteio de 23/12, certo em 22 de 24. Entrada vista em um quadro só: 11 certas em 14, por isso ganhou a interrogação.
+- **Entrada** (porta empurrada para dentro), almoço de 22/12: certa em 10 de 10 do sorteio. **"saiu?"** (porta abrindo para o corredor): 16 no sorteio, das quais **4 eram gente puxando a
   porta para entrar**. Por isso o rótulo leva interrogação. Tentei separar as duas pela imagem de um segundo antes; não separou com segurança, então não finjo.
-- Com 24 acertos em 24, o que dá para afirmar é acerto real acima de ~88%, não "100%".
+- Com 24 acertos em 24, o que dá para afirmar é acerto real acima de ~88%, não "100%". Medido em 23/12, contando como certas as 148 que não olhei uma a uma: 220 de 236 (93%)
+  antes da correção da luz; com ela, 220 de 228 (96%).
 
 **Limites, para ninguém ler demais**
 - Não diz **quem** é nem se está de japona. Quem olha a tira e decide é uma pessoa.
@@ -379,12 +391,14 @@ Fresta escura = a folha foi empurrada para dentro (**entrou**). Folha toda abert
   o vídeo guardado vai até 4 min. Acima de 10 min aberta, a regra passa a achar que aquilo é o normal e volta a acertar uns minutos depois de ela fechar.
 - Duas pessoas que passam juntas contam uma vez. Passagem de menos de 2 s entre dois quadros pode escapar.
 - De madrugada e à tarde a câmera só grava com movimento: sem gravação = ninguém passou.
+- Gente parada bem na frente da porta ainda pode virar registro; quase sempre com a legenda "perto da porta, sem certeza".
 - 208 passagens em um almoço não é lista para ler. Serve para **responder**: "quem entrou às 15h?", "entrou alguém com a loja fechando?".
 
-**Observação sobre a japona [FATO da amostra, não é acusação]:** das 13 entradas que apareceram no sorteio do almoço de 22/12, **nenhuma** foi com a japona azul; em 23/12,
-das 07:08 às 08:33, 3 de 27, quase todas viagens de segundos para abastecer. Na noite de 22/12, 2 das 6 entradas conferidas foram com ela, e as duas ficaram 40 s ou mais lá dentro.
-**[HIPÓTESE]** Quem vai demorar veste; quem entra e sai em segundos, não. Quando a maioria não veste, o problema é a **regra**, não a pessoa: vale decidir a
-partir de quanto tempo lá dentro ela é obrigatória e combinar com todos, em vez de advertir quem apareceu primeiro na câmera.
+**Observação sobre a japona [FATO da amostra, não é acusação]:** entradas em que dá para ver a roupa, com a japona azul: almoço de 22/12, 0 de 13; noite de 22/12, 2 de 13;
+23/12 das 07:08 às 08:33, 3 de 27; sorteio de 23/12 depois das 09:10, 1 de 14 (outras duas foram de jaleco branco). Somando, **6 de 67**.
+Eu tinha escrito a hipótese "quem vai demorar veste". **Enfraqueceu:** a permanência mais longa da noite (23:22:28 a 23:24:57) foi sem ela. Em 61 das 67 entradas vistas a
+regra não foi seguida, por pessoas diferentes. Quando é assim, o problema é a **regra** ou o combinado, não quem apareceu primeiro na câmera: vale decidir quando ela é obrigatória,
+combinar com todos e só depois conferir.
 
 **O que apareceu sem ninguém pedir [FATO, 23/12]:** das 08:11:28 às 08:18:17 a porta ficou aberta direto, durante abastecimento e limpeza do corredor (visto na imagem até
 08:15, pela medida até o fim). **[HIPÓTESE]** Se a sala é refrigerada, o tempo de porta aberta vale mais do que saber quem passou: fala do frio, não da pessoa. Falta César
@@ -421,6 +435,7 @@ Estado em 23/12/2026, lido nos dois DVRs.
 - **Acerto:** na porta da peixaria, das 14 passagens vistas no vídeo entre 21:31 e 23:25, a detecção marcou "pessoa" em **13** (margem de 6 s).
   Num instante qualquer do mesmo período ela estaria marcada 49% do tempo, então o acerto é real. Amostra pequena: com 13 em 14 só se garante ~66%.
 - **Falso alarme:** com a loja vazia, das 00:57 às 03:11, **zero** "pessoa" nas 18 câmeras. No mesmo intervalo o movimento comum disparou **~1.870 vezes**.
+  Na noite inteira (até a abertura, 06:55:50): **zero aviso**. A B3, que mostra a rua pelo vidro, marcou pessoa 6 vezes entre 04:12 e 05:25 e a regra ignorou, como devia.
   É a razão de o aviso usar pessoa e nunca movimento.
 - **Não medido:** acerto nas outras 17 câmeras; noite com faxina, entrega cedo ou gente parada.
 
@@ -589,7 +604,7 @@ alerta de "acúmulo de pessoas" na cozinha, qualquer tela de mosaico nova (isso 
 estoque, caixa e o próprio gravador (mapa de câmeras); horário real de fechamento e de limpeza.
 
 **Risco:** (1) alarme que grita à toa é desligado pela equipe; (2) o Lucas-PC não pode ser peça da proteção: em
-22/12 ele caiu às 10:46 e só voltou às 14:32 (Kernel-Power 41, desligamento inesperado; causa não medida);
+22/12 ele caiu às 10:46 e só voltou às 14:32 (Kernel-Power 41; causa medida em 23/12: **falta de energia**, §9.1.6);
 (3) quem leva o gravador leva a prova.
 
 **Ordem proposta:** A) aviso de pessoa no celular, fora do horário, em até 4 câmeras de acesso por gravador;
@@ -750,12 +765,33 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
   antigos: A2, A3 e A6 em 720p com 30 quadros/s e só 512 kbps; A7 em 720p com 512 kbps; B em 15 quadros/s e 2048 kbps. `pacote_madrugada.ps1` já trata os três.
   **Aplicar com a loja vazia** (24/12, ~03:10), porque a troca reinicia a imagem da câmera por instantes.
 
+#### 9.1.6 Energia: o que derruba os gravadores e apaga o vigia (medido em 23/12, só leitura)
+Fonte: registro interno dos dois DVRs (`registro_dvr.js`), registro do Windows e a própria gravação.
+
+- **[FATO] 22/12 10:46:** os dois gravadores e o Lucas-PC caíram **no mesmo instante**. Quatro câmeras dos dois DVRs ficam sem gravação de 10:46:30 a 10:47:30. Os
+  gravadores voltaram em ~1 min 30 s; o computador só às 14:32, **3 h 46 min depois**: ele não liga sozinho quando a luz volta.
+- **[FATO] Não foi a única.** Desde 01/09 os dois DVRs têm **11 desligamentos anormais nos mesmos instantes**: 01/09 10:38 · 04/09 17:32 · 13/09 17:52 · 22/09 03:44 ·
+  16/10 11:08 · 23/10 05:58 e 06:02 · 05/11 14:34 · 25/11 05:20 · 13/12 14:47 · 22/12 10:46. O A tem mais dois em agosto (07 e 12), antes de o registro do B começar.
+  Prova de que são os mesmos instantes: a diferença entre os dois relógios cresce sem saltos (37, 42, 58, 71, 109, 119, 119, 136, 164, 189, 200 s), como só faz um relógio que atrasa aos poucos.
+- **[FATO] Duração:** em 8 das 11 a luz voltou em segundos (os gravadores levaram só o tempo de ligar); nas outras 3, ~1 a ~2 min. **Quatro** foram de madrugada, com a loja fechada.
+- **[INFERÊNCIA]** Dois gravadores e um computador apagando juntos é falta ou piscada de energia no ponto que os alimenta. **[UNKNOWN]** se vem da rua, do disjuntor ou da tomada.
+- **[FATO] O que acontece com a proteção:** com o PC apagado, ninguém vigia a loja vazia nem a porta. Ligado, ele entra sozinho no Windows em 14 a 28 s e os dois vigias voltam em até
+  10 min. O que falta é ele **ligar sozinho** quando a luz volta.
+- **Conserto, em ordem:** (1) **de graça:** ligar na BIOS da placa (MSI G41M-S01) a opção de religar quando a energia volta; a [MSI descreve o caminho](https://us.msi.com/faq/11250) e o nome
+  exato nesta placa falta conferir. Precisa de uma pessoa no computador e de um reinício (~3 min sem mosaico). (2) **Nobreak pequeno** para os dois gravadores, a fonte das câmeras, o
+  roteador e o PC: teria coberto **as 11** quedas. O tamanho sai da etiqueta das fontes.
+- **[FATO] Reinícios programados:** os **dois** DVRs reiniciam sozinhos toda quinta às 02:00. Não é queda.
+- **[FATO] Firmware do DVR-B** foi atualizado em 25/10 às 16:17 (não por mim).
+- **Significado dos códigos:** `0x00` normal, `0x01` anormal (energia ou travamento), `0x02` a `0x04` reinício de proteção. Vêm de fontes da Dahua e revendas
+  ([Amcrest](https://support.amcrest.com/hc/en-us/articles/360001066531-Reboot-Error-Codes-Explained), [learncctv](https://learncctv.com/?p=6251)), não da Intelbras; a coincidência dos dois
+  gravadores com o Kernel-Power do Windows não depende dessa leitura.
+
 ## 10. Experimentos
 
 | experimento | resultado | classe |
 |---|---|---|
 | Rede até os DVRs | perfeita nos dois | provado |
-| Causa das quedas do DVR-B | 9 quedas em 20/12, **zero** nas 54 h depois de fixar o mosaico na imagem leve | provado o efeito; a causa segue inferência |
+| Causa das quedas do DVR-B | 9 quedas em 20/12, **zero** nas 65 h depois de fixar o mosaico na imagem leve | provado o efeito; a causa segue inferência |
 | Decodificação pela placa de vídeo no SIM Next | sem ganho de processamento; desfeita em 22/12 | encerrado |
 | Quanto a imagem do mosaico pesa no Lucas-PC | 38,5% → 52% com 10 quadros/s e 384 kbps; 45% com 160 kbps; **37,6%** com 7 e 192 kbps | provado; ficou a última |
 | Ler a tela para detectar gente (rodadas 4 a 9) | medida errada quando alguém troca a ordem das câmeras | **reprovado e aposentado** |
@@ -764,6 +800,8 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
 | Vídeo pela hora e pelo lugar, sem tela | 75 s em 2,1 s; o momento certo em 8 de 10 saídas, provável em 1 | provado (§7.1) |
 | Mesa aberta no sistema × gente na imagem | 9 de 9 no mesmo instante | provado uma vez |
 | Porta da peixaria pela gravação | teste cego no almoço de 22/12: 208 usos, 24 sorteados, **24 verdadeiros**; 3 de 3 em 9 min de imagem corrida | provado (§3.6); o lado "saiu?" é palpite |
+| Referência da porta quando só a lâmpada da frente fica acesa | a guardada de manhã envelheceu: 8 registros falsos em 23/12 depois do meio-dia. Reaprender quando a luz troca com a porta parada tirou os 8 e não mudou nada em 4 amostras (307→299, 208=208, 24=24, 13=13) | provado; em uso |
+| Registro interno dos DVRs × Windows | 11 quedas de energia nos dois gravadores desde 01/09 | provado (§9.1.6) |
 | Saber se quem abre a porta para fora está saindo ou puxando para entrar | medida da imagem 1 s antes não separa os dois casos | **reprovado**; o rótulo leva interrogação |
 | Medir todas as saídas de um jantar depois do fechamento | impossível: a hora de saída some quando o pedido fecha (0 de 200 em 22/12) | encerrado; precisa ler durante o jantar |
 | Taxa variável e compressão inteligente na gravação | nenhum ganho nessas cenas | desfeito |
@@ -774,6 +812,11 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
   de outra câmera e só 2 eram entrada de verdade. César corrigiu; a porta é a da esquerda, ao lado da japona. Os 2 vídeos enviados a ele em 22/12 estavam certos.
 - **Valores trocados entre câmeras** ao aplicar a qualidade (23/12 02:37), desfeito em ~1 min (§9.1.5).
 - **Qualidade aplicada só na gravação contínua**; a de movimento, que cobre a loja vazia, ficou para trás. Só apareceu ao conferir uma gravação nova (§9.1.5).
+- **Bloco lido pela metade, calado:** com o computador cheio (meus próprios testes mais alguém trabalhando nele, 23/12 08:33), o leitor da porta desistia depois de
+  6 s sem quadro novo e guardava 6 de 60 quadros como se fosse o bloco inteiro. Achei comparando os buracos das medidas com a gravação. Agora confere a contagem,
+  repete até vir inteiro e, se não vier, escreve no registro que ficou incompleto.
+- **"Zero falsas" dito cedo demais:** o sorteio dava 24 de 24 e eu já tratava a porta como pronta. Olhando os registros estranhos de 23/12 achei 16 falsos em 236 (7%): 8 da lâmpada do
+  fundo apagada, 8 de gente parada na frente. O primeiro grupo está corrigido e provado nas 4 amostras; o segundo sai com a legenda "sem certeza".
 - **Mosaico mais pesado** por alguns minutos (10 quadros/s): o Lucas-PC passou de 38% para 52% no SIM Next até eu medir e baixar.
 - **"Saiu" escrito com certeza demais** na porta da peixaria: 4 de 16 no sorteio eram gente puxando a porta para entrar. Agora é "saiu?".
 - **Hora do vídeo:** antes de 23/12, pedir pela hora do pedido trazia o minuto errado no DVR-B. Corrigido na origem (relógio) e no corte (gravação antiga).
@@ -788,6 +831,8 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
 | 2 | Rodar o registro com prova nessa lista, mostrar as tiras e contar juntos quantas fecham | Claude | mesma hora | 1 |
 | 3 | Instalar o aplicativo ntfy com o código do aviso | César | 2 min | — |
 | 4 | Manter o Lucas-PC **ligado à noite**: é ele que vigia a loja vazia e a porta | equipe | zero | — |
+| 4a | Ligar na BIOS do Lucas-PC a opção de **religar sozinho** quando a energia volta | quem estiver no computador, comigo orientando | 10 min | — |
+| 4b | **Nobreak pequeno** para os dois gravadores, a fonte das câmeras, o roteador e o PC: cobriria as 11 quedas desde 01/09 | César | compra | foto das etiquetas das fontes |
 | 5 | Confirmar o mapa de mesas e dizer o que são as mesas 100 a 130, 170, 180, 14, 22, 23 e 61 | equipe | 10 min | — |
 | 6 | Trocar as senhas de administrador dos dois DVRs e a senha fraca do SIM Next | César | 10 min | avisar para eu conferir que nada parou |
 | 7 | Rodar as saídas de um jantar inteiro (60+) para medir o acerto do corte com folga. Tem de ser lendo **durante** o jantar: a hora de saída some quando o pedido fecha | Claude | 1 noite | ok de César para guardar essa hora no DeliveryOS, ou uma leitura ao longo do jantar |
@@ -802,7 +847,7 @@ comprar câmera antes de a prova mostrar que falta imagem.
 
 ---
 
-## 12. Checkpoint para continuidade (23/12/2026, madrugada)
+## 12. Checkpoint para continuidade (23/12/2026, tarde)
 
 **Vivo no Lucas-PC**
 | o quê | como confere | como para |
@@ -823,9 +868,10 @@ Volta de cada item em `C:\TATA_Visual\backup_inicial\volta_*.json`; a configura�
 
 **A conferir na primeira oportunidade**
 1. Aplicar a qualidade na gravação **por movimento** dos dois gravadores, com a loja vazia (`pacote_madrugada.ps1 -Passo qualidade`, §9.1.5), e conferir uma gravação nova.
-2. O reinício semanal do DVR-A, quinta 24/12 às 02:00: os vigias precisam se reconectar sozinhos.
+2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: os vigias precisam se reconectar sozinhos.
 3. Dias guardados em cada DVR, por volta de 06/01.
-4. `visualiza` ainda tem "Controlar DVR" no .60: o DVR aceitou a retirada e não aplicou. Tirar pelo menu, com o administrador.
+4. O Windows ainda abre o SIM Plus antigo ao ligar; o SIM Next precisa de uma pessoa para abrir e entrar. Depois de uma queda de luz o mosaico não volta sozinho (os vigias voltam).
+5. `visualiza` ainda tem "Controlar DVR" no .60: o DVR aceitou a retirada e não aplicou. Tirar pelo menu, com o administrador.
 
 **Lições registradas**
 - Medir antes de apagar a versão antiga: foi assim que apareceram a porta errada, a câmera trocada e o mosaico pesado.

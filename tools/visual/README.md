@@ -186,6 +186,7 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia, 5 momentos por passagem. `-Medidas x.txt -Dia d -SoLista` testa a regra em medidas já feitas, sem baixar nada | `clipes\peixaria\` (7 dias), `evidencias\peixaria_aberturas.csv` |
 | `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
 | `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
+| `registro_dvr.js` | lê o registro interno do DVR (reinícios, energia, disco) entre duas horas, só leitura, por `DVR_U`/`DVR_P`; precisa de administrador e não imprime usuário, endereço nem senha | console |
 | `limpa_testes.ps1` | apaga só os arquivos de teste de `tmp\` e separa os clipes antigos da porta errada | — |
 | `criar_aviso.ps1` | cria o código do aviso (cifrado, mostrado uma vez) e a tarefa do Windows que religa os vigias a cada 10 min | `segredo\aviso.xml` |
 | `pacote_madrugada.ps1` | qualidade, nomes e relógio dos DVRs, com a loja vazia; `-Passo plano` mostra tudo sem gravar | `backup_inicial\volta_*.json` |
@@ -200,4 +201,12 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 - No instante em que a lâmpada acende, a cor da parede fica fora das faixas normais e uma passagem falsa aparece (07:45:07 de 23/12). Nesse quadro só vale sinal forte (`E` ou `F`).
 - Mudança na regra da porta se prova assim: medir uma vez, rodar `-SoLista` antes e depois, comparar as listas, e só então conferir por sorteio na imagem.
 - Porta segurada aberta não pode virar "o novo normal" em 1 min: em 23/12 às 08:11 ela ficou 7 min aberta e estragou os quatro registros seguintes (um a mais, três com o lado errado). Aberta de verdade (`E` ou `F`) agora precisa de 10 min.
+- Com o computador cheio, o decodificador entrega quadros devagar: desistir em 6 s guardava 6 de 60 quadros como se fosse o bloco inteiro. Agora confere a contagem e repete.
+- A referência da porta é por luz, e uma luz pouco usada **envelhece**: em 23/12 a da lâmpada da frente, aprendida de manhã, deu 8 passagens falsas à tarde. Quando a luz troca com a
+  porta fechada e nada se mexe em 3 quadros, ele aprende de novo. Resta um caso: a luz trocar nos 2 últimos quadros do bloco de 2 min. Medido com as medidas de 23/12 em 60 começos de
+  bloco diferentes, sobram 4 falsas no total (uma a cada ~15 dias). Tentei fechar e a emenda perdia entradas de verdade; ficou assim de propósito.
+- Sorteio limpo não prova zero erro. Olhe também os registros estranhos: longos, no escuro, com sinal fraco (`M` e `S` sem `E` nem `F`).
+- Para testar regra em segundos neste PC: copie a regra para um `.js`, confirme que ela dá a lista do vigia ao vivo (236 de 236), mexa na cópia, e só então passe para o C# e compare de novo.
+- PowerShell não separa vírgulas de lista com `-File`; use `powershell -Command "& 'x.ps1' -Horas a,b"`.
+- O registro do DVR marca `0x01` quando a energia caiu e `0x00` no reinício programado (os dois reiniciam quinta às 02:00). Fim de gravação às 15:00 e 23:00 é horário, não queda.
 - O gravador tem **três** qualidades por câmera: `MainFormat[0]` contínua, `[1]` por movimento, `[2]` por alarme. Trocar só a primeira deixa a madrugada com a imagem antiga.
