@@ -220,7 +220,7 @@ Local: `data/raw/incoming/sombra_itaim_2026-12/` (gitignorado, confirmado por `g
 | PII | Nenhuma. A chave do pedido é um código diário irreversível |
 | Entra no Git? | **Não** (bruto) |
 | Camada servida | Termômetro de Pausa: fila, ritmo, tempo de preparo e carga por praça, minuto a minuto |
-| Parser | `tools/termometro-pausa/pedidos.js`. Relatórios: `docs/Termometro_Pausa_V1.md` e `docs/Termometro_Pausa_Por_Praca.md`. **Integração ao vivo aguarda aprovação** |
+| Parser | `tools/termometro-pausa/pedidos.js`. Relatórios: `docs/Termometro_Pausa_V1.md` e `docs/Termometro_Pausa_Por_Praca.md`. Integração ao vivo aprovada pelo César em 23/12/2026 |
 
 ## O que este lote NÃO resolve (honestidade)
 

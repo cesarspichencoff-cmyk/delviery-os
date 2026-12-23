@@ -69,8 +69,8 @@ documentada — aguardando aprovação para implementar.
 - **Termômetro de Pausa** (23/12/2026): diz quando pausar e quando reabrir a loja
   (`docs/Termometro_Pausa_V1.md`, 13 de 15 avisos certos) e sugere conferir uma praça quando ela fica como nas
   noites que travaram (`docs/Termometro_Pausa_Por_Praca.md`, 15 de 17), sempre em 21 jantares reais que ele não
-  tinha visto. A tela para o DeliveryOS do Itaim está pronta em `labs/copiloto-itaim-nuvem/termometro-2312/`.
-  **Não está no ar**: aguarda autorização do César para publicar. Motor separado de `motor.js` e `decisao.js`.
+  tinha visto. **No ar no DeliveryOS do Itaim desde 23/12, 15h08**, autorizado pelo César
+  (`labs/copiloto-itaim-nuvem/termometro-2312/`). Motor separado de `motor.js` e `decisao.js`.
 
 ## 6. Evidências principais
 

@@ -2,8 +2,8 @@
 
 > 23/12/2026 · Pedido do César: o termômetro dentro do DeliveryOS, e que ele também sugira por praça, no tom
 > "a praça X já ficou assim no histórico, confira se precisa pausar".
-> **Estado: pronto e provado numa cópia da página. Só entra no ar com o "pode publicar" do César.
-> Nunca pausa nada sozinho.**
+> **Estado: no ar no DeliveryOS do Itaim desde 23/12/2026, 15h08, com o "pode publicar" do César. Falta ver o
+> primeiro jantar. Nunca pausa nada sozinho.**
 > Datas e tempos de cada praça não estão neste arquivo porque o repositório é público. Eles saem de
 > `node tools/termometro-pausa/pracas.js --noites`. O termômetro da loja está em `docs/Termometro_Pausa_V1.md`.
 
@@ -66,10 +66,10 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
    nas três noites conferidas. No caminho até a tela, ninguém mediu. O que se sabe é quanto ele aguenta (`perda.js`,
    26 jantares): perdendo 22% das leituras, 99% dos avisos saem no mesmo minuto; perdendo metade, 95% saem com até
    1 min de diferença. Sem nenhuma por 3 min, ele diz "Sem leitura agora" e não calcula.
-3. **A página no ar.** O arquivo publicado não pode ser lido daqui. O que foi conferido: as camadas do servidor que
-   mexem nessa página têm a mesma impressão digital da cópia testada, e os 9 trechos do arquivo que elas citam
-   aparecem na cópia exatamente uma vez. Existe uma folha de estilo no ar (`tata-refino.css`) que não está no Git:
-   o cartão foi isolado e testado contra estilo estranho, mas o entorno só se confirma olhando a tela.
+3. **O cartão numa tela de verdade.** O arquivo da página só sai com login, então a conferência final é de quem abre a
+   Agora. O que foi conferido de fora: as camadas do servidor que mexem nessa página têm a mesma impressão digital da
+   cópia testada, os 9 trechos do arquivo que elas citam aparecem na cópia exatamente uma vez, e as 12 provas passam
+   com a folha de estilo do ar (`/_tata/refino.css`, que não está no Git).
 4. **Se 45 min é mesmo a "falha".** Foi corte de trabalho; quem confirma é o César.
 
 ## 4. Riscos
@@ -83,9 +83,8 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
 
 ## 5. Próxima ação mais segura
 
-Publicar com volta pronta, de preferência com a loja fechada (entre 15h e 18h, ou depois das 23h20), recarregar as
-telas abertas e olhar a Agora às 18h15. Depois de algumas noites, incluindo sexta e domingo, comparar os avisos com o
-que aconteceu.
+Recarregar as telas abertas e olhar a Agora às 18h15 do primeiro jantar. Se algo der errado, voltar para a versão
+anterior. Depois de algumas noites, incluindo sexta e domingo, comparar os avisos com o que aconteceu.
 
 ## 6. O que não fazer agora
 
@@ -136,7 +135,11 @@ da cozinha.
 4. Conferir erros do servidor nos minutos seguintes e a tela Agora com os próprios olhos.
 5. Recarregar as telas que já estavam abertas. Elas não buscam a versão nova sozinhas.
 
-O registro de publicações do projeto (`publicacao_linhagem`) está parado em 13/12: as versões de 17 a 19/12 não
+**Publicação de 23/12/2026, 15h08, loja fechada:** versão 149. A volta é a 148 em 100%. Só entrou o módulo novo: os
+cinco que já estavam no ar, as 13 ligações, a configuração do site e a de execução saíram iguais na comparação. Nos 20
+minutos seguintes, 554 chamadas e nenhum erro, e o caixa continuou gravando.
+
+O registro de publicações do projeto (`publicacao_linhagem`) está parado em 13/12: as versões de 17 a 23/12 não
 foram anotadas. Acertar isso antes de usar o publicador antigo de novo, que confere a base por ali.
 
 **Desligar:** variável `TERMOMETRO_PAUSA=0`, ou ativar de novo a versão anterior.
