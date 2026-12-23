@@ -344,82 +344,64 @@ resumo: `ver_sentido.js`).
 - **Custo assumido:** câmera do DVR-B ampliada no Lucas-PC mostra 704×480. Para ver detalhe, usar a
   reprodução do DVR ou o app no celular — o Lucas-PC não aguenta 1080p de 15 câmeras de qualquer jeito.
 
-### 3.6 Peixaria — o que existe hoje
-- **[FATO, César 20/12]** Não há câmera dentro da peixaria. A porta dela fica num corredor com freezer, duas
-  geladeiras, duas portas de banheiro, bancada preta pequena e uma pia ao lado da bancada.
-- **[FATO]** Para identificar a câmera, 5 células candidatas foram capturadas **no tamanho do mosaico
-  (226×131 px)** numa folha temporária, vista e **apagada** em seguida (registrado em `mudancas.log`). Três
-  são corredores: DVR-A Canal4 (estoque com caixas), DVR-A Canal1 (corredor estreito com prateleiras e uma
-  bancada) e DVR-B Canal16 (corredor longo, piso de azulejo). **Qual delas mostra a porta da peixaria ainda
-  não está confirmado** — nessa resolução não dá para afirmar; falta César apontar.
-- **[FATO]** O sensor já grava as 3 desde 19:01; quando a câmera for confirmada, o histórico existe.
-- **[FATO, 20/12 ~21:35] A02 NÃO é a câmera da peixaria.** César indicou "A_02 Lavagem" (o nome era hipótese
-  minha, não do DVR). A célula (2,1) foi capturada uma vez e mostra **área de lavagem** — pia, panelas grandes,
-  pessoa de luva amarela — sem freezer, geladeiras ou portas de banheiro. Imagem apagada logo após a leitura.
-- **[FATO]** Recapturadas no mesmo instante e apagadas: A01 (1,0) — corredor com caixas de fornecedor à
-  esquerda, portas inox ao longo, pessoa numa bancada escura embaixo à direita, passagem no fundo; B16 (1,1) —
-  corredor de piso branco, portas à esquerda, porta no fundo, aparelho branco à direita. **[HIPÓTESE]** As
-  duas são compatíveis com a descrição; A01 parece ter "geladeiras + bancada preta", B16 parece ter "portas".
-  Não decido por imagem de 226×130.
-- **[FATO, César 21/12] A câmera da peixaria é a B16** (DVR-B Canal16, célula 1,1): "onde fica a japona,
-  que é obrigatória para entrar".
-- **Salto de desenho — a japona é o sensor.** Em vez de tentar ver gente numa imagem de 226×130, mede-se
-  um objeto parado e contrastado: a japona azul-escura pendurada sobre o visor da porta. Japona no lugar =
-  ninguém lá dentro (pela regra da casa); japona fora = entrada provável; volta = saída; a duração é o tempo
-  de exposição ao frio — métrica que **protege** quem entra, não vigia. Não identifica pessoa nenhuma.
-- **[FATO] Recortes (sensor v2.3, 21/12 12:41):** `B16_japona` = retângulo 12×32 px sobre o visor
-  (x 63–75, y 40–72 da célula) e `B16_porta` = folha da porta (22×60 px). Por janela de 5 s: luminância,
-  desvio, movimento e `azul` = média(B−R).
-- **[FATO] Rótulos (2 capturas, apagadas):** sem japona (≈12:39, pessoas no corredor) → lum ≈ 115;
-  japona pendurada (12:44) → lum ≈ 65, azul ≈ +21, movimento 0. Um terceiro estado estável (lum 44,
-  azul +9, 12:42:47–12:43:12, entre dois movimentos da porta) **não tem rótulo** — porta aberta ou alguém
-  parado na frente; o detector o trata como **indefinido** e não muda de estado por ele.
-- **Detector** (`eventos_japona.js`, a cada 60 s por `peixaria_ao_vivo.ps1`): no_lugar = lum 50–90 e
-  azul ≥ 14; fora = lum ≥ 95; precisa de 3 janelas seguidas paradas (15 s) para mudar; janela com
-  movimento > 4% ou sem tela não decide. Saída: `evidencias\peixaria_eventos.txt` (estado e eventos do
-  dia) e `peixaria_historico.txt` (acumula). **Limites PROVISÓRIOS — 1 rótulo de cada estado.**
-- **[A VALIDAR] Teste real:** alguém tira a japona, entra, sai e pendura de novo, 3 vezes, anotando os
-  horários no relógio do celular. Passa se os 3 pares saiu/voltou aparecerem com erro ≤ 30 s e nenhum
-  evento a mais no período. Depois, uma noite inteira sem evento falso.
-- **Limites conhecidos:** quem entra sem japona não é visto por este sinal (a porta tem recorte próprio,
-  ainda sem regra); duas japonas, japona pendurada em outro lugar ou mudança de luz mudam a leitura;
-  camera do DVR-B cai → "sem tela", e o detector não inventa estado no buraco.
-- **[FATO, César 21/12 ~14:30] Pedido:** "ver quem entra sem japona para advertir".
-- **[FATO] Almoço de 21/12 (12:41–14:33, 1.351 janelas de 5 s):** 72 episódios de movimento na folha da
-  porta (`aberturas_porta.js`); a maioria (42) é L→L — passagem na frente ou porta mexida sem mudança no
-  visor. **Seis** episódios têm o mesmo desenho: a porta mexe, o recorte da japona fica **escuro e parado**
-  (lum 44–53, azul +5 a +9) por 25 s a 3 min, a porta mexe de novo e a japona aparece no lugar — sem nunca
-  ter saído: 12:42:52 (30 s), 12:47:16 (1 min), 13:02:12 (3 min), 13:16:52 (2 min), 13:31:07 (1 min),
-  13:42:27 (25 s). No mesmo período, **uma** saída confirmada da japona: 14:12:37–14:15:57 (3 min).
-- **[HIPÓTESE]** A japona fica pendurada **na própria porta**, sobre o visor; com a porta aberta para dentro,
-  ela vai junto e o recorte vê o escuro da peixaria. Se for isso, "escuro com a japona sem sair" = **entrada
-  sem japona**. Explicação alternativa igualmente compatível com os números: alguém parado na frente da porta.
-  **Sem rótulo, não é fato.** `rotulo_escuro.ps1` captura a B16 uma vez quando o recorte fica escuro por
-  20 s (máx. 2 capturas, apagadas após leitura) para decidir.
-- **[FATO, 21/12 ~23:35] HIPÓTESE REFUTADA.** As 2 capturas de rótulo (21/12 15:54 e 17:30, apagadas após
-  leitura) mostram a japona **pendurada e a porta fechada** no estado "escuro" (na 1ª há uma pessoa ao lado; na
-  2ª, ninguém). O escuro acompanha a **luz do fundo do corredor**: o estado disparou ~40 vezes entre 15:53 e
-  23:31, aumentando à noite. Logo, os 6 episódios do almoço **não** são evidência de entrada sem japona e
-  **não devem ser usados para advertir ninguém**. O detector passou a tratar "escuro" como japona no lugar; o
-  histórico antigo foi renomeado `peixaria_historico_21dez_REFUTADO_porta_aberta.txt` (guardado, não apagado).
-- **[FATO] O que sobrevive:** japona fora/volta — 21/12: 14:12→14:16 (3 min), 14:46→14:48 (2 min),
-  19:50→20:04 (**13 min**, maior exposição ao frio do dia; com "escuro" como japona no lugar a volta é 20:03:57). Ainda com 1 rótulo por estado.
-- **Entrada sem japona, como medir de verdade:** a câmera não vê a porta abrir (a folha abre para dentro e a
-  japona cobre o visor). Caminhos: (1) **sensor de porta** (contato magnético) na peixaria — "porta abriu com a
-  japona no lugar" passa a ser fato, não interpretação; é compra (decisão de César); (2) teste controlado com
-  alguém entrando 2× sem japona em horários anotados, para procurar uma assinatura no recorte da porta.
-- **Limites do que o sistema pode afirmar:** horário e duração da porta aberta, e se a japona saiu ou não.
-  **Não diz quem**: 226×130 px de cima não identifica pessoa (e não deve — §3.6, reconhecimento facial
-  recusado). Cada evento traz o minuto para revisar no DVR-B (relógio dele ≈ +206 s; o horário já vem
-  corrigido). **Quem é, e se cabe advertência, é decisão humana depois de ver o vídeo** — nunca o evento sozinho.
-- **[FATO] Sensor v2.2 (21:3x):** mapa de zonas 6×4 em A01 e B16 — por zona, segundos com movimento. Onde
-  as pessoas passam vira zona quente **sem salvar imagem**. A porta aparece como zona de passagem com
-  entradas e saídas; isso localiza a ROI depois que César apontar a câmera (ou confirmar o lado da porta).
-- **Decisão de desenho (com César):** primeiro "porta da peixaria" — cada abertura com horário e duração,
-  porta aberta demais (cadeia de frio), entradas fora do horário e atalho para o vídeo do minuto no DVR.
-  Reconhecimento facial pela câmera de vigilância **não**: resolução insuficiente, ângulo de cima, LGPD
-  (biometria é dado sensível) e risco de acusação falsa. Se a identidade for necessária, o caminho é leitor
-  facial de controle de acesso na porta, com cadastro consciente (decisão e compra de César).
+### 3.6 Peixaria — quem usa a porta (refeito em 23/12)
+
+**Pedido de César (20 a 22/12):** ver quem entra na peixaria, ter isso guardado, e poder conferir quem entra sem a japona. Não há câmera lá dentro.
+
+**Qual porta [FATO, César, 23/12]:** a da **esquerda, ao lado da japona**, na câmera 16 do DVR-B (`B16 Peixaria`). A folha abre para dentro e para fora.
+
+**O que existe [FATO]:** `peixaria_porta.ps1` lê a gravação dessa câmera em blocos de 2 min e, uns 3 min depois de a porta ser usada, guarda o vídeo da passagem
+(7 dias, só no Lucas-PC) e põe uma linha na página do dia: hora, palpite de entrada ou saída e 5 momentos no segundo certo. Não usa tela, SIM Next nem monitor
+ligado. Se o PC ficar desligado, retoma de onde parou (até 24 h, enquanto o gravador ainda tiver a imagem).
+
+**Como decide [FATO]:** em cada quadro-chave (1 a cada 2 s) mede quatro faixas em pé na borda da porta, divididas pelo brilho da parede ao lado, e compara com a
+própria porta parada nos últimos 5 min. Há uma referência para cada luz (duas lâmpadas, só a da frente, infravermelho), porque a luz acende e apaga com quem passa.
+Fresta escura = a folha foi empurrada para dentro (**entrou**). Folha toda aberta no corredor = **saiu**. Quando a gravação já começa com a porta se mexendo, escreve
+"usou a porta, lado incerto" em vez de chutar.
+
+**Homologação [FATO]**
+
+| período | passagens | conferidas no olho | falsas | perdidas |
+|---|---|---|---|---|
+| 22/12 manhã, 05:30–07:50 | 13 | 13 | 0 | — |
+| 22/12 almoço, 10:01–15:00, **teste cego** (a regra não foi ajustada nele) | 208 | 24, por sorteio | **0** | **0** em 3 janelas sorteadas de 3 min (3 usos da porta, 3 registrados) |
+| 22/12 noite, 19:00–00:30 | 24 | ainda não | — | — |
+| 23/12, 07:08–08:33, **ao vivo**, sozinho | 40 | 40 | **0** com a regra final. A primeira versão errou 2 casos aqui (lâmpada acendendo; porta segurada aberta) e foi corrigida neles, então este não é teste cego | — |
+
+- **Entrada** (porta empurrada para dentro): certa em 10 de 10 do sorteio. **"saiu?"** (porta abrindo para o corredor): 16 no sorteio, das quais **4 eram gente puxando a
+  porta para entrar**. Por isso o rótulo leva interrogação. Tentei separar as duas pela imagem de um segundo antes; não separou com segurança, então não finjo.
+- Com 24 acertos em 24, o que dá para afirmar é acerto real acima de ~88%, não "100%".
+
+**Limites, para ninguém ler demais**
+- Não diz **quem** é nem se está de japona. Quem olha a tira e decide é uma pessoa.
+- Entrada ou saída é palpite pelo movimento da folha. Quem puxa a porta para fora para entrar aparece como "saiu?" (visto em 23/12 07:57:10). A tira mostra a verdade.
+- **Porta segurada aberta** vira um registro só, com o tempo ("porta aberta por 7 min", 23/12 08:11). Quem passa por ela enquanto está aberta não ganha registro próprio;
+  o vídeo guardado vai até 4 min. Acima de 10 min aberta, a regra passa a achar que aquilo é o normal e volta a acertar uns minutos depois de ela fechar.
+- Duas pessoas que passam juntas contam uma vez. Passagem de menos de 2 s entre dois quadros pode escapar.
+- De madrugada e à tarde a câmera só grava com movimento: sem gravação = ninguém passou.
+- 208 passagens em um almoço não é lista para ler. Serve para **responder**: "quem entrou às 15h?", "entrou alguém com a loja fechando?".
+
+**Observação sobre a japona [FATO da amostra, não é acusação]:** das 13 entradas que apareceram no sorteio do almoço de 22/12, **nenhuma** foi com a japona azul; em 23/12,
+das 07:08 às 08:33, 3 de 27, quase todas viagens de segundos para abastecer. As idas e voltas da noite duram de 24 s a 2 min e meio. Quando quase ninguém veste, o problema é a **regra**, não a pessoa: vale decidir a
+partir de quanto tempo lá dentro ela é obrigatória e combinar com todos, em vez de advertir quem apareceu primeiro na câmera.
+
+**O que apareceu sem ninguém pedir [FATO, 23/12]:** das 08:11:28 às 08:18:17 a porta ficou aberta direto, durante abastecimento e limpeza do corredor (visto na imagem até
+08:15, pela medida até o fim). **[HIPÓTESE]** Se a sala é refrigerada, o tempo de porta aberta vale mais do que saber quem passou: fala do frio, não da pessoa. Falta César
+dizer se é, e a partir de quantos minutos isso importa.
+
+**O que foi tentado e abandonado (para ninguém repetir)**
+| tentativa | por que caiu |
+|---|---|
+| Ler a japona e a porta na tela do mosaico (21/12) | 226×130 px; "escuro" era a luz do fundo do corredor, não entrada sem japona. Os 6 episódios daquele almoço **não valem** para advertir ninguém |
+| Contar quem chega ao **fim** do corredor (22/12) | porta errada: de 38 clipes, 32 eram gente andando no corredor, 4 eram de outra câmera, 2 eram entrada de verdade |
+| Limite fixo de brilho | erra quando a lâmpada acende bem na hora em que alguém abre a porta |
+| Sensor magnético na porta | dispensado por enquanto: a gravação já mostra a porta abrindo |
+| Reconhecimento facial | recusado: imagem de cima, biometria é dado sensível, risco de acusar a pessoa errada |
+
+**[UNKNOWN] resolvido:** 21/12 05:46 **não** foi a peixaria. A câmera 16 não gravou nada entre 05:40 e 05:56 (o pedido desse trecho volta vazio) e gravou normalmente às 07:08
+do mesmo dia: naquele horário ninguém passou por esse corredor.
+
+---
 
 ## 4. IA nativa disponível (e o que de fato está homologado)
 
@@ -720,7 +702,7 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 | **Detecção de pessoa** em 18 câmeras internas (A: 1,2,3,4,6,7; B: 3–6,8–14,16) | **aplicada** e conferida (12/12 e 24 chaves + canal 2 desligado) |
 | Usuário comum `visualiza` no DVR-B: vê, revê, **recusado ao tentar mudar** (403) | **criado**; senha aleatória só no cofre cifrado do Lucas-PC |
 | Usuário `visualiza` no DVR-A | **criado** às 21:35 na sessão que César abriu no navegador; vê e revê 16 canais, nenhum outro direito, 403 ao tentar mudar |
-| Vigia `guarda_dvr.js` (A e B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; só registra, sem aviso no celular |
+| Vigia `guarda_dvr.js` (A e B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; desde 22/12 22:01 avisa no celular só um caso, pessoa com a loja vazia, em texto (§4). O resto fica só no registro |
 | Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **aplicado** em 23/12, 02:39–02:57, loja vazia: ver §9.1.5 |
 
 - **[FATO]** No B, `SmartMotionHuman` chegou de 8 câmeras em ~5 min (4, 6, 10, 11, 12, 13, 14, 16); o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 14, 16).
@@ -761,7 +743,11 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
 - **[ERRO MEU, 02:37:51, desfeito em ~1 min]** Uma tabela indexada por número devolvia pela posição, e os valores foram parar em câmeras trocadas.
   Percebido na releitura, revertido (29 de 29 no A, conferido contra o backup de 22/12 nos dois), corrigido e agora existe `-Passo plano`, que mostra
   tudo antes de gravar.
-- **Falta [A VALIDAR com movimento]:** olhar uma gravação nova de cada tipo. De madrugada quase nada grava.
+- **Conferido em gravação nova [FATO, 23/12 08:05]:** A1, A2 e A3 a 15 quadros/s e ~795 kbps; A7 em 15 quadros/s e 1.583 kbps. Relógio: 1 a 2 s do PC nos dois.
+- **[ERRO MEU, achado em 23/12 08:30 conferindo gravação nova]** O gravador tem **três** ajustes por câmera: contínua, por movimento e por alarme. O pacote trocou só
+  o da contínua. A gravação por movimento (B fora de 10:01–15:00 e 18:01–23:00; A das 23:00 às 07:31), que é justamente a da **loja vazia**, segue com os valores
+  antigos: A2, A3 e A6 em 720p com 30 quadros/s e só 512 kbps; A7 em 720p com 512 kbps; B em 15 quadros/s e 2048 kbps. `pacote_madrugada.ps1` já trata os três.
+  **Aplicar com a loja vazia** (24/12, ~03:10), porque a troca reinicia a imagem da câmera por instantes.
 
 ## 10. Experimentos
 
@@ -776,7 +762,9 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
 | "Câmera tampada" do DVR como alarme | 41 disparos na noite com a luz apagada | **reprovado**; só registro |
 | Vídeo pela hora e pelo lugar, sem tela | 75 s em 2,1 s; o momento certo em 8 de 10 saídas, provável em 1 | provado (§7.1) |
 | Mesa aberta no sistema × gente na imagem | 9 de 9 no mesmo instante | provado uma vez |
-| Porta da peixaria pela gravação | §3.6 | provado por conferência em vídeo |
+| Porta da peixaria pela gravação | teste cego no almoço de 22/12: 208 usos, 24 sorteados, **24 verdadeiros**; 3 de 3 em 9 min de imagem corrida | provado (§3.6); o lado "saiu?" é palpite |
+| Saber se quem abre a porta para fora está saindo ou puxando para entrar | medida da imagem 1 s antes não separa os dois casos | **reprovado**; o rótulo leva interrogação |
+| Medir todas as saídas de um jantar depois do fechamento | impossível: a hora de saída some quando o pedido fecha (0 de 200 em 22/12) | encerrado; precisa ler durante o jantar |
 | Taxa variável e compressão inteligente na gravação | nenhum ganho nessas cenas | desfeito |
 | Desconto e cortesia × câmera | ferramenta pronta, **sem dado**: o DeliveryOS não recebe desconto | espera a lista de um dia |
 
@@ -784,7 +772,9 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
 - **Porta errada da peixaria:** a regra antiga contava quem chegava ao **fim** do corredor. De 38 clipes automáticos, 32 eram gente andando no corredor, 4 eram
   de outra câmera e só 2 eram entrada de verdade. César corrigiu; a porta é a da esquerda, ao lado da japona. Os 2 vídeos enviados a ele em 22/12 estavam certos.
 - **Valores trocados entre câmeras** ao aplicar a qualidade (23/12 02:37), desfeito em ~1 min (§9.1.5).
+- **Qualidade aplicada só na gravação contínua**; a de movimento, que cobre a loja vazia, ficou para trás. Só apareceu ao conferir uma gravação nova (§9.1.5).
 - **Mosaico mais pesado** por alguns minutos (10 quadros/s): o Lucas-PC passou de 38% para 52% no SIM Next até eu medir e baixar.
+- **"Saiu" escrito com certeza demais** na porta da peixaria: 4 de 16 no sorteio eram gente puxando a porta para entrar. Agora é "saiu?".
 - **Hora do vídeo:** antes de 23/12, pedir pela hora do pedido trazia o minuto errado no DVR-B. Corrigido na origem (relógio) e no corte (gravação antiga).
 
 ---
@@ -799,7 +789,7 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
 | 4 | Manter o Lucas-PC **ligado à noite**: é ele que vigia a loja vazia e a porta | equipe | zero | — |
 | 5 | Confirmar o mapa de mesas e dizer o que são as mesas 100 a 130, 170, 180, 14, 22, 23 e 61 | equipe | 10 min | — |
 | 6 | Trocar as senhas de administrador dos dois DVRs e a senha fraca do SIM Next | César | 10 min | avisar para eu conferir que nada parou |
-| 7 | Rodar as saídas de um jantar inteiro (60+) para medir o acerto do corte com folga | Claude | 1 noite | — |
+| 7 | Rodar as saídas de um jantar inteiro (60+) para medir o acerto do corte com folga. Tem de ser lendo **durante** o jantar: a hora de saída some quando o pedido fecha | Claude | 1 noite | ok de César para guardar essa hora no DeliveryOS, ou uma leitura ao longo do jantar |
 | 8 | Se 2 provar valor: ler os descontos do sistema do caixa, só leitura | Claude | 1 dia | autorização específica de César |
 | 9 | Reclamação de "faltou item" puxa sozinha o vídeo da sacola | Claude | 1 a 2 dias | 7 |
 | 10 | HD maior no DVR-B (hoje guarda ~9 dias; reclamação e conferência semanal pedem mais) | César | compra | 2 ou 9 provado útil |
@@ -831,7 +821,7 @@ Volta de cada item em `C:\TATA_Visual\backup_inicial\volta_*.json`; a configura�
 **Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
 
 **A conferir na primeira oportunidade**
-1. Uma gravação nova de cada tipo, com movimento (qualidade de 23/12), e a página da porta do dia 23.
+1. Aplicar a qualidade na gravação **por movimento** dos dois gravadores, com a loja vazia (`pacote_madrugada.ps1 -Passo qualidade`, §9.1.5), e conferir uma gravação nova.
 2. O reinício semanal do DVR-A, quinta 24/12 às 02:00: os vigias precisam se reconectar sozinhos.
 3. Dias guardados em cada DVR, por volta de 06/01.
 4. `visualiza` ainda tem "Controlar DVR" no .60: o DVR aceitou a retirada e não aplicou. Tirar pelo menu, com o administrador.

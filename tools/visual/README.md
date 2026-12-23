@@ -178,12 +178,12 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 |---|---|---|
 | `clipe_dvr.js` / `.ps1` | baixa um trecho pela **hora real**: mede o relógio do DVR na hora e corrige; para em 1 login recusado. 75 s em 1080p = 19,5 MB em 2,1 s | o `.dav` pedido |
 | `relogio_dvr.json` | até que hora real cada DVR gravou com o relógio errado (acerto em 23/12 02:42:17). O `clipe_dvr.js` escolhe sozinho | — |
-| `folha_dav.ps1` | tira de conferência de um ou mais `.dav`: só os quadros-chave (1 a cada 2 s), com a hora real escrita | `.jpg` pedido |
+| `folha_dav.ps1` | tira de conferência de um ou mais `.dav`, com a hora real escrita. Sozinho usa os quadros-chave (1 a cada 2 s); com `-Em '6,7,8.5'` pega o quadro no segundo exato | `.jpg` pedido |
 | `quadros_dav.ps1` | o mesmo com quadros maiores; `-Ini`/`-Fim` no relógio do DVR | `.jpg` |
 | `mesas_cameras.json` | mesa → câmera e recorte (32 mesas da planta). **Falta a equipe confirmar.** A câmera 6 grava espelhada | — |
-| `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora. Aceita lista | `provas\*.jpg` |
-| `porta_dav.ps1` | mede a porta da peixaria em cada quadro-chave (só números) e decide: abriu para fora (sai), fresta (entra), mexeu | console |
-| `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia | `clipes\peixaria\`, `evidencias\peixaria_aberturas.csv` |
+| `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora, no formato do celular, em ~15 s. Aceita lista | `provas\*.jpg` (somem em 30 dias) |
+| `porta_dav.ps1` | mede a porta da peixaria em cada quadro-chave (só números) e decide a letra: `E` fresta escura (empurrou para dentro) · `F` folha toda aberta no corredor · `S` folha um pouco para fora · `M` mexeu · `L` luz trocando, não decide | console |
+| `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia, 5 momentos por passagem. `-Medidas x.txt -Dia d -SoLista` testa a regra em medidas já feitas, sem baixar nada | `clipes\peixaria\` (7 dias), `evidencias\peixaria_aberturas.csv` |
 | `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
 | `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
 | `criar_aviso.ps1` | cria o código do aviso (cifrado, mostrado uma vez) e a tarefa do Windows que religa os vigias a cada 10 min | `segredo\aviso.xml` |
@@ -196,3 +196,7 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 - Tabela `[ordered]` indexada por número devolve pela **posição**, não pela chave. Trocou valores entre câmeras em 23/12; use tabela comum.
 - "resposta 400" do DVR ao pedir vídeo = não há gravação = ninguém se mexeu. É normal de madrugada e à tarde.
 - Limite fixo de brilho para a porta erra quando a luz muda. A porta é comparada com ela mesma nos minutos anteriores, uma referência para cada luz.
+- No instante em que a lâmpada acende, a cor da parede fica fora das faixas normais e uma passagem falsa aparece (07:45:07 de 23/12). Nesse quadro só vale sinal forte (`E` ou `F`).
+- Mudança na regra da porta se prova assim: medir uma vez, rodar `-SoLista` antes e depois, comparar as listas, e só então conferir por sorteio na imagem.
+- Porta segurada aberta não pode virar "o novo normal" em 1 min: em 23/12 às 08:11 ela ficou 7 min aberta e estragou os quatro registros seguintes (um a mais, três com o lado errado). Aberta de verdade (`E` ou `F`) agora precisa de 10 min.
+- O gravador tem **três** qualidades por câmera: `MainFormat[0]` contínua, `[1]` por movimento, `[2]` por alarme. Trocar só a primeira deixa a madrugada com a imagem antiga.

@@ -30,8 +30,10 @@ bem à única pergunta necessária: *havia gente naquela mesa naquela hora?*
 | De um registro (hora + mesa) sai uma tira pronta | 4 momentos da mesa + o caixa na hora, em 15 a 28 s por registro (`prova_mesa.ps1`) |
 | Mesa que não bate quase sempre tem explicação inocente | em 3 testes: 1 bateu no segundo; 1 era fila de espera transferida para a mesa; 1 era conta dividida ou reaberta |
 | O gravador do salão guarda pouco | ~9 dias medidos em 22/12. Reclamação que chega depois não tem mais vídeo |
+| A máquina inteira já roda sozinha em um caso | porta da peixaria: o próprio sistema percebe, corta o vídeo e monta a página. 208 usos no almoço de 22/12; 24 sorteados, 24 verdadeiros (dossiê §3.6) |
 
-As três do meio são o motivo de a direção ser esta: **o sistema acerta o trecho, e quem erra é a leitura apressada.**
+O corte que acerta, o atraso que se explica e a mesa que bate são o motivo de a direção ser esta: **o sistema acerta o trecho, e quem erra é a leitura
+apressada.**
 
 ## 3. Como funciona para desconto e cortesia
 
@@ -76,10 +78,13 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 2. Números de mesa fora do mapa do salão (100 a 130, 170, 180 e 14, 22, 23, 61): o que são.
 3. Mesas da varanda à noite: a imagem é escura; não foi testada mesa por mesa.
 4. O corte de reclamação, de ponta a ponta, em um caso real.
+5. **A hora de saída do pedido some.** Medido em 23/12: nos 200 pedidos já fechados de 22/12, o DeliveryOS não guarda mais a hora em que saíram; ela só existe
+   enquanto o pedido está aberto. Consequência dupla: reclamação do dia seguinte não tem o minuto para buscar, e o teste grande de saídas só dá para fazer
+   lendo durante o jantar. É a melhor razão para o registro cortar o vídeo **na hora**.
 
 ## 7. Risco
 
-- **Ler divergência como culpa.** É o risco maior. Nos testes, 2 de 3 divergências eram inocentes.
+- **Ler divergência como culpa.** É o risco maior. Nos testes apareceram 2 divergências, e as duas eram inocentes.
 - **Privacidade.** Cliente e colaborador aparecem. Trecho fica só no computador da loja e tem prazo para sumir; a equipe
   precisa saber que existe câmera e para quê. Antes de usar imagem em advertência, conferir com quem cuida do trabalhista.
 - **Dependência de um PC antigo.** O Lucas-PC tem 4 GB e já caiu sozinho. O motor retoma de onde parou, mas não corta
@@ -92,7 +97,8 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 quantos fecham, quantos não, quantos dos que não fecham tinham explicação. Custo zero, nada tocado no caixa.
 Só se valer a pena, aí sim: pedir autorização para o leitor do DeliveryOS ler os descontos do sistema do caixa (somente leitura).
 
-Em paralelo, na mesma noite: as saídas de um jantar inteiro, para medir o acerto do corte com mais de 60 casos.
+Em paralelo: guardar a hora de saída antes de o pedido fechar (mudança pequena no DeliveryOS, a propor em separado) e, com ela, medir as saídas de um jantar
+inteiro, com mais de 60 casos.
 
 ## 9. O que não fazer agora
 

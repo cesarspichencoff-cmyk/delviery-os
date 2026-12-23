@@ -24,7 +24,7 @@ public static class Porta {
  [DllImport(D,CallingConvention=S)] static extern int PLAY_ReleasePort(int p);
  static List<int[]> med=new List<int[]>(); static int k=0; static int[] F,P; static int N;
  static int Media(IntPtr b,int w,int x,int y0,int y1){ int a=0,c=0; for(int y=y0;y<y1;y+=3){ a+=Marshal.ReadByte(b,y*w+x); c++; } return c==0?0:a/c; }
- // cor da parede (x10): 10-19 no infravermelho, 50-60 com as duas lampadas, 130-145 so com a da frente (medido em 22/12). Diz qual luz esta valendo.
+ // cor da parede (x10): 10-19 no infravermelho, 45-90 com as duas lampadas, 120-155 so com a da frente; fora dessas faixas a lampada esta trocando naquele instante (medido em 22 e 23/12). Diz qual luz esta valendo.
  static int Cor(IntPtr b,int w,int h){ int a=0,c=0; for(int pl=0;pl<2;pl++){ int o=w*h+pl*(w/2)*(h/2); for(int y=h*P[2]/2000;y<h*P[3]/2000;y+=4) for(int x=w*P[0]/2000;x<w*P[1]/2000;x+=2){ a+=Math.Abs(Marshal.ReadByte(b,o+y*(w/2)+x)-128); c++; } } return c==0?0:10*a/c; }
  static void On(int port, IntPtr buf, int size, IntPtr info, IntPtr user, int r){ try { FI f=(FI)Marshal.PtrToStructure(info,typeof(FI)); if(f.w<320||f.h<180||size<f.w*f.h*3/2) return; k++;
    int[] v=new int[N+2]; v[N+1]=Cor(buf,f.w,f.h); for(int i=0;i<=N;i++){ int x0=i<N?f.w*(F[0]+4*i)/1000:f.w*P[0]/1000, x1=i<N?f.w*(F[0]+4*i+4)/1000:f.w*P[1]/1000, a=0,c=0; int[] q=i<N?F:P; for(int x=x0;x<x1;x+=2){ a+=Media(buf,f.w,x,f.h*q[2]/1000,f.h*q[3]/1000); c++; } v[i]=a/Math.Max(1,c); } med.Add(v); } catch(Exception e){ Console.WriteLine("cb "+e.Message); } }
@@ -35,16 +35,17 @@ public static class Porta {
  static double Med(List<double> a){ double[] b=a.ToArray(); Array.Sort(b); return b[b.Length/2]; }
  static double[] Raz(int[] v){ double p=Math.Max(1,v[6]); return new double[]{v[1]/p,v[2]/p,v[3]/p,v[4]/p,v[6]}; }
  static int Luz(int[] v){ return v.Length<8?0:v[7]<30?1:v[7]>=95?2:0; }
+ static bool Trocando(int[] v){ if(v.Length<8) return false; int c=v[7]; return (c>=20&&c<40)||(c>=95&&c<120)||c>=160; }
  static bool Igual(double[] a,double[] b){ return Math.Abs(a[0]-b[0])<0.03&&Math.Abs(a[1]-b[1])<0.03&&Math.Abs(a[4]/b[4]-1)<0.05; }
  static void Troca(int st,List<double[]> l){ Bs[st]=new List<double>[5]; for(int i=0;i<5;i++){ Bs[st][i]=new List<double>(); foreach(double[] x in l) Bs[st][i].Add(x[i]); } }
  // Primeira referencia de uma luz: 8 quadros iguais (porta parada). Passe aqui TODOS os quadros do bloco antes de decidir o primeiro: a luz pode mudar bem na hora em que alguem abre a porta.
  public static void Nasce(int[] v){ int st=Luz(v); if(Bs[st]!=null) return; if(Ini[st]==null) Ini[st]=new List<double[]>(); List<double[]> l=Ini[st]; double[] q=Raz(v); if(v[6]<60||(l.Count>0&&!Igual(l[0],q))) l.Clear(); if(v[6]>=60) l.Add(q); if(l.Count>=8) Troca(st,l); }
  public static string Olha(int[] v,int seg){ double[] q=Raz(v); int st=Luz(v); if(st!=uS){ if(uS>=0) uL=seg; uS=st; Fo.Clear(); } if(Bs[st]==null) return ""; List<double>[] B=Bs[st];
   string m=""; if(v[6]<60) m="L"; else { double[] k=new double[5]; for(int i=0;i<5;i++) k[i]=q[i]/Med(B[i]); double mi=Math.Min(k[1],Math.Min(k[2],k[3]));
-    if(Math.Abs(k[4]-1)>0.12||mi>1.10) m="L"; else if(k[0]>=1.10&&mi<0.85) m="F"; else if(k[0]>=1.22||(k[0]>=1.18&&k[1]>=1.09)) m="S"; else if(Math.Min(k[0],k[1])<=0.62) m="E"; else if(k[0]<0.72||mi<0.80) m="M"; }
+    double cl=Math.Abs(k[4]-1); if(k[0]>=1.10&&mi<0.75&&cl<=0.25) m="F"; else if(cl>0.12||mi>1.10) m="L"; else if(k[0]>=1.10&&mi<0.85) m="F"; else if(k[0]>=1.22||(k[0]>=1.18&&k[1]>=1.09)) m="S"; else if(Math.Min(k[0],k[1])<=0.62) m="E"; else if(k[0]<0.72||mi<0.80) m="M"; if((m=="S"||m=="M")&&Trocando(v)) m="L"; } // lampada trocando agora: so vale sinal forte
   if(m=="L") uL=seg; if(m=="M"&&seg-uL>=0&&seg-uL<=12) m="L";
   if(m==""){ for(int i=0;i<5;i++){ B[i].Add(q[i]); if(B[i].Count>150) B[i].RemoveAt(0); } Fo.Clear(); return m; }
-  if(v[6]<60||(Fo.Count>0&&!Igual(Fo[0],q))) Fo.Clear(); if(v[6]>=60) Fo.Add(q); if(Fo.Count>=30){ Troca(st,Fo); Fo.Clear(); } return m; } // 1 min parada num ponto novo: e o novo normal
+  if(v[6]<60||(Fo.Count>0&&!Igual(Fo[0],q))) Fo.Clear(); if(v[6]>=60) Fo.Add(q); if(Fo.Count>=(m=="E"||m=="F"?300:30)){ Troca(st,Fo); Fo.Clear(); } return m; } // 1 min parada num ponto novo: e o novo normal. Aberta de verdade (E ou F) precisa de 10 min: alguem segurando a porta nao e porta fechada (23/12 08:11)
  public static string Run(string dll,string davs,int desvio,int lim,string fr,string pa,bool tudo){ F=Array.ConvertAll(fr.Split(','),int.Parse); P=Array.ConvertAll(pa.Split(','),int.Parse); N=(F[1]-F[0])/4; if(LoadLibraryEx(dll,IntPtr.Zero,8)==IntPtr.Zero) return "dll erro "+Marshal.GetLastWin32Error(); StringBuilder o=new StringBuilder();
   foreach(string dav in davs.Split(';')){ string n0=Path.GetFileNameWithoutExtension(dav); if(!File.Exists(dav)){ o.AppendLine(n0+";nao existe"); continue; } med=new List<int[]>(); k=0; byte[] b=File.ReadAllBytes(dav); List<int[]> use=new List<int[]>(); int q=0;
    while(q+24<b.Length){ if(!(b[q]==68&&b[q+1]==72&&b[q+2]==65&&b[q+3]==86)){q++;continue;} int n=BitConverter.ToInt32(b,q+12); if(n<32||q+n>b.Length){q++;continue;} if(b[q+4]==0xfd){ int t=BitConverter.ToInt32(b,q+16); use.Add(new int[]{q,n,((t>>12)&31)*3600+((t>>6)&63)*60+(t&63)}); } q+=n; }

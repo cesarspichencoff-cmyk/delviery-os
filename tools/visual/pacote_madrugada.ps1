@@ -8,8 +8,8 @@ function Aplica($ip,$o,$nome){ $o | ConvertTo-Json | Out-File "$T\$nome.json" -E
 # canal = resolucao, quadros/s, kbps da gravacao. Tabela comum, nunca [ordered]: com numero, a [ordered] devolve pela POSICAO e troca os valores entre as cameras (aconteceu em 23/12, desfeito em 2 min)
 $A=@{1='1280x720',15,768;2='1280x720',15,768;3='1280x720',15,768;4='1920x1080',15,1536;6='1280x720',15,768;7='1920x1080',15,1536}
 $B=@{2='1920x1080',7,512;3='1280x720',12,512;4='1280x720',12,512;5='1920x1080',12,1024;6='1920x1080',12,1536;7='1920x1080',12,1536;8='1920x1080',12,1536;9='1920x1080',12,1536;10='1920x1080',15,2048;11='1920x1080',12,1536;12='1920x1080',12,1024;13='1920x1080',12,1536;14='1920x1080',12,1536;16='1920x1080',12,1536}
-function Qual($m){ $o=[ordered]@{}; foreach($c in ($m.Keys | sort)){ $v=$m[$c]; if($v.Count -ne 3){ throw "canal $c sem valores" }; $k="Encode[$($c-1)].MainFormat[0].Video"; $w,$h=$v[0].Split('x')
-   $o["$k.resolution"]=$v[0]; $o["$k.FPS"]="$($v[1])"; $o["$k.GOP"]="$(2*$v[1])"; $o["$k.BitRate"]="$($v[2])"; if($Taxa -eq 'VBR'){ $o["$k.BitRateControl"]='VBR'; $o["$k.Quality"]='6' }
+function Qual($m){ $o=[ordered]@{}; foreach($c in ($m.Keys | sort)){ $v=$m[$c]; if($v.Count -ne 3){ throw "canal $c sem valores" }; foreach($f in 0,1,2){ $k="Encode[$($c-1)].MainFormat[$f].Video" # 0 = gravacao continua, 1 = por movimento (madrugada e tarde), 2 = por alarme. Em 23/12 so o 0 foi trocado e a madrugada ficou com a imagem antiga
+     $o["$k.resolution"]=$v[0]; $o["$k.FPS"]="$($v[1])"; $o["$k.GOP"]="$(2*$v[1])"; $o["$k.BitRate"]="$($v[2])"; if($Taxa -eq 'VBR'){ $o["$k.BitRateControl"]='VBR'; $o["$k.Quality"]='6' } }
    if($c -eq 10){ continue } # caixa: a imagem do mosaico fica como estava
    # imagem do mosaico: 7 quadros/s e 192 kbps. Medido em 23/12 (SIM Next, % da maquina): antes 38,5 | 10x384 = 52 | 10x160 = 45 | 7x192 = 37,6
    $e="Encode[$($c-1)].ExtraFormat[0].Video"; $o["$e.FPS"]='7'; $o["$e.GOP"]='14'; $o["$e.BitRate"]='192' }; $o }
