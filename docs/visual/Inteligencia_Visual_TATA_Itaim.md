@@ -719,7 +719,7 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 | Vigia `guarda_dvr.js` (B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; só registra, sem aviso no celular |
 | Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **marcado** para depois do fechamento |
 
-- **[FATO]** No B, `SmartMotionHuman` chegou de 9 câmeras em menos de 1 min; o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 16).
+- **[FATO]** No B, `SmartMotionHuman` chegou de 8 câmeras em ~5 min (4, 6, 10, 11, 12, 13, 14, 16); o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 14, 16).
 - **[FATO]** No A, 100 s de escuta com movimento e **nenhuma** pessoa. **[HIPÓTESE]** precisa reiniciar (há reinício semanal às 02:00) ou é limite do firmware
   de 2023. Firmware não será atualizado sem autorização.
 - **[FATO]** Testados e **desfeitos** no canal 2: taxa variável (1867 → 2053 kbps) e compressão inteligente (2034 kbps): nenhum ganho nessa cena.
