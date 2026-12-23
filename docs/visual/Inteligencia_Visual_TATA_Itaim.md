@@ -387,6 +387,8 @@ nada se mexe nos 3 quadros seguintes, reaprende como é a porta fechada naquela 
 **Limites, para ninguém ler demais**
 - Não diz **quem** é nem se está de japona. Quem olha a tira e decide é uma pessoa.
 - Entrada ou saída é palpite pelo movimento da folha. Quem puxa a porta para fora para entrar aparece como "saiu?" (visto em 23/12 07:57:10). A tira mostra a verdade.
+- Quem está **dentro** e puxa a porta faz o mesmo movimento de quem entra. Em 23/12 às 14:18 a porta ficou entreaberta 46 s, ninguém passou e a legenda disse "entrou".
+- Uma saída com a folha um pouco menos clara que o limite pode sair como "entrou?" (23/12 14:20: a folha estava 1% abaixo). O registro e a tira existem; só a legenda erra.
 - **Porta segurada aberta** vira um registro só, com o tempo ("porta aberta por 7 min", 23/12 08:11). Quem passa por ela enquanto está aberta não ganha registro próprio;
   o vídeo guardado vai até 4 min. Acima de 10 min aberta, a regra passa a achar que aquilo é o normal e volta a acertar uns minutos depois de ela fechar.
 - Duas pessoas que passam juntas contam uma vez. Passagem de menos de 2 s entre dois quadros pode escapar.

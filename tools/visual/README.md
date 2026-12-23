@@ -186,6 +186,7 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia, 5 momentos por passagem. `-Medidas x.txt -Dia d -SoLista` testa a regra em medidas já feitas, sem baixar nada | `clipes\peixaria\` (7 dias), `evidencias\peixaria_aberturas.csv` |
 | `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
 | `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
+| `teste_regra_porta.js` | cópia da regra da porta para testar em segundos: compara com a lista de referência e simula os blocos de 2 min ao vivo. Amostras (só números) em `provas\amostras_porta`: manhã, almoço e noite de 22/12, dia 23/12 | console |
 | `registro_dvr.js` | lê o registro interno do DVR (reinícios, energia, disco) entre duas horas, só leitura, por `DVR_U`/`DVR_P`; precisa de administrador e não imprime usuário, endereço nem senha | console |
 | `limpa_testes.ps1` | apaga só os arquivos de teste de `tmp\` e separa os clipes antigos da porta errada | — |
 | `criar_aviso.ps1` | cria o código do aviso (cifrado, mostrado uma vez) e a tarefa do Windows que religa os vigias a cada 10 min | `segredo\aviso.xml` |
@@ -206,7 +207,8 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
   porta fechada e nada se mexe em 3 quadros, ele aprende de novo. Resta um caso: a luz trocar nos 2 últimos quadros do bloco de 2 min. Medido com as medidas de 23/12 em 60 começos de
   bloco diferentes, sobram 4 falsas no total (uma a cada ~15 dias). Tentei fechar e a emenda perdia entradas de verdade; ficou assim de propósito.
 - Sorteio limpo não prova zero erro. Olhe também os registros estranhos: longos, no escuro, com sinal fraco (`M` e `S` sem `E` nem `F`).
-- Para testar regra em segundos neste PC: copie a regra para um `.js`, confirme que ela dá a lista do vigia ao vivo (236 de 236), mexa na cópia, e só então passe para o C# e compare de novo.
+- Para testar regra em segundos neste PC: `teste_regra_porta.js` deu a mesma lista do vigia ao vivo (236 de 236 em 23/12). Mexa nele, compare nas quatro amostras, e só então passe para o C#.
+- Refazer um período passado com `-De/-Ate` usa a referência de luz de **agora**: a hora de início pode mudar 1 s e nascer um registro repetido. Confira os vizinhos e apague o repetido.
 - PowerShell não separa vírgulas de lista com `-File`; use `powershell -Command "& 'x.ps1' -Horas a,b"`.
 - O registro do DVR marca `0x01` quando a energia caiu e `0x00` no reinício programado (os dois reiniciam quinta às 02:00). Fim de gravação às 15:00 e 23:00 é horário, não queda.
 - O gravador tem **três** qualidades por câmera: `MainFormat[0]` contínua, `[1]` por movimento, `[2]` por alarme. Trocar só a primeira deixa a madrugada com a imagem antiga.
