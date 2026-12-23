@@ -3,8 +3,13 @@
 Cópia fiel dos scripts rodados no Lucas-PC em `C:\TATA_Visual\scripts\` em 20/12/2026.
 Dossiê: `docs/visual/Inteligencia_Visual_TATA_Itaim.md`.
 
-Regras: nenhum script loga no DVR, guarda senha, salva imagem ou envia dado para fora da máquina.
-Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1` e `set_compat.ps1` (todos com registro e rollback).
+> **O que está vivo hoje (23/12):** a **Rodada 11**, no fim deste arquivo. As rodadas 4 a 9, que liam a tela do SIM Next, foram
+> **aposentadas**: leem célula fixa do mosaico e, quando alguém troca as câmeras de lugar, medem a câmera errada (aconteceu em 22/12).
+
+Regras: nenhum script guarda senha nem manda imagem para fora da máquina. Acesso aos DVRs só pelo usuário comum `visualiza`, lido do cofre cifrado do
+Windows; administrador, só na sessão em que César autoriza e nunca em arquivo. A única coisa que sai da loja é o **texto** do aviso "pessoa com a loja vazia".
+Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1`, `set_compat.ps1`, `set_pin.ps1`, `ajustar_dvr.js` e
+`pacote_madrugada.ps1` (todos com registro e rollback).
 `fechar_simnext.ps1` e `login_simnext.ps1` digitam a senha do SIM Next, que vem **só** da variável de ambiente `SIMNEXT_SAIDA` do processo,
 e só depois de confirmar que o foco está no campo de senha do próprio SIM Next. Ela nunca é escrita em arquivo ou log.
 
@@ -165,3 +170,29 @@ mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de ja
 - `ajustar_dvr.js`: muda configuração do DVR com lista fechada de tabelas, volta gravada e releitura; `desfazer <arquivo>` reverte.
   `pacote_madrugada.ps1`: qualidade, nomes e relógio, com a loja vazia. `criar_visualiza.ps1`: usuário comum com senha aleatória no cofre DPAPI.
   `guarda_dvr.js`/`.ps1`: vigia por eventos do DVR, sem tela nem imagem; saída em `evidencias\guarda_*.csv` e `guarda_alertas.txt`.
+
+### Rodada 11 — vídeo direto do gravador, pela hora e pelo lugar (22/12 21:00 → 23/12)
+Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário comum do cofre. Vídeo e imagem ficam só no Lucas-PC.
+
+| script | faz | escreve |
+|---|---|---|
+| `clipe_dvr.js` / `.ps1` | baixa um trecho pela **hora real**: mede o relógio do DVR na hora e corrige; para em 1 login recusado. 75 s em 1080p = 19,5 MB em 2,1 s | o `.dav` pedido |
+| `relogio_dvr.json` | até que hora real cada DVR gravou com o relógio errado (acerto em 23/12 02:42:17). O `clipe_dvr.js` escolhe sozinho | — |
+| `folha_dav.ps1` | tira de conferência de um ou mais `.dav`: só os quadros-chave (1 a cada 2 s), com a hora real escrita | `.jpg` pedido |
+| `quadros_dav.ps1` | o mesmo com quadros maiores; `-Ini`/`-Fim` no relógio do DVR | `.jpg` |
+| `mesas_cameras.json` | mesa → câmera e recorte (32 mesas da planta). **Falta a equipe confirmar.** A câmera 6 grava espelhada | — |
+| `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora. Aceita lista | `provas\*.jpg` |
+| `porta_dav.ps1` | mede a porta da peixaria em cada quadro-chave (só números) e decide: abriu para fora (sai), fresta (entra), mexeu | console |
+| `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia | `clipes\peixaria\`, `evidencias\peixaria_aberturas.csv` |
+| `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
+| `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
+| `criar_aviso.ps1` | cria o código do aviso (cifrado, mostrado uma vez) e a tarefa do Windows que religa os vigias a cada 10 min | `segredo\aviso.xml` |
+| `pacote_madrugada.ps1` | qualidade, nomes e relógio dos DVRs, com a loja vazia; `-Passo plano` mostra tudo sem gravar | `backup_inicial\volta_*.json` |
+
+**Cada vigia tem uma trava** (porta local 47811 geral, 47812 peixaria): a segunda cópia sai sozinha. Os dois sobem pela tarefa "TATA Visual vigia".
+
+**Lições**
+- Cada PowerShell novo custa segundos neste PC (antivírus e módulo bancário inspecionam tudo). Chame script de dentro do mesmo processo (`& x.ps1`).
+- Tabela `[ordered]` indexada por número devolve pela **posição**, não pela chave. Trocou valores entre câmeras em 23/12; use tabela comum.
+- "resposta 400" do DVR ao pedir vídeo = não há gravação = ninguém se mexeu. É normal de madrugada e à tarde.
+- Limite fixo de brilho para a porta erra quando a luz muda. A porta é comparada com ela mesma nos minutos anteriores, uma referência para cada luz.

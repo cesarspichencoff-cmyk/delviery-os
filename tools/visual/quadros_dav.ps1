@@ -18,6 +18,7 @@ public static class Dav {
  [DllImport(D,CallingConvention=S)] static extern int PLAY_OpenStream(int p,IntPtr h,uint n,uint pool);
  [DllImport(D,CallingConvention=S)] static extern int PLAY_SetDecCallBackEx(int p,CB cb,IntPtr u);
  [DllImport(D,CallingConvention=S)] static extern int PLAY_Play(int p,IntPtr w);
+ [DllImport(D,CallingConvention=S)] static extern int PLAY_SetPlaySpeed(int p,float v);
  [DllImport(D,CallingConvention=S)] static extern int PLAY_InputData(int p,byte[] b,uint n);
  [DllImport(D,CallingConvention=S)] static extern int PLAY_Stop(int p);
  [DllImport(D,CallingConvention=S)] static extern int PLAY_CloseStream(int p);
@@ -46,7 +47,7 @@ public static class Dav {
   Dictionary<int,int> idx=new Dictionary<int,int>(); int want=0;
   foreach(int[] f in use){ int v; idx.TryGetValue(f[3],out v); idx[f[3]]=v+1; int n=per[f[3]]; bool q=f[3]>=ini&&f[3]<ini+seg&&(n<=fps||(v*fps/n)!=((v-1)*fps/n)||v==0); keep.Add(q); if(q)want++; }
   int p=0; PLAY_GetFreePort(ref p); PLAY_SetStreamOpenMode(p,1); if(PLAY_OpenStream(p,IntPtr.Zero,0,8*1024*1024)==0) return "open "+PLAY_GetLastError(p);
-  CB cb=On; PLAY_SetDecCallBackEx(p,cb,IntPtr.Zero); if(PLAY_Play(p,IntPtr.Zero)==0) return "play "+PLAY_GetLastError(p);
+  CB cb=On; PLAY_SetDecCallBackEx(p,cb,IntPtr.Zero); if(PLAY_Play(p,IntPtr.Zero)==0) return "play "+PLAY_GetLastError(p); PLAY_SetPlaySpeed(p,64f);
   DateTime fim=DateTime.Now.AddSeconds(100);
   foreach(int[] f in use){ byte[] x=new byte[f[1]]; Buffer.BlockCopy(b,f[0],x,0,f[1]); while(PLAY_InputData(p,x,(uint)x.Length)==0&&DateTime.Now<fim) Thread.Sleep(15); }
   int old=-1; DateTime mu=DateTime.Now; while(outp.Count<want&&DateTime.Now<fim){ if(k!=old){old=k;mu=DateTime.Now;} if((DateTime.Now-mu).TotalSeconds>6)break; Thread.Sleep(60); }

@@ -1,6 +1,6 @@
 # Inteligência Visual — TATÁ Sushi Itaim
 
-> Dossiê da missão de 20/12/2026 (domingo, durante o almoço). Executado remotamente no Lucas-PC.
+> Dossiê da missão, de 20 a 23/12/2026. Executado remotamente no Lucas-PC. **Estado atual: §0 e §12.**
 > Tudo aqui é marcado com a classe de verdade: **[FATO]** medido/lido nesta sessão, com fonte ·
 > **[INFERÊNCIA]** dedução a partir de fatos · **[HIPÓTESE]** ainda não testada · **[UNKNOWN]** não
 > observado. Dado ausente não é preenchido. Matriz por canal: [`matriz_cameras.csv`](matriz_cameras.csv).
@@ -9,33 +9,21 @@
 
 ---
 
-## 0. Veredito em uma tela
+## 0. Veredito em uma tela (23/12/2026)
 
-1. **O problema real de vídeo não era qualidade nem CPU: era o DVR-B (192.168.0.60) caindo.** 15 dos 21
-   tiles do mosaico vêm dele, e ele oscilava entre "todos ao vivo" e "nenhum ao vivo" — 84 falhas de
-   abertura de vídeo só na manhã de 20/12 (1.640 erros em 7 dias contra 83 do DVR-A). A rede está
-   perfeita (0% de perda, <1 ms). O erro é de **sessão do SDK** (código 85 = `NET_ERROR_GETCFG_SESSION`).
-2. **A troca de decodificação por software → hardware foi aplicada e homologada parcialmente**: sem erro,
-   vídeo vivo nos 21 tiles, fluidez provavelmente melhor (9 → 16–23 regiões vivas, amostra pequena); ganho de CPU **nenhum mensurável** (42,3% → 41,6%), porque o custo dominante do SIM
-   Next nesta máquina é fixo (interface/renderização), não decodificação.
-3. **O Lucas-PC está saturado por coisas que não são o CFTV** (CPU média 80%, ~340 MB livres de 4 GB):
-   app de desktop do Claude aberto, Chrome, Edge, módulos bancários. Isso é ação de 1 minuto, com dono humano.
-4. **A inteligência visual que vale construir não é "IA olhando câmera".** É **recuperação de custódia**:
-   dado um pedido e um horário que o DeliveryOS já conhece, devolver os trechos de vídeo certos dos DVRs —
-   a dor que aparece há 4 anos no WhatsApp ("Agora terei que olhar as câmeras para ver quem pegou").
-   Isso funciona **hoje**, sem câmera nova, sem GPU, sem modelo, usando o arquivo e a busca nativa dos DVRs.
-5. **Os relógios não batem** (medido contra a.ntp.br, 20/12 13:11): DVR-A **+9 s**, DVR-B **+3 min 27 s**,
-   ambos em hora manual, sem NTP. O Lucas-PC estava 39 s atrasado e nunca tinha sincronizado — corrigido.
-   Sem isso, qualquer busca de vídeo pelo horário de um pedido erra o momento no DVR-B. A correção por
-   DVR já está embutida na função de custódia (`src/visual/custodia.ts`).
-6. **Bloqueio honesto:** a leitura autenticada dos DVRs (modelo/firmware exatos, codec, bitrate, HD,
-   retenção, regras de IA ativas, nomes reais dos canais) **não foi feita** — a busca pela credencial já
-   resolvida de RTSP foi recusada pela política desta sessão. Tudo que depende disso está marcado UNKNOWN.
-7. **Teste em curso desde 20/12 18:35 — "Modo de compatibilidade" ligado só no cadastro do DVR-B** (A4,
-   autorizado por César, com backup e rollback). O mosaico voltou inteiro às 18:39:05 (21/21 tiles) e não
-   houve nenhum erro 85 até 18:41. **Ainda não é resultado:** o DVR-B caía 1–6 vezes por dia, então só 24 h
-   de monitor dizem se a compatibilidade resolveu. Critério para dar como resolvido: em 24 h, zero quedas
-   ou no máximo 1, contra 7 em 20/12 até 16h.
+1. **O sistema visual já trabalha sozinho, sem tela e sem ninguém olhando.** Ele lê os dois gravadores direto, por usuário comum que só vê. Continua
+   funcionando com o monitor desligado e com o SIM Next fechado.
+2. **O que está pronto e medido:** aviso no celular de pessoa com a loja vazia (zero alarme falso em 2 h 14 min contra ~1.870 disparos do movimento
+   comum, §4) · registro em vídeo de quem usa a porta da peixaria (§3.6) · vídeo de qualquer hora e lugar em segundos (§7.1).
+3. **As câmeras pararam de cair:** foram 9 quedas do DVR-B só em 20/12 e **nenhuma** desde as 21:04 daquele dia (54 h medidas). O que mudou foi fixar o
+   mosaico na imagem leve; a causa provável, não provada, era o pedido da imagem pesada ao ampliar (§3.5.1).
+4. **Os relógios estão certos** desde 23/12 02:42. O do DVR-B andava 3 min 28 s adiantado: qualquer busca pela hora errava o momento.
+5. **A direção que vale construir é uma só: registro com prova** ([`Registro_Com_Prova.md`](Registro_Com_Prova.md)). Desconto, cortesia, saída de pedido
+   e reclamação chamam os seus ~20 segundos de vídeo antes de o gravador apagar. Ninguém assiste; só abre o que não fecha.
+6. **O que falta não é tecnologia.** Para os descontos, falta a lista de um dia. Para conteúdo de sacola, falta uma câmera de cima da bancada.
+7. **O que este sistema não faz, por decisão:** reconhecer rosto, dar nota a pessoas, avisar o tempo todo, acusar.
+
+*Veredito de 20/12, já superado, no histórico do Git (commit b14f9e8 e anteriores).*
 
 ---
 
@@ -74,6 +62,8 @@
 | Usuários do SIM Next | `admin` e `caixa` | [FATO] (senhas não lidas) |
 
 ### 1.3 DVRs
+> Leitura completa, feita em 22/12 com autorização: §9.1.3. Configuração atual: §9.1.5 e [`matriz_cameras.csv`](matriz_cameras.csv).
+
 | | DVR-A | DVR-B |
 |---|---|---|
 | IP | 192.168.0.52 | 192.168.0.60 |
@@ -348,6 +338,9 @@ resumo: `ver_sentido.js`).
   de pico sem queda.
 - **[FATO, 21/12 23:35] Critério de A5 atingido para um dia:** 2.850 amostras desde 21:28 de 20/12 (≈26 h,
   incluindo almoço e jantar de 21/12) com o DVR-B 15/15 sem nenhuma queda; errorLog sem queda após 20/12 21:04.
+- **[FATO, 23/12 03:18] Segundo dia, mesmo resultado:** errorLog com 19 quedas frias do DVR-B desde 08/12, **9 delas em 20/12** e nenhuma depois das 21:04
+  (54 h, dois almoços e dois jantares). As mudanças de estado de 22/12 entre 16:33 e 19:22 foram reinícios do SIM Next feitos por mim (mosaico cinza),
+  não queda do DVR.
 - **Custo assumido:** câmera do DVR-B ampliada no Lucas-PC mostra 704×480. Para ver detalhe, usar a
   reprodução do DVR ou o app no celular — o Lucas-PC não aguenta 1080p de 15 câmeras de qualquer jeito.
 
@@ -430,20 +423,25 @@ resumo: `ver_sentido.js`).
 
 ## 4. IA nativa disponível (e o que de fato está homologado)
 
+Estado em 23/12/2026, lido nos dois DVRs.
+
 | função (MHDX 3116-C) | capacidade oficial | ativa hoje? | homologada? |
 |---|---|---|---|
-| Detecção de movimento / perda de vídeo / mascaramento | todos os canais | UNKNOWN | não |
-| Detecção Inteligente pessoa/veículo (SMD) | 16 canais analógicos HD | UNKNOWN | não |
-| Inteligência de Vídeo: linha virtual / cerca virtual | **4 canais**, 10 regras cada | UNKNOWN | não |
-| Busca inteligente pessoa/veículo na gravação | sim | UNKNOWN | não |
-| POS/PDV (sobreposição de texto do caixa no vídeo + "Pesquisa POS") | 16 canais | UNKNOWN | não |
-| Eventos no SIM Next (alarmes/ações) | suportado | **nenhum configurado** [FATO] | — |
+| **Detecção de pessoa (SMD)** | 16 canais analógicos HD | **sim, em 18 câmeras** (A 1,2,3,4,6,7; B 3–6, 8–14, 16) | **por amostra, só na B16** (abaixo) |
+| Detecção de movimento comum | todos os canais | sim, em todos | não serve de alarme: dispara sozinha a noite toda |
+| Câmera tampada, sem sinal, falha de HD | todos | sim, só no registro | "tampada" **reprovada** para aviso: com a luz apagada, a varanda B3 marcou 41 vezes na noite |
+| Linha virtual / cerca virtual | **4 canais**, 10 regras cada | não: os 6 canais consultados só declaram `SmartMotion` | não disponível nessas câmeras [FATO parcial, §9.1.4] |
+| Busca de pessoa na gravação | sim | sim (índice próprio do DVR) | não medida |
+| POS/PDV (texto do caixa sobre o vídeo) | 16 canais | não | não; o registro com prova faz o mesmo cruzamento sem tocar no caixa |
 
-**Nada de IA nativa foi homologado nesta sessão.** Homologar exige ler/escrever a configuração dos DVRs
-(credencial) e observação física (alguém passando na linha às 15h, por exemplo). Ativar sem calibrar
-seria o "grita lobo" da Lei 12.
+**Homologação da detecção de pessoa [FATO, 22→23/12]** (`regra_vazia.js` usa só ela):
+- **Acerto:** na porta da peixaria, das 14 passagens vistas no vídeo entre 21:31 e 23:25, a detecção marcou "pessoa" em **13** (margem de 6 s).
+  Num instante qualquer do mesmo período ela estaria marcada 49% do tempo, então o acerto é real. Amostra pequena: com 13 em 14 só se garante ~66%.
+- **Falso alarme:** com a loja vazia, das 00:57 às 03:11, **zero** "pessoa" nas 18 câmeras. No mesmo intervalo o movimento comum disparou **~1.870 vezes**.
+  É a razão de o aviso usar pessoa e nunca movimento.
+- **Não medido:** acerto nas outras 17 câmeras; noite com faxina, entrega cedo ou gente parada.
 
-**A combinação recomendada para o TATÁ (a testar, não aplicada):**
+**A combinação pensada em 20/12 (o primeiro item foi aplicado; os outros dois não):**
 - **SMD pessoa em todos os canais úteis** — é o "índice de presença" gratuito: o DVR marca quando há
   gente em cada câmera, sem custar nada ao Lucas-PC.
 - **Os 4 slots de IVS por DVR** gastos só onde uma **passagem** significa um evento de processo:
@@ -456,7 +454,7 @@ seria o "grita lobo" da Lei 12.
 
 ## 5. Matriz de capacidade visual por câmera
 
-A matriz completa (32 canais) está em [`matriz_cameras.csv`](matriz_cameras.csv). O que se pode afirmar
+A matriz completa foi refeita em 23/12 com o que foi lido e visto (20 câmeras em uso) e está em [`matriz_cameras.csv`](matriz_cameras.csv). O que se pode afirmar
 com responsabilidade hoje, por classe de câmera, sem ter visto o conteúdo:
 
 | capacidade | tile do mosaico (275×123) | stream extra D1 | stream principal 720p | principal 1080p |
@@ -475,11 +473,12 @@ IEC 62676-4 (DORI): detecção 25 px/m · observação 63 px/m · reconhecimento
 bandeja**, a régua equivalente é muito acima de 250 px/m no plano da bancada — é por isso que nenhuma
 câmera atual (1080p em ângulo aberto) chega lá, e por isso nada da Geração 2 deve ser construído sobre elas.
 
-**Diagnóstico de limitação (por tipo):**
-- *Hardware:* sensores 720p/1080p analógicos HD; extra limitado a D1 15 FPS; 1080p em 16 canais limitado a 15 FPS.
-- *Instalação/ângulo:* UNKNOWN por canal — é o que mais decide; exige o mapa câmera→local (§12, pendência P1).
-- *Configuração:* decodificação do SIM Next (corrigida); estado do DVR-B (em observação); IA nativa possivelmente desligada (UNKNOWN).
-- *Iluminação:* UNKNOWN (luminância média dos tiles entre 58 e 210 em 0–255 às 12:41 — dia; noite não medida).
+**Diagnóstico de limitação (por tipo), 23/12:**
+- *Hardware:* imagem do mosaico limitada a 704×480; 1080p com 16 canais limitado a 15 quadros/s; HD de 2 TB no DVR-B guarda ~9 dias (§9.1.5).
+- *Instalação/ângulo:* é o que mais limita. B2 só vê planta; B3 e B8 olham através ou perto de vidro; B6 grava espelhada e em preto e branco; não há
+  câmera dentro da peixaria nem de cima da bancada de fechamento; nenhuma vê os próprios DVRs.
+- *Configuração:* resolvida em 22–23/12 (detecção de pessoa, qualidade, nomes, relógio). Não há mais ganho grande escondido em menu.
+- *Iluminação:* B3 e B4 ficam escuras à noite; o corredor da peixaria (B16) acende por presença e passa por três luzes diferentes.
 
 ---
 
@@ -551,6 +550,11 @@ e aviso (não inventa canal); fuso do playback ainda não validado ⇒ aviso sem
 Prova: `demo/custodia_demo.ts` (pedidos **sintéticos**, desvios **reais**), 12 verificações, por exemplo
 "pronto 12:30:00 real → DVR-B busca a partir de 12:32:27". Não está ligada a nada: não acessa DVR, não
 guarda credencial, não vê imagem. Ligar exige o mapa de câmeras e aprovação.
+
+**[FATO, 22→23/12] A parte que faltava existe:** `clipe_dvr.js` busca o trecho no DVR pela hora real, com o usuário comum. 75 s em 1080p = 19,5 MB em 2,1 s.
+Prova com pedidos de verdade, portão B11, noite de 22/12 (sem código, nome ou telefone aqui): 11 registros de saída = 10 pedidos. Sacola clara em **8**,
+provável em 1, não vista em 1. O 11º registro era repetido, e foi o vídeo que mostrou. Num pedido 35 min atrasado, a demora foi antes do portão.
+Mesas: às 22:22:30, **9 de 9** abertas no sistema tinham gente na imagem. `prova_mesa.ps1` monta a tira de um registro em 15 a 28 s.
 
 ## 8. Recomendações para substituição de câmeras (Geração 2)
 
@@ -717,7 +721,7 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 | Usuário comum `visualiza` no DVR-B: vê, revê, **recusado ao tentar mudar** (403) | **criado**; senha aleatória só no cofre cifrado do Lucas-PC |
 | Usuário `visualiza` no DVR-A | **criado** às 21:35 na sessão que César abriu no navegador; vê e revê 16 canais, nenhum outro direito, 403 ao tentar mudar |
 | Vigia `guarda_dvr.js` (A e B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; só registra, sem aviso no celular |
-| Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **marcado** para depois do fechamento |
+| Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **aplicado** em 23/12, 02:39–02:57, loja vazia: ver §9.1.5 |
 
 - **[FATO]** No B, `SmartMotionHuman` chegou de 8 câmeras em ~5 min (4, 6, 10, 11, 12, 13, 14, 16); o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 14, 16).
 - **[CORREÇÃO]** Registrei antes que o A não apontava pessoas e supus reinício ou firmware. **Errado:** às 21:37 ele apontou pessoa em A1 e A4; antes, o
@@ -731,26 +735,57 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 - **[FATO]** Canais sem câmera ligada: A 5, 8–16; B 1, 15 (sinal UNKNOWN). Não é defeito.
 - **[FATO]** A7 (cozinha quente) é câmera 1080p gravando em 720p.
 - **Plano de qualidade:** B de 15 para 12 quadros/s com 25% menos taxa (mesmos bits por quadro), caixa intacto (15 qps, 2048 kbps), planta a 512 kbps;
-  estimativa de 9 → ~12 dias. A com 50% mais taxa e A7 em 1080p; estimativa de 39 → ~26 dias. Stream do mosaico a 10 qps e 384 kbps em todas.
+  A com 50% mais taxa e A7 em 1080p. O plano do mosaico (10 qps, 384 kbps) foi testado e **reprovado**: ver §9.1.5.
+
+#### 9.1.5 Pacote da madrugada: qualidade, nomes e relógio (23/12 02:37–02:57, loja vazia)
+Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicial\`. Desfazer: `node ajustar_dvr.js <ip> desfazer <volta.json>`.
+
+| Gravação | Antes | Agora |
+|---|---|---|
+| A 1 · 2 · 3 · 6 | 720p, 30 ou 12 quadros/s, 1024 ou 512 kbps | 720p, **15 quadros/s, 768 kbps** |
+| A 4 (estoque) | 1080p, 15 quadros/s, 1024 kbps | 1080p, 15 quadros/s, **1536 kbps** |
+| A 7 (cozinha quente) | 720p, 12 quadros/s, 512 kbps | **1080p, 15 quadros/s, 1536 kbps** |
+| B 6, 7, 8, 9, 11, 13, 14, 16 | 1080p, 15 quadros/s, 2048 kbps | 1080p, 12 quadros/s, 1536 kbps (mesma nitidez por quadro) |
+| B 5, 12 | 1080p, 15 quadros/s, 1024 kbps | 1080p, 12 quadros/s, 1024 kbps (mais nitidez por quadro) |
+| B 3, 4 (escuras) | 720p, 15 quadros/s, 512 kbps | 720p, 12 quadros/s, 512 kbps |
+| B 2 (planta) | 1080p, 15 quadros/s, 2048 kbps | 1080p, 7 quadros/s, 512 kbps |
+| **B 10 (caixa)** | 1080p, 15 quadros/s, 2048 kbps | **não mexido** |
+
+- **Dias guardados [ESTIMATIVA pela taxa]:** B de 9 para ~12; A de 39 para ~26. Medir de novo em ~2 semanas.
+- **Imagem do mosaico [FATO]:** quanto o SIM Next pesa no Lucas-PC, em % da máquina: antes 38,5 · 10 quadros/s com 384 kbps **52** · 10 com 160 kbps 45 ·
+  **7 com 192 kbps 37,6**. Ficou a última: mesma carga de antes, com 20% mais dados por segundo. Mosaico inteiro depois da troca (6/6 e 15/15).
+- **Nomes [FATO]:** as 19 câmeras em uso ganharam nome de lugar (Armarios, Lavagem, Peixaria, Motoboys…); a do caixa ficou com o que tinha.
+- **Relógio [FATO]:** acerto automático pela internet (`a.ntp.br`, a cada 60 min) nos dois, ligado às **02:42:17**. Antes: A +6,9 s, B **+207,8 s**.
+  Depois: os dois a −1 a −2 s do PC. O que foi gravado antes desse minuto continua com a hora errada; `relogio_dvr.json` guarda o desvio antigo e o
+  corte de vídeo escolhe sozinho qual usar.
+- **[ERRO MEU, 02:37:51, desfeito em ~1 min]** Uma tabela indexada por número devolvia pela posição, e os valores foram parar em câmeras trocadas.
+  Percebido na releitura, revertido (29 de 29 no A, conferido contra o backup de 22/12 nos dois), corrigido e agora existe `-Passo plano`, que mostra
+  tudo antes de gravar.
+- **Falta [A VALIDAR com movimento]:** olhar uma gravação nova de cada tipo. De madrugada quase nada grava.
 
 ## 10. Experimentos
 
 | experimento | resultado | classe |
 |---|---|---|
-| Rede até os DVRs (ICMP + TCP) | perfeita nos dois | provado |
-| Causa do "travamento" | DVR-B, falha de sessão SDK intermitente | provado o *onde*; *porquê* em hipótese |
-| Decodificação HW no SIM Next | funciona, 0 erros; fluidez melhor; CPU quase igual | provado parcialmente |
-| Vivacidade do mosaico sem imagem | método funciona e é reproduzível | provado |
-| Codec dos streams | não medido (sem credencial) | UNKNOWN |
-| Leitura autenticada dos DVRs / IA nativa | não executado | bloqueado |
-| Descobrir o modelo de erro "Unknown" do DVR-B | não resolvido | pendente |
+| Rede até os DVRs | perfeita nos dois | provado |
+| Causa das quedas do DVR-B | 9 quedas em 20/12, **zero** nas 54 h depois de fixar o mosaico na imagem leve | provado o efeito; a causa segue inferência |
+| Decodificação pela placa de vídeo no SIM Next | sem ganho de processamento; desfeita em 22/12 | encerrado |
+| Quanto a imagem do mosaico pesa no Lucas-PC | 38,5% → 52% com 10 quadros/s e 384 kbps; 45% com 160 kbps; **37,6%** com 7 e 192 kbps | provado; ficou a última |
+| Ler a tela para detectar gente (rodadas 4 a 9) | medida errada quando alguém troca a ordem das câmeras | **reprovado e aposentado** |
+| Detecção de pessoa do próprio DVR | 13 de 14 passagens na B16; zero falso alarme em 2 h 14 min com a loja vazia | provado por amostra (§4) |
+| "Câmera tampada" do DVR como alarme | 41 disparos na noite com a luz apagada | **reprovado**; só registro |
+| Vídeo pela hora e pelo lugar, sem tela | 75 s em 2,1 s; o momento certo em 8 de 10 saídas, provável em 1 | provado (§7.1) |
+| Mesa aberta no sistema × gente na imagem | 9 de 9 no mesmo instante | provado uma vez |
+| Porta da peixaria pela gravação | §3.6 | provado por conferência em vídeo |
+| Taxa variável e compressão inteligente na gravação | nenhum ganho nessas cenas | desfeito |
+| Desconto e cortesia × câmera | ferramenta pronta, **sem dado**: o DeliveryOS não recebe desconto | espera a lista de um dia |
 
-| "Modo de compatibilidade" no DVR-B (A4) | aplicado 18:35; 0 erros nos primeiros minutos | **em medição (24 h)** |
-
-Experimentos que **falharam e ficam registrados**: o primeiro contador de desempenho usou nomes de
-contador em inglês e devolveu zero amostras no Windows em português — refeito via WMI. O primeiro
-fechamento do SIM Next "abortou" aos 45 s; o segundo, às 18:28, aos 150 s — nos dois casos a causa era o
-diálogo de senha de saída, não lentidão (§2).
+**Erros meus, registrados para não repetir**
+- **Porta errada da peixaria:** a regra antiga contava quem chegava ao **fim** do corredor. De 38 clipes automáticos, 32 eram gente andando no corredor, 4 eram
+  de outra câmera e só 2 eram entrada de verdade. César corrigiu; a porta é a da esquerda, ao lado da japona. Os 2 vídeos enviados a ele em 22/12 estavam certos.
+- **Valores trocados entre câmeras** ao aplicar a qualidade (23/12 02:37), desfeito em ~1 min (§9.1.5).
+- **Mosaico mais pesado** por alguns minutos (10 quadros/s): o Lucas-PC passou de 38% para 52% no SIM Next até eu medir e baixar.
+- **Hora do vídeo:** antes de 23/12, pedir pela hora do pedido trazia o minuto errado no DVR-B. Corrigido na origem (relógio) e no corte (gravação antiga).
 
 ---
 
@@ -758,73 +793,52 @@ diálogo de senha de saída, não lentidão (§2).
 
 | ordem | ação | quem | custo | depende de |
 |---|---|---|---|---|
-| 1 | Fechar o app Claude desktop e abas de navegador não usadas no Lucas-PC | equipe | 1 min | — |
-| 2 | ~~Ligar "Exibir última visualização" no SIM Next~~ — **feito em 20/12 18:35 (A4)** | — | — | — |
-| 2b | Trocar a senha fraca do SIM Next; decidir se "Lembrar senha" fica ligado (sem isso, todo reinício para no login) | César | 5 min | — |
-| 3 | Ler 24 h de `monitor_saude.csv`: com compatibilidade ligada, o DVR-B voltou a cair? Comparar com 7 quedas em 20/12 | Claude | 5 min | monitor rodando até 21/12 ~12:46 |
-| 3b | Segunda medição de relógio dos DVRs (deriva por dia) | Claude | 1 min | ≥24 h depois da primeira |
-| 3c | NTP `a.ntp.br` nos dois DVRs, de madrugada | César/técnico ou Claude com credencial | 10 min | credencial; janela sem movimento |
-| 4 | Criar no DVR-B um usuário só-visualização para o SIM Next; olhar o log do DVR-B nos horários de queda | César/técnico | 15 min | acesso ao DVR |
-| 5 | Mapa câmera → local → pergunta operacional (21 câmeras) | César + 1 pessoa da operação | 20 min | — |
-| 6 | Leitura autenticada dos 2 DVRs: firmware, HD, retenção, codec, bitrate, IA ativa | Claude | 30 min | credencial de leitura entregue de forma segura |
-| 7 | SMD pessoa nos canais úteis + 4 IVS por DVR, calibrados e testados com passagem real | Claude + 1 pessoa no local | 1 h | 5, 6 |
-| 8 | Coletor de eventos + marcadores de custódia (G1) ligado a horários de pedido do DeliveryOS — **função de janela já escrita e testada** (§7.1) | Claude | 1–2 dias | 5, 6, 7, aprovação |
-| 9 | Câmera top-down na bancada de fechamento | César | compra | 8 provado útil |
-| 10 | Mini-PC dedicado (Intel com QuickSync/OpenVINO) para G2 | César | compra | 9 |
+| 1 | Entregar a lista de descontos e cortesias de **um dia** (foto ou impresso, com hora e mesa) | César | 2 min | — |
+| 2 | Rodar o registro com prova nessa lista, mostrar as tiras e contar juntos quantas fecham | Claude | mesma hora | 1 |
+| 3 | Instalar o aplicativo ntfy com o código do aviso | César | 2 min | — |
+| 4 | Manter o Lucas-PC **ligado à noite**: é ele que vigia a loja vazia e a porta | equipe | zero | — |
+| 5 | Confirmar o mapa de mesas e dizer o que são as mesas 100 a 130, 170, 180, 14, 22, 23 e 61 | equipe | 10 min | — |
+| 6 | Trocar as senhas de administrador dos dois DVRs e a senha fraca do SIM Next | César | 10 min | avisar para eu conferir que nada parou |
+| 7 | Rodar as saídas de um jantar inteiro (60+) para medir o acerto do corte com folga | Claude | 1 noite | — |
+| 8 | Se 2 provar valor: ler os descontos do sistema do caixa, só leitura | Claude | 1 dia | autorização específica de César |
+| 9 | Reclamação de "faltou item" puxa sozinha o vídeo da sacola | Claude | 1 a 2 dias | 7 |
+| 10 | HD maior no DVR-B (hoje guarda ~9 dias; reclamação e conferência semanal pedem mais) | César | compra | 2 ou 9 provado útil |
+| 11 | Câmera de cima na bancada de fechamento: única forma de ver **o que** vai na sacola | César | compra | 9 provado útil |
+| 12 | Mudar a câmera B2, que só vê planta, para um lugar útil | técnico | visita | mapa confirmado |
 
-O que **não** fazer agora: instalar Frigate/VLM no Lucas-PC; atualizar firmware dos DVRs; trocar o
-mosaico para stream principal (a placa de rede é 100 Mbps e o tile tem 275 px — não há ganho visível);
-construir qualquer tela nova.
+**O que não fazer agora:** IA pesada no Lucas-PC; atualizar firmware dos DVRs; painel ou tela nova; reconhecimento facial; aviso em tempo real de desconto;
+comprar câmera antes de a prova mostrar que falta imagem.
 
 ---
 
-## 12. Checkpoint para continuidade
+## 12. Checkpoint para continuidade (23/12/2026, madrugada)
 
-Estado em 20/12/2026 ~18:41 (horário de Brasília). Atualizado da versão das ~13:20.
-
-**Mudanças vivas no Lucas-PC**
-| o quê | onde | rollback |
+**Vivo no Lucas-PC**
+| o quê | como confere | como para |
 |---|---|---|
-| Decodificação SIM Next SW → HW (`SelectedDecodeType` 1 → 2) | `C:\ProgramData\Intelbras\SIMNext\DatabaseContext.sdf` | `powershell -File C:\TATA_Visual\scripts\set_decode.ps1 -Valor 1` (esperar ~90 s o SIM Next sair; reabrir "Favoritos" depois) |
-| Relógio do Windows apontado para `a.ntp.br`/`time.windows.com` (estava 39 s atrasado, sem sincronizar) | serviço W32Time | `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` (backup da config em `backup_inicial\ntp_config_antes_20261220_131035.txt`) |
-| "Modo de compatibilidade" **só no DVR-B** + "Exibir última visualização" (A4, desde 18:35:51) | `DatabaseContext.sdf`, tabelas `Device` (Id 2) e `SystemSettings` | `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin`. A senha de saída/login vai na variável de ambiente `SIMNEXT_SAIDA` do processo, nunca em arquivo |
-| Sentido do mosaico v2.1 (21 células, só números, guarda de layout), oculto | PID 14776, `C:\TATA_Visual\evidencias\sentido_20261220_1914.csv` (v1 em `..._1901.csv`) | encerra sozinho 22/12 00:30; ou `Stop-Process -Id 14776` |
-| Monitor de saúde, somente leitura, oculto | processo PowerShell PID 2936, CSV em `C:\TATA_Visual\evidencias\monitor_saude.csv` | encerra sozinho ~21/12 12:46; ou `Stop-Process -Id 2936` |
+| Vigia geral `guarda_dvr.js` (pessoa com a loja vazia, fechou, abriu, falha de HD) | porta local 47811; `evidencias\guarda_alertas.txt` | tarefa do Windows "TATA Visual vigia" → desativar; depois encerrar o processo |
+| Vigia da porta `peixaria_porta.ps1` | porta local 47812; `evidencias\peixaria_porta.log`; página do dia em `clipes\peixaria\` | idem |
+| Tarefa "TATA Visual vigia", a cada 10 min, religa os dois depois de queda ou reinício | Agendador do Windows | `Unregister-ScheduledTask 'TATA Visual vigia'` |
+| Monitor de saúde `monitor_saude.ps1` | `evidencias\monitor_saude.csv` | encerrar o processo |
 
-**Backups** (`C:\TATA_Visual\backup_inicial\`): `DatabaseContext_20261220_122833.sdf` (original,
-1.900.544 bytes) · `DatabaseContext_pre_decode2_20261220_124432.sdf` (imediato antes da mudança,
-1.966.080 bytes) · `DatabaseContext_pre_compat1_20261220_183550.sdf` (imediato antes de A4, 1.966.080 bytes) ·
-cópia de `SIMNext.exe.config`.
+**Mudado nos DVRs** (§9.1.4 e §9.1.5): detecção de pessoa, qualidade da gravação, imagem do mosaico, nomes, relógio automático, usuário `visualiza`.
+Volta de cada item em `C:\TATA_Visual\backup_inicial\volta_*.json`; a configuração inteira de antes está em `dvr_A_20261222` e `dvr_B_20261222`.
+**Mudado no Windows:** fonte de hora (20/12). **No SIM Next:** modo de compatibilidade no DVR-B, abrir a última visualização, imagem leve fixa no DVR-B.
 
-**Nada foi alterado** em: DVRs (nenhum login, nenhuma configuração, nenhuma gravação tocada),
-CAIXA_MOOCA, credenciais, firmware, rede. No Windows do Lucas-PC, só a fonte de hora (linha acima).
+**Nada foi alterado em:** CAIXA_MOOCA, sistema do caixa, leitor do DeliveryOS, gravações existentes, senhas, firmware, rede.
+**Nada sai da loja**, a não ser o texto do aviso "pessoa com a loja vazia" (sem imagem e sem nome).
 
-**Evidências brutas** ficam no Lucas-PC (`C:\TATA_Visual\evidencias\`), fora do Git (política de dados).
-Scripts: `tools/visual/` (cópia fiel dos usados).
+**Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
 
-**Pendências, em ordem**
-1. Ler o monitor até 21/12 ~12:46: quantas quedas do DVR-B **depois de 18:39:05** (compatibilidade ligada),
-   em que horários (`node C:\TATA_Visual\scripts\status_monitor.js` no Lucas-PC, ou `monitor_saude.csv`
-   coluna `tiles_60`). Linha de base: 7 quedas em 20/12 até 16h. Se continuar caindo, desfazer A4 (rollback
-   acima) e voltar à hipótese 1 (conta admin compartilhada), que pede o log do próprio DVR-B.
-1b. Medir de novo o relógio dos DVRs (`node probe_sem_login.js 192.168.0.52 192.168.0.60`) para obter a
-   deriva por dia; depois NTP nos DVRs, de madrugada.
-2. Mapa câmera → local → finalidade (César/equipe, 15 min no balcão). Sem isso a matriz fica UNKNOWN.
-3. Credencial de **leitura** dos DVRs, entregue por canal seguro (nunca no chat/repo), ou usuário
-   só-visualização criado no DVR. Destrava: firmware, codec, bitrate real, HD/retenção, IA nativa, log
-   do DVR-B.
-4. Homologação de IA nativa (§4) — exige credencial + teste físico com pessoa andando no balcão.
-5. No SIM Next: "Exibir última visualização" **feito** (A4). Faltam decisões de César: "Iniciar com
-   Windows" e "Lembrar senha" (os dois juntos evitam o mosaico parado no login depois de um reinício)
-   e a troca da senha fraca.
-5b. Confirmar com a equipe onde o motoboy pega o saco (DVR-B Canal14 ou DVR-A Canal6), se o DVR-B Canal11
-   é a porta dos motoboys, e mandar o print da página 2 do DVR-A (canais 10–16).
-6. Liberar RAM do Lucas-PC: fechar Claude desktop e abas de navegador quando não estiverem em uso
-   (o PC tem 4 GB e passa grande parte do tempo com <400 MB livres).
+**A conferir na primeira oportunidade**
+1. Uma gravação nova de cada tipo, com movimento (qualidade de 23/12), e a página da porta do dia 23.
+2. O reinício semanal do DVR-A, quinta 24/12 às 02:00: os vigias precisam se reconectar sozinhos.
+3. Dias guardados em cada DVR, por volta de 06/01.
+4. `visualiza` ainda tem "Controlar DVR" no .60: o DVR aceitou a retirada e não aplicou. Tirar pelo menu, com o administrador.
 
 **Lições registradas**
-- ~~SIM Next demora mais de 45 s para fechar~~ — **corrigido:** ele pede a senha de saída e depois uma
-  confirmação. Fechar por script exige responder aos dois diálogos, conferindo o foco antes de digitar.
-- Reabrindo, o SIM Next pede login; com `ExhibitLastView` ligado, o mosaico volta sozinho depois do login.
-- Medir CPU com scripts de medição rodando contamina o número; só a série do monitor é limpa.
-- Contador de desempenho por nome em inglês não funciona em Windows PT-BR; use WMI.
+- Medir antes de apagar a versão antiga: foi assim que apareceram a porta errada, a câmera trocada e o mosaico pesado.
+- A hora do DVR faz parte do dado. Sem corrigir, todo cruzamento erra e parece que "a câmera não pegou".
+- Fechar o SIM Next por script exige responder a dois diálogos, conferindo o foco antes de digitar.
+- Medir processamento com scripts de medição rodando contamina o número; só a série do monitor é limpa.
+- Contador de desempenho por nome em inglês não funciona em Windows em português; use WMI.
