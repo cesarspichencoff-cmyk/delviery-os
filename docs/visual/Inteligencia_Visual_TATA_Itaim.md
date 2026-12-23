@@ -864,7 +864,8 @@ Volta de cada item em `C:\TATA_Visual\backup_inicial\volta_*.json`; a configura�
 **Mudado no Windows:** fonte de hora (20/12). **No SIM Next:** modo de compatibilidade no DVR-B, abrir a última visualização, imagem leve fixa no DVR-B.
 
 **Nada foi alterado em:** CAIXA_MOOCA, sistema do caixa, leitor do DeliveryOS, gravações existentes, senhas, firmware, rede.
-**Nada sai da loja**, a não ser o texto do aviso "pessoa com a loja vazia" (sem imagem e sem nome).
+**Os vigias não mandam nada para fora da loja**, a não ser o texto do aviso "pessoa com a loja vazia" (sem imagem e sem nome). Durante a montagem, tiras de conferência passaram pela
+conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a César na conversa.
 
 **Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
 
