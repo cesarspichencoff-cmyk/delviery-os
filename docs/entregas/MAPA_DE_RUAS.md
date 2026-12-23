@@ -1,8 +1,8 @@
 # Mapa de ruas das entregas
 
-Aprovado pelo César em 23/12/2026 para a loja e para o Git (Q-056, D157). O arquivo vai dentro do pacote da publicação,
-`labs/copiloto-itaim-nuvem/entregas-5195/publicacao-20261223/pacote.gz`. O gerador é `tools/mapa_de_ruas.py` e o leitor,
-`src/entregas/foundation/dispatch-local-roads.ts`.
+Na loja desde 23/12/2026, 15h31, com a aprovação do César, que vale também para o Git (Q-056, D157). O arquivo vai dentro
+do pacote da publicação, `labs/copiloto-itaim-nuvem/entregas-5195/publicacao-20261223/pacote.gz`. O gerador é
+`tools/mapa_de_ruas.py` e o leitor, `src/entregas/foundation/dispatch-local-roads.ts`.
 
 ## Por que trocar
 

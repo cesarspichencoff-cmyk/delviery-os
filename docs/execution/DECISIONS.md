@@ -5218,4 +5218,16 @@ enviar o código e o mapa novo para o repositório do Delivery OS no GitHub?". R
   cofres, termo e lista de arquivos, sem abrir nem parar nada.
 - **Mapa no Git:** vai dentro do pacote. O repositório é público, como `STATE.json` já registra; o mapa só tem dado público.
 
-**Resultado:** no computador da loja, em `itaim-dispatch-service-20261204/publicacoes/entregas-20261223/estado.json`.
+**Resultado (23/12/2026, 15h31): `PUBLICADO`.** 70 arquivos, 26 provas, nenhum aviso, nenhuma viagem na rua.
+- **App parado:** 12,6 s pela conta do publicador, que só fecha quando o religador oficial termina. O registro do app mostra
+  a subida 3,5 s depois do início da troca. Nos ensaios, a mesma conta deu 0,6 a 1,2 s.
+- **Em volta:** portão e serviço crítico não reiniciaram. O vigia e o religador da loja aprovaram a versão nova às 15h33 e
+  15h37. A ponte da nuvem seguiu enviando sem erro.
+- **Mapa novo:** achou os 7 pedidos do app de 22/12 que ainda tinham ficha; o antigo deixava 7 dos 8 de fora. Cinco das 7
+  viagens daquele dia ganharam km pelas ruas. As outras duas não têm endereço guardado e ficaram sem medida.
+- **Folhas:** dia 22/12, hoje e dezembro desenhadas com os dados reais, sem erro nem corte.
+- **Celulares:** a plataforma aceita o do Marcelo e o do Paulo (plano conferido com o banco em só leitura). Até 15h39 nenhum
+  dos dois tinha aberto o app, então nenhum está autorizado ainda.
+
+Registro completo no computador da loja, em `itaim-dispatch-service-20261204/publicacoes/entregas-20261223/estado.json`. A
+liberação de horário foi apagada de lá: a próxima publicação volta a exigir a loja fechada.
