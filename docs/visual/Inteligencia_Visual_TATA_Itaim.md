@@ -715,13 +715,18 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 |---|---|
 | **Detecção de pessoa** em 18 câmeras internas (A: 1,2,3,4,6,7; B: 3–6,8–14,16) | **aplicada** e conferida (12/12 e 24 chaves + canal 2 desligado) |
 | Usuário comum `visualiza` no DVR-B: vê, revê, **recusado ao tentar mudar** (403) | **criado**; senha aleatória só no cofre cifrado do Lucas-PC |
-| Usuário `visualiza` no DVR-A | **falhou**: a conta fornecida não pode criar usuário (403) |
-| Vigia `guarda_dvr.js` (B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; só registra, sem aviso no celular |
+| Usuário `visualiza` no DVR-A | **criado** às 21:35 na sessão que César abriu no navegador; vê e revê 16 canais, nenhum outro direito, 403 ao tentar mudar |
+| Vigia `guarda_dvr.js` (A e B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; só registra, sem aviso no celular |
 | Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **marcado** para depois do fechamento |
 
 - **[FATO]** No B, `SmartMotionHuman` chegou de 8 câmeras em ~5 min (4, 6, 10, 11, 12, 13, 14, 16); o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 14, 16).
-- **[FATO]** No A, 100 s de escuta com movimento e **nenhuma** pessoa. **[HIPÓTESE]** precisa reiniciar (há reinício semanal às 02:00) ou é limite do firmware
-  de 2023. Firmware não será atualizado sem autorização.
+- **[CORREÇÃO]** Registrei antes que o A não apontava pessoas e supus reinício ou firmware. **Errado:** às 21:37 ele apontou pessoa em A1 e A4; antes, o
+  intervalo escutado era curto. `visualiza` e a conta de administrador receberam eventos idênticos na mesma janela de 45 s.
+- **[FATO]** No B o `visualiza` ainda tem `AuthManuCtr` (Controlar DVR): o DVR respondeu OK à retirada, mas a releitura mostra que não saiu.
+- **[FATO]** O vigia cobre os dois DVRs desde 21:38. Em 16 min de pico (A só no último minuto): 126 inícios de "pessoa". Aviso no celular sem filtro de horário é inviável.
+- **[FATO]** Nos 6 canais consultados (A1, A4, A7, B3, B10, B11) o DVR só declara `SmartMotion`: sem linha nem cerca virtual. As chaves de `SmartMotionDetect`
+  não têm horário. Logo, o aviso só de madrugada tem de sair do vigia, não do aplicativo Guardian.
+- **[UNKNOWN]** Se o Guardian permite escolher canal ou horário: o manual não pôde ser lido e a busca não mostrou essa opção.
 - **[FATO]** Testados e **desfeitos** no canal 2: taxa variável (1867 → 2053 kbps) e compressão inteligente (2034 kbps): nenhum ganho nessa cena.
 - **[FATO]** Canais sem câmera ligada: A 5, 8–16; B 1, 15 (sinal UNKNOWN). Não é defeito.
 - **[FATO]** A7 (cozinha quente) é câmera 1080p gravando em 720p.
