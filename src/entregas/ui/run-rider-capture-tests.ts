@@ -173,6 +173,16 @@ async function main(): Promise<void> {
       assert.equal(s({ blocks: "" }), "granted");
       assert.equal(s(null), "unknown");
     });
+    teste("N5b o aparelho livre: só falta a viagem; sem leitura não está livre", () => {
+      const livre = ponte.gateReady as (s: unknown) => boolean;
+      assert.equal(livre({ blocks: "no_active_trip" }), true);
+      assert.equal(livre({ blocks: "" }), true);
+      for (const s of ["no_active_trip,term_not_acknowledged", "location_services_off", "permission_denied,no_active_trip"]) assert.equal(livre({ blocks: s }), false, s);
+      for (const s of [null, undefined, {}, { blocks: null }]) assert.equal(livre(s), false);
+      const doAparelho = ponte.stoppedByPhone as (s: unknown) => boolean;
+      for (const s of ["provedor_localizacao_desativado", "provedor_localizacao_indisponivel", "permissao_revogada", "falha_inscricao_localizacao"]) assert.equal(doAparelho(s), true, s);
+      for (const s of ["viagem_encerrada_remotamente", "controle_captura_terminal", "encerramento solicitado", undefined]) assert.equal(doAparelho(s), false, String(s));
+    });
     teste("N6 geolocalização de escuta: posição nativa chega ao status; clearWatch solta", () => {
       const geo = (ponte.createNativeGeolocation as () => {
         watchPosition(a: (p: unknown) => void, b: (e: unknown) => void): number;

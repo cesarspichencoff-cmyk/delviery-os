@@ -327,11 +327,16 @@ body {
   display: inline-block;
   margin-top: 0.35rem;
 }
-.trip-id {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--tinta-3);
+.day-line {
+  font-family: var(--font-editorial);
+  font-size: 1.08rem;
+  line-height: 1.4;
+  margin: 0 0 0.75rem;
 }
+.item .meta .at { font-family: var(--font-mono); }
+.item .meta strong { color: var(--text-primary); font-weight: 600; }
+.item .meta[data-mark="attention"] { color: #795514; }
+.day-line a { font-family: var(--font-ui); font-size: 0.9rem; white-space: nowrap; }
 .foot {
   padding: 0.75rem 1.25rem 1.1rem;
   font-size: 0.8rem;

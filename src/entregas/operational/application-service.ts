@@ -567,7 +567,7 @@ export class EntregasApplicationService {
       trip: rec.trip,
       deliveries: new Map(rec.deliveries.map((d) => [d.delivery_id, d])),
     };
-    const r = reorderStops(log, agg, cmd.delivery_ids, cmd.occurred_at, cmd.actor.actor_id, cmd.command_id);
+    const r = reorderStops(log, agg, cmd.delivery_ids, cmd.occurred_at, cmd.actor.actor_id, cmd.command_id, cmd.route_plan);
     if (!r.ok) return { ok: false, error: r.error.message, code: r.error.code };
     await this.saveAgg(r.state, rec.version, log);
     return { ok: true, trip: r.state };

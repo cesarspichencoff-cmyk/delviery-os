@@ -6,6 +6,7 @@ import {
   connectionState,
   newCommandId,
   createPendingCommands,
+  orderName,
 } from "../shared/client.js";
 import { ensureAccess } from "../shared/access-gate.js";
 import {
@@ -18,7 +19,11 @@ const $ = (id) => document.getElementById(id);
 let snap = null;
 let filter = "all";
 let selected = new Set();
+/** Viagem que a pessoa escolheu ver. Sem escolha, o foco é da que está na rua, e se desfaz quando ela termina. */
 let focusTripId = null;
+let shownTripId = null;
+/** Relatório do dia (pilot/day-report.ts): dá nome aos pedidos e diz o que é de hoje. */
+let day = null;
 const routeInputs = new Map();
 let neemoRoutes = new Map();
 let routeProof = null;
@@ -138,6 +143,8 @@ const ROLE_LABEL = {
   motoboy_interno: "Motoboy",
 };
 
+/** Endereço quando a casa conhece, e sempre como a equipe chama o pedido. */
+const placeAndOrder = (ref) => [...new Set([addressLabel(ref), orderLabel(ref)])].filter((x) => x !== ref).join(" · ") || ref;
 /** Rótulos de endereço só a partir de dados conhecidos (order label) — sem coordenadas inventadas */
 function addressLabel(orderRef) {
   const o = (snap?.ready_orders || []).find((x) => x.order_ref === orderRef);
@@ -195,9 +202,18 @@ function renderRiderPick() {
   }
 }
 
-async function refresh() {
+let drawn = "";
+/** `quiet`: releitura automática. Só redesenha o que mudou; queda de rede vira estado da tela, não aviso de erro. */
+async function refresh({ quiet = false } = {}) {
   try {
-    snap = await snapshot();
+    [snap, day] = await Promise.all([snapshot(), api("/api/day-report").catch(() => day)]);
+    const now = JSON.stringify([snap, day]), same = now === drawn;
+    drawn = now;
+    if (quiet && same) {
+      void refreshIntake();
+      refreshFocusLocation();
+      return;
+    }
     $("maxStops").textContent = String(snap.policy.max_stops);
     const cs = connectionState(snap.connection, snap.pending_sync || 0);
     $("conn").textContent = cs.header;
@@ -227,13 +243,21 @@ async function refresh() {
     renderReady();
     renderRouteInputs();
     void refreshIntake();
+    renderFocus();
+    renderDay();
     renderTrips();
     renderRiders();
     renderExpeditions();
     renderOcc();
-    renderFocus();
     refreshFocusLocation();
   } catch (e) {
+    if (quiet) {
+      drawn = "";
+      $("conn").textContent = "Offline";
+      $("conn").className = "chip warn";
+      $("statusLine").textContent = "Sem conexão com o servidor. Tentando de novo.";
+      return;
+    }
     renderError($("errorBox"), e.message || "Falha ao carregar");
     $("statusLine").textContent = "Erro técnico";
   }
@@ -277,6 +301,24 @@ function renderReady() {
   });
 }
 
+/** Uma frase com o dia inteiro; o detalhe mora na folha. */
+function renderDay() {
+  const line = $("dayLine");
+  line.hidden = !day;
+  if (!day) return;
+  const more = document.createElement("a");
+  more.href = "/relatorio/";
+  more.textContent = "Ver quem levou o quê";
+  line.replaceChildren(day.summary + " ", more);
+}
+
+/** Como a equipe chama o pedido. A referência técnica não diz nada a ninguém. */
+function orderLabel(ref) {
+  for (const rider of day?.riders ?? []) for (const trip of rider.trips) for (const stop of trip.stops)
+    if (stop.order_ref === ref) return [stop.label, stop.detail].filter(Boolean).join(" · ");
+  return ref.startsWith("OPS-") ? "Serviço avulso" : orderName(ref);
+}
+
 function tripMatches(t) {
   if (filter === "all") return true;
   if (filter === "pendencias") {
@@ -293,6 +335,8 @@ function tripMatches(t) {
 function closeLine(t) {
   if (t.state !== "encerrada" || !t.close) return "";
   if (t.close.mode !== "manual") return `<div class="meta">Encerrada no fluxo normal</div>`;
+  // O próprio motoboy registrando que voltou é o fim normal da viagem, não ato administrativo.
+  if (t.close.actor_id === t.courier_actor_id) return "";
   const semConf = t.deliveries.filter((d) => d.active && d.state !== "entregue_confirmado").length;
   return `<div class="meta close-admin" data-close="manual">
     <strong>Encerramento administrativo</strong> · não confirma entrega${semConf ? ` · ${semConf} pedido(s) sem confirmação` : ""}
@@ -301,25 +345,29 @@ function closeLine(t) {
 }
 
 function renderTrips() {
-  const list = (snap.trips || []).filter(tripMatches);
+  // O que está aberto e o que é de hoje, do mais novo para o mais antigo. O resto está na folha de cada dia.
+  const today = day && new Map(day.riders.flatMap((r) => r.trips).map((t) => [t.trip_id, t]));
+  const list = (snap.trips || []).filter((t) => tripMatches(t) && (!today || t.state !== "encerrada" || today.has(t.trip_id))).reverse();
   $("emptyTrips").hidden = list.length > 0;
   $("tripsList").innerHTML = list
     .map((t) => {
       const pend = t.deliveries.some(
         (d) => d.active && d.state === "entrega_sem_confirmacao",
       );
-      const dels = t.deliveries
+      // Viagem do dia: as mesmas linhas da folha. Aberta de outro dia: só o que a tela já sabe.
+      const told = today?.get(t.trip_id);
+      const dels = told ? [told.left, ...told.stops, told.back].filter(Boolean).map((x) =>
+        `<div class="meta" data-mark="${esc(x.mark)}">${x.at ? `<span class="at">${esc(x.at)}</span> ` : ""}${x.label ? `<strong>${esc(x.label)}</strong> ` : ""}${esc(x.text)}</div>`).join("") : t.deliveries
         .map(
           (d) =>
-            `<div class="meta">${d.active ? "●" : "○"} ${d.order_ref} · ${chip(d.state)}${d.active ? "" : " (fora do ativo)"}</div>`,
+            `<div class="meta">${d.active ? "●" : "○"} ${esc(orderLabel(d.order_ref))} · ${chip(d.state)}${d.active ? "" : " (fora do ativo)"}</div>`,
         )
         .join("");
-      return `<div class="item ${focusTripId === t.trip_id ? "active" : ""} ${pend ? "pend" : ""}" role="listitem" tabindex="0" data-focus="${t.trip_id}">
+      return `<div class="item ${shownTripId === t.trip_id ? "active" : ""} ${pend ? "pend" : ""}" role="listitem" tabindex="0" data-focus="${esc(t.trip_id)}">
         <div style="width:100%;cursor:pointer">
-          <div><strong>Viagem</strong> ${chip(t.state)} <span class="trip-id">${t.trip_id}</span></div>
-          <div class="meta">Motoboy: ${riderName(t.courier_actor_id)}</div>
-          ${closeLine(t)}
+          <div><strong>${esc(riderName(t.courier_actor_id))}</strong> ${chip(t.state)}</div>
           ${dels}
+          ${closeLine(t)}
         </div>
       </div>`;
     })
@@ -352,7 +400,7 @@ const dispatchLocation = createDispatchLocation({
     const route = st.route_summary;
     info.hidden = !route;
     info.textContent = route
-      ? "Previsão na montagem: " + mins(route.plan.total_seconds) + " min" +
+      ? "Previsão da rota: " + mins(route.plan.total_seconds) + " min" +
         (route.elapsed_seconds !== null ? " · até o encerramento: " + mins(route.elapsed_seconds) + " min" : "") +
         (route.route_changed ? " · paradas alteradas depois da previsão." : "")
       : "";
@@ -360,28 +408,25 @@ const dispatchLocation = createDispatchLocation({
 });
 
 function refreshFocusLocation() {
-  if (!focusTripId) {
+  if (!shownTripId) {
     dispatchLocation.refresh(null);
     return;
   }
-  void dispatchLocation.refresh(focusTripId);
+  void dispatchLocation.refresh(shownTripId);
 }
 
 function renderFocus() {
   const trips = snap?.trips || [];
-  const pendTrip = trips.find((t) =>
-    t.deliveries.some(
-      (d) => d.active && d.state === "entrega_sem_confirmacao",
-    ),
-  );
+  // Viagem encerrada não pede ninguém: sem nada na rua, a tela diz isso em vez de abrir a mais antiga da casa.
+  const open = trips.filter((t) => t.state !== "encerrada").reverse();
   const active =
     (focusTripId && trips.find((t) => t.trip_id === focusTripId)) ||
-    pendTrip ||
-    trips.find((t) => t.state === "em_rota") ||
-    trips.find((t) => t.state === "preparando_saida") ||
-    trips[0];
+    open.find((t) => t.deliveries.some((d) => d.active && d.state === "entrega_sem_confirmacao")) ||
+    open.find((t) => t.state === "em_rota") ||
+    open.find((t) => t.state === "retornando") ||
+    open[0];
 
-  focusTripId = active ? active.trip_id : null;
+  shownTripId = active ? active.trip_id : null;
 
   const panel = $("focusPanel");
   const status = $("focusStatus");
@@ -418,7 +463,7 @@ function renderFocus() {
     title.textContent = `Parada ${pendDel.planned_stop_order} ainda não foi confirmada.`;
     sub.textContent = `${riderName(active.courier_actor_id)} está com a viagem. Sabemos o endereço e o estado — não a posição agora.`;
     detail.innerHTML = `<div class="card edge-amber">
-      <strong>${pendDel.order_ref} · ${addressLabel(pendDel.order_ref)}</strong>
+      <strong>${esc(placeAndOrder(pendDel.order_ref))}</strong>
       <div class="meta">Aguardando confirmação</div>
     </div>`;
   } else if (active.state === "preparando_saida") {
@@ -466,14 +511,12 @@ function renderFocus() {
       const pend = d.state === "entrega_sem_confirmacao";
       return `<div class="addr-chip ${pend ? "pend" : ""}">
         <div class="n">${String(d.planned_stop_order).padStart(2, "0")} · ${st}</div>
-        <div class="addr">${addressLabel(d.order_ref)} · ${d.order_ref}</div>
+        <div class="addr">${esc(placeAndOrder(d.order_ref))}</div>
       </div>`;
     })
     .join("");
 
   mapNote.hidden = false;
-  mapNote.textContent =
-    "Destinos aparecem como sequência de endereços. O mapa da rota depende de geocodificação real e ainda não está ligado.";
 
   const btns = [];
   if (!isDispatchOperator && active.state === "preparando_saida") {
@@ -513,7 +556,7 @@ function closePanelHtml(trip) {
   return `<section class="close-panel" id="closePanel" role="dialog" aria-labelledby="closePanelTitle">
     <h3 id="closePanelTitle">Encerramento administrativo</h3>
     <p>Encerra a viagem no sistema. <strong>Não confirma entrega.</strong>
-      ${abertas.length ? `${abertas.length} pedido(s) ficam como estão: ${abertas.map((d) => esc(d.order_ref)).join(", ")}.` : "Nenhum pedido aberto."}</p>
+      ${abertas.length ? `${abertas.length} pedido(s) ficam como estão: ${abertas.map((d) => esc(orderLabel(d.order_ref))).join(", ")}.` : "Nenhum pedido aberto."}</p>
     <p class="meta">Responsável registrado: <strong id="closeWho">${who}</strong></p>
     <label for="closeReason">Motivo (obrigatório, mínimo ${CLOSE_REASON_MIN} caracteres)</label>
     <textarea id="closeReason" maxlength="280" rows="2" placeholder="Ex.: motoboy voltou e a viagem ficou aberta no aparelho">${esc(closeDraft.reason)}</textarea>
@@ -607,17 +650,24 @@ async function onTripAct(act, tripId) {
   }
 }
 
+const PHONE_STATE = {
+  waiting: ["warn", "Celular sem autorização", "O GPS não liga até ser autorizado no computador da loja."],
+  authorized: ["warn", "Falta aceitar o termo", "Ele aceita uma vez no próprio app. Depois o GPS liga sozinho na saída."],
+  declined: ["warn", "Termo não aceito", "O GPS não liga neste celular."],
+  accepted: ["", "GPS pronto", "Liga sozinho quando ele confirma a saída."],
+};
 function renderRiders() {
   const list = snap.riders || [];
-  $("emptyRiders").hidden = list.length > 0;
-  // Celular que pediu GPS e ninguém autorizou: enquanto isso, a viagem dele fica sem posição.
-  const phones = snap.phones_waiting || [];
-  if (phones.length) $("emptyRiders").hidden = true;
-  $("ridersList").innerHTML = phones.map((p) => `<div class="item" role="listitem" data-phone-waiting>
-      <div><strong>${esc(p.label)}</strong> <span class="chip warn">Celular sem autorização</span>
-        <div class="meta">O GPS dele não liga até este celular ser autorizado.</div>
-        <div class="meta" style="overflow-wrap:anywhere">Aparelho: ${esc(p.device_id)}<br>Vínculo: ${esc(p.proof || "abra o app atualizado neste celular")}</div></div>
-    </div>`).join("") + list
+  // Um celular fora de "GPS pronto" deixa a viagem sem posição: precisa ser visto antes da saída.
+  const phones = snap.phones || [];
+  $("emptyRiders").hidden = list.length > 0 || phones.length > 0;
+  $("ridersList").innerHTML = phones.map((p) => {
+      const [tone, title, text] = PHONE_STATE[p.state] || PHONE_STATE.waiting;
+      return `<div class="item" role="listitem" data-phone="${esc(p.state)}">
+      <div><strong>${esc(p.label)}</strong> <span class="chip ${tone}">${title}</span>
+        <div class="meta">${text} Celular final ${esc(p.device_id.slice(-4))}.</div>
+        ${p.sends_gps === false ? `<div class="meta">App antigo neste celular: atualize, senão a posição não chega.</div>` : ""}</div>
+    </div>`; }).join("") + list
     .map(
       (r) => `<div class="item" role="listitem">
       <div>
@@ -793,9 +843,13 @@ ensureAccess({
   if (actor) refresh();
 });
 
-// Atualiza apenas a viagem em foco; ao ocultar a página, invalida o cache.
+// A tela do caixa fica aberta a noite toda: viagem montada no celular precisa aparecer sozinha. Com um motivo
+// sendo escrito ou pedido sendo marcado, só a posição e a lista mudam. Ao ocultar a página, invalida o cache.
 setInterval(() => {
-  if (!document.hidden) refreshFocusLocation();
+  if (document.hidden || !snap) return;
+  if (!closeDraft && !selected.size) return void refresh({ quiet: true });
+  refreshFocusLocation();
+  void refreshIntake();
 }, 20000);
 document.addEventListener("visibilitychange", () => {
   dispatchLocation.setTrip(null);
@@ -827,4 +881,3 @@ async function refreshIntake(){
  }catch(e){if(!panel.hidden)status.textContent="Não foi possível atualizar os pedidos.";}finally{intakeBusy=false;}
 }
 $("dispatchIntakeRefresh")?.addEventListener("click",()=>void refreshIntake());
-setInterval(()=>{if(!document.hidden&&snap)void refreshIntake();},20000);

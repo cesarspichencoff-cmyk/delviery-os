@@ -3,7 +3,7 @@
  * Tudo aqui é inventado: nenhum pedido, rua ou coordenada de cliente.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -13,11 +13,14 @@ import { optimizeDispatchRoute, validDispatchRoute, type DispatchStop } from "..
 import { orderByWait } from "../foundation/dispatch-priority";
 import { InMemoryEventLog } from "../foundation/event-log";
 import { reorderStops, type TripAggregate } from "../foundation/trip-machine";
+import { phoneStreets } from "./central-mapa";
 import { projectAppDispatch, projectDispatchIntake } from "./dispatch-intake";
-import { DispatchRouting } from "./dispatch-routing";
+import { DispatchRouting, latestPlan } from "./dispatch-routing";
 import { readLocationAuthority } from "./location-authority-client";
-import { PhoneEnrollment } from "./phone-enrollment";
-import { describeWhereabouts, streetAt } from "./whereabouts";
+import { PhoneEnrollment, sendsTripGrant } from "./phone-enrollment";
+import { buildTripTimeline } from "./trip-timeline";
+import { LocalRoadNetwork } from "../foundation/dispatch-local-roads";
+import { describeWhereabouts } from "./whereabouts";
 
 let passed = 0;
 const failures: string[] = [];
@@ -48,12 +51,16 @@ function trip(states: string[], state = "em_rota"): TripAggregate {
 }
 
 async function main() {
-  await test("lista mostra app atrasado, retido e o lançado pelo celular", () => {
+  await test("lista mostra app atrasado, retido, liberado no caixa e o lançado pelo celular", () => {
     const list = projectAppDispatch(lido([order(1001, "DLV_NMO", "3", 200), order(1002, "DLV_NMO", "3", 20, { retido: true }),
       order(1003, "DLV_FOS", "4", 60), order(1004, "DLV_NMO", "P", 20), order(1005, "DLV_IFO", "3", 20), order(1006, "DLV_NMO", "X", 20)]), true, since, NOW);
-    assert.deepEqual(refs(list), [1001, 1002, 1003]);
+    assert.deepEqual(refs(list), [1001, 1002, 1003, 1004]);
     assert.equal(list[2].label, "Lançado no celular · comanda 1003");
     assert.equal(list[0].opened_at, new Date(NOW - 200 * 60_000).toISOString());
+  });
+  await test("nenhum estado do caixa esconde pedido próprio, fora o cancelado ou retirado no balcão", () => {
+    for (const origem of ["DLV_NMO", "DLV_FOS"]) for (const [estado, aparece] of [["1", 1], ["2", 1], ["3", 1], ["4", 1], ["P", 1], ["X", 0]] as const)
+      assert.equal(projectAppDispatch(lido([order(1001, origem, estado, 20)]), true, since, NOW).length, aparece, `${origem} ${estado}`);
   });
   await test("número repetido aparece nos dois, com a comanda", () => {
     const list = projectAppDispatch(lido([order(1001, "DLV_NMO", "3", 20, { codigo_curto: "7" }), order(1002, "DLV_NMO", "3", 30, { codigo_curto: "7" })]), true, since, NOW);
@@ -118,6 +125,101 @@ async function main() {
     const r = reorderStops(new InMemoryEventLog(), trip(["em_rota", "em_rota"]), ["d1", "d2"], new Date(NOW).toISOString(), "rid", "c1");
     assert.equal(r.ok && r.events.length, 0);
   });
+  await test("mudou a viagem, a previsão muda junto; previsão que não é desta viagem é recusada", () => {
+    const go = (ids: string[], route?: ReturnType<typeof plan>) => reorderStops(new InMemoryEventLog(), trip(["entregue_confirmado", "em_rota", "em_rota"]), ids, new Date(NOW).toISOString(), "rid", "c1", route ?? undefined);
+    const square = [[0, 60, 60, 60], [60, 0, 60, 60], [60, 60, 0, 60], [60, 60, 60, 0]], of = (...refs: string[]) => plan(refs.map(order_ref => ({ order_ref })), square.slice(0, refs.length + 1).map(r => r.slice(0, refs.length + 1)), true);
+    const r = go(["d3", "d2"], of("p1", "p3", "p2"));
+    assert.deepEqual(r.ok && r.events.map(e => (e.payload.route_plan as { stops: Array<{ order_ref: string }> }).stops.map(s => s.order_ref)), [["p1", "p3", "p2"]]);
+    const same = go(["d2", "d3"], of("p1", "p2", "p3"));
+    assert.equal(same.ok && same.events.length, 1, "entrou ou saiu pedido: a ordem é a mesma, a previsão não");
+    assert.equal(go(["d3", "d2"], of("p1", "p2", "p3")).ok, false);
+    assert.equal(go(["d3", "d2"], of("p3", "p2")).ok, false, "a parada já concluída faz parte da rota");
+  });
+  await test("vale a última previsão gravada, e a linha do tempo só conta troca de ordem de verdade", () => {
+    const first = plan([{ order_ref: "p1" }, { order_ref: "p2" }], far, true)!, last = plan([{ order_ref: "p2" }, { order_ref: "p1" }], far, true)!;
+    const e = (event_type: string, payload: Record<string, unknown>, s = 0) => ({ event_id: event_type + s, event_type, payload, occurred_at: new Date(NOW + s * 1000).toISOString(), object_type: "trip", object_id: "T", actor_id: "rid" }) as never;
+    const made = e("trip_created", { route_plan: first });
+    assert.equal(latestPlan([made]), first);
+    assert.equal(latestPlan([made, e("stop_reordered", { before: ["p1", "p2"], after: ["p2", "p1"], route_plan: last }, 9)]), last);
+    assert.equal(latestPlan([made, e("stop_reordered", { before: ["p1", "p2"], after: ["p2", "p1"] }, 9)]), first);
+    assert.equal(latestPlan([made, e("stop_reordered", { route_plan: { ...last, total_seconds: 1 } }, 9)]), first);
+    assert.equal(latestPlan([e("trip_created", {})]), null);
+    const said = (before: string[], after: string[]) => buildTripTimeline([made, e("stop_reordered", { before, after }, 9)]).length;
+    assert.deepEqual([said(["p1", "p2"], ["p2", "p1"]), said(["p1", "p2"], ["p1", "p2"])], [2, 1]);
+  });
+  await test("previsão da viagem montada segue a ordem dela; parada sem endereço no mapa, não há previsão", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rota-previsao-"));
+    try {
+      const [y, x] = [-23.5826319, -46.6784965], node = (i: number): [number, number, boolean] => [y + i * 0.002, x, false];
+      const road = { map_date: "2026-12-04T06:21:52Z", bounds: [[y - 0.05, x - 0.05, y + 0.05, x + 0.05]], nodes: Object.fromEntries([0, 1, 2, 3].map(i => ["n" + i, node(i)])),
+        ways: [["w", ["n0", "n1", "n2", "n3"], { highway: "residential", name: "Rua Inventada" }]], addresses: [1, 2, 3].map(i => ["Rua Inventada", String(i * 100), node(i)[0], x]), restrictions: [] };
+      writeFileSync(join(dir, "routing-road-network.json"), JSON.stringify(road));
+      const routing = new DispatchRouting(dir), stop = (n: number) => ({ order_ref: "p" + n, destination: `Rua Inventada, ${n * 100}` });
+      const p = routing.planInOrder([stop(3), stop(1)], new Map([["p3", { handling_seconds: 90 }]]), new Date(NOW))!;
+      assert.deepEqual(p.stops.map(s => [s.order_ref, s.handling_seconds]), [["p3", 90], ["p1", undefined]]);
+      assert.equal(validDispatchRoute(p, ["p3", "p1"]), true);
+      assert.ok(Math.abs(p.total_meters - 1335) < 10, `ida até a última e volta: ${p.total_meters}`);
+      assert.equal(routing.planInOrder([stop(3), { order_ref: "p9", destination: "Rua Que Não Existe, 5" }]), null);
+      assert.equal(routing.planInOrder([stop(3), { order_ref: "celular" }]), null);
+      assert.equal(new DispatchRouting(join(dir, "sem-mapa")).planInOrder([stop(3)]), null);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  await test("vale o ponto marcado no app; endereço reescrito à mão vale no lugar dele, e ponto fora do mapa não vira outra rua", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rota-ponto-"));
+    try {
+      const [y, x] = [-23.5826319, -46.6784965], node = (i: number): [number, number, boolean] => [y + i * 0.002, x, false];
+      writeFileSync(join(dir, "routing-road-network.json"), JSON.stringify({ map_date: "2026-12-04T06:21:52Z", bounds: [[y - 0.05, x - 0.05, y + 0.05, x + 0.05]], nodes: Object.fromEntries([0, 1, 2, 3].map(i => ["n" + i, node(i)])),
+        ways: [["w", ["n0", "n1", "n2", "n3"], { highway: "residential", name: "Rua Inventada" }]], addresses: [["Rua Inventada", "100", node(1)[0], x]], restrictions: [] }));
+      const routing = new DispatchRouting(dir), at = (lat: number) => lat.toFixed(5) + "," + x.toFixed(5);
+      const brief = (route: string, point: string | null) => ({ route, point, address: route, name: "Cliente Inventado", payment: null }) as never;
+      const briefs = new Map([["a", brief("Rua Sem Número no Mapa, 7", at(y + 0.006))], ["b", brief("Rua Inventada, 100", null)], ["longe", brief("Rua Inventada, 100", at(y + 0.3))]]);
+      const preview = (refs: string[], over: Record<string, string> = {}, now = new Date(NOW)) => routing.preview({ stops: refs.map(order_ref => ({ order_ref, destination: over[order_ref] ?? (briefs.get(order_ref) as unknown as { route: string }).route, point: at(y) })) },
+        "motoboy", refs, 5, now, briefs, true);
+      const total = (p: ReturnType<typeof preview>) => (p.ok ? p.route.total_meters : p.status);
+      const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 12, `${value} m, esperado ${expected} m`);
+      near(total(preview(["a"])), 1335); near(total(preview(["b"])), 445);
+      near(total(preview(["a"], { a: "Rua Inventada, 100" })), 445);
+      assert.equal(total(preview(["longe"])), 422, "ponto fora do mapa: sem previsão, nunca a rua homônima");
+      const made = preview(["a", "b"], { b: "Rua Inventada, 100 fundos" }, new Date());
+      assert.equal(made.ok, false);
+      const kept = preview(["a", "b"], {}, new Date());
+      assert.ok(kept.ok && routing.storeDestination("TR-9", routing.check(kept.proof, "motoboy", ["a", "b"])!.sealed!));
+      assert.deepEqual(routing.destinationsFor("TR-9").map(d => [d.destination, d.point]), [["Rua Sem Número no Mapa, 7", at(y + 0.006)], ["Rua Inventada, 100", undefined]]);
+      routing.saveReadyDestinations("TR-1", ["a", "b"], briefs);
+      assert.deepEqual(routing.destinationsFor("TR-1").map(d => d.point), [at(y + 0.006), undefined]);
+      near(routing.planInOrder(routing.destinationsFor("TR-1"), new Map(), new Date(NOW))!.total_meters, 1335);
+      assert.deepEqual([...routing.savedBriefs("TR-1")].map(([ref, b]) => [ref, b.route, b.point, b.name]), [["a", "Rua Sem Número no Mapa, 7", at(y + 0.006), "Cliente Inventado"], ["b", "Rua Inventada, 100", undefined, "Cliente Inventado"]]);
+      assert.equal(readdirSync(join(dir, "destinos-ativos")).some(f => readFileSync(join(dir, "destinos-ativos", f), "utf8").includes(at(y + 0.006))), false, "o ponto do cliente nunca fica aberto no disco");
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  await test("mapa do celular: as avenidas aparecem sempre, cada grupo de ruas entra inteiro, e nada passa do limite de dados", () => {
+    // Uma cidade em grade de 12 km: a cada 8 ruas uma avenida grande; no meio, avenidas, ruas de ligação e ruas pequenas.
+    const streets = Array.from({ length: 241 }, (_, i) => i).flatMap(i => [false, true].map(turned => ({
+      rank: (i % 40 === 0 ? 0 : i % 20 === 0 ? 1 : i % 10 === 0 ? 2 : 3) as 0 | 1 | 2 | 3,
+      path: Array.from({ length: 121 }, (_, k): [number, number] => { const [a, b] = [-23.64 + i * 0.0005, -46.74 + k * 0.001]; return turned ? [-23.64 + k * 0.001, -46.74 + i * 0.0005] : [a, b]; }),
+    })));
+    const store: [number, number] = [-23.58263, -46.6785], seen: string[] = [];
+    for (const [trip, budget] of [[[-23.5846, -46.6765], 12_000], [[-23.6126, -46.6485], 12_000], [[-23.63, -46.62], 12_000], [[-23.63, -46.62], 90]] as [[number, number], number][]) {
+      const lines = phoneStreets(streets, [store, trip], budget), numbers = lines.reduce((sum, [, line]) => sum + line.length, 0);
+      assert.ok(numbers > 0 && numbers <= budget, `${numbers} números de ${budget}`);
+      // Toda rua do grupo que cruza a janela tem de estar lá, de ponta a ponta da janela (ou da cidade). A conta da janela é a de rider.js.
+      const lat = [store[0], trip[0]].sort((a, b) => a - b), lon = [store[1], trip[1]].sort((a, b) => a - b);
+      const scale = Math.min((360 - 36) / ((lon[1] - lon[0] + .004) * .92), (230 - 36) / (lat[1] - lat[0] + .004)), half = 180 / .92 / scale, middle = (lon[0] + lon[1]) / 2;
+      const [west, east] = [Math.max(-46.74, middle - half), Math.min(-46.62, middle + half)];
+      const across = (row: number) => lines.some(([, l]) => Math.abs(l[0] - row) < 1e-5 && Math.abs(l[l.length - 2] - row) < 1e-5 && Math.min(l[1], l[l.length - 1]) <= west + 1e-9 && Math.max(l[1], l[l.length - 1]) >= east - 1e-9);
+      const groups = [0, 1, 2, 3].map(rank => { const rows = streets.filter(s => s.rank === rank && s.path[0][0] === s.path[1][0] && s.path[0][0] >= lat[0] && s.path[0][0] <= lat[1]).map(s => across(s.path[0][0])); return rows.length ? rows.every(Boolean) ? "tudo" : rows.some(Boolean) ? "PEDAÇO" : "nada" : "-"; });
+      assert.ok(!groups.includes("PEDAÇO") && !groups.join().includes("nada,tudo"), groups.join());
+      assert.equal(lines.some(([kind]) => kind === 2), groups[3] === "tudo");
+      seen.push(groups.join("/"));
+    }
+    assert.deepEqual(seen, ["-/-/-/tudo", "tudo/tudo/tudo/nada", "tudo/tudo/tudo/nada", "tudo/nada/nada/nada"]);
+  });
+  await test("ponto do pedido: só coordenada perto de São Paulo, com precisão de um metro", () => {
+    const { project } = require("./neemo-source.cjs") as { project(f: unknown): { point: string | null } | null };
+    const at = (latitude: unknown, longitude: unknown) => project({ street: "Rua Inventada", number: "10", latitude, longitude })?.point;
+    assert.deepEqual([at("-23.5912345678", "-46.6712345"), at(" -23.59123", "-46.67123 "), at(-23.591234, -46.671234)], ["-23.59123,-46.67123", "-23.59123,-46.67123", "-23.59123,-46.67123"]);
+    assert.deepEqual([at("0", "0"), at("0.0000", "0.0000"), at("-23.5", ""), at(null, undefined), at("-46.67123", "-23.59123"), at("-22.90123", "-43.20123"), at("abc", "-46.67123"), at("-23.5", "-46.6")], Array(8).fill(null));
+  });
   await test("viagem editada guarda o destino novo, larga o retirado e nunca grava endereço aberto", () => {
     const dir = mkdtempSync(join(tmpdir(), "rota-motoboy-"));
     try {
@@ -128,23 +230,57 @@ async function main() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  const net = { data: { nodes: { a: [-23.590, -46.680, false], b: [-23.590, -46.670, false] }, ways: [["w", ["a", "b"], { name: "Rua Inventada", highway: "residential" }]] } };
+  await test("viagem encerrada: fica só quantos km ela teve, na ordem feita, e o destino some até quando a conta falha", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rota-km-")), y = -23.5826319, x = -46.6784965, [n0, n1, n2, n3] = [0, 1, 2, 3].map(i => [y + (i === 3 ? 0 : i * 0.002), x + (i === 3 ? 0.003 : 0), false]);
+    try {
+      // A loja fica na esquina: a rua segue para o norte e a travessa para o leste. Cada parada custa a ida e a volta.
+      const map = () => writeFileSync(join(dir, "routing-road-network.json"), JSON.stringify({ map_date: "2026-12-04T06:21:52Z", bounds: [[y - 0.05, x - 0.05, y + 0.05, x + 0.05]], nodes: { n0, n1, n2, n3 },
+        ways: [["w", ["n0", "n1", "n2"], { highway: "residential", name: "Rua Inventada" }], ["v", ["n0", "n3"], { highway: "residential", name: "Travessa Inventada" }]],
+        addresses: [["Rua Inventada", "100", n1[0], x], ["Rua Inventada", "200", n2[0], x], ["Travessa Inventada", "50", y, n3[1]]], restrictions: [] }));
+      const brief = (route: string) => ({ route, address: route + " · Cliente Inventado", name: "Cliente Inventado", payment: null }) as never, none = () => undefined;
+      const all: Record<string, never> = { perto: brief("Rua Inventada, 100"), longe: brief("Rua Inventada, 200"), lado: brief("Travessa Inventada, 50"), fora: brief("Rua Que Não Existe, 5") };
+      const routing = new DispatchRouting(dir), keep = (id: string, ...refs: string[]) => routing.saveReadyDestinations(id, refs, new Map(refs.map(r => [r, all[r]])));
+      const km = (id: string) => routing.roadDistances().get(id), near = (id: string, meters: number, unplaced: number) => { const k = km(id); assert.ok(k && Math.abs(k.meters - meters) < 12 && k.unplaced === unplaced, `${id}: ${JSON.stringify(k)}`); };
+      map();
+      for (const id of ["A", "B", "C", "D"]) keep(id, "perto", "longe", "lado");
+      routing.finishTrip("A", ["perto", "longe", "lado"]); near("A", 890 + 612, 0);
+      routing.finishTrip("B", ["perto", "lado", "longe"]); near("B", 445 + 612 + 890, 0);
+      routing.finishTrip("C", ["longe", "celular"]); near("C", 890, 1);
+      routing.finishTrip("D", []); assert.equal(km("D"), undefined, "sem o registro de todas as paradas, não há km");
+      routing.finishTrip("E", ["lado", "fora"], ref => all[ref]); near("E", 612, 1);
+      routing.finishTrip("F", ["celular"], none); assert.equal(km("F"), undefined, "nenhum endereço: não há km");
+      keep("A", "longe"); routing.finishTrip("A", ["longe"]); near("A", 890 + 612, 0);
+      assert.deepEqual(readdirSync(join(dir, "destinos-ativos")), []);
+      const file = readFileSync(join(dir, "km-pelas-ruas.jsonl"), "utf8");
+      assert.deepEqual(file.trim().split("\n").map(l => Object.keys(JSON.parse(l)).join()), Array(4).fill("v,trip_id,meters,unplaced")); assert.ok(!/Invent|46\.67|23\.58/.test(file));
+      assert.equal(new DispatchRouting(dir).roadDistances().size, 4, "continua lá depois de reiniciar");
+      rmSync(join(dir, "routing-road-network.json")); keep("G", "perto");
+      assert.throws(() => new DispatchRouting(dir).finishTrip("G", ["perto"])); assert.deepEqual(readdirSync(join(dir, "destinos-ativos")), []);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  const net = new LocalRoadNetwork({ map_date: "2026-12-04", bounds: [[-23.6, -46.7, -23.5, -46.6]], addresses: [], restrictions: [],
+    nodes: { a: [-23.590, -46.680, false], b: [-23.590, -46.670, false] }, ways: [["w", ["a", "b"], { name: "Rua Inventada", highway: "residential" }]] });
   await test("rua vem do trecho, não só da esquina; longe da via não há nome", () => {
-    assert.equal(streetAt(net, [-23.5901, -46.675]), "Rua Inventada");
-    assert.equal(streetAt(net, [-23.592, -46.675]), null);
-    assert.equal(streetAt(null, [-23.59, -46.675]), null);
+    assert.equal(net.streetAt([-23.5901, -46.675]), "Rua Inventada");
+    assert.equal(net.streetAt([-23.592, -46.675]), null);
   });
   const stop = (n: number, done = false, over = {}) => ({ order_ref: `p${n}`, delivery_id: `d${n}`, state: done ? "entregue_confirmado" : "em_rota", done,
     label: `Rua Destino ${n}`, point: null, predicted_at: null, basis: null, ...over });
   const where = (over: Record<string, unknown>) => describeWhereabouts({ state: "em_rota", now: new Date(NOW), events: [], stops: [stop(1, true), stop(2)],
-    net, point: null, next_m: null, return_at: null, return_basis: null, phoneWaiting: false, ...over } as never);
+    net, point: null, next_m: null, return_at: null, return_basis: null, phone: null, ...over } as never);
   const at = new Date(NOW - 10 * 60_000).toISOString();
   await test("com GPS recente diz a rua, o destino e quanto falta", () => {
     const w = where({ point: { at: [-23.59, -46.675], occurred_at: at, usable: true, age_s: 20 }, next_m: 1240,
       stops: [stop(1, true), stop(2, false, { predicted_at: new Date(NOW + 300_000).toISOString(), basis: "gps" })] });
-    assert.match(w.now, /^Em Rua Inventada, a .+ da TATÁ \(GPS agora\)\.$/);
+    assert.match(w.now, /^Na Rua Inventada, a .+ da TATÁ \(GPS agora\)\.$/);
     assert.equal(w.heading, "Indo para a parada 2 de 2: Rua Destino 2.");
     assert.equal(w.arrival, "Chegada prevista às 20:35, faltam 1,2 km, pela posição real.");
+  });
+  await test("a rua vem com a palavra certa: na, no ou em", () => {
+    const said = (street: string) => where({ net: { streetAt: () => street }, point: { at: [-23.59, -46.675], occurred_at: at, usable: true, age_s: 20 } }).now.split(", a ")[0];
+    assert.deepEqual(["Avenida Inventada", "Praça Inventada", "Viaduto Inventado", "Túnel Inventado", "Largo Inventado", "Marginal Inventada", "Ruana Inventada", "Koleta"].map(said),
+      ["Na Avenida Inventada", "Na Praça Inventada", "No Viaduto Inventado", "No Túnel Inventado", "No Largo Inventado", "Na Marginal Inventada", "Em Ruana Inventada", "Em Koleta"]);
   });
   await test("ponto velho nunca vira 'está em'", () => {
     const w = where({ point: { at: [-23.59, -46.675], occurred_at: at, usable: false, age_s: 600 } });
@@ -152,7 +288,7 @@ async function main() {
     assert.equal(w.basis, "ultimo_ponto");
   });
   await test("sem GPS diz só o que o motoboy registrou e por que falta sinal", () => {
-    const w = where({ phoneWaiting: true, events: [{ event_type: "trip_started", occurred_at: new Date(NOW - 1200_000).toISOString() }, { event_type: "delivery_confirmed", occurred_at: at, object_id: "d1" }] });
+    const w = where({ phone: "waiting", events: [{ event_type: "trip_started", occurred_at: new Date(NOW - 1200_000).toISOString() }, { event_type: "delivery_confirmed", occurred_at: at, object_id: "d1" }] });
     assert.equal(w.now, "Pelo app: concluiu a parada 1 de 2 às 20:20. Sem GPS: o celular dele ainda não foi autorizado.");
     assert.equal(w.basis, "registro_do_app");
     assert.equal(w.arrival, "Sem previsão de chegada.");
@@ -162,17 +298,28 @@ async function main() {
     assert.match(where({ stops: [stop(1, true)] }).heading, /A volta ainda não foi registrada/);
   });
 
-  await test("celular pendente aparece, some quando autorizado, expira e não cresce sem limite", () => {
-    const p = new PhoneEnrollment(), t = new Date(NOW), proof = "a".repeat(64);
-    p.note("rid", "dev-1", proof, t); p.note("rid", "dev-1", null, t);
-    assert.deepEqual(p.list(t).map(x => [x.device_id, x.proof]), [["dev-1", proof]]);
-    p.note("rid", "<script>", proof, t);
-    assert.equal(p.list(t).length, 1);
-    p.authorized("rid", "dev-1");
-    assert.equal(p.waiting("rid", t), false);
-    for (let i = 0; i < 60; i++) p.note("rid", "d" + i, null, t);
+  await test("celular: cada situação aparece, o que precisa de alguém vem primeiro, expira e não cresce sem limite", () => {
+    const p = new PhoneEnrollment(), at = (s: number) => new Date(NOW + s * 1000), t = at(0), proof = "a".repeat(64);
+    assert.equal(p.current("rid", t), null, "quem não abriu o app não tem situação");
+    p.note("rid", "dev-1", "waiting", { proof, app_version: "1.0.0-20261219-r54-pilot" }, t); p.note("rid", "dev-1", "waiting", {}, at(60));
+    const [w] = p.list(t);
+    assert.deepEqual([w.device_id, w.proof, w.app_version, w.first_seen, w.last_seen], ["dev-1", proof, "1.0.0-20261219-r54-pilot", t.toISOString(), at(60).toISOString()]);
+    p.note("rid", "<script>", "waiting", { proof }, t);
+    p.note("rid", "dev-2", "waiting", { proof: "não é código", app_version: "<b>" }, at(30));
+    assert.deepEqual(p.list(t).map(x => x.device_id), ["dev-1", "dev-2"], "id estranho não entra; quem espera há mais tempo vem antes");
+    assert.deepEqual([p.list(t)[1].proof, p.list(t)[1].app_version], [null, null]);
+    p.note("rid", "dev-1", "accepted", {}, at(120)); p.note("outro", "dev-3", "authorized", {}, at(90));
+    assert.deepEqual(p.list(t).map(x => x.state), ["waiting", "authorized", "accepted"]);
+    assert.equal(p.current("rid", t)?.state, "accepted", "vale o celular usado por último, não o antigo parado");
+    assert.equal(p.current("rid", t)?.proof, proof);
+    for (let i = 0; i < 60; i++) p.note("rid", "d" + i, "waiting", {}, t);
     assert.equal(p.list(t).length, 40);
     assert.equal(p.list(new Date(NOW + 25 * 3600_000)).length, 0);
+  });
+  await test("sem GPS, a frase diz o que falta no celular; app antigo é reconhecido", () => {
+    for (const [phone, expected] of [["waiting", /ainda não foi autorizado/], ["authorized", /falta aceitar o termo/], ["declined", /não foi aceito/], ["accepted", /Sem GPS nesta viagem/], [null, /Sem GPS nesta viagem/]] as const)
+      assert.match(where({ phone }).now, expected, String(phone));
+    assert.deepEqual(["1.0.0-20261219-r54-pilot", "1.0.0-20261217-r53-pilot", "1.0.0-debug", null].map(sendsTripGrant), [true, false, null, null]);
   });
   await test("só o 403 de aparelho sem vínculo vira 'não autorizado'; o resto segue desconhecido", async () => {
     let answer: [number, unknown] = [403, { code: "web_consent_device_not_bound" }];

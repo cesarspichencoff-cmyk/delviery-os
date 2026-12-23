@@ -44,6 +44,9 @@ const PROOF_FALSO = "3ba3f5f43b92602683c19aee62a20342b084dd5971ddd33808d81a32887
 let passou = 0;
 const falhas: string[] = [];
 const FAIL_FAST = process.env.RIDER_BRIDGE_FAIL_FAST === "1";
+// RIDER_BRIDGE_SECOES=B,F roda só essas seções (para rodar em paralelo). O fim da saída declara que foi parcial.
+const SECOES = (process.env.RIDER_BRIDGE_SECOES || "").split(",").map((x) => x.trim()).filter(Boolean);
+const roda = (secao: string): boolean => !SECOES.length || SECOES.includes(secao);
 async function teste(nome: string, corpo: () => Promise<void>): Promise<void> {
   try {
     await corpo();
@@ -125,6 +128,8 @@ async function subirPiloto(opcoes: {
     ENTREGAS_DATA_DIR: join(dir, "dados"),
     ENTREGAS_TERM_CONFIG: join(dir, "termo.json"),
     ENTREGAS_GPS_FLAGS_CONFIG: join(dir, "flags.json"),
+    // Sem plataforma, o servidor só atesta aparelho em laboratório local declarado; sem isto a seção B em diante não roda.
+    ENTREGAS_LABORATORIO: "1",
   };
   // Cenário "sem unidade": desde o boot ITAIM-only (02554be4), arquivo de
   // unidade DECLARADO e ausente é fatal — o piloto não subia e esta suíte
@@ -252,6 +257,8 @@ interface ConfigDaPonte {
   concedeAoPedir: boolean;
   /** O serviço nativo já está preso a esta viagem quando a página abre. */
   viagemNativa?: string;
+  /** Primeiro aceite: o aparelho só reconhece o motoboy depois de sincronizar (KEY_RIDER_ID no Kotlin). */
+  reconheceDepoisMs?: number;
 }
 
 function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
@@ -270,6 +277,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
     const estado = {
       permissao: cfg.permissao === "concedida" ? "granted" : "missing",
       acks: [], politicas: null, viagem: cfg.viagemNativa || null, deviceId: ${JSON.stringify(DEVICE_FALSO)},
+      localizacao: true, aceitoEm: 0,
     };
     const chamar = (nome, arg) => chamadas.push([nome, arg === undefined ? null : arg]);
     const postar = (m) => setTimeout(() => window.__entregasNativeMessage && window.__entregasNativeMessage(JSON.stringify(m)), 0);
@@ -281,13 +289,22 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
       const termo = estado.politicas && estado.politicas.term;
       if (!termo || !termo.publishable) b.push("term_not_publishable");
       else {
-        const doHash = estado.acks.filter((a) => a.term_hash === termo.hash);
+        const doHash = Date.now() - estado.aceitoEm < (cfg.reconheceDepoisMs || 0) ? [] : estado.acks.filter((a) => a.term_hash === termo.hash);
         if (!doHash.length) b.push("term_not_acknowledged");
         else if (doHash[doHash.length - 1].status !== "accepted") b.push("term_declined");
       }
       if (estado.permissao !== "granted") b.push(estado.permissao === "denied" ? "permission_denied" : "permission_missing");
+      if (!estado.localizacao) b.push("location_services_off");
       return b;
     }
+    // O que acontece no aparelho sem a página pedir: o serviço para e avisa, como TripLocationService.stopBecause.
+    window.__aparelho = {
+      parar: (motivo, frase) => { estado.viagem = null;
+        if (frase) postar({ type: "error", error: "not_supported", detail: frase, block: motivo, blocks: motivo });
+        postar({ type: "service_state", foreground_service_running: false, notification_visible: false, bound_trip_id: null, stop_reason: motivo }); },
+      localizacao: (ligada) => { estado.localizacao = ligada;
+        if (!ligada && estado.viagem) window.__aparelho.parar("location_services_off", "A localização do aparelho está desligada."); },
+    };
     window.EntregasNative = {
       version: () => "android-bridge@1.0.0",
       capabilities: () => JSON.stringify({ runtime: "android", app_version: "1.0.0-debug", foreground_service: true,
@@ -302,7 +319,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
       recordTermAcknowledgement: (json) => {
         const o = JSON.parse(json); chamar("recordTermAcknowledgement", o);
         if (o.device_id !== estado.deviceId) return JSON.stringify({ ok: false, error: "registro_invalido" });
-        estado.acks.push(o); return JSON.stringify({ ok: true, acknowledgement_id: o.acknowledgement_id });
+        estado.acks.push(o); estado.aceitoEm = Date.now(); return JSON.stringify({ ok: true, acknowledgement_id: o.acknowledgement_id });
       },
       receipt: (id) => { chamar("receipt", id); const a = estado.acks.find((x) => x.acknowledgement_id === id);
         return JSON.stringify(a ? { ok: true, recibo: id, versao_do_termo: a.term_version, impressao_do_texto: a.term_hash, aceito_em: a.accepted_at, situacao: a.status === "accepted" ? "aceito" : "recusado" } : { ok: false }); },
@@ -378,8 +395,8 @@ async function main(): Promise<void> {
   const browser = await chromium.launch();
   try {
     /* ------------------------------------------------------------ */
-    console.log("A. NAVEGADOR SEM A PONTE: a página segue funcionando, e não há GPS web paralelo");
-    {
+    if (roda("A")) console.log("A. NAVEGADOR SEM A PONTE: a página segue funcionando, e não há GPS web paralelo");
+    if (roda("A")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-NAV-1");
@@ -425,8 +442,8 @@ async function main(): Promise<void> {
     }
 
     /* ------------------------------------------------------------ */
-    console.log("\nA2. CADASTRO DO APARELHO ANTES DO LOGIN HUMANO");
-    {
+    if (roda("A2")) console.log("\nA2. CADASTRO DO APARELHO ANTES DO LOGIN HUMANO");
+    if (roda("A2")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       const ctx = await browser.newContext();
       try {
@@ -455,8 +472,8 @@ async function main(): Promise<void> {
     }
 
     /* ------------------------------------------------------------ */
-    console.log("\nB. A LACUNA DA PONTE: aparelho já com termo e permissão válidos");
-    {
+    if (roda("B")) console.log("\nB. A LACUNA DA PONTE: aparelho já com termo e permissão válidos");
+    if (roda("B")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-PONTE-1");
@@ -532,8 +549,8 @@ async function main(): Promise<void> {
     }
 
     /* ------------------------------------------------------------ */
-    console.log("\nC. O CAMINHO COMPLETO: políticas, termo, permissão, saída, captura");
-    {
+    if (roda("C")) console.log("\nC. O CAMINHO COMPLETO: políticas, termo, permissão, saída, captura");
+    if (roda("C")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-COMPLETO-1");
@@ -606,8 +623,8 @@ async function main(): Promise<void> {
     }
 
     /* ------------------------------------------------------------ */
-    console.log("\nD. O QUE NÃO PODE LIGAR");
-    {
+    if (roda("D")) console.log("\nD. O QUE NÃO PODE LIGAR");
+    if (roda("D")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-RECUSA-1");
@@ -632,7 +649,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("D")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-RECUSA-2");
@@ -654,7 +671,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("D")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-RECUSA-3");
@@ -674,7 +691,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("D")) {
       const p = await subirPiloto({ flagGps: false, termoPublicavel: true });
       try {
         await montarViagem(p, "T-RECUSA-4");
@@ -694,8 +711,8 @@ async function main(): Promise<void> {
     }
 
     /* ------------------------------------------------------------ */
-    console.log("\nE. QUEM, QUAL VIAGEM, E O QUE SOBRA DEPOIS");
-    {
+    if (roda("E")) console.log("\nE. QUEM, QUAL VIAGEM, E O QUE SOBRA DEPOIS");
+    if (roda("E")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-OUTRO-APARELHO");
@@ -714,7 +731,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("E")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true, outroMotoboy: "rid-outro" });
       try {
         await montarViagem(p, "T-DE-OUTRO", "rid-outro");
@@ -750,7 +767,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("E")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-ENCERRADA");
@@ -772,7 +789,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("E")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-EM-ROTA");
@@ -794,7 +811,7 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
-    {
+    if (roda("E")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
         await montarViagem(p, "T-RECUSA-FIRME");
@@ -817,6 +834,69 @@ async function main(): Promise<void> {
         await derrubar(p);
       }
     }
+    /* ------------------------------------------------------------ */
+    if (roda("F")) console.log("\nF. O GPS VOLTA SOZINHO: o motoboy não precisa sair e voltar ao app");
+    if (roda("F")) {
+      const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
+      try {
+        await teste("F0 celular ainda não autorizado: a tela diz isso em português, e o termo aparece sozinho quando liberam", async () => {
+          const { ctx, page } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: false });
+          let liberado = false;
+          await ctx.route("**/api/term?*", (r) => liberado ? r.continue()
+            : r.fulfill({ status: 503, json: { ok: false, code: "device_not_authorized", human: "Este celular ainda não foi autorizado." } }));
+          await page.clock.install();
+          await page.reload();
+          await page.waitForFunction(() => document.getElementById("locLine")?.textContent === "Este celular ainda não foi autorizado.", null, { timeout: 5000 });
+          liberado = true;
+          await page.clock.fastForward(61_000);
+          await page.waitForSelector("#consent:not([hidden])", { timeout: 5000 });
+          await ctx.close();
+        });
+        await montarViagem(p, "T-PRIMEIRO-ACEITE");
+        const { ctx, page, erros } = await abrir(browser, p, { permissao: "concedida", concedeAoPedir: true, reconheceDepoisMs: 3000 });
+        const gpsAtivo = () => page.waitForFunction(() => (document.getElementById("gpsStatus")?.textContent || "").includes("GPS ATIVO"), null, { timeout: 25000 });
+        const pedidos = async () => (await chamadasDe(page, "startTripCapture")).length;
+        const noAparelho = (codigo: string) => page.evaluate(codigo);
+        await teste("F1 aceite com a viagem já em rota: o aparelho recusa até sincronizar, e o GPS liga sem outro toque", async () => {
+          await confirmarSaida(page);
+          for (let i = 0; i < 40 && (await estadoDaViagem(p, "T-PRIMEIRO-ACEITE")) !== "em_rota"; i++) await pausa(100);
+          assert.equal(await pedidos(), 0, "sem aceite nada liga");
+          await aceitarTermo(page);
+          await page.waitForFunction(() => (document.getElementById("locLine")?.textContent || "").includes("O GPS liga sozinho em instantes"), null, { timeout: 5000 });
+          await gpsAtivo();
+          assert.deepEqual(await chamadasDe(page, "startTripCapture"), ["T-PRIMEIRO-ACEITE", "T-PRIMEIRO-ACEITE"]);
+        });
+        await teste("F2 localização desligada no meio da viagem: não insiste enquanto está desligada e volta quando religam", async () => {
+          const antes = await pedidos();
+          await noAparelho("__aparelho.localizacao(false)");
+          await page.waitForFunction(() => (document.getElementById("locLine")?.textContent || "").includes("A localização do aparelho está desligada"), null, { timeout: 5000 });
+          await pausa(16500);
+          assert.equal(await pedidos(), antes, "insistiu com a localização desligada");
+          await noAparelho("__aparelho.localizacao(true)");
+          await gpsAtivo();
+          assert.equal(await pedidos(), antes + 1);
+        });
+        await teste("F3 serviço que cai por falha do provedor volta sozinho", async () => {
+          const antes = await pedidos();
+          await noAparelho('__aparelho.parar("provedor_localizacao_desativado")');
+          await page.waitForFunction(() => !(document.getElementById("gpsStatus")?.textContent || "").includes("GPS ATIVO"), null, { timeout: 5000 });
+          await pausa(3000);
+          assert.equal(await pedidos(), antes, "pediu de novo no mesmo instante: recusa seguida viraria laço");
+          await gpsAtivo();
+          assert.equal(await pedidos(), antes + 1);
+        });
+        await teste("F4 parada decidida pelo servidor não é refeita pela página", async () => {
+          const antes = await pedidos();
+          await noAparelho('__aparelho.parar("viagem_encerrada_remotamente")');
+          await pausa(17000);
+          assert.equal(await pedidos(), antes);
+          assert.deepEqual(erros, []);
+        });
+        await ctx.close();
+      } finally {
+        await derrubar(p);
+      }
+    }
   } finally {
     await browser.close();
   }
@@ -826,7 +906,7 @@ async function main(): Promise<void> {
     console.log("\nRIDER_BRIDGE_RED");
     process.exit(1);
   }
-  console.log("\nRIDER_BRIDGE_GREEN");
+  console.log(SECOES.length ? `\nRIDER_BRIDGE_PARCIAL_GREEN (${SECOES.join(",")})` : "\nRIDER_BRIDGE_GREEN");
 }
 
 void main().catch((e) => {

@@ -4,8 +4,8 @@ lifecycle:
   status: ACTIVE
   authority_scope: decisions
   superseded_by: null
-  atualizado_em: "2026-12-10"
-  state_basis: 953a3fb
+  atualizado_em: "2026-12-23"
+  state_basis: 6b00de5
 ---
 
 # Decisões — Macro-Prompt 1/3
@@ -5151,3 +5151,33 @@ tabelas `local_*` ficam sem uso; a aj não as lê.
 - O touch só recebe a tela nova ao recarregar. Quem prova é o próximo expediente no touch.
 - Usuário local no ar: nenhum foi criado; não crio usuário real nem uso a sessão de ninguém.
 - O interruptor ligado em produção é decisão do César, depois de vincular os aparelhos e criar os usuários.
+
+### D156 — Entregas: folha do dia e do mês, km pelas ruas, celulares do Marcelo e do Paulo (22 e 23/12/2026)
+
+**Pedidos do César, no chat:**
+- 22/12: motoboy não achava todos os pedidos do app; tem de conseguir mudar o trajeto; grande atraso sai primeiro; ler
+  também o lançado pelo celular; ver em texto onde ele está e para onde vai; GPS ligando sozinho.
+- 22/12: "no caixa o do dia precisa mostrar para ter controle de quem levou o que". "pode liberar o celular do Marcelo e
+  Paulo por favor".
+- 23/12: km de cada um, tempo de cada entrega e tempo previsto; "um relatório mensal bem inteligente"; "A km da para ter
+  noção pela viagem que fizeram nao?".
+
+**Decidido na execução:**
+- **Folha, não painel.** Dia e mês são a mesma folha, sem nota, média ou comparação entre motoboys
+  (`docs/entregas/ux/RELATORIO_DO_DIA.md`, `RELATORIO_DO_MES.md`).
+- **Km pelas ruas, não estimativa por tempo.** Duas viagens de uns 43 minutos deram 6 km e 14 km. Ao encerrar a viagem o
+  sistema calcula o caminho, guarda só os metros e apaga o endereço.
+- **Km do GPS com nome fica travado** até um termo que avise (Q-057). Km pelas ruas vem do endereço do pedido, não da
+  posição do motoboy.
+- **Sem nome depois de 90 dias** nas folhas, pelo prazo do termo em uso. A limpeza do registro no banco segue aberta
+  (Q-059).
+- **Valores escolhidos pela execução, a confirmar com a operação:** pedido aberto há 60 minutos ou mais sai antes;
+  pagamento on-line só passa na frente quando atrasa os outros em até 5 minutos.
+
+**Recusado:** ranking, tempo típico por pessoa, estimar km antigo pelo tempo de rua, mapa pago ou endereço de cliente fora
+da loja.
+
+**Feito na loja, com autorização explícita:** cadastro do Marcelo e do Paulo na plataforma (22/12, 22h31, com recibo no
+computador da loja). O vínculo do celular de cada um ainda falta: o código só sai do próprio aparelho.
+
+**Não publicado:** código, mapa e termo. Dependem do César (Q-056 a Q-058).

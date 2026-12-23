@@ -63,6 +63,11 @@ export interface LocationTerm {
   retention: TermRetention;
   access_roles: readonly TermAccessRole[];
   language: string;
+  /**
+   * O texto avisa que os km de cada viagem ficam no relatório com o nome do motoboy. Sem isto, a distância medida
+   * pelo celular só serve para as médias da loja.
+   */
+  trip_distance_by_name?: boolean;
   /** true quando o responsável aprovou a publicação deste texto. */
   approved: boolean;
 }
@@ -140,6 +145,8 @@ export function hashTerm(term: LocationTerm): string {
     String(term.retention.detailed_point_days),
     term.retention.after_expiry,
     [...term.access_roles].sort().join(","),
+    // Só entra quando o termo diz: o hash dos termos já aceitos não pode mudar.
+    ...(term.trip_distance_by_name === true ? ["trip_distance_by_name"] : []),
   ].join("\n\n");
   return createHash("sha256").update(material, "utf8").digest("hex");
 }
@@ -162,6 +169,7 @@ export function isMaterialChange(previous: LocationTerm, next: LocationTerm): bo
   if (a !== b) return true;
   if (previous.controller.legal_name !== next.controller.legal_name) return true;
   if (previous.controller.cnpj !== next.controller.cnpj) return true;
+  if ((previous.trip_distance_by_name === true) !== (next.trip_distance_by_name === true)) return true;
   return false;
 }
 

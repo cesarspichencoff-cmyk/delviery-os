@@ -80,9 +80,15 @@ const FORBIDDEN_PAYLOAD_KEYS = [
   "address",
 ];
 
+/** Pedido que entrou ou saiu refaz a previsão sem trocar a ordem: quem conta isso é o evento do pedido. */
+const sameOrder = (e: DomainEvent): boolean => {
+  const { before, after } = (e.payload ?? {}) as { before?: string[]; after?: string[] };
+  return e.event_type === "stop_reordered" && Array.isArray(before) && Array.isArray(after) && before.join("\n") === after.join("\n");
+};
+
 export function buildTripTimeline(events: readonly DomainEvent[]): TimelineEntry[] {
   return events
-    .slice()
+    .filter((e) => !sameOrder(e))
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))
     .map((e) => {
       const known = LABELS[e.event_type];

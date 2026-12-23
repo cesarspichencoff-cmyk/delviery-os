@@ -523,6 +523,8 @@ export function reorderStops(
   occurred_at: string,
   actor_id: string,
   command_id: string,
+  /** Previsão da viagem inteira na sequência nova, calculada pelo servidor. */
+  route_plan?: DispatchRoutePlan,
 ): ApplyResult<TripAggregate> {
   if (agg.trip.state === "encerrada") {
     return { ok: false, error: new DomainError("TRIP_TERMINAL", "Trip encerrada") };
@@ -544,8 +546,12 @@ export function reorderStops(
   const deliveries = new Map(agg.deliveries);
   order.forEach((id, i) => deliveries.set(id, { ...deliveries.get(id)!, planned_stop_order: i + 1 }));
   const state = { trip: agg.trip, deliveries };
-  if (before.every((id, i) => id === pending_ids[i])) return { ok: true, state, events: [] };
   const refs = (ids: readonly string[]) => ids.map((id) => agg.deliveries.get(id)!.order_ref);
+  if (route_plan && !validDispatchRoute(route_plan, refs(order))) {
+    return { ok: false, error: new DomainError("PRECONDITION_FAILED", "A rota precisa corresponder aos pedidos da viagem.") };
+  }
+  // Mesma ordem com previsão nova: entrou ou saiu pedido, e o plano de antes não vale mais.
+  if (!route_plan && before.every((id, i) => id === pending_ids[i])) return { ok: true, state, events: [] };
   const ev = logEvent(log, {
     object_type: "trip",
     object_id: agg.trip.trip_id,
@@ -554,7 +560,7 @@ export function reorderStops(
     origin: "ops_console",
     actor_id,
     idempotency_key: `stop_reordered:${agg.trip.trip_id}:${command_id}`,
-    payload: { trip_id: agg.trip.trip_id, before: refs(before), after: refs(pending_ids) },
+    payload: { trip_id: agg.trip.trip_id, before: refs(before), after: refs(pending_ids), ...(route_plan ? { route_plan } : {}) },
   });
   return { ok: true, state, events: [ev] };
 }

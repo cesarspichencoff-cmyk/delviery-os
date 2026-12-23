@@ -511,6 +511,98 @@ async function main(): Promise<void> {
       await ctx.close();
     });
 
+    await prova("R14 a folha do dia diz quem levou o quê e não abre para o motoboy", async () => {
+      const gerente = await paginaLogada(browser!, p, "/relatorio/", TOKEN.gerente, { width: 1366, height: 900 });
+      await gerente.waitForSelector(".r-block h2");
+      const antes = await gerente.innerText("main");
+      assert.match(antes, /Quem levou o quê/);
+      assert.match(antes, /Pedido P-202/, "o pedido da viagem não aparece com o número");
+      assert.doesNotMatch(antes, /Rua de Teste/, "endereço no histórico do dia");
+      const dia = await api(p, "/api/day-report", TOKEN.gerente);
+      const paradas = (dia.json.riders as Array<{ trips: Array<{ stops: unknown[] }> }>).flatMap((r) => r.trips.flatMap((t) => t.stops));
+      assert.equal(await gerente.locator(".r-trip li strong").count(), paradas.length, "a folha mostra outra quantidade de paradas");
+      assert.equal(await gerente.locator("#sair, #accessLogout").count() > 0, true, "sem como sair");
+      const motoboy = await paginaLogada(browser!, p, "/relatorio/", TOKEN.rid2, { width: 390, height: 844 });
+      await motoboy.waitForTimeout(400);
+      assert.equal(await motoboy.locator(".r-trip").count(), 0, "o motoboy leu o relatório da operação");
+      assert.match(await motoboy.innerText("body"), /da operação/);
+      await gerente.context().close(); await motoboy.context().close();
+    });
+
+    await prova("R16 a folha mostra o tempo, o previsto e os km de cada linha como o servidor mandou, e cabe no celular e em uma página", async () => {
+      const parada = (n: number, extra: object) => ({ order_ref: `teste-${n}`, label: `Pedido ${n} · App`, at: "19:31", text: "Entregue", mark: "done", detail: `comanda 45${n}`, ...extra });
+      const viagem = (n: number) => ({ trip_id: `T-${n}`, left: { at: "19:12", text: "Saiu", mark: "done" },
+        stops: [parada(100 + n, { took: "19 min", expected: "previsto 17 min" }), parada(200 + n, { took: "1h05" }), parada(300 + n, { at: null, text: "Levando agora", mark: "open", expected: "previsto 9 min" })],
+        back: { at: "19:50", text: "Voltou", mark: "done", took: "38 min", expected: "no total, previsto 32 min", distance: n % 2 ? "≈ 11 km pelas ruas" : "12,4 km pelo GPS" } });
+      const folha = { ok: true, day: "2026-12-22", today: false, summary: "Motoboy Um levou 6 pedidos em 2 viagens.", notes: ["Nota <b>um</b>.", "Nota dois."],
+        riders: [{ label: "Motoboy <i>Um</i>", total: "2 viagens", distance: { text: "≈ 23 km", note: "medidos pelo celular e calculados pelas ruas" }, trips: [viagem(1), viagem(2)] }, { label: "Motoboy Dois", total: "2 viagens", distance: null, trips: [viagem(3), viagem(4)] }],
+        loose: { title: "Nenhum pedido próprio sem motoboy", note: null, mark: "done", orders: [] } };
+      const page = await paginaLogada(browser!, p, "/relatorio/", TOKEN.gerente, { width: 1366, height: 900 });
+      await page.route("**/api/day-report*", (r) => r.fulfill({ json: folha }));
+      await page.reload(); await page.waitForSelector(".r-block h2");
+      const linhas = await page.$$eval(".r-trip li", (lis) => lis.map((li) => (li as HTMLElement).innerText.split("\n").map((x) => x.trim()).filter(Boolean)));
+      assert.equal(linhas.length, 20);
+      assert.deepEqual(linhas.slice(0, 5), [["19:12", "Saiu"], ["19:31", "Pedido 101 · App", "Entregue · comanda 45101", "19 min", "previsto 17 min"], ["19:31", "Pedido 201 · App", "Entregue · comanda 45201", "1h05"],
+        ["Pedido 301 · App", "Levando agora · comanda 45301", "previsto 9 min"], ["19:50", "Voltou", "≈ 11 km pelas ruas", "38 min", "no total, previsto 32 min"]]);
+      const texto = await page.innerText("main");
+      assert.match(texto, /Motoboy <i>Um<\/i>[\s\S]*≈ 23 km\s+medidos pelo celular e calculados pelas ruas[\s\S]*Nota <b>um<\/b>\. Nota dois\./, "texto do servidor virou marcação ou sumiu");
+      assert.equal((await page.pdf({ format: "A4" })).toString("latin1").match(/\/Type\s*\/Page\b/g)?.length, 1, "um dia comum não coube em uma página");
+      await page.setViewportSize({ width: 360, height: 780 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, "a folha vaza para o lado no celular");
+      await page.context().close();
+    });
+
+    await prova("R17 o mês mostra o que o servidor mandou, leva ao dia, cabe no celular e em uma página, e não abre para o motoboy", async () => {
+      const real = await api(p, "/api/month-report", TOKEN.gerente);
+      assert.deepEqual([real.status, typeof real.json.month, Array.isArray(real.json.findings)], [200, "string", true]);
+      for (const [query, token, status] of [["", TOKEN.rid2, 403], ["?month=2026-13", TOKEN.gerente, 400], ["?month=2999-01", TOKEN.gerente, 400], ["?month=<b>", TOKEN.gerente, 400]] as const)
+        assert.equal((await api(p, "/api/month-report" + query, token)).status, status, query);
+      const pace = (wait: number, road: number) => ({ wait_min: wait, road_min: road, wait: `${wait} min`, road: `${road} min`, expected: null });
+      const mes = (month: string) => ({ ok: true, month, current: month === "2026-12", title: "Dezembro <b>de</b> 2026", summary: "O pedido típico esperou 33 min para sair.",
+        pace: { month: { ...pace(33, 27), expected: "previsto 20 min por parada; levou 27 min" }, covered: "24 de 88 com motoboy", weeks: [{ label: "7 a 13", covered: "3 de 35 com motoboy", pace: null }, { label: "14 a 20", covered: "11 de 41 com motoboy", pace: pace(30, 30) }] },
+        findings: [{ title: "7 pedidos <i>esperaram</i>", detail: "49 min até sair; os outros, 29 min.", act: "4 dos 7 abriram entre 19h e 20h." }, { title: "Terça, dia 22, foi o mais apertado", detail: "8 pedidos esperaram 50 min.", day: "2026-12-22" }], calm: null, unknown: "Ainda não dá para dizer se o previsto acerta.",
+        riders: [{ label: "Motoboy <i>Um</i>", total: { text: "10 pedidos em 8 viagens", note: "em 3 dias" }, road: { text: "7h18 na rua", note: "" }, distance: { text: "≈ 31 km", note: "calculados pelas ruas, fora 5 viagens sem medida" } }, { label: "Motoboy Dois", total: { text: "5 pedidos em 4 viagens", note: "em 2 dias" }, road: { text: "3h13 na rua", note: "" }, distance: null }],
+        slowest: [{ day: "2026-12-18", when: "18/12", label: "Pedido 11", total: "1h51", detail: "1h14 na loja e 37 min na rua" }], notes: ["Nota <b>um</b>."],
+        loose: { title: "64 de 88 pedidos próprios ficaram sem motoboy registrado", note: "O sistema não sabe qual.", mark: "attention", days: [{ day: "2026-12-09", label: "09/12", count: 4 }, { day: "2026-12-11", label: "11/12", count: 16 }] } });
+      const page = await paginaLogada(browser!, p, "/relatorio/", TOKEN.gerente, { width: 1366, height: 900 }), pedidos: string[] = [];
+      await page.route("**/api/month-report*", (r) => { const q = new URL(r.request().url()).search; pedidos.push(q); return r.fulfill({ json: mes(q.slice(7) || "2026-12") }); });
+      await page.click("#ver-mes"); await page.waitForSelector(".m-pace");
+      const linhas = await page.$$eval(".m-pace li, .m-riders li, .m-slow li", (lis) => lis.map((li) => (li as HTMLElement).innerText.split("\n").map((x) => x.trim()).filter(Boolean)));
+      assert.deepEqual(linhas, [["O mês", "33 min", "27 min", "24 de 88 com motoboy"], ["7 a 13", "Poucas entregas para medir", "3 de 35 com motoboy"], ["14 a 20", "30 min", "30 min", "11 de 41 com motoboy"],
+        ["Motoboy <i>Um</i>", "10 pedidos em 8 viagens", "em 3 dias", "7h18 na rua", "≈ 31 km", "calculados pelas ruas, fora 5 viagens sem medida"], ["Motoboy Dois", "5 pedidos em 4 viagens", "em 2 dias", "3h13 na rua"], ["1h51", "18/12, Pedido 11", "1h14 na loja e 37 min na rua"]]);
+      const larguras = await page.$$eval(".m-bar span", (xs) => xs.map((x) => (x as HTMLElement).getBoundingClientRect().width)), por = larguras.map((w, i) => w / [33, 27, 30, 30][i]!);
+      assert.ok(Math.max(...por) / Math.min(...por) < 1.02, `o minuto tem tamanhos diferentes nas barras: ${por.map((x) => x.toFixed(2))}`);
+      const texto = await page.innerText("main");
+      for (const t of ["O mês das entregas", "Dezembro <b>de</b> 2026", "7 pedidos <i>esperaram</i>", "Ainda não dá para dizer se o previsto acerta.", "64 de 88 pedidos próprios ficaram sem motoboy registrado", "Nota <b>um</b>."]) assert.ok(texto.includes(t), `sumiu ou virou marcação: ${t}`);
+      assert.equal((await page.pdf({ format: "A4" })).toString("latin1").match(/\/Type\s*\/Page\b/g)?.length, 1, "o mês não coube em uma página");
+      assert.equal(await page.isDisabled("#depois"), true, "deixou andar para um mês que não chegou");
+      await page.click("#antes"); await page.waitForFunction(() => location.search === "?mes=2026-11");
+      await page.waitForFunction(() => !(document.getElementById("depois") as HTMLButtonElement).disabled);
+      assert.deepEqual(pedidos, ["", "?month=2026-11"]);
+      await page.setViewportSize({ width: 360, height: 780 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, "o mês vaza para o lado no celular");
+      const dia = page.waitForRequest((r) => r.url().endsWith("/api/day-report?day=2026-12-22"), { timeout: 5000 });
+      await page.click(".m-found a"); await dia;
+      await page.waitForFunction(() => document.getElementById("ver-dia")?.getAttribute("aria-pressed") === "true");
+      await page.context().close();
+      const motoboy = await paginaLogada(browser!, p, "/relatorio/?mes=2026-12", TOKEN.rid2, { width: 390, height: 844 });
+      await motoboy.waitForFunction(() => /da operação/.test(document.body.innerText), null, { timeout: 5000 });
+      assert.equal(await motoboy.locator(".m-pace, .m-riders li").count(), 0, "o motoboy leu o relatório da operação");
+      await motoboy.context().close();
+    });
+
+    await prova("R15 o console mostra sozinho a viagem que mudou em outro aparelho, com o nome do motoboy", async () => {
+      const page = await paginaLogada(browser!, p, "/console/", TOKEN.gerente, { width: 1366, height: 900 });
+      const cartao = page.locator('#tripsList [data-focus="T-SEED-2"]');
+      await cartao.waitFor({ timeout: 5000 });
+      assert.doesNotMatch(await cartao.innerText(), /rid-2|T-SEED|D-P-/, "código técnico no cartão da viagem");
+      assert.match(await cartao.innerText(), /Ainda não saiu/);
+      const saiu = await api(p, "/api/command", TOKEN.rid2, { type: "ConfirmTripDeparture", command_id: "dep-seed-2", occurred_at: new Date().toISOString(), unit_id: "ITAIM", trip_id: "T-SEED-2" });
+      assert.equal((saiu.json.result as { ok?: boolean })?.ok, true, JSON.stringify(saiu.json));
+      await page.waitForFunction(() => /Saiu/.test(document.querySelector('[data-focus="T-SEED-2"]')?.textContent ?? ""), null, { timeout: 25_000 });
+      await page.context().close();
+    });
+
     await prova("R12 tela do motoboy sem código pede o código; depois mostra a viagem dele; Sair volta a pedir", async () => {
       const ctx = await browser!.newContext({ viewport: { width: 390, height: 844 } });
       const page = await ctx.newPage();

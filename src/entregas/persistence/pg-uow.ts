@@ -275,17 +275,29 @@ export class PgEntregasUnitOfWork implements UnitOfWork {
         return rowToTrip(rows[0], ds.map(rowToDelivery));
       },
       async list() {
+        // Duas consultas para qualquer histórico. Eram duas POR VIAGEM, a cada leitura de cada tela aberta:
+        // com 26 viagens já davam 53, e o número cresce todo dia que a loja abre.
         const rows = await self.client.query<SqlRow>(
-          `SELECT trip_id FROM entregas.trip WHERE unit_id=$1
+          `SELECT * FROM entregas.trip WHERE unit_id=$1
              ORDER BY created_at, trip_id`,
           [self.unitId],
         );
-        const committed: TripRecord[] = [];
-        for (const row of rows) {
-          const rec = await self.trips.get(String(row.trip_id));
-          if (rec) committed.push(rec);
+        const stops = new Map<string, Delivery[]>();
+        if (rows.length) {
+          const all = await self.client.query<SqlRow>(
+            `SELECT d.* FROM entregas.delivery d JOIN entregas.trip t ON t.trip_id = d.trip_id
+              WHERE t.unit_id=$1 ORDER BY d.planned_stop_order, d.delivery_id`,
+            [self.unitId],
+          );
+          for (const row of all) {
+            const delivery = rowToDelivery(row), same = stops.get(delivery.trip_id);
+            if (same) same.push(delivery); else stops.set(delivery.trip_id, [delivery]);
+          }
         }
-        const byId = new Map(committed.map((x) => [x.trip.trip_id, x] as const));
+        const byId = new Map(rows.map((row) => {
+          const rec = rowToTrip(row, stops.get(String(row.trip_id)) ?? []);
+          return [rec.trip.trip_id, rec] as const;
+        }));
         for (const [id, staged] of self.tripWrites) byId.set(id, clone(staged.record));
         return [...byId.values()];
       },

@@ -1,0 +1,38 @@
+{
+  "_aviso": "RASCUNHO PARA DECISÃO DO CÉSAR. Não está publicado e o sistema recusa publicar assim (approved=false e data pendente). Parte do texto publicado na loja em 08/12/2026 (itaim-2026-12-08-v3) e muda uma frase só.",
+  "_por_que": "O texto de hoje promete que, depois da viagem, a distância fica sem nome e só serve para as médias. O relatório pedido em 23/12/2026 mostra os km de cada motoboy. Sem este aviso, os km medidos pelo celular não aparecem ao lado do nome: a folha usa só os km calculados pelas ruas, a partir do endereço dos pedidos.",
+  "_o_que_muda": {
+    "antes": "Depois que a viagem termina, ficam apenas números da operação sem posição, endereço nem nome — tempo, distância e desempenho de cada viagem —, usados para calcular as médias da loja.",
+    "depois": "Depois que a viagem termina e os pontos são apagados, do percurso ficam só o tempo e os quilômetros de cada viagem, sem posição nem endereço. Eles aparecem com o seu nome no relatório do dia e no relatório do mês da loja por até 90 dias. Depois disso, ficam sem o seu nome, nas médias da loja."
+  },
+  "_confirmar_antes_de_publicar": [
+    "O César aprova a frase nova.",
+    "Cada motoboy lê e toca em \"Aceito\" de novo no próprio celular: a mudança é material e o aceite antigo não vale para ela.",
+    "Preencher effective_date com o dia da publicação.",
+    "Registrar em _ativacao o hash e a decisão, como foi feito na versão de 08/12."
+  ],
+  "version": "itaim-v4-rascunho",
+  "material_version": "minuta-2026-11-15-r2+itaim-2026-12-23",
+  "unit_id": "ITAIM",
+  "title": "Termo de uso da localização do celular nas entregas",
+  "body": "Quando você sai para uma entrega pelo aplicativo Entregas, o aplicativo usa a localização do seu celular para a equipe do despacho acompanhar a entrega em andamento, ajudar se algo der errado e registrar o percurso daquela viagem.\n\nA localização só é coletada durante uma viagem sua que está em rota ou voltando para a loja. Ela começa quando o sistema confirma a saída da viagem (tocar no botão não basta) e para quando a viagem termina. Fora de uma viagem, nada é coletado. Sem o seu aceite deste termo neste celular, ou sem a sua permissão de localização no celular, nada é coletado. Enquanto a coleta está ligada, o celular mostra uma notificação fixa avisando.\n\nO que é registrado: a posição do celular e a precisão do sinal; quando o celular informa, também a velocidade, a direção e a altitude; o horário em que a posição foi medida, o horário em que chegou ao sistema, e se ela foi guardada sem internet. Tudo fica ligado à viagem e ao aparelho autorizado. Sem internet, as posições ficam guardadas no celular e são enviadas quando a conexão volta.\n\nO horário do celular não é tomado como certo: o sistema compara com o horário do servidor. Se o relógio do celular estiver adiantado, a posição é guardada como chegou, marcada como horário suspeito, e o sistema usa o horário do servidor para saber se ela é recente.\n\nPosição que o celular marca como simulada (aplicativo de localização falsa) é recusada. Posição fora de uma viagem sua, neste aparelho, também é recusada.\n\nA localização não confirma sozinha que a entrega foi feita nem que o cliente recebeu o pedido. Falta de sinal não é tratada como parada.\n\nVocê pode parar a coleta quando quiser, desligando a permissão de localização do aplicativo nas configurações do celular. Para retirar o seu aceite, ou pedir informação, correção ou eliminação dos seus dados, use o canal indicado abaixo.\n\nQuem vê: a gerência, a liderança do delivery e a expedição da loja, cada pessoa com o seu próprio acesso. O painel coletivo dos motoboys não mostra o seu percurso nem endereços.\n\nPor quanto tempo: os pontos detalhados do percurso ficam guardados por até 24 horas e são apagados automaticamente. Se a eliminação automática parar de funcionar, o sistema deixa de guardar novas posições até ela voltar. Os registros da operação — saída, entrega, volta, horários e o aparelho usado — não guardam a sua posição; eles fazem parte do histórico da operação da loja e são guardados por até 90 dias. Depois que a viagem termina e os pontos são apagados, do percurso ficam só o tempo e os quilômetros de cada viagem, sem posição nem endereço. Eles aparecem com o seu nome no relatório do dia e no relatório do mês da loja por até 90 dias. Depois disso, ficam sem o seu nome, nas médias da loja.\n\nResponsável pelos dados: TATA SUSHI COMERCIO DE ALIMENTOS LTDA, CNPJ 23.894.533/0001-60, Rua João Cachoeira, 278, São Paulo. Dúvidas e pedidos sobre os seus dados: telefone (11) 3078-2006, atendido pela Gerência do TATÁ Itaim.",
+  "effective_date": "[[PENDENTE]]",
+  "controller": {
+    "legal_name": "TATA SUSHI COMERCIO DE ALIMENTOS LTDA",
+    "cnpj": "23.894.533/0001-60",
+    "contact_channel": "telefone (11) 3078-2006",
+    "contact_owner": "Gerência do TATÁ Itaim"
+  },
+  "retention": {
+    "operational_event_days": 90,
+    "detailed_point_days": 1,
+    "after_expiry": "delete"
+  },
+  "access_roles": [
+    "despacho_autorizado",
+    "gerencia_autorizada"
+  ],
+  "language": "pt-BR",
+  "approved": false,
+  "trip_distance_by_name": true
+}

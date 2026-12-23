@@ -120,6 +120,20 @@ export function permissionFromStatus(status) {
 }
 
 /**
+ * O portão do aparelho está livre: não sobra obstáculo além de "sem viagem", que é justamente o que se
+ * vai pedir. Sem leitura, não está livre.
+ */
+export function gateReady(status) {
+  if (!status || typeof status.blocks !== "string") return false;
+  return status.blocks.split(",").map((b) => b.trim()).filter(Boolean).every((b) => b === "no_active_trip");
+}
+
+/** Paradas por obstáculo do aparelho (GPS desligado, permissão): a viagem segue e vale tentar de novo. */
+export function stoppedByPhone(reason) {
+  return /^(provedor_localizacao_|permissao_revogada$|falha_)/.test(String(reason || ""));
+}
+
+/**
  * Um `navigator.geolocation` que só ESCUTA o serviço nativo, para o status de
  * GPS que já existe (`gps-status.js`) funcionar sem saber de Android.
  * `watchPosition` não liga nada e `clearWatch` não desliga nada: ligar e

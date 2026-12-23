@@ -4,7 +4,17 @@
  * Cada frase diz de onde veio: ponto real do GPS ou o último toque registrado no app. Sem ponto recente,
  * nunca se escreve "está em": vira "último ponto às…". Nome de rua só quando há via nomeada a até 45 m.
  */
+import type { LocalRoadNetwork } from "../foundation/dispatch-local-roads";
+import { orderName } from "./day-orders";
+import type { PhoneState } from "./phone-enrollment";
+
 type LatLon = readonly [number, number];
+/** Por que não há GPS, quando o próprio celular já disse. */
+const noGps: Partial<Record<PhoneState, string>> = {
+  waiting: "o celular dele ainda não foi autorizado",
+  authorized: "falta aceitar o termo no celular dele",
+  declined: "o termo de localização não foi aceito no celular dele",
+};
 type Evt = { event_type: string; occurred_at: string; object_id?: string };
 type Stop = { order_ref: string; delivery_id: string; state: string; done: boolean; label: string | null; point: LatLon | null; predicted_at: string | null; basis: string | null };
 export interface Whereabouts { now: string; heading: string; arrival: string | null; after: string | null; basis: "gps" | "ultimo_ponto" | "registro_do_app" }
@@ -14,64 +24,30 @@ const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", 
 const hhmm = (iso: string) => clock.format(new Date(iso));
 export const distanceText = (m: number) => m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 
+/** "na Rua…", "no Viaduto…"; "em…" quando o nome não diz que tipo de via é. */
+const onStreet = (name: string) => (/^(rua|r\.|travessa|avenida|av\.|praça|viela|alameda|passagem|vila|ponte|via|estrada|rodovia|marginal|ladeira) /i.test(name) ? "na "
+  : /^(largo|viaduto|acesso|complexo|túnel|parque|beco|elevado) /i.test(name) ? "no " : "em ") + name;
+
 function meters(a: LatLon, b: LatLon): number {
   const r = Math.PI / 180;
   return Math.hypot((b[0] - a[0]) * r, (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) * r / 2)) * 6_371_000;
 }
-/** Distância do ponto ao trecho de rua (não só às esquinas: quadra longa tem esquina longe). */
-function toSegment(p: LatLon, a: LatLon, b: LatLon): number {
-  const k = Math.cos(p[0] * Math.PI / 180), M = 111_195;
-  const ax = (a[1] - p[1]) * k * M, ay = (a[0] - p[0]) * M, bx = (b[1] - p[1]) * k * M, by = (b[0] - p[0]) * M;
-  const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
-  const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
-  return Math.hypot(ax + t * dx, ay + t * dy);
-}
-
-/** Sem endereço, a comanda é o que a equipe reconhece; a referência técnica não diz nada a ninguém. */
-const comanda = (ref: string) => { const m = /^teknisa:.*\|0*([A-Za-z0-9_-]+)$/.exec(ref); return m ? `comanda ${m[1].slice(-6)}` : null; };
-
-type RoadData = { nodes: Record<string, [number, number, boolean]>; ways: [string, string[], Record<string, string>][] };
-const named = new WeakMap<object, [string, LatLon, LatLon][]>();
-export function streetAt(net: unknown, p: LatLon, maxM = 45): string | null {
-  const data = (net as { data?: RoadData } | null)?.data;
-  if (!data) return null;
-  let segments = named.get(data);
-  if (!segments) {
-    segments = [];
-    for (const [, ids, tags] of data.ways) {
-      if (!tags.name || !tags.highway) continue;
-      for (let i = 1; i < ids.length; i++) {
-        const a = data.nodes[ids[i - 1]], b = data.nodes[ids[i]];
-        if (a && b) segments.push([tags.name, [a[0], a[1]], [b[0], b[1]]]);
-      }
-    }
-    named.set(data, segments);
-  }
-  let best = maxM, name: string | null = null;
-  for (const [street, a, b] of segments) {
-    if (Math.min(a[0], b[0]) - p[0] > .0006 || p[0] - Math.max(a[0], b[0]) > .0006 ||
-        Math.min(a[1], b[1]) - p[1] > .0006 || p[1] - Math.max(a[1], b[1]) > .0006) continue;
-    const d = toSegment(p, a, b);
-    if (d <= best) { best = d; name = street; }
-  }
-  return name;
-}
 
 export function describeWhereabouts(o: {
-  state: string; now: Date; events: readonly Evt[]; stops: readonly Stop[]; net: unknown;
+  state: string; now: Date; events: readonly Evt[]; stops: readonly Stop[]; net: Pick<LocalRoadNetwork, "streetAt"> | null;
   point: { at: LatLon; occurred_at: string; usable: boolean; age_s: number } | null;
-  next_m: number | null; return_at: string | null; return_basis: string | null; phoneWaiting: boolean;
+  next_m: number | null; return_at: string | null; return_basis: string | null; phone: PhoneState | null;
 }): Whereabouts {
   const total = o.stops.length, index = o.stops.findIndex(s => !s.done), next = o.stops[index];
-  const name = (s: Stop) => s.label ?? (s.order_ref.startsWith("OPS-") ? "serviço avulso" : `${comanda(s.order_ref) ?? "pedido"}, sem endereço no sistema`);
+  const name = (s: Stop) => s.label ?? (s.order_ref.startsWith("OPS-") ? "serviço avulso" : `${orderName(s.order_ref).replace(/^./, c => c.toLowerCase())}, sem endereço no sistema`);
   const nth = (i: number) => `parada ${i + 1} de ${total}`;
   const place = (p: LatLon): string => {
     const stop = o.stops.findIndex(s => s.point && meters(s.point, p) <= 60);
     if (stop >= 0) return `no endereço da ${nth(stop)}`;
     const store = meters(STORE, p);
     if (store <= 80) return "na TATÁ";
-    const street = streetAt(o.net, p);
-    return street ? `em ${street}, a ${distanceText(store)} da TATÁ` : `a ${distanceText(store)} da TATÁ, em linha reta`;
+    const street = o.net?.streetAt(p);
+    return street ? `${onStreet(street)}, a ${distanceText(store)} da TATÁ` : `a ${distanceText(store)} da TATÁ, em linha reta`;
   };
   const upper = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -95,7 +71,7 @@ export function describeWhereabouts(o: {
     now = `Último ponto do GPS às ${hhmm(o.point.occurred_at)}, ${place(o.point.at)}. Onde está agora não se sabe.${lastText ? ` No app: ${lastText}.` : ""}`;
     basis = "ultimo_ponto";
   } else {
-    now = `${lastText ? `Pelo app: ${lastText}.` : "Nenhum registro do motoboy nesta viagem."} Sem GPS${o.phoneWaiting ? ": o celular dele ainda não foi autorizado" : " nesta viagem"}.`;
+    now = `${lastText ? `Pelo app: ${lastText}.` : "Nenhum registro do motoboy nesta viagem."} Sem GPS${o.phone && noGps[o.phone] ? `: ${noGps[o.phone]}` : " nesta viagem"}.`;
     basis = "registro_do_app";
   }
 

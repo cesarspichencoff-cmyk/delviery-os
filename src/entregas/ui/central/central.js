@@ -14,7 +14,6 @@ const STATE = { preparando_saida: "Preparando saída", em_rota: "Em rota", retor
 
 const map = L.map("cMap", { zoomControl: true, preferCanvas: true, attributionControl: true, minZoom: 12, maxZoom: 19 });
 map.attributionControl.setPrefix(false);
-map.attributionControl.addAttribution('Ruas © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)');
 const canvas = L.canvas({ padding: 0.3 });
 let tiles = null, store = null, firstView = true, userMoved = false;
 // A vista só se move por gesto humano: arrastar, rolar ou tocar marca o mapa como "do usuário".
@@ -42,6 +41,7 @@ async function loadStreets() {
   }
   L.polyline(minor, { renderer: canvas, color: "#173226", weight: 1.4, interactive: false }).addTo(map);
   L.polyline(major, { renderer: canvas, color: "#1f4030", weight: 2.6, interactive: false }).addTo(map);
+  map.attributionControl.addAttribution(`<a href="https://www.openstreetmap.org/copyright">${esc(s.credit)}</a>`);
   store = s.store;
   L.marker(store, { icon: L.divIcon({ className: "", html: '<div class="c-store">TATÁ</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false, zIndexOffset: 1000 })
     .bindTooltip("TATÁ Itaim", { className: "c-tip", direction: "top", offset: [0, -14] }).addTo(map);

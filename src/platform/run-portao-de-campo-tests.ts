@@ -46,11 +46,12 @@ async function main(): Promise<void> {
   const prova = async (nome: string, fn: () => Promise<void> | void) => { await fn(); ok += 1; console.log("PASS " + nome); };
 
   await prova("a lista fechada é pequena e só tem rotas do motoboy e do aparelho", () => {
-    assert.ok(ROTAS_DE_CAMPO.length <= 20, "a superfície pública cresceu: " + ROTAS_DE_CAMPO.length);
+    assert.ok(ROTAS_DE_CAMPO.length <= 25, "a superfície pública cresceu: " + ROTAS_DE_CAMPO.length);
     for (const r of ROTAS_DE_CAMPO)
-      assert.ok(/^\/(rider-mobile\/|shared\/|api\/(session|snapshot|policies|term|command|events\/batch|device\/|gps\/batch))/.test(r.caminho), "rota fora do campo: " + r.caminho);
+      assert.ok(/^\/(rider-mobile\/|shared\/|api\/(session|snapshot|rider\/ready-orders$|trip\/(timeline|delivery-brief)$|policies|term|command|events\/batch|device\/|gps\/batch))/.test(r.caminho), "rota fora do campo: " + r.caminho);
     for (const [m, p] of [["GET", "/"], ["GET", "/console/"], ["GET", "/copiloto/"], ["GET", "/api/health"], ["GET", "/api/command"],
       ["GET", "/api/backups"], ["POST", "/api/restore"], ["GET", "/api/trip/location"], ["GET", "/api/copiloto/source"],
+      ["GET", "/relatorio/"], ["GET", "/relatorio/relatorio.js"], ["GET", "/api/day-report"], ["GET", "/api/day-report?day=2026-12-22"], ["GET", "/api/month-report"], ["GET", "/api/month-report?month=2026-12"],
       ["GET", "/api/ready-orders/observation"], ["POST", "/api/ready-order"], ["GET", "/ready"], ["GET", "/api/dispatch/trip/location"],
       ["GET", "/api/device/identity"], ["GET", "/api/device/pilot-identity"], ["DELETE", "/api/session"], ["GET", "/api/gps/batch"],
       ["GET", "/rider-mobile/../console/"], ["GET", "/rider-mobile/%2e%2e/console/"], ["GET", "//evil/rider-mobile/"],
@@ -108,7 +109,7 @@ async function main(): Promise<void> {
       const antes = recebidosPelaPlataforma.length;
       for (const [method, path] of [["GET", "/"], ["GET", "/console/"], ["GET", "/copiloto/"], ["GET", "/api/backups"], ["GET", "/api/command"],
         ["GET", "/api/health"], ["GET", "/ready"], ["GET", "/api/dispatch/trip/location"], ["GET", "/rider-mobile/../console/"],
-        ["GET", "/rider-mobile/%2e%2e/console/"], ["GET", "/api/device/identity"]] as const) {
+        ["GET", "/rider-mobile/%2e%2e/console/"], ["GET", "/api/device/identity"], ["GET", "/relatorio/"], ["GET", "/api/day-report"], ["GET", "/api/month-report"]] as const) {
         const r = await pelo({ method, path, headers: { authorization: "Bearer " + ADMIN } });
         assert.equal(r.status, 404, `${method} ${path} passou: ${r.status}`);
       }

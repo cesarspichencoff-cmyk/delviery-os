@@ -1,5 +1,9 @@
 import { CONFERIR_S } from "../foundation/dispatch-priority";
 import { isOperationalRef, operationalPurpose } from "./operational-stops";
+import { serviceDay } from "./day-orders";
+import { isTestTrip, type DayTrip } from "./trip-reading";
+import type { EndedTrip } from "./central-mapa";
+import { latestPlan } from "./dispatch-routing";
 /**
  * Facade do piloto: ApplicationService + UnitOfWork injetável + sessão por token.
  * O backend arquivo continua default; a facade não conhece mais o formato do store.
@@ -35,7 +39,8 @@ import {
 import type { ActorContext, OperationalRole } from "../operational/auth";
 import type { Command } from "../operational/commands";
 import type { TripAggregate } from "../foundation/trip-machine";
-import type { Handoff } from "../foundation/types";
+import type { Delivery, Handoff, Trip } from "../foundation/types";
+import { closeView } from "../foundation/close-view";
 import type { Occurrence } from "../operational/occurrence";
 import type { RiderOperationalState } from "../operational/rider-state";
 import type { PilotConfig } from "./pilot-config";
@@ -58,6 +63,8 @@ export interface PilotSnapshot {
     trip_id: string;
     state: string;
     courier_actor_id: string;
+    /** Só em viagem encerrada: como foi encerrada. "manual" é ato administrativo e NÃO confirma entrega. */
+    close?: { mode: string; closed_at?: string; reason?: string; actor_id?: string };
     deliveries: Array<{
       delivery_id: string;
       order_ref: string;
@@ -164,6 +171,7 @@ export class PilotApplicationFacade {
   private occCache = new Map<string, Occurrence>();
   private riderCache = new Map<string, RiderOperationalState>();
   private commandIds = new Set<string>();
+  private readonly closedFacts = new Map<string, Omit<DayTrip, "trip" | "deliveries">>();
   /** Serializacao intra-processo: FileUoW nao e seguro em escritas paralelas. */
   private commandTail: Promise<void> = Promise.resolve();
   private readonly readyOrders: PilotReadyOrderStore;
@@ -768,6 +776,41 @@ export class PilotApplicationFacade {
     return {app_source_available:automatic.available, app_unreadable:automatic.unreadable ?? 0, orders:mostLateFirst(orders)};
   }
 
+  /** Uma viagem com o que só os eventos dela sabem. */
+  async wholeTrip(trip_id: string): Promise<DayTrip | null> {
+    const rec = await this.uow.trips.get(trip_id);
+    return rec && { trip: rec.trip, deliveries: rec.deliveries, ...await this.tripFacts(rec.trip, rec.deliveries) };
+  }
+
+  /** Viagens montadas entre dois dias de trabalho e tudo o que já está com algum motoboy. Só leitura, para as folhas do dia e do mês. */
+  async tripsOf(from: string, to: string): Promise<{ trips: DayTrip[]; held: Set<string>; ended: EndedTrip[]; since: string | null }> {
+    const all = (await this.uow.trips.list()).filter(r => !isTestTrip(r.trip)), yesterday = Date.now() - 24 * 3600_000, trips: DayTrip[] = [];
+    const wanted = all.filter(r => { const day = serviceDay(Date.parse(r.trip.created_at)); return day >= from && day <= to; });
+    // Um mês são centenas de viagens: poucas consultas de cada vez, para não segurar o banco de quem está na rua.
+    for (let i = 0; i < wanted.length; i += 8) trips.push(...await Promise.all(wanted.slice(i, i + 8)
+      .map(async ({ trip, deliveries }) => ({ trip, deliveries, ...await this.tripFacts(trip, deliveries) }))));
+    return { trips, held: new Set(all.flatMap(r => r.deliveries.filter(d => holdsOrder(r.trip, d)).map(d => d.order_ref))),
+      since: all.filter(r => r.trip.started_at).map(r => serviceDay(Date.parse(r.trip.created_at))).sort()[0] ?? null,
+      ended: all.filter(r => r.trip.state === "encerrada" && Date.parse(r.trip.closed_at ?? "") > yesterday)
+        .map(({ trip, deliveries }) => ({ trip_id: trip.trip_id, state: trip.state, courier_actor_id: String(trip.courier_actor_id), deliveries })) };
+  }
+
+  /** O que só os eventos sabem. Os de viagem encerrada não mudam mais: lidos uma vez, ficam na memória. */
+  private async tripFacts(trip: Trip, deliveries: readonly Delivery[]): Promise<Omit<DayTrip, "trip" | "deliveries">> {
+    const known = this.closedFacts.get(trip.trip_id);
+    if (known) return known;
+    const events = await this.uow.events.listByObject("trip", trip.trip_id);
+    const missed = await Promise.all(deliveries.filter(d => d.state === "cliente_nao_encontrado").map(async d =>
+      [d.delivery_id, (await this.uow.events.listByObject("delivery", d.delivery_id)).find(e => e.event_type === "customer_not_found")?.occurred_at] as const));
+    const facts = { plan: latestPlan(events), not_found_at: new Map(missed.flatMap(([id, at]) => at ? [[id, at] as const] : [])),
+      return_notice_at: trip.state === "retornando" ? events.find(e => e.event_type === "trip_return_started")?.occurred_at ?? null : null };
+    if (trip.state === "encerrada") {
+      if (this.closedFacts.size > 3_000) this.closedFacts.clear();
+      this.closedFacts.set(trip.trip_id, facts);
+    }
+    return facts;
+  }
+
   async snapshot(): Promise<PilotSnapshot> {
     const [
       tripRecords,
@@ -787,6 +830,7 @@ export class PilotApplicationFacade {
       trip_id: rec.trip.trip_id,
       state: rec.trip.state,
       courier_actor_id: String(rec.trip.courier_actor_id),
+      ...closeView(rec.trip),
       deliveries: [...rec.deliveries]
         .sort((a, b) => a.planned_stop_order - b.planned_stop_order)
         .map((d) => ({

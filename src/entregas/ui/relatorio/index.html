@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ENTREGAS · Quem levou o quê</title>
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/access-gate.css" />
+  <link rel="stylesheet" href="/relatorio/relatorio.css" />
+</head>
+<body>
+  <div class="demo-banner" role="status">AMBIENTE DE DEMONSTRAÇÃO — dados simulados · módulo ENTREGAS · TATA (provisório)</div>
+  <header class="r-top shell-deep">
+    <div class="shell-brand">TATÁ <span>Delivery OS</span></div>
+    <nav id="ir" aria-label="Entregas"><a href="/console/">Entregas</a><a href="/central/">Mapa</a></nav>
+  </header>
+
+  <main id="folha" class="r-sheet">
+    <div class="r-head">
+      <div>
+        <p class="label-meta">Entregas · Itaim</p>
+        <h1 id="titulo">Quem levou o quê</h1>
+        <p id="dia" class="r-day"></p>
+      </div>
+      <div class="r-tools" role="group" aria-label="Escolher o período">
+        <span class="r-view"><button type="button" id="ver-dia" aria-pressed="true">Dia</button><button type="button" id="ver-mes" aria-pressed="false">Mês</button></span>
+        <span class="r-when">
+          <button type="button" id="antes" aria-label="Dia anterior">‹</button>
+          <input type="date" id="escolher" aria-label="Dia do relatório" />
+          <input type="month" id="escolher-mes" aria-label="Mês do relatório" hidden />
+          <button type="button" id="depois" aria-label="Dia seguinte">›</button>
+          <button type="button" id="hoje">Hoje</button>
+        </span>
+        <button type="button" id="imprimir">Imprimir</button>
+      </div>
+    </div>
+    <p id="resumo" class="r-summary" role="status">Abrindo a folha do dia…</p>
+    <div id="motoboys"></div>
+    <section id="sem-motoboy" class="r-block" tabindex="-1" hidden></section>
+    <p class="r-foot"><span id="notas"></span> Só entregas da casa. Pedido levado pelo entregador do iFood não entra aqui. <span id="lido"></span></p>
+  </main>
+  <noscript>Esta folha precisa de JavaScript.</noscript>
+  <script type="module" src="/relatorio/relatorio.js"></script>
+</body>
+</html>

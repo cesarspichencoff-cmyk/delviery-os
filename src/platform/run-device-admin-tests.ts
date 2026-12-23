@@ -7,6 +7,7 @@ import {
   type DeviceAdminStore,
   type DeviceAuthorizeInput,
   type DeviceRow,
+  applyAuthorize,
   PgDeviceAdminStore,
   type UnitRow,
   planAuthorize,
@@ -36,6 +37,11 @@ class FakeStore implements DeviceAdminStore {
   unit = async (id: string) => this.units.get(id) ?? null;
   actor = async (id: string) => this.actors.get(id) ?? null;
   device = async (id: string) => this.devices.get(id) ?? null;
+  createRider = async (x: { actor_id: string; unit_id: string; label: string }) => {
+    if (this.actors.has(x.actor_id)) return false;
+    this.actors.set(x.actor_id, { actor_id: x.actor_id, unit_id: x.unit_id, role: "motoboy_interno", active: true });
+    return true;
+  };
   authorize = async (x: DeviceAuthorizeInput) => {
     const current = this.devices.get(x.device_id);
     if (current) {
@@ -113,6 +119,58 @@ async function main() {
       authInput({ device_proof_sha256: "4ba3f5f43b92602683c19aee62a20342b084dd5971ddd33808d81a328879a547" }),
     );
     assert.notEqual(planFingerprint(a), planFingerprint(b));
+  });
+
+  await ok("motoboy ausente sem nome continua recusado", async () => {
+    const p = await planAuthorize(base(), authInput({ actor_id: "rid-novo" }));
+    assert.deepEqual(p.conflicts, ["actor_not_found"]);
+    assert.equal(p.can_apply, false);
+    assert.equal("creates_rider" in p.target, false);
+  });
+
+  await ok("motoboy ausente com nome: o plano mostra o cadastro e grava os dois", async () => {
+    const s = base();
+    const input = authInput({ actor_id: "rid-novo", rider_label: " Motoboy Novo " });
+    const p = await planAuthorize(s, input);
+    assert.equal(p.can_apply, true);
+    assert.equal(p.target.creates_rider, "Motoboy Novo");
+    assert.equal(s.actors.has("rid-novo"), false, "o plano não grava");
+    const r = await applyAuthorize(s, input, planFingerprint(p));
+    assert.equal(r.applied, true);
+    assert.deepEqual(s.actors.get("rid-novo"), { actor_id: "rid-novo", unit_id: "ITAIM", role: "motoboy_interno", active: true });
+    assert.equal(s.devices.get("dev-1")?.actor_id, "rid-novo");
+    // Repetir não duplica nem recadastra.
+    const again = await planAuthorize(s, input);
+    assert.equal(again.no_op, true);
+    assert.equal("creates_rider" in again.target, false);
+    assert.equal((await applyAuthorize(s, input, planFingerprint(again))).applied, false);
+  });
+
+  await ok("nome informado nao contorna motoboy inativo, de outra unidade ou de outro papel", async () => {
+    for (const [actor_id, conflict] of [["rid-inactive", "actor_inactive"], ["rid-off", "actor_unit_mismatch"], ["ops-1", "actor_role_not_rider"]] as const) {
+      const s = base(), before = JSON.stringify(s.actors.get(actor_id));
+      const input = authInput({ actor_id, rider_label: "Outro" });
+      const p = await planAuthorize(s, input);
+      assert.ok(p.conflicts.includes(conflict), actor_id);
+      assert.equal("creates_rider" in p.target, false);
+      await assert.rejects(() => applyAuthorize(s, input, planFingerprint(p)), /apply recusado/);
+      assert.equal(JSON.stringify(s.actors.get(actor_id)), before);
+      assert.equal(s.devices.size, 0);
+    }
+  });
+
+  await ok("unidade inativa recusa tambem o cadastro", async () => {
+    const p = await planAuthorize(base(), authInput({ unit_id: "OFF", actor_id: "rid-novo", rider_label: "Novo" }));
+    assert.deepEqual(p.conflicts, ["unit_inactive"]);
+  });
+
+  await ok("se algo mudou desde a revisao, nada e gravado", async () => {
+    const s = base();
+    const input = authInput({ actor_id: "rid-novo", rider_label: "Novo" });
+    const reviewed = planFingerprint(await planAuthorize(s, input));
+    s.actors.set("rid-novo", { actor_id: "rid-novo", unit_id: "ITAIM", role: "motoboy_interno", active: true });
+    await assert.rejects(() => applyAuthorize(s, input, reviewed), /fingerprint revisado/);
+    assert.equal(s.devices.size, 0);
   });
 
   await ok("unidade inativa bloqueia", async () => {
@@ -213,6 +271,18 @@ async function main() {
     assert.deepEqual(calls[0].params, ["dev-1", "ITAIM", "rid-1", "Moto", PROOF]);
     assert.match(calls[0].sql, /ON CONFLICT \(device_id\) DO UPDATE/);
     assert.match(calls[0].sql, /d\.secret_hash IS NULL/);
+  });
+
+  await ok("cadastro do motoboy so insere: nunca altera quem ja existe", async () => {
+    const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
+    const sql: SqlClient = {
+      query: async <T extends SqlRow>(q: string, params: readonly unknown[] = []) => { calls.push({ sql: q, params }); return [] as T[]; },
+    };
+    assert.equal(await new PgDeviceAdminStore(sql).createRider({ actor_id: "rid-1", unit_id: "ITAIM", label: "X" }), false);
+    assert.match(calls[0].sql, /'motoboy_interno'/);
+    assert.match(calls[0].sql, /ON CONFLICT \(actor_id\) DO NOTHING/);
+    assert.doesNotMatch(calls[0].sql, /DO UPDATE/);
+    assert.deepEqual(calls[0].params, ["rid-1", "ITAIM", "X"]);
   });
 
   await ok("papel critico revoga privilegio legado de regravar o vinculo", () => {

@@ -21,6 +21,11 @@ export interface DeviceAuthorizeInput {
   actor_id: string;
   label: string;
   device_proof_sha256: string;
+  /**
+   * Nome do motoboy, quando ele já tem código de entrada no piloto mas ainda não existe na plataforma.
+   * Sem isto, motoboy ausente continua sendo recusa: a ferramenta nunca inventa pessoa.
+   */
+  rider_label?: string;
 }
 
 export interface DeviceAdminStore {
@@ -28,6 +33,7 @@ export interface DeviceAdminStore {
   unit(unitId: string): Promise<UnitRow | null>;
   actor(actorId: string): Promise<ActorRow | null>;
   device(deviceId: string): Promise<DeviceRow | null>;
+  createRider(input: { actor_id: string; unit_id: string; label: string }): Promise<boolean>;
   authorize(input: DeviceAuthorizeInput): Promise<boolean>;
   revoke(input: { device_id: string; revoked_by: string }): Promise<boolean>;
 }
@@ -88,6 +94,29 @@ export class PgDeviceAdminStore implements DeviceAdminStore {
       revoked_by: row.revoked_by == null ? undefined : String(row.revoked_by),
       linked: row.linked === true,
     };
+  }
+
+  /** Outros celulares ainda ativos deste motoboy: quem troca de aparelho deixa o antigo para trás. */
+  async otherDevices(actorId: string, deviceId: string): Promise<{ device_id: string; label: string; last_session_at: string | null }[]> {
+    const rows = await this.sql.query<{ device_id: unknown; label: unknown; last_session_at: unknown }>(
+      `SELECT device_id, label, last_session_at FROM identity.device
+        WHERE actor_id = $1 AND device_id <> $2 AND revoked_at IS NULL ORDER BY registered_at`,
+      [actorId, deviceId],
+    );
+    return rows.map((r) => ({ device_id: String(r.device_id), label: String(r.label),
+      last_session_at: r.last_session_at == null ? null : new Date(String(r.last_session_at)).toISOString() }));
+  }
+
+  /** Só cria. Quem já existe nunca é alterado por aqui. */
+  async createRider(input: { actor_id: string; unit_id: string; label: string }): Promise<boolean> {
+    const rows = await this.sql.query(
+      `INSERT INTO identity.actor(actor_id, unit_id, role, label)
+       VALUES ($1, $2, 'motoboy_interno', $3)
+       ON CONFLICT (actor_id) DO NOTHING
+       RETURNING actor_id`,
+      [input.actor_id, input.unit_id, input.label],
+    );
+    return rows.length === 1;
   }
 
   async authorize(input: DeviceAuthorizeInput): Promise<boolean> {
@@ -175,6 +204,7 @@ export async function planAuthorize(
   const actor_id = requiredId("actor_id", raw.actor_id);
   const label = requiredText("label", raw.label);
   const device_proof_sha256 = requiredDeviceProof(raw.device_proof_sha256);
+  const rider_label = raw.rider_label === undefined ? undefined : requiredText("rider_label", raw.rider_label, 80);
   const [database_user, unit, actor, current] = await Promise.all([
     store.currentUser(), store.unit(unit_id), store.actor(actor_id), store.device(device_id),
   ]);
@@ -182,7 +212,8 @@ export async function planAuthorize(
   const conflicts: string[] = [];
   if (!unit) conflicts.push("unit_not_found");
   else if (!unit.active) conflicts.push("unit_inactive");
-  if (!actor) conflicts.push("actor_not_found");
+  const creates_rider = !actor && rider_label !== undefined ? rider_label : undefined;
+  if (!actor) { if (creates_rider === undefined) conflicts.push("actor_not_found"); }
   else {
     if (!actor.active) conflicts.push("actor_inactive");
     if (actor.unit_id !== unit_id) conflicts.push("actor_unit_mismatch");
@@ -208,7 +239,7 @@ export async function planAuthorize(
     database_user,
     device_id,
     current,
-    target: { unit_id, actor_id, label, device_proof_sha256 },
+    target: { unit_id, actor_id, label, device_proof_sha256, ...(creates_rider === undefined ? {} : { creates_rider }) },
     can_apply: conflicts.length === 0,
     no_op,
     conflicts,
@@ -244,4 +275,41 @@ export async function planRevoke(
 
 export function planFingerprint(plan: DeviceAdminPlan): string {
   return createHash("sha256").update(JSON.stringify(plan)).digest("hex");
+}
+
+/**
+ * Grava a autorização revisada. Chamar DENTRO de uma transação: refaz o plano, exige a mesma impressão
+ * digital, cria o motoboy se o plano disse que criaria, e só então vincula o aparelho.
+ */
+export async function applyAuthorize(
+  store: DeviceAdminStore,
+  input: DeviceAuthorizeInput,
+  expect: string,
+): Promise<{ plan: DeviceAdminPlan; fingerprint: string; applied: boolean }> {
+  const plan = await planAuthorize(store, input);
+  const fingerprint = planFingerprint(plan);
+  if (fingerprint !== expect) throw new Error("apply recusado: estado atual não corresponde ao fingerprint revisado");
+  if (!plan.can_apply) throw new Error("apply recusado: " + plan.conflicts.join("; "));
+  if (plan.no_op) return { plan, fingerprint, applied: false };
+  if (plan.target.creates_rider !== undefined &&
+      !await store.createRider({ actor_id: plan.target.actor_id, unit_id: plan.target.unit_id, label: plan.target.creates_rider })) {
+    throw new Error("apply recusado: o motoboy mudou concorrentemente");
+  }
+  if (!await store.authorize(input)) throw new Error("apply recusado: o aparelho mudou concorrentemente");
+  return { plan, fingerprint, applied: true };
+}
+
+/** Desativa o aparelho revisado, também DENTRO de uma transação. Já desativado não é erro. */
+export async function applyRevoke(
+  store: DeviceAdminStore,
+  input: { device_id: string; revoked_by: string },
+  expect: string,
+): Promise<{ plan: DeviceAdminPlan; fingerprint: string; applied: boolean }> {
+  const plan = await planRevoke(store, input);
+  const fingerprint = planFingerprint(plan);
+  if (fingerprint !== expect) throw new Error("apply recusado: estado atual não corresponde ao fingerprint revisado");
+  if (!plan.can_apply) throw new Error("apply recusado: " + plan.conflicts.join("; "));
+  if (plan.no_op) return { plan, fingerprint, applied: false };
+  if (!await store.revoke(input)) throw new Error("apply recusado: o aparelho mudou concorrentemente");
+  return { plan, fingerprint, applied: true };
 }

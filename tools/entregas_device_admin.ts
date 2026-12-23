@@ -1,4 +1,6 @@
 import {
+  applyAuthorize,
+  applyRevoke,
   PgDeviceAdminStore,
   planAuthorize,
   planFingerprint,
@@ -19,6 +21,7 @@ interface Args {
   actor?: string;
   label?: string;
   proof?: string;
+  riderLabel?: string;
   by?: string;
   apply: boolean;
   expect?: string;
@@ -29,6 +32,7 @@ function usage(): never {
     "Uso:",
     "  npm run admin:entregas:device -- status --device <id>",
     "  npm run admin:entregas:device -- authorize --device <id> --unit ITAIM --actor <motoboy> --label <rotulo> --proof <codigo-sha256>",
+    "    motoboy que ainda nao existe na plataforma: acrescente --rider-label <nome>",
     "  npm run admin:entregas:device -- authorize ... --apply=YES --expect <fingerprint-do-plan>",
     "  npm run admin:entregas:device -- revoke --device <id> --by <responsavel>",
     "  npm run admin:entregas:device -- revoke ... --apply=YES --expect <fingerprint-do-plan>",
@@ -72,6 +76,7 @@ function parse(argv: string[]): Args {
     actor: v.get("actor")?.trim(),
     label: v.get("label")?.trim(),
     proof: v.get("proof")?.trim(),
+    riderLabel: v.get("rider-label")?.trim() || undefined,
     by: v.get("by")?.trim(),
     apply: v.get("apply") === "YES",
     expect: v.get("expect")?.trim(),
@@ -100,16 +105,17 @@ function resolveSsl(url: string): boolean | undefined {
   throw new Error("DELIVERYOS_DATABASE_SSL inválido");
 }
 
+const authorizeInput = (args: Args) => ({
+  device_id: args.device,
+  unit_id: args.unit!,
+  actor_id: args.actor!,
+  label: args.label!,
+  device_proof_sha256: args.proof!,
+  ...(args.riderLabel === undefined ? {} : { rider_label: args.riderLabel }),
+});
+
 async function makePlan(store: PgDeviceAdminStore, args: Args) {
-  if (args.mode === "authorize") {
-    return planAuthorize(store, {
-      device_id: args.device,
-      unit_id: args.unit!,
-      actor_id: args.actor!,
-      label: args.label!,
-      device_proof_sha256: args.proof!,
-    });
-  }
+  if (args.mode === "authorize") return planAuthorize(store, authorizeInput(args));
   if (args.mode === "revoke") {
     return planRevoke(store, {
       device_id: args.device,
@@ -161,35 +167,10 @@ async function main(): Promise<void> {
 
     const result = await client.transaction(async (tx) => {
       const store = new PgDeviceAdminStore(tx);
-      const plan = await makePlan(store, args);
-      const fingerprint = planFingerprint(plan);
-      if (fingerprint !== args.expect) {
-        throw new Error("apply recusado: estado atual não corresponde ao fingerprint revisado");
-      }
-      if (!plan.can_apply) {
-        throw new Error("apply recusado: " + plan.conflicts.join("; "));
-      }
-      if (plan.no_op) {
-        return { plan, fingerprint, applied: false, device: await store.device(args.device) };
-      }
-
-      const changed = args.mode === "authorize"
-        ? await store.authorize({
-            device_id: args.device,
-            unit_id: args.unit!,
-            actor_id: args.actor!,
-            label: args.label!,
-            device_proof_sha256: args.proof!,
-          })
-        : await store.revoke({
-            device_id: args.device,
-            revoked_by: args.by!,
-          });
-
-      if (!changed) {
-        throw new Error("apply recusado: o aparelho mudou concorrentemente");
-      }
-      return { plan, fingerprint, applied: true, device: await store.device(args.device) };
+      const r = args.mode === "authorize"
+        ? await applyAuthorize(store, authorizeInput(args), args.expect!)
+        : await applyRevoke(store, { device_id: args.device, revoked_by: args.by! }, args.expect!);
+      return { ...r, device: await store.device(args.device) };
     });
 
     console.log(JSON.stringify({

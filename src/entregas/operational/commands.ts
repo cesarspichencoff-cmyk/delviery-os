@@ -65,6 +65,7 @@ export interface ReorderStopsCmd extends CmdBase {
   type: "ReorderStops";
   trip_id: string;
   delivery_ids: string[];
+  route_plan?: import("../foundation/dispatch-route-plan").DispatchRoutePlan;
 }
 
 export interface AssignInternalRiderCmd extends CmdBase {

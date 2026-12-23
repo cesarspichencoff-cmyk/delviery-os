@@ -1,10 +1,14 @@
 import { prepareOperationalSelection, isOperationalRef, operationalPurpose, operationalLabel } from "../src/entregas/pilot/operational-stops";
 import { loadAppDispatchOrders, loadDispatchIntake, loadGestorDeliveryBrief, loadNeemoDeliveryBrief } from "../src/entregas/pilot/dispatch-intake";
 import { DispatchRouting, tripRouteSummary, type StopFacts } from "../src/entregas/pilot/dispatch-routing";
-import { PhoneEnrollment } from "../src/entregas/pilot/phone-enrollment";
+import { PhoneEnrollment, sendsTripGrant } from "../src/entregas/pilot/phone-enrollment";
 import { handlingFor, orderByWait } from "../src/entregas/foundation/dispatch-priority";
 import { DELIVERY_RESOLVED_STATES } from "../src/entregas/foundation/enums";
 import { createCentralMapa } from "../src/entregas/pilot/central-mapa"; /* central-mapa D120 */
+import { DayOrders, serviceDay, shiftDay, validDay, withinDays, type OwnOrder, type OwnOrdersRead } from "../src/entregas/pilot/day-orders";
+import { buildDayReport } from "../src/entregas/pilot/day-report";
+import { buildMonthReport, monthSpan, shiftMonth, validMonth } from "../src/entregas/pilot/month-report";
+import { stopsMade } from "../src/entregas/pilot/trip-reading";
 /**
  * Servidor PILOTO CONTROLADO — ENTREGAS
  * - FileUnitOfWork single-instance
@@ -476,24 +480,98 @@ async function editRiderTrip(actor: ActorContext, body: { trip_id?: unknown; ord
   }
   trip = await read();
   if (!trip) return no(409, "Esta viagem não pode mais ser alterada.");
-  const byRef = new Map(left().map(d => [d.order_ref, d.delivery_id]));
-  const failed = await run("order", wanted.join("|"), { type: "ReorderStops", delivery_ids: wanted.map(ref => byRef.get(ref) ?? "") });
-  if (failed) return no(409, failed);
+  const active = trip.deliveries.filter(d => d.active).map(d => d.order_ref);
   if (added.length || removed.length) {
-    try { dispatchRouting.syncDestinations(tripId, trip.deliveries.filter(d => d.active).map(d => d.order_ref), loadNeemoDeliveryBrief(wanted)); }
+    try { dispatchRouting.syncDestinations(tripId, active, loadNeemoDeliveryBrief(wanted)); }
     catch { log.warn("command_failed", "Ficha temporária da entrega indisponível."); }
   }
+  // Rota nova, previsão nova: o previsto que fica no registro é o do caminho que ele vai mesmo fazer.
+  const known = new Map(dispatchRouting.destinationsFor(tripId).map(d => [d.order_ref, d]));
+  const route_plan = dispatchRouting.planInOrder([...active.filter(ref => !wanted.includes(ref)), ...wanted].map(order_ref => ({ ...known.get(order_ref), order_ref })),
+    new Map([...known].map(([ref, d]) => [ref, { handling_seconds: handlingFor(d.neemo) }])));
+  const byRef = new Map(left().map(d => [d.order_ref, d.delivery_id]));
+  const failed = await run("order", wanted.join("|"), { type: "ReorderStops", delivery_ids: wanted.map(ref => byRef.get(ref) ?? ""), ...(route_plan ? { route_plan } : {}) });
+  if (failed) return no(409, failed);
   return { status: 200, body: { ok: true, trip_id: tripId } };
 }
 
+/* central-mapa D120 */
+let centralMapa: ReturnType<typeof createCentralMapa> | null = null;
+const central = () => centralMapa ??= createCentralMapa({
+  dataDir,
+  gpsActive: (CANONICAL_GPS_ACTIVE || LEGACY_GPS_LAB) && gpsFlags.gps_capture_enabled === true,
+  snapshot: (a) => snapshotFor(a as ActorContext) as never,
+  listTripEvents: (id) => facade.listTripEvents(id) as never,
+  routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
+  destinationsFor: (id) => dispatchRouting.destinationsFor(id),
+  phoneState: (riderId) => phones.current(riderId)?.state ?? null,
+  openMap: () => dispatchRouting.openMap(),
+  canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
+  freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
+  readGps: async (a, tripId) => {
+    if (!CANONICAL_GPS_ACTIVE) return { ok: true, points: (pointsByTrip.get(tripId) ?? []) as never };
+    const c = await fetchCanonicalTripGps({ platformBaseUrl: PLATFORM_URL, unitId: cfg.unit_id, actor: a as ActorContext, tripId, secret: PLATFORM_READ_SECRET, scope: "route" });
+    return c.ok ? { ok: true, points: canonicalRoutePoints(c.body.points, tripId) as never } : { ok: false, status: c.status, human: c.human };
+  },
+  audit: (a, tripId, n) => appendFileSync(routeAuditFile, JSON.stringify(buildRouteAudit({ actor_id: a.actor_id, role: a.role as never, trip_id: tripId, granted: true, point_count: n, now: new Date() })) + "\n", "utf8"),
+  // Só o termo que avisa os km por nome libera a distância de quem o aceitou antes de sair.
+  distanceByName: (riderId, startedAt) => activeTerm.trip_distance_by_name === true && (ackStore.findAccepted(riderId, activeTerm)?.accepted_at ?? "9") <= startedAt,
+});
+
 /** Snapshot da requisição: quem expede recebe a lista de motoboys da casa. */
-let centralMapa: ReturnType<typeof createCentralMapa> | null = null; /* central-mapa D120 */
 async function snapshotFor(actor: ActorContext | null): Promise<Record<string, unknown>> {
   const snap = { ...await facade.snapshot(), rider_self_dispatch: riderSelfDispatch() };
   if (!actor || actor.role === "motoboy_interno") return snap;
   const names = new Map(internalRiderRoster().map(r => [r.rider_id, r.label]));
   return { ...snap, internal_riders: internalRiderRoster(),
-    ...(["gerente", "lider_delivery"].includes(actor.role) ? { phones_waiting: phones.list().map(p => ({ ...p, label: names.get(p.rider_id) ?? "Motoboy" })) } : {}) };
+    ...(["gerente", "lider_delivery"].includes(actor.role) ? { phones: phones.list().map(p => ({ ...p, label: names.get(p.rider_id) ?? "Motoboy", sends_gps: sendsTripGrant(p.app_version) })) } : {}) };
+}
+
+/** Viagens encerradas: guarda quantos km o caminho de cada uma tem pelas ruas e apaga o destino. Se a conta falhar, o destino some do mesmo jeito. */
+async function finishTrips(ids: readonly string[]): Promise<void> {
+  try {
+    const trips = (await Promise.all(ids.map(id => facade.wholeTrip(id)))).flatMap(t => t ? [{ id: t.trip.trip_id, made: stopsMade(t) }] : []);
+    let app: ReturnType<typeof loadNeemoDeliveryBrief> | null = null;
+    for (const t of trips) dispatchRouting.finishTrip(t.id, t.made, ref => (app ??= loadNeemoDeliveryBrief(trips.flatMap(x => x.made))).get(ref));
+  } catch {
+    for (const id of ids) dispatchRouting.clearDestination(id);
+    log.warn("command_failed", "Km pelas ruas de viagem encerrada não puderam ser calculados agora.");
+  }
+}
+/** O programa do app guarda o pedido por mais um dia: a viagem que encerrou sem km ainda pode ser calculada. */
+async function finishRecentTrips(): Promise<void> {
+  const today = serviceDay(Date.now()), { trips } = await facade.tripsOf(shiftDay(today, -1), today), done = dispatchRouting.roadDistances();
+  await finishTrips(trips.filter(t => t.trip.state === "encerrada" && !done.has(t.trip.trip_id)).map(t => t.trip.trip_id));
+}
+
+/** O termo diz por quantos dias o registro da operação guarda o nome. Folha que começa antes disso sai sem nome. */
+const ridersSince = (day: string): Map<string, string> =>
+  new Map(withinDays(day, Date.now(), activeTerm.retention.operational_event_days) ? internalRiderRoster().map(r => [r.rider_id, r.label] as const) : []);
+
+/** Quem levou o quê no dia. Os pedidos vêm do leitor do caixa; fora do Itaim real não há de onde ler. */
+const dayOrders = new DayOrders();
+async function dayReport(actor: ActorContext, day: string) {
+  const readable = riderSelfDispatch();
+  const [{ trips, held, ended }, orders] = await Promise.all([facade.tripsOf(day, day),
+    readable ? dayOrders.ofDay(day) : { available: false, unreadable: 0, orders: [] }]);
+  // Km medidos pelo celular: lidos enquanto os pontos existem. Plataforma lenta não segura a folha; o número entra na próxima leitura.
+  const settled = central().settle(actor, ended).catch(() => log.warn("command_failed", "Km das viagens encerradas não puderam ser guardados agora."));
+  await Promise.race([settled, new Promise(done => setTimeout(done, 1_500))]);
+  const refs = trips.flatMap(t => t.deliveries.map(d => d.order_ref));
+  return buildDayReport({ day, now: Date.now(), trips, held, orders, known: readable ? await dayOrders.describe(refs) : new Map(),
+    measured: central().distances(), roads: dispatchRouting.roadDistances(), riders: ridersSince(day) });
+}
+
+/** O mês das entregas, até o último dia fechado. A primeira abertura lê o mês inteiro; depois, só o dia que fechou. */
+async function monthReport(month: string) {
+  const { from, to } = monthSpan(month, Date.now()), before = monthSpan(shiftMonth(month, -1), Date.now());
+  const { trips, held, since } = await facade.tripsOf(from, to), { trips: past } = await facade.tripsOf(before.from, before.to);
+  const readable = riderSelfDispatch() && since !== null, orders: Map<string, OwnOrdersRead> = readable ? await dayOrders.ofDays(since > from ? since : from, to) : new Map();
+  const known = new Map([...orders.values()].flatMap(x => x.orders.map(k => [k.order_ref, k] as const)));
+  const refs = [...trips, ...past].flatMap(t => t.deliveries.map(d => d.order_ref)).filter(ref => !known.has(ref));
+  if (readable) for (const [ref, k] of await dayOrders.describe(refs)) known.set(ref, k);
+  return buildMonthReport({ month, now: Date.now(), trips, past, since, held, orders, known, measured: central().distances(), roads: dispatchRouting.roadDistances(),
+    riders: ridersSince(from) });
 }
 
 /** O termo so e apresentavel depois que o responsavel preenche os campos. */
@@ -1083,13 +1161,13 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     if (url.pathname === "/api/term" && req.method === "GET") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
       const device=(url.searchParams.get("device_id")||"").trim();
+      const seenPhone={proof:url.searchParams.get("device_proof"),app_version:url.searchParams.get("app_version")};
       if(actor.role==="motoboy_interno"&&device){
         const authority=await webConsentAuthority(actor,device);
         if(authority==="device_not_authorized"){
-          phones.note(actor.actor_id,device,url.searchParams.get("device_proof"));
+          phones.note(actor.actor_id,device,"waiting",seenPhone);
           return reply(503,{ok:false,code:"device_not_authorized",human:"Este celular ainda não foi autorizado. Peça à gerência para liberar; depois disso o GPS liga sozinho na saída.",capture:false});
         }
-        if(authority==="not_withdrawn")phones.authorized(actor.actor_id,device);
         if(authority==="withdrawn")return reply(409,{ok:false,code:"withdrawn_requires_new_authorization",human:"A autorização de localização foi retirada.",capture:false});
         if(authority!=="not_withdrawn")return reply(503,{ok:false,code:"location_authority_unknown",human:"Não foi possível confirmar a autorização deste aparelho.",capture:false});
       }
@@ -1101,6 +1179,10 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         rider_id: actor.role === "motoboy_interno" ? actor.actor_id : null,
         device_id: url.searchParams.get("device_id"),
       });
+      if (actor.role === "motoboy_interno" && device && r.body.publishable === true) {
+        const ack = r.body.acknowledgement as { status?: string } | null;
+        phones.note(actor.actor_id, device, ack?.status === "accepted" ? "accepted" : ack ? "declined" : "authorized", seenPhone);
+      }
       return reply(r.status, r.body);
     }
 
@@ -1163,6 +1245,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
             store: ackStore,
             now: new Date(),
           });
+      if (r.status === 200) phones.note(actor.actor_id, device, body.status === "accepted" ? "accepted" : "declined", { app_version: typeof body.app_version === "string" ? body.app_version : null });
       return reply(r.status, r.body);
     }
 
@@ -1332,7 +1415,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         const r = await facade.executeAs(eventActor, cmd as never, {
           event_id:ev.event_id,idempotency_key:key,device_id:attestedDeviceId,
         });
-        if (r.ok && r.trip?.trip.state === "encerrada") dispatchRouting.clearDestination(r.trip.trip.trip_id);
+        if (r.ok && r.trip?.trip.state === "encerrada") await finishTrips([r.trip.trip.trip_id]);
         results.push({
           event_id:ev.event_id,ok:r.ok,
           error:r.ok?undefined:r.error,
@@ -1350,7 +1433,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       const trip = (await facade.snapshot()).trips.find(t => t.trip_id === tripId);
       if (!trip) return reply(403, {ok:false});
       if (trip.state === "encerrada") {
-        dispatchRouting.clearDestination(tripId);
+        await finishTrips([tripId]);
         return reply(200, {ok:true,trip_id:tripId,stops:[]});
       }
       const refs = trip.deliveries
@@ -1360,11 +1443,13 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       const saved = new Map(dispatchRouting.destinationsFor(tripId).map(s => [s.order_ref,s]));
       const neemo = loadNeemoDeliveryBrief(refs);
       const observed = await loadGestorDeliveryBrief(refs);
+      const named = riderSelfDispatch() ? await dayOrders.describe(refs) : new Map<string, OwnOrder>();
       return reply(200, {ok:true,trip_id:tripId,stops:refs.map(ref => {
         const stop=saved.get(ref);
         if(isOperationalRef(ref)) return {order_ref:ref,operational:true,purpose:operationalPurpose(ref),label:stop?.operational?.label??operationalLabel(ref),destino:stop?.destination??null,observacao_entrega:stop?.operational?.note??null,pagamento:"nao_aplicavel"};
         const brief=neemo.get(ref) ?? stop?.neemo;
-        return {order_ref:ref, destino:stop?.neemo?.address || stop?.destination || brief?.address || null,
+        const own=named.get(ref);
+        return {order_ref:ref, pedido:own?`${own.label} · comanda ${own.comanda}`:null, destino:stop?.neemo?.address || stop?.destination || brief?.address || null,
           cliente:brief?.name ?? observed.get(ref)?.cliente ?? null,
           horario_fonte:observed.get(ref)?.horario_fonte ?? null, pagamento:"nao_confirmado", acao_pagamento:brief?.forma_pagamento?brief.payment??null:null, forma_pagamento:brief?.forma_pagamento??null, pagamento_online:brief?.pagamento_online??null, valor_pedido:brief?.valor_pedido??null, contato:brief?.contato??null, observacao_entrega:brief?.observacao_entrega??null};
       })});
@@ -1389,25 +1474,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       const trip = (await facade.snapshot()).trips.find((t) => t.trip_id === tripId);
       let route_map:unknown=null;
       if(actor.role==="motoboy_interno"&&url.searchParams.get("map")==="plan"&&trip?.courier_actor_id===actor.actor_id){
-        centralMapa ??= createCentralMapa({
-            dataDir,
-            gpsActive: (CANONICAL_GPS_ACTIVE || LEGACY_GPS_LAB) && gpsFlags.gps_capture_enabled === true,
-            snapshot: (a) => snapshotFor(a as ActorContext) as never,
-            listTripEvents: (id) => facade.listTripEvents(id) as never,
-            routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
-            destinationsFor: (id) => dispatchRouting.destinationsFor(id),
-            phoneWaiting: (riderId) => phones.waiting(riderId),
-            openMap: () => (dispatchRouting as unknown as { openMap(): unknown }).openMap(),
-            canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
-            freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
-            readGps: async (a, tripId) => {
-                if (!CANONICAL_GPS_ACTIVE) return { ok: true, points: (pointsByTrip.get(tripId) ?? []) as never };
-                const c = await fetchCanonicalTripGps({ platformBaseUrl: PLATFORM_URL, unitId: cfg.unit_id, actor: a as ActorContext, tripId, secret: PLATFORM_READ_SECRET, scope: "route" });
-                return c.ok ? { ok: true, points: canonicalRoutePoints(c.body.points, tripId) as never } : { ok: false, status: c.status, human: c.human };
-            },
-            audit: (a, tripId, n) => appendFileSync(routeAuditFile, JSON.stringify(buildRouteAudit({ actor_id: a.actor_id, role: a.role as never, trip_id: tripId, granted: true, point_count: n, now: new Date() })) + "\n", "utf8"),
-        });
-        try{route_map=await centralMapa.ownPlan(actor,tripId);}catch{route_map=null;}
+        try{route_map=await central().ownPlan(actor,tripId);}catch{route_map=null;}
       }
       res.setHeader("Cache-Control","no-store");
       return reply(200, {
@@ -1567,30 +1634,28 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     }
 
     if (url.pathname.startsWith("/api/central/") && req.method === "GET") { /* central-mapa D120 */
-        centralMapa ??= createCentralMapa({
-            dataDir,
-            gpsActive: (CANONICAL_GPS_ACTIVE || LEGACY_GPS_LAB) && gpsFlags.gps_capture_enabled === true,
-            snapshot: (a) => snapshotFor(a as ActorContext) as never,
-            listTripEvents: (id) => facade.listTripEvents(id) as never,
-            routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
-            destinationsFor: (id) => dispatchRouting.destinationsFor(id),
-            phoneWaiting: (riderId) => phones.waiting(riderId),
-            openMap: () => (dispatchRouting as unknown as { openMap(): unknown }).openMap(),
-            canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
-            freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
-            readGps: async (a, tripId) => {
-                if (!CANONICAL_GPS_ACTIVE) return { ok: true, points: (pointsByTrip.get(tripId) ?? []) as never };
-                const c = await fetchCanonicalTripGps({ platformBaseUrl: PLATFORM_URL, unitId: cfg.unit_id, actor: a as ActorContext, tripId, secret: PLATFORM_READ_SECRET, scope: "route" });
-                return c.ok ? { ok: true, points: canonicalRoutePoints(c.body.points, tripId) as never } : { ok: false, status: c.status, human: c.human };
-            },
-            audit: (a, tripId, n) => appendFileSync(routeAuditFile, JSON.stringify(buildRouteAudit({ actor_id: a.actor_id, role: a.role as never, trip_id: tripId, granted: true, point_count: n, now: new Date() })) + "\n", "utf8"),
-        });
-        const r = await centralMapa.handle(url, actor ?? null);
+        const r = await central().handle(url, actor ?? null);
         return reply(r.status, r.body);
     }
     if (url.pathname === "/api/snapshot" && req.method === "GET") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
       return reply(200, await snapshotFor(actor));
+    }
+
+    if (["/api/day-report", "/api/month-report"].includes(url.pathname) && req.method === "GET") {
+      if (!actor) return reply(401, { ok: false, human: NO_SESSION });
+      if (!["operador_expedicao", "lider_delivery", "gerente"].includes(actor.role)) return reply(403, { ok: false, human: "Este relatório é da operação." });
+      const today = serviceDay(Date.now());
+      res.setHeader("Cache-Control", "no-store");
+      if (url.pathname === "/api/month-report") {
+        // Sem mês escolhido, o de ontem: no dia 1 ele abre o mês que acabou de fechar.
+        const month = url.searchParams.get("month") || shiftDay(today, -1).slice(0, 7);
+        if (!validMonth(month) || month > today.slice(0, 7)) return reply(400, { ok: false, human: "Escolha um mês até este." });
+        return reply(200, { ok: true, ...await monthReport(month) });
+      }
+      const day = url.searchParams.get("day") || today;
+      if (!validDay(day) || day > today) return reply(400, { ok: false, human: "Escolha um dia até hoje." });
+      return reply(200, { ok: true, ...await dayReport(actor, day) });
     }
 
     if (url.pathname === "/api/rider/ready-orders" && ["GET", "POST"].includes(req.method ?? "")) {
@@ -1618,10 +1683,9 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         const queue = await facade.riderReadyOrders(), wanted = rawRefs as string[];
         const allowed = [...trip.deliveries.filter(d => d.active).map(d => d.order_ref), ...queue.map(o => o.order_ref)];
         if (wanted.some(ref => !allowed.includes(ref))) return reply(409, { ok: false, error: "As paradas mudaram. Confira a lista." });
-        const saved = new Map(dispatchRouting.destinationsFor(trip.trip_id).map(d => [d.order_ref, d.destination]));
-        const neemo = loadNeemoDeliveryBrief(wanted);
+        const neemo = new Map([...dispatchRouting.savedBriefs(trip.trip_id), ...loadNeemoDeliveryBrief(wanted)]);
         const facts = stopFacts(wanted, [...queue, ...(appDispatchSince !== null ? loadAppDispatchOrders(appDispatchSince).orders : [])], neemo);
-        const stops = wanted.map(order_ref => ({ order_ref, destination: saved.get(order_ref) ?? neemo.get(order_ref)?.route }));
+        const stops = wanted.map(order_ref => ({ order_ref, destination: neemo.get(order_ref)?.route }));
         const preview = stops.every(stop => stop.destination)
           ? dispatchRouting.preview({ stops }, actor.actor_id, allowed, cfg.max_stops, new Date(), neemo, false, facts) : null;
         return reply(200, { ok: true, route: preview?.ok ? preview.route : null,
@@ -1766,7 +1830,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         body.external_courier_ref = asExternalCourierRef(body.external_courier_ref);
       }
       const result = await facade.executeAs(actor, body as never);
-      if (result.ok && result.trip?.trip.state === "encerrada") dispatchRouting.clearDestination(result.trip.trip.trip_id);
+      if (result.ok && result.trip?.trip.state === "encerrada") await finishTrips([result.trip.trip.trip_id]);
       const snap = await snapshotFor(actor);
       if (previewToken !== undefined && routeTripId && Array.isArray(snap.trips) &&
           snap.trips.some(trip => trip.trip_id === routeTripId && trip.state === "encerrada")) {
@@ -1952,6 +2016,10 @@ async function startServer(): Promise<void> {
       console.log(`  papel do banco: ${persistenceBackend.database_role}`);
     }
     console.log(`  Home por operador (outros aparelhos): ${homeGateway.enabled ? "SIM, so leitura, por codigo de gerente/lider" : "NAO"}`);
+
+    const recent = () => void finishRecentTrips().catch(() => log.warn("command_failed", "Km das viagens de hoje e de ontem não puderam ser conferidos agora."));
+    recent();
+    setInterval(recent, 15 * 60_000).unref();
 
     if (facade.supportsFileBackup) {
       const mins = cfg.backup.auto_interval_minutes || 30;

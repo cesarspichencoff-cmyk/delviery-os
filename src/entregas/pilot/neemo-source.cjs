@@ -32,12 +32,18 @@ function paymentFields(fields) {
   return {forma_pagamento:clean(fields.paymentMethod,70)||clean(fields.paymentOnlineMethod,70),pagamento_online:typeof fields.paymentOnline==='boolean'?fields.paymentOnline:null,valor_pedido:typeof raw==='number'&&Number.isFinite(raw)&&raw>=0&&raw<=100000?Math.round(raw*100)/100:null,contato:phone&&/^[+0-9() .-]{8,40}$/.test(phone)?phone:null,observacao_entrega:clean(fields.clientObservacao,120)};
 }
 
+/** Ponto da entrega marcado no app, como "lat,lon". Longe de São Paulo é erro de cadastro, não destino. */
+function markedPoint(fields) {
+  const [lat, lon] = [fields.latitude, fields.longitude].map(v => (/^\s*-?\d{1,3}\.\d{3,}\s*$/.test(String(v)) ? Number(v) : NaN));
+  return Math.abs(lat + 23.58) < 0.4 && Math.abs(lon + 46.68) < 0.4 ? lat.toFixed(5) + "," + lon.toFixed(5) : null;
+}
+
 function project(fields) {
   const street = clean(fields.street, 115), number = clean(fields.number, 19);
   if (!street || !number) return null;
   const route = `${street}, ${number}`;
   const address = [route, clean(fields.complement, 65), clean(fields.neighborhood, 60), clean(fields.city, 45)].filter(Boolean).join(" · ");
-  return { route, address, name: clean(fields.name, 100), payment: paymentAction(fields), ...paymentFields(fields) };
+  return { route, address, point: markedPoint(fields), name: clean(fields.name, 100), payment: paymentAction(fields), ...paymentFields(fields) };
 }
 
 function matchOrders(orders, native, now, targetDay=localDay.format(now)) {
@@ -141,4 +147,4 @@ function loadNeemoOrders(native, now) {
   } catch { return new Map(); }
 }
 
-module.exports = { paymentAction, paymentFields, readOrders, matchOrders, loadNeemoOrders, loadNeemoBriefOrders, mergeOrderCopies };
+module.exports = { paymentAction, paymentFields, project, readOrders, matchOrders, loadNeemoOrders, loadNeemoBriefOrders, mergeOrderCopies };

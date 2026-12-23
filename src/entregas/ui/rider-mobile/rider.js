@@ -7,6 +7,7 @@ import {
   newCommandId,
   createPendingCommands,
   escapeHtml,
+  orderName,
 } from "../shared/client.js";
 import {
   createConsentScreen,
@@ -22,6 +23,8 @@ import {
   createNativeGeolocation,
   permissionFromNative,
   permissionFromStatus,
+  gateReady,
+  stoppedByPhone,
 } from "./native-bridge.js";
 import { captureDecision, OFF_REASON_TEXT } from "./capture-rule.js";
 import {
@@ -71,6 +74,7 @@ const cap = {
   requestedTrip: null, // pedida ao nativo nesta página
   runningTrip: null, // confirmada pelo nativo (service_state)
   blockedTrip: null, // o portão nativo recusou; tenta de novo só com fato novo
+  blockedUntil: 0,
   nativeDetail: null, // a frase do portão nativo, como veio
 };
 const POLL_MS = 15000;
@@ -448,18 +452,11 @@ function cartaoEnderecosSalvos() {
   }
   return box;
 }
-function addressHint(orderRef) {
-  const o = (snap?.ready_orders || []).find((x) => x.order_ref === orderRef);
-  if (o?.label) {
-    const parts = o.label.split("·").map((x) => x.trim());
-    return parts[parts.length - 1] || orderRef;
-  }
-  return orderRef;
-}
-
 let plannedTrip = null;
 let routeEstimate = null;
 let ownRouteMap = null;
+let ownRouteMapFor = "";
+let ownRouteMapAt = 0;
 let briefByOrder = new Map();
 let briefKey = "";
 let briefCheckedAt = 0;
@@ -702,11 +699,17 @@ async function refresh() {
     briefKey = scope;
     briefCheckedAt = Date.now();
     const ref = encodeURIComponent(id);
-    const load = route => fetch(route + "?trip_id=" + ref+(route==="/api/trip/timeline"?"&map=plan":""),{cache:"no-store",signal:AbortSignal.timeout(5000)})
+    // O desenho das ruas é pesado para o plano de dados: só vem de novo se as paradas mudaram ou depois de 5 minutos.
+    const stops = JSON.stringify([id, trip.deliveries.map(d=>[d.order_ref,d.state,d.active,d.planned_stop_order])]);
+    const askMap = !ownRouteMap || ownRouteMapFor !== stops || Date.now()-ownRouteMapAt > 300_000;
+    const load = route => fetch(route + "?trip_id=" + ref+(askMap&&route==="/api/trip/timeline"?"&map=plan":""),{cache:"no-store",signal:AbortSignal.timeout(5000)})
       .then(r=>r.ok?r.json():null).catch(()=>null);
     void Promise.all([load("/api/trip/timeline"),load("/api/trip/delivery-brief")]).then(([timeline,brief])=>{
       if (request!==briefRequest || activeTrip()?.trip_id!==id) return;
-      if (timeline?.trip_id===id) {routeEstimate = timeline.route_summary ?? null;ownRouteMap=timeline.route_map?.trip_id===id?timeline.route_map:null;}else ownRouteMap=null;
+      if (timeline?.trip_id===id) {
+        routeEstimate = timeline.route_summary ?? null;
+        if (askMap) { ownRouteMap = timeline.route_map?.trip_id===id ? timeline.route_map : null; ownRouteMapFor = stops; ownRouteMapAt = Date.now(); }
+      } else if (ownRouteMapFor !== stops) ownRouteMap = null; // sem internet, o mapa das mesmas paradas continua na tela
       if (brief?.trip_id===id && Array.isArray(brief.stops)) {
         briefByOrder = new Map(brief.stops.map(row=>[row.order_ref,row]));
       }
@@ -740,8 +743,8 @@ function renderOwnRouteMap(t){
   function marker(p,label,color){if(!valid(p))return;const [x,y]=xy(p);svg.append(el("circle",{cx:x,cy:y,r:11,fill:color,stroke:"#10251b","stroke-width":2}));const text=el("text",{x,y:y+4,"text-anchor":"middle","font-size":11,"font-weight":700,fill:"#10251b"});text.textContent=label;svg.append(text);}
   marker(m.store,"T","#9cd65b");for(const n of m.next)marker(n.point,String(n.order),["entregue_confirmado","cliente_nao_encontrado"].includes(n.state)?"#96a79c":"#f1ead8");
   panel.append(svg);
-  caption.textContent=(m.planned_path?.length?"Trajeto planejado.":"Trajeto não calculado para todos os endereços.")+(m.unresolved?" "+m.unresolved+" parada(s) sem ponto no mapa.":"")+" A localização ao vivo não é mostrada nesta tela.";
-  panel.append(caption);const source=document.createElement("small");source.className="meta";source.textContent="Ruas: OpenStreetMap (ODbL) · base local"+(m.map_date?" · "+m.map_date:"");panel.append(source);
+  caption.textContent=m.planned_path?.length?"Caminho sugerido. Este mapa não mostra onde você está agora.":m.unresolved?(m.unresolved===1?"Uma parada está":m.unresolved+" paradas estão")+" sem endereço no mapa, então o caminho não foi calculado.":"O caminho não foi calculado.";
+  panel.append(caption);if(m.credit){const source=document.createElement("small");source.className="meta";source.textContent=m.credit;panel.append(source);}
 }
 /* ---------------- Editar a viagem já montada ----------------
  * O rascunho vive só na tela; o servidor recebe a lista inteira do que falta e registra a mudança.
@@ -750,10 +753,12 @@ const DONE_STOP = ["entregue_confirmado", "cliente_nao_encontrado", "cancelada",
 const openStops = (t) => t.deliveries.filter((d) => d.active && !DONE_STOP.includes(d.state))
   .slice().sort((a, b) => (a.planned_stop_order ?? 99) - (b.planned_stop_order ?? 99));
 let tripEdit = null;
+/** O mesmo nome com que o pedido apareceu na lista. */
+const orderTag = (ref) => briefByOrder.get(ref)?.pedido || orderName(ref);
 const editLabel = (ref) => {
   const brief = briefByOrder.get(ref);
   return brief?.label || brief?.destino || allRiderOrders().find((o) => o.order_ref === ref)?.label ||
-    (operationalRef(ref) ? "Serviço operacional" : `${/^teknisa:/.test(ref) ? "Comanda " + ref.split("|").pop().replace(/^0+(?=.)/, "").slice(-6) : "Pedido"} · sem endereço no sistema`);
+    (operationalRef(ref) ? "Serviço operacional" : orderTag(ref) + " · sem endereço no sistema");
 };
 
 async function saveTripEdit(t) {
@@ -1020,7 +1025,7 @@ function render() {
     $("stopSub").textContent = orderBrief?.cliente ? `Cliente ${orderBrief.cliente}` : "";
     $("stopCard").hidden = false;
     $("stopCard").className = "card stop-card";
-    $("stopCard").innerHTML = `<div style="font-weight:600">${operationalRef(s.order_ref)?escapeHtml(stopLabel(s.order_ref)):"Pedido "+escapeHtml(s.order_ref)}</div>
+    $("stopCard").innerHTML = `<div style="font-weight:600">${escapeHtml(operationalRef(s.order_ref)?stopLabel(s.order_ref):orderTag(s.order_ref))}</div>
       <div class="meta">${chip(s.state)}</div>`;
     const next = t.deliveries.find(
       (d) => d.active && d.planned_stop_order === order + 1,
@@ -1047,11 +1052,11 @@ function render() {
       s._pending === "arrive"
         ? `Parada ${order} de ${total} · chegada guardada no aparelho`
         : `Parada ${order} de ${total} · chegada registrada`;
-    $("stopTitle").textContent = orderBrief?.label || orderBrief?.destino || addressHint(s.order_ref);
+    $("stopTitle").textContent = editLabel(s.order_ref);
     $("stopSub").textContent = "Entregue o pedido e confirme quando o cliente receber.";
     $("stopCard").hidden = false;
     $("stopCard").className = "card stop-card edge-green";
-    $("stopCard").innerHTML = `<div style="font-weight:600">${operationalRef(s.order_ref)?escapeHtml(stopLabel(s.order_ref)):"Pedido "+escapeHtml(s.order_ref)}</div>
+    $("stopCard").innerHTML = `<div style="font-weight:600">${escapeHtml(operationalRef(s.order_ref)?stopLabel(s.order_ref):orderTag(s.order_ref))}</div>
       <div class="meta">${chip(s.state)}</div>
       <div class="mark">${s._pending === "arrive" ? "CHEGADA GUARDADA · AGUARDANDO ENVIO" : "CHEGADA REGISTRADA"}</div>`;
     $("nextLine").textContent = "";
@@ -1268,6 +1273,13 @@ $("connLine").addEventListener("dblclick", async () => {
 
 /* ---------------- Captura nativa (Q-018) ---------------- */
 
+/** O aparelho recusou ou caiu. O intervalo impede que recusa seguida de pedido vire laço. */
+function blockCapture(tripId) {
+  cap.requestedTrip = null;
+  cap.blockedTrip = tripId;
+  cap.blockedUntil = Date.now() + 10_000;
+}
+
 /** Liga, desliga e mostra — sempre a partir da regra e do que o nativo disse. */
 function syncCapture(t) {
   if (!native) {
@@ -1301,12 +1313,19 @@ function syncCapture(t) {
     cap.runningTrip = null;
     native.stopTripCapture();
   }
-  // Ligar: uma vez por viagem nesta página. Recusa do portão nativo só é
-  // tentada de novo com fato novo (permissão relida, volta das configurações).
-  if (d.capture && cap.requestedTrip !== d.trip_id && cap.blockedTrip !== d.trip_id) {
+  // Recusa do portão nativo só é tentada de novo com fato novo: permissão relida, volta das
+  // configurações, ou o próprio aparelho dizendo que o obstáculo saiu. No primeiro aceite é sempre
+  // assim: ele só reconhece o motoboy depois de sincronizar, segundos depois do toque.
+  if (cap.blockedTrip && (cap.blockedTrip !== d.trip_id || (Date.now() >= cap.blockedUntil && gateReady(native.status())))) cap.blockedTrip = null;
+  // Ligar: uma vez por viagem nesta página, e só com ela à vista (o Android não deixa abrir de trás).
+  if (d.capture && cap.requestedTrip !== d.trip_id && cap.blockedTrip !== d.trip_id && document.visibilityState !== "hidden") {
     cap.requestedTrip = d.trip_id;
     cap.nativeDetail = null;
-    native.startTripCapture(d.trip_id);
+    try {
+      native.startTripCapture(d.trip_id);
+    } catch {
+      blockCapture(d.trip_id);
+    }
   }
   renderCapture(t, d);
   schedulePoll();
@@ -1357,7 +1376,7 @@ function renderCapture(t, d) {
 
 /** Enquanto houver captura pedida ou rodando, relê a viagem: é assim que o fim chega. */
 function schedulePoll() {
-  const need = Boolean(cap.requestedTrip || cap.runningTrip);
+  const need = Boolean(cap.requestedTrip || cap.runningTrip || cap.blockedTrip);
   if (need && !pollTimer) {
     pollTimer = setInterval(() => {
       refresh().catch(() => {
@@ -1382,12 +1401,15 @@ function onNativeMessage(m) {
       cap.nativeDetail = null;
     } else if (m.foreground_service_running === false && "stop_reason" in m) {
       cap.runningTrip = null; // o serviço parou (encerramento ou portão)
+      if (cap.requestedTrip && stoppedByPhone(m.stop_reason)) blockCapture(cap.requestedTrip);
     }
   } else if (m.type === "error") {
     // O portão do Kotlin recusou: a frase é a dele (CaptureGate).
-    cap.nativeDetail = m.detail ? String(m.detail) : null;
-    if (cap.requestedTrip) cap.blockedTrip = cap.requestedTrip;
-    cap.requestedTrip = null;
+    // Aceite já registrado: falta só o aparelho sincronizar. Pedir para aceitar de novo confundiria.
+    cap.nativeDetail = m.block === "term_not_acknowledged" && cap.ack && cap.ack.status === "accepted"
+      ? "Aceite registrado. O GPS liga sozinho em instantes."
+      : m.detail ? String(m.detail) : null;
+    if (cap.requestedTrip) blockCapture(cap.requestedTrip);
   }
   nativeGeo.feed(m);
   syncCapture(activeTrip());
@@ -1442,7 +1464,10 @@ async function initCapture() {
       const flagOn = cap.policies.flags && cap.policies.flags.gps_capture_enabled === true;
       const publishable = cap.policies.term && cap.policies.term.publishable === true;
       if (flagOn && publishable && cap.deviceId) {
-        const tr = await api(`/api/term?device_id=${encodeURIComponent(cap.deviceId)}${cap.deviceProof ? `&device_proof=${cap.deviceProof}` : ""}`);
+        const q = new URLSearchParams({ device_id: cap.deviceId });
+        if (cap.deviceProof) q.set("device_proof", cap.deviceProof);
+        if (cap.appVersion) q.set("app_version", cap.appVersion);
+        const tr = await api(`/api/term?${q}`);
         if (tr.acknowledgement) adoptAck(tr.acknowledgement);
         else if (tr.term) showConsent(tr.term);
       }

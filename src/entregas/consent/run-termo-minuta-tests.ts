@@ -59,4 +59,13 @@ ok("TM5 preenchida SEM aprovacao continua nao publicavel", () => {
   assert.deepEqual(pendingFields(preenchida(false)).map((p) => p.field), ["approved"]);
 });
 
-console.log(`TERMO_MINUTA_PASS ${n}/5 NAO_PUBLICAVEL`);
+ok("TM6 a proposta v4 so espera a aprovacao e a data, e o texto avisa o que a folha mostra com nome", () => {
+  const v4 = JSON.parse(readFileSync(join(__dirname, "../../../docs/entregas/pilot/termo-localizacao-itaim-v4-rascunho.json"), "utf8")) as LocationTerm;
+  assert.deepEqual([v4.approved, isPublishable(v4), pendingFields(v4).map((p) => p.field)], [false, false, ["effective_date", "approved"]]);
+  assert.equal(v4.trip_distance_by_name, true);
+  assert.match(v4.body, /quilômetros de cada viagem.*com o seu nome no relatório do dia e no relatório do mês da loja por até 90 dias/);
+  assert.doesNotMatch(v4.body, /endereço nem nome/, "a promessa antiga sairia junto com a que a contradiz");
+  assert.equal(v4.retention.operational_event_days, 90, "o prazo do texto e o que a folha usa são o mesmo");
+});
+
+console.log(`TERMO_MINUTA_PASS ${n}/6 NAO_PUBLICAVEL`);

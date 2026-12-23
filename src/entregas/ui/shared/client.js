@@ -15,7 +15,7 @@ export async function api(path, opts = {}) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.result?.error || data.error || res.statusText);
+    const err = new Error(data.result?.error || data.error || data.human || res.statusText);
     err.payload = data;
     err.status = res.status;
     throw err;
@@ -239,4 +239,11 @@ export function connectionState(conn, pending = 0) {
 /** Rótulo curto do cabeçalho — mesma fonte que o banner */
 export function connectionLabel(conn, pending) {
   return connectionState(conn, pending).header;
+}
+
+/** Como a equipe chama o pedido quando só resta a referência (par de `orderName` em pilot/day-orders.ts). */
+export function orderName(ref) {
+  if (ref.startsWith("teknisa:")) return "Comanda " + (ref.split("|")[3] ?? "").replace(/^0+(?=.)/, "").slice(-6);
+  if (ref.startsWith("gestor:")) return "Pedido do iFood";
+  return /^[A-Za-z0-9._-]{1,24}$/.test(ref) ? "Pedido " + ref : "Pedido";
 }

@@ -38,6 +38,10 @@ export const ROTAS_DE_CAMPO: readonly Rota[] = [
   // API do piloto que o motoboy usa (página e aplicativo).
   { metodos: ["GET", "POST"], caminho: "/api/session", destino: "piloto", tetoBytes: 4 * KB },
   { metodos: ["GET"], caminho: "/api/snapshot", destino: "piloto", tetoBytes: 0 },
+  { metodos: ["GET"], caminho: "/api/rider/ready-orders", destino: "piloto", tetoBytes: 0 },
+  { metodos: ["POST"], caminho: "/api/rider/ready-orders", destino: "piloto", tetoBytes: 4 * KB },
+  { metodos: ["GET"], caminho: "/api/trip/timeline", destino: "piloto", tetoBytes: 0, query: true },
+  { metodos: ["GET"], caminho: "/api/trip/delivery-brief", destino: "piloto", tetoBytes: 0, query: true },
   { metodos: ["GET"], caminho: "/api/policies", destino: "piloto", tetoBytes: 0 },
   { metodos: ["GET"], caminho: "/api/term", destino: "piloto", tetoBytes: 0, query: true },
   { metodos: ["POST"], caminho: "/api/term/acknowledge", destino: "piloto", tetoBytes: 16 * KB },
