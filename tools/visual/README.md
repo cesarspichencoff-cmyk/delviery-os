@@ -162,3 +162,6 @@ mostra dois grupos: **sem trecho de vídeo não dá para saber quem estava de ja
   Conferido com servidor falso (senha certa 200, errada 401). No DVR-B canal 11, 22/12, com o usuário `caixa`: H.264, 7 quadros/s, 148 kbps.
 - `ler_dvr.js`: lê a configuração de um DVR (só leitura, corta segredos, para na 1ª recusa); modo `retencao <canais>` mostra a gravação mais antiga.
   `resumo_dvr2.js` resume. `ouvir_dvr.js`: ouve por alguns segundos os eventos que o DVR gera. Usuário e senha só por `DVR_U`/`DVR_P`.
+- `ajustar_dvr.js`: muda configuração do DVR com lista fechada de tabelas, volta gravada e releitura; `desfazer <arquivo>` reverte.
+  `pacote_madrugada.ps1`: qualidade, nomes e relógio, com a loja vazia. `criar_visualiza.ps1`: usuário comum com senha aleatória no cofre DPAPI.
+  `guarda_dvr.js`/`.ps1`: vigia por eventos do DVR, sem tela nem imagem; saída em `evidencias\guarda_*.csv` e `guarda_alertas.txt`.

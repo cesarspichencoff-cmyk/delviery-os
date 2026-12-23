@@ -708,6 +708,26 @@ Contas de administrador fornecidas por César só para esta leitura; **não** fi
 - **[UNKNOWN]** se o aviso no celular está configurado (nome da configuração não aceito); se linha/cerca funciona junto com SMD; se um usuário
   comum recebe eventos.
 
+#### 9.1.4 Ajustes nos DVRs, com autorização de César (22/12 21:14–21:30)
+Pedido: "deixe as configurações da melhor forma possível, inclusive das câmeras". Cada mudança grava a volta (`backup_inicial/volta_*.json`) e é relida.
+
+| Mudança | Situação |
+|---|---|
+| **Detecção de pessoa** em 18 câmeras internas (A: 1,2,3,4,6,7; B: 3–6,8–14,16) | **aplicada** e conferida (12/12 e 24 chaves + canal 2 desligado) |
+| Usuário comum `visualiza` no DVR-B: vê, revê, **recusado ao tentar mudar** (403) | **criado**; senha aleatória só no cofre cifrado do Lucas-PC |
+| Usuário `visualiza` no DVR-A | **falhou**: a conta fornecida não pode criar usuário (403) |
+| Vigia `guarda_dvr.js` (B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; só registra, sem aviso no celular |
+| Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **marcado** para depois do fechamento |
+
+- **[FATO]** No B, `SmartMotionHuman` chegou de 9 câmeras em menos de 1 min; o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 16).
+- **[FATO]** No A, 100 s de escuta com movimento e **nenhuma** pessoa. **[HIPÓTESE]** precisa reiniciar (há reinício semanal às 02:00) ou é limite do firmware
+  de 2023. Firmware não será atualizado sem autorização.
+- **[FATO]** Testados e **desfeitos** no canal 2: taxa variável (1867 → 2053 kbps) e compressão inteligente (2034 kbps): nenhum ganho nessa cena.
+- **[FATO]** Canais sem câmera ligada: A 5, 8–16; B 1, 15 (sinal UNKNOWN). Não é defeito.
+- **[FATO]** A7 (cozinha quente) é câmera 1080p gravando em 720p.
+- **Plano de qualidade:** B de 15 para 12 quadros/s com 25% menos taxa (mesmos bits por quadro), caixa intacto (15 qps, 2048 kbps), planta a 512 kbps;
+  estimativa de 9 → ~12 dias. A com 50% mais taxa e A7 em 1080p; estimativa de 39 → ~26 dias. Stream do mosaico a 10 qps e 384 kbps em todas.
+
 ## 10. Experimentos
 
 | experimento | resultado | classe |
