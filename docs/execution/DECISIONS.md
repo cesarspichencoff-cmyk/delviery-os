@@ -5180,7 +5180,7 @@ da loja.
 **Feito na loja, com autorização explícita:** cadastro do Marcelo e do Paulo na plataforma (22/12, 22h31, com recibo no
 computador da loja). O vínculo do celular de cada um ainda falta: o código só sai do próprio aparelho.
 
-**Não publicado:** código, mapa e termo. Dependem do César (Q-056 a Q-058).
+**Publicação:** código e mapa, na D157. O termo novo segue sem publicar (Q-057).
 
 ### D157 — Publicar o Entregas na loja com volta automática (23/12/2026)
 
@@ -5190,7 +5190,7 @@ uma queda de conexão no meio deixaria os motoboys sem app.
 **Decidido** (`tools/entregas_publicar_itaim.cjs`; uso em
 `labs/copiloto-itaim-nuvem/entregas-5195/publicacao-20261223/PUBLICAR.md`):
 - Um pacote só, preso pela impressão digital. Ele diz o que a loja tem de ter antes, o que passa a ter e do que depende.
-- Só com a loja fechada e sem viagem aberta. Guarda tudo com o piloto ainda no ar; depois para, troca, religa pelo caminho
+- Sem viagem aberta e, por padrão, só com a loja fechada. Guarda tudo com o piloto ainda no ar; depois para, troca, religa pelo caminho
   oficial da loja, prova e observa por 45 segundos. Qualquer falha devolve tudo, byte a byte, e religa a versão anterior.
 - Banco, contas, termo, GPS, portão e serviço crítico ficam fora.
 
@@ -5198,7 +5198,7 @@ uma queda de conexão no meio deixaria os motoboys sem app.
 como publicada. Os 45 segundos cobrem a primeira conta dos km, 30 segundos depois da subida.
 
 **Recusado:** copiar arquivo por arquivo pela conexão remota; pasta nova com troca de caminho, que mexeria no lançador, no
-vigia e no supervisor; publicar com a loja aberta.
+vigia e no supervisor.
 
 **Provado:**
 - Numa cópia da pasta da loja, com o lançador e o religador de lá e pedidos inventados: publicou em 47 s com o app parado
@@ -5210,4 +5210,12 @@ vigia e no supervisor; publicar com a loja aberta.
 - `run-publicar-itaim-tests` 13/13 e 56 sabotagens, nenhuma despercebida. A ferramenta que conecta o celular ganhou a
   prova dela: `run-autorizar-celular-tests` 8/8 e 29 sabotagens, nenhuma despercebida.
 
-**Não publicado.** Espera o sim do César para a loja e, à parte, para o envio do código.
+**Autorizado pelo César** (23/12/2026, no chat). Pergunta: "Posso publicar hoje no computador da loja, depois das 23h05, e
+enviar o código e o mapa novo para o repositório do Delivery OS no GitHub?". Resposta: "Por mim pode publicar agora".
+- **Horário:** publicar na hora, à tarde, sem esperar a loja fechar. A trava de horário foi aberta só desta vez, pela
+  configuração. As outras ficam, inclusive a de viagem aberta.
+- **Antes de mexer:** o lançador oficial foi ensaiado na loja com a subida trocada por uma de mentira. Aceitou contas,
+  cofres, termo e lista de arquivos, sem abrir nem parar nada.
+- **Mapa no Git:** vai dentro do pacote. O repositório é público, como `STATE.json` já registra; o mapa só tem dado público.
+
+**Resultado:** no computador da loja, em `itaim-dispatch-service-20261204/publicacoes/entregas-20261223/estado.json`.

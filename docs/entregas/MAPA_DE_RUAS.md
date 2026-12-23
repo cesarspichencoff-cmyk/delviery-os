@@ -1,7 +1,7 @@
 # Mapa de ruas das entregas
 
-Proposta de 23/12/2026. **Não está na loja nem no Git**: dado gerado só entra com aprovação do César
-(`docs/Politica_Dados.md`). O que está no Git é o gerador, `tools/mapa_de_ruas.py`, e o leitor,
+Aprovado pelo César em 23/12/2026 para a loja e para o Git (Q-056, D157). O arquivo vai dentro do pacote da publicação,
+`labs/copiloto-itaim-nuvem/entregas-5195/publicacao-20261223/pacote.gz`. O gerador é `tools/mapa_de_ruas.py` e o leitor,
 `src/entregas/foundation/dispatch-local-roads.ts`.
 
 ## Por que trocar
