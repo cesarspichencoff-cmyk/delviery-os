@@ -365,7 +365,7 @@ Fresta escura = a folha foi empurrada para dentro (**entrou**). Folha toda abert
 |---|---|---|---|---|
 | 22/12 manhã, 05:30–07:50 | 13 | 13 | 0 | — |
 | 22/12 almoço, 10:01–15:00, **teste cego** (a regra não foi ajustada nele) | 208 | 24, por sorteio | **0** | **0** em 3 janelas sorteadas de 3 min (3 usos da porta, 3 registrados) |
-| 22/12 noite, 19:00–00:30 | 24 | ainda não | — | — |
+| 22/12 noite, 19:00–00:30 | 24 | 10, as primeiras (parei a reconstrução às 08:44 porque alguém passou a usar o computador) | 0 | — |
 | 23/12, 07:08–08:33, **ao vivo**, sozinho | 40 | 40 | **0** com a regra final. A primeira versão errou 2 casos aqui (lâmpada acendendo; porta segurada aberta) e foi corrigida neles, então este não é teste cego | — |
 
 - **Entrada** (porta empurrada para dentro): certa em 10 de 10 do sorteio. **"saiu?"** (porta abrindo para o corredor): 16 no sorteio, das quais **4 eram gente puxando a
@@ -382,7 +382,8 @@ Fresta escura = a folha foi empurrada para dentro (**entrou**). Folha toda abert
 - 208 passagens em um almoço não é lista para ler. Serve para **responder**: "quem entrou às 15h?", "entrou alguém com a loja fechando?".
 
 **Observação sobre a japona [FATO da amostra, não é acusação]:** das 13 entradas que apareceram no sorteio do almoço de 22/12, **nenhuma** foi com a japona azul; em 23/12,
-das 07:08 às 08:33, 3 de 27, quase todas viagens de segundos para abastecer. As idas e voltas da noite duram de 24 s a 2 min e meio. Quando quase ninguém veste, o problema é a **regra**, não a pessoa: vale decidir a
+das 07:08 às 08:33, 3 de 27, quase todas viagens de segundos para abastecer. Na noite de 22/12, 2 das 6 entradas conferidas foram com ela, e as duas ficaram 40 s ou mais lá dentro.
+**[HIPÓTESE]** Quem vai demorar veste; quem entra e sai em segundos, não. Quando a maioria não veste, o problema é a **regra**, não a pessoa: vale decidir a
 partir de quanto tempo lá dentro ela é obrigatória e combinar com todos, em vez de advertir quem apareceu primeiro na câmera.
 
 **O que apareceu sem ninguém pedir [FATO, 23/12]:** das 08:11:28 às 08:18:17 a porta ficou aberta direto, durante abastecimento e limpeza do corredor (visto na imagem até
