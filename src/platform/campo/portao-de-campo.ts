@@ -41,6 +41,8 @@ export const ROTAS_DE_CAMPO: readonly Rota[] = [
   { metodos: ["GET"], caminho: "/api/policies", destino: "piloto", tetoBytes: 0 },
   { metodos: ["GET"], caminho: "/api/term", destino: "piloto", tetoBytes: 0, query: true },
   { metodos: ["POST"], caminho: "/api/term/acknowledge", destino: "piloto", tetoBytes: 16 * KB },
+  { metodos: ["POST"], caminho: "/api/term/acknowledge-native", destino: "piloto", tetoBytes: 16 * KB },
+  { metodos: ["POST"], caminho: "/api/term/withdraw-native", destino: "piloto", tetoBytes: 4 * KB },
   // Ações do motoboy quando a fila do aparelho não está anunciada. No campo o piloto só aceita
   // papel de motoboy, e o domínio exige que a viagem seja dele (assertOwnTrip).
   { metodos: ["POST"], caminho: "/api/command", destino: "piloto", tetoBytes: 64 * KB },
@@ -50,6 +52,7 @@ export const ROTAS_DE_CAMPO: readonly Rota[] = [
   // Plataforma: identidade do aparelho, delegação, fila e GPS.
   { metodos: ["POST"], caminho: "/api/device/session", destino: "critico", tetoBytes: 16 * KB },
   { metodos: ["POST"], caminho: "/api/device/pilot-delegation", destino: "critico", tetoBytes: 4 * KB },
+  { metodos: ["POST"], caminho: "/api/device/pilot-term-delegation", destino: "critico", tetoBytes: 4 * KB },
   { metodos: ["POST"], caminho: "/api/device/queue-depth", destino: "critico", tetoBytes: 4 * KB },
   { metodos: ["POST"], caminho: "/api/gps/batch", destino: "critico", tetoBytes: 2000 * KB },
 ];

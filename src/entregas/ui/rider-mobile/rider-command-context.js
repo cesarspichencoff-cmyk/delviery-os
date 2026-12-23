@@ -20,14 +20,19 @@ export function riderCommandContext({
   const validTrip = typeof trip?.trip_id === "string" &&
     trip.trip_id.length > 0 && trip.trip_id === trip.trip_id.trim();
   const trips = snapshot?.trips;
+  const activeTrips = Array.isArray(trips) ? trips.filter(t =>
+    t && typeof t === "object" && !Array.isArray(t) &&
+    t.courier_actor_id === who?.actor_id &&
+    ["preparando_saida", "em_rota", "retornando"].includes(t.state)
+  ) : [];
   if (!nativeAvailable || snapshot?.unit_id !== "ITAIM" ||
       !who || who.role !== "motoboy_interno" || !validId ||
       !actor || actor.role !== "motoboy_interno" ||
       actor.actor_id !== who.actor_id ||
       !validTrip || trip.courier_actor_id !== who.actor_id ||
-      !Array.isArray(trips) ||
-      !trips.some((t) => t && t.trip_id === trip.trip_id &&
-        t.courier_actor_id === who.actor_id)) {
+      !Array.isArray(trips) || activeTrips.length !== 1 ||
+      activeTrips[0].trip_id !== trip.trip_id ||
+      trip.state !== activeTrips[0].state) {
     throw new Error(
       "Não foi possível confirmar sua unidade e viagem. Atualize a tela antes de registrar.",
     );

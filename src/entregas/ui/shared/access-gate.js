@@ -70,18 +70,44 @@ function montarEntrada(antesDe, esconder) {
   setTimeout(() => document.getElementById("accessCode")?.focus(), 0);
 }
 
+function montarReconexao(antesDe, esconder) {
+  const painel = document.createElement("section");
+  painel.id = "accessReconnect";
+  painel.className = "access-gate";
+  painel.setAttribute("role", "status");
+  painel.innerHTML = '<p>Conexão indisponível. Seu acesso está salvo.</p><button type="button" class="primary">Tentar de novo</button>';
+  antesDe.parentNode.insertBefore(painel, antesDe);
+  if (esconder) antesDe.hidden = true;
+  const reconectar = () => location.reload();
+  painel.querySelector("button").addEventListener("click", reconectar, { once: true });
+  window.addEventListener("online", reconectar, { once: true });
+}
+
 /**
  * Confere a sessão desta página. Com ator: põe "Sair" em `logoutIn` e devolve
  * o ator. Sem ator: mostra a entrada antes de `gateBefore` (escondendo-o se
  * `hideWhileLocked`) e devolve null — a página não deve buscar dados.
  */
-export async function ensureAccess({ gateBefore, hideWhileLocked = false, logoutIn }) {
+export async function ensureAccess({ gateBefore, hideWhileLocked = false, logoutIn, recoverSavedAccess = false }) {
   // Sem o boot do piloto (servidor de demonstração), não há código a pedir.
   if (typeof window.entregasPilotLogin !== "function") return { actor_id: "demo", role: "demo" };
   let actor = null;
+  let accessRejected = false;
+  let savedAccess = false;
+  try {
+    savedAccess = recoverSavedAccess && Boolean(localStorage.getItem(TOKEN_KEY));
+  } catch {
+    // Armazenamento indisponível: mostra a entrada normal.
+  }
   try {
     const r = await fetch("/api/session");
-    if (r.ok) actor = (await r.json()).actor || null;
+    if (r.ok) {
+      const data = await r.json();
+      actor = data.actor || null;
+      accessRejected = data.actor === null;
+    } else {
+      accessRejected = r.status === 401;
+    }
   } catch {
     actor = null;
   }
@@ -89,6 +115,9 @@ export async function ensureAccess({ gateBefore, hideWhileLocked = false, logout
     montarSair(logoutIn);
     return actor;
   }
-  if (gateBefore) montarEntrada(gateBefore, hideWhileLocked);
+  if (gateBefore) {
+    if (savedAccess && !accessRejected) montarReconexao(gateBefore, hideWhileLocked);
+    else montarEntrada(gateBefore, hideWhileLocked);
+  }
   return null;
 }

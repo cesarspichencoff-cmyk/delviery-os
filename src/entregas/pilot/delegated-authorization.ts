@@ -13,6 +13,8 @@ export const PILOT_DELEGATION_AUDIENCE = "deliveryos-pilot-event-write";
 export const PILOT_DELEGATION_ISSUER = "deliveryos-platform-delegator";
 export const PILOT_DELEGATION_SCOPE = "entregas:events:write";
 export const PILOT_MAX_TOKEN_SECONDS = 300;
+export const PILOT_TERM_AUDIENCE = "deliveryos-pilot-term-write";
+export const PILOT_TERM_SCOPE = "entregas:term:write";
 
 export interface PilotDelegationClaims {
   v: string;
@@ -58,6 +60,14 @@ const encoded = (v: string): boolean => /^[A-Za-z0-9_-]+$/.test(v);
 export async function authorizePilotEventWrite(
   ctx: PilotAuthorizationContext,
 ): Promise<PilotAuthorizationResult> {
+  return authorizePilotPurpose(ctx, false);
+}
+
+export async function authorizePilotTermWrite(ctx: PilotAuthorizationContext): Promise<PilotAuthorizationResult> {
+  return authorizePilotPurpose(ctx, true);
+}
+
+async function authorizePilotPurpose(ctx: PilotAuthorizationContext, termOnly: boolean): Promise<PilotAuthorizationResult> {
   const token = (ctx.bearer ?? "").trim();
   // Explicit prefix + 3 segments excludes the original 2-part platform token.
   if (token.length < 20 || token.length > 4096) return rejected(401, "token_absent_or_oversized");
@@ -89,12 +99,13 @@ export async function authorizePilotEventWrite(
 
   if (claims.v !== PILOT_DELEGATION_VERSION ||
       claims.iss !== PILOT_DELEGATION_ISSUER ||
-      claims.aud !== PILOT_DELEGATION_AUDIENCE ||
-      claims.scope !== PILOT_DELEGATION_SCOPE)
+      claims.aud !== (termOnly ? PILOT_TERM_AUDIENCE : PILOT_DELEGATION_AUDIENCE) ||
+      claims.scope !== (termOnly ? PILOT_TERM_SCOPE : PILOT_DELEGATION_SCOPE))
     return rejected(401, "wrong_pilot_contract");
   if (![claims.device_id, claims.actor_id, claims.unit_id, claims.jti].every(nonempty) ||
       !["motoboy_interno", "lider_delivery", "gerente"].includes(claims.role))
     return rejected(401, "incomplete_identity");
+  if (termOnly && claims.role !== "motoboy_interno") return rejected(403, "term_requires_rider");
   if (![claims.iat, claims.nbf, claims.exp, ctx.now_epoch_s].every(Number.isSafeInteger))
     return rejected(401, "invalid_token_clock");
   if (claims.iat > ctx.now_epoch_s + 30 || claims.nbf > ctx.now_epoch_s ||

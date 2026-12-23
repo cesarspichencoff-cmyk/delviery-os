@@ -15,6 +15,8 @@ import type { RegistroDeDispositivos } from "../ingest/device-ingest";
 import { traduzirLoteGps, montarRecibo, type LoteGpsAndroid, type PontoAndroid } from "../ingest/device-ingest";
 import { ingerir, type EscritorTransacional } from "../ingest/ingest-service";
 import { limparSegredos } from "../auth/device-token";
+import { withdrawalId } from "../../entregas/consent/location-withdrawal";
+import type { SqlClient } from "../persistence/sql-client";
 import type { SourceMode } from "../contracts/event-catalog";
 
 export const ROTA_INGESTAO = "/api/gps/batch";
@@ -27,6 +29,8 @@ export interface DepsDaRota {
   /** Modo dos fatos que esta instância aceita. Nunca tem padrão implícito. */
   source_mode: SourceMode;
   raiz?: string;
+  /** Real runtime supplies the canonical PostgreSQL authority. */
+  locationAuthoritySql?: SqlClient;
   /**
    * Segredos da concessão de captura por unidade (X1). Vazio = nenhum ponto entra:
    * sem concessão não se sabe de quem é a viagem.
@@ -54,7 +58,8 @@ export type ClasseDeResposta =
   | "nao_roteavel"
   | "duplicado"
   | "falha_transitoria"
-  | "falha_de_persistencia";
+  | "falha_de_persistencia"
+  | "consentimento_retirado";
 
 function responder(status: number, classe: ClasseDeResposta, corpo: Record<string, unknown>): RespostaDaRota {
   return { status, corpo: { classe, ...corpo } };
@@ -90,6 +95,23 @@ export async function tratarLoteGps(
       corpo as unknown as Record<string, unknown>,
     );
   }
+
+  // Consultar ANTES de validar concessões: grant nulo após retirada não é recusa individual.
+  const readHold = async ():Promise<RespostaDaRota|null> => {
+    if(!deps.locationAuthoritySql || deps.source_mode!=="real")return null;
+    const {unit_id,actor_id,device_id}=auth.dispositivo;
+    if(!actor_id)return null;
+    try {
+      const rows=await deps.locationAuthoritySql.query("SELECT withdrawal_id,withdrawn_at FROM identity.location_capture_authority WHERE unit_id=$1 AND rider_id=$2",[unit_id,actor_id]);
+      if(rows.length>1)throw Error("ambiguous authority");
+      const row=rows[0];
+      if(!row||(row.withdrawal_id===null&&row.withdrawn_at===null))return null;
+      const id=withdrawalId(unit_id,actor_id),at=row.withdrawn_at instanceof Date ? row.withdrawn_at : new Date(String(row.withdrawn_at));
+      if(row.withdrawal_id!==id||!Number.isFinite(at.getTime()))throw Error("invalid authority");
+      return responder(409,"consentimento_retirado",{ok:false,instrucao:"reter_gps",retentavel:false,preservar_dados_locais:true,device_id,receipt:{ok:true,capture:false,unit_id,rider_id:actor_id,withdrawal_id:id,recorded_at:at.toISOString()}});
+    }catch{return responder(503,"falha_de_persistencia",{retentavel:true,preservar_dados_locais:true,detalhe:"location_authority_unknown"})}
+  };
+  const knownHold=await readHold();if(knownHold)return knownHold;
 
   // Sem segredo de concessão configurado, a plataforma não tem como saber se a
   // viagem é deste motoboy. Fechado: nada é gravado, e o aparelho guarda tudo.
@@ -128,6 +150,7 @@ export async function tratarLoteGps(
   });
 
   if (!r.aceito) {
+    if(r.erro?.code==="gps_consent_withdrawn"){const hold=await readHold();if(hold)return hold;}
     // NADA foi gravado. `retentavel` é o campo que impede o aparelho de
     // apagar a fila local de um ponto que nunca chegou.
     return responder(503, "falha_de_persistencia", {

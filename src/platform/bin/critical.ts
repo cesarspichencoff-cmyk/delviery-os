@@ -33,9 +33,9 @@ import {
 } from "../persistence/pg-repositories";
 import { lerSegredo, SegredoAusente } from "../auth/device-token";
 import { PgPilotDelegationRegistry } from "../auth/pg-pilot-delegation-registry";
-import { ROTA_DELEGACAO_PILOTO, tratarDelegacaoPiloto } from "../runtime/rota-delegacao-piloto";
+import { ROTA_DELEGACAO_PILOTO, tratarDelegacaoPiloto, ROTA_DELEGACAO_TERMO, tratarDelegacaoTermo } from "../runtime/rota-delegacao-piloto";
 import {
-  ROTA_IDENTIDADE_DELEGADA_PILOTO, tratarIdentidadeDelegadaPiloto,
+  ROTA_IDENTIDADE_DELEGADA_PILOTO, tratarIdentidadeDelegadaPiloto, ROTA_IDENTIDADE_DELEGADA_TERMO, tratarIdentidadeDelegadaTermo,
 } from "../runtime/rota-identidade-delegada-piloto";
 import { carregarCatalogo, ContratoIndisponivel } from "../contracts/event-schema";
 import type { SourceMode } from "../contracts/event-catalog";
@@ -53,6 +53,8 @@ import {
   ROTA_DESPACHO_LOCALIZACAO,
   ROTA_DESPACHO_ROTA,
 } from "../runtime/rota-localizacao-despacho";
+import { ROTA_AUTORIDADE_LOCALIZACAO, tratarAutoridadeLocalizacao } from "../runtime/rota-autoridade-localizacao";
+import { ROTA_RETIRADA_LOCALIZACAO, tratarRetiradaLocalizacao } from "../runtime/rota-retirada-localizacao";
 import { CriticalRuntime } from "../runtime/critical";
 import type { FactSink } from "../persistence/platform-uow";
 
@@ -213,19 +215,21 @@ async function main(): Promise<void> {
     facts,
     outbox,
     inbox,
-    // A sonda ESCREVE, e não apenas conecta. `SELECT 1` passa com o disco
-    // cheio e com a réplica em modo somente leitura — os dois cenários em que
-    // o crítico precisa dizer "bloqueado" e não "saudável".
+    // Verifica uma escrita usada pela propria sessao do aparelho sem exigir
+    // acesso de escrita ao historico de migracoes nem gravar uma auditoria falsa.
     probeStorage: async () => {
+      const rollback = new Error("rollback_storage_probe");
       try {
-        await cliente.query(
-          `INSERT INTO platform.schema_migration (version, checksum)
-           VALUES ('probe:escrita', 'probe')
-           ON CONFLICT (version) DO UPDATE SET applied_at = now()`,
-        );
-        return true;
-      } catch {
+        await cliente.transaction(async (tx) => {
+          await tx.query(
+            `INSERT INTO platform.audit (actor_id, role, action, object_type, object_id, granted, detail, at)
+             VALUES ('probe:storage', 'device', 'probe:storage', 'device', 'probe:storage', false, '{}'::jsonb, now())`,
+          );
+          throw rollback;
+        });
         return false;
+      } catch (error) {
+        return error === rollback;
       }
     },
   });
@@ -331,13 +335,13 @@ async function main(): Promise<void> {
       return;
     }
 
-    if (rota === ROTA_IDENTIDADE_DELEGADA_PILOTO && req.method === "GET") {
+    if ((rota === ROTA_IDENTIDADE_DELEGADA_PILOTO || rota === ROTA_IDENTIDADE_DELEGADA_TERMO) && req.method === "GET") {
       const authorization =
         typeof req.headers.authorization === "string" ? req.headers.authorization : undefined;
       const unidade =
         typeof req.headers["x-entregas-unit"] === "string"
           ? req.headers["x-entregas-unit"] : undefined;
-      void tratarIdentidadeDelegadaPiloto(authorization, unidade, {
+      void (rota === ROTA_IDENTIDADE_DELEGADA_TERMO ? tratarIdentidadeDelegadaTermo : tratarIdentidadeDelegadaPiloto)(authorization, unidade, {
         key_id: idChaveDelegacao,
         public_key: chaveDelegacao ? createPublicKey(chaveDelegacao) : null,
         registry: registroDelegacao,
@@ -350,11 +354,36 @@ async function main(): Promise<void> {
       return;
     }
 
-    if (rota === ROTA_DELEGACAO_PILOTO && req.method === "POST") {
+    if (rota === ROTA_AUTORIDADE_LOCALIZACAO && req.method === "GET") {
+      if (!runtime.accepting) { responder(res,503,{ok:false,code:"runtime_draining"});return; }
+      if ((req.url??"").includes("?")) { responder(res,400,{ok:false,code:"no_query_parameters"});return; }
+      void tratarAutoridadeLocalizacao(req.headers,{
+        device:{segredo:segredoDeDispositivo,registro,agora:()=>new Date()},
+        delegation:{key_id:idChaveDelegacao,public_key:chaveDelegacao?createPublicKey(chaveDelegacao):null,registry:registroDelegacao,now:()=>new Date()},sql:cliente,webReadSecrets:pilotReadSecrets,
+      }).then(r=>responder(res,r.status,r.corpo)).catch(()=>responder(res,503,{ok:false,code:"location_authority_unknown",retryable:true}));
+      return;
+    }
+
+    if (rota === ROTA_RETIRADA_LOCALIZACAO && req.method === "POST") {
+      if (!runtime.accepting) { responder(res, 503, {ok:false,code:"runtime_draining",retryable:true}); return; }
+      if ((req.url ?? "").includes("?")) { responder(res, 400, {ok:false,code:"no_query_parameters"}); return; }
+      const authorization = typeof req.headers.authorization === "string" ? req.headers.authorization : undefined;
+      const unidade = typeof req.headers["x-entregas-unit"] === "string" ? req.headers["x-entregas-unit"] : undefined;
+      lerCorpo(512, (corpo) => {
+        void tratarRetiradaLocalizacao(authorization, unidade, corpo, {
+          key_id: idChaveDelegacao, public_key: chaveDelegacao ? createPublicKey(chaveDelegacao) : null,
+          registry: registroDelegacao, now: () => new Date(), sql: cliente,
+        }).then((r) => responder(res, r.status, r.corpo))
+          .catch(() => responder(res, 503, {ok:false,code:"withdrawal_storage_unconfirmed",retryable:true}));
+      });
+      return;
+    }
+
+    if ((rota === ROTA_DELEGACAO_PILOTO || rota === ROTA_DELEGACAO_TERMO) && req.method === "POST") {
       // Bearer belongs to platform only; never forward it to pilot.
       const authorization =
         typeof req.headers.authorization === "string" ? req.headers.authorization : undefined;
-      void tratarDelegacaoPiloto(authorization, {
+      void (rota === ROTA_DELEGACAO_TERMO ? tratarDelegacaoTermo : tratarDelegacaoPiloto)(authorization, {
         platform_secret: segredoDeDispositivo,
         private_key: chaveDelegacao,
         key_id: idChaveDelegacao,
@@ -411,6 +440,7 @@ async function main(): Promise<void> {
             agora: () => new Date(),
             source_mode: modoDaInstancia,
             segredos_de_concessao: tripGrantSecrets,
+            locationAuthoritySql: cliente,
           },
         )
           .then((r) => responder(res, r.status, r.corpo))

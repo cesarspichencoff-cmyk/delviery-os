@@ -61,14 +61,14 @@ async function main(): Promise<void> {
   if (!tls) { console.log("PULADO EM VOZ ALTA: openssl ausente — a rota de concessões por pt1 NAO foi exercitada"); process.exit(1); }
   // Plataforma falsa: só a consulta de identidade que a autorização delegada faz.
   const plataforma: Server = createHttpsServer({ key: readFileSync(tls.key), cert: readFileSync(tls.cert) }, (req, res) => {
-    if (req.url === "/api/device/pilot-identity") {
+    if (req.url === "/api/device/pilot-identity" || req.url === "/api/device/location-authority") {
       const tok = String(req.headers.authorization || "").replace(/^Bearer\s+/, "");
       try {
         const claims = JSON.parse(Buffer.from(tok.split(".")[1], "base64url").toString("utf8"));
         const d = dispositivos[claims.device_id];
         if (!d) { res.writeHead(403); return res.end("{}"); }
         res.writeHead(200, { "content-type": "application/json" });
-        return res.end(JSON.stringify({ ok: true, device_id: claims.device_id, actor_id: d.actor_id, unit_id: UNIT, role: "motoboy_interno" }));
+        return res.end(JSON.stringify({ ok: true, device_id: claims.device_id, actor_id: d.actor_id, unit_id: UNIT, role: "motoboy_interno", ...(req.url==="/api/device/location-authority"?{authority_version:"location-authority@1",state:"not_withdrawn",rider_id:d.actor_id}:{}) }));
       } catch { res.writeHead(401); return res.end("{}"); }
     }
     res.writeHead(404); res.end();

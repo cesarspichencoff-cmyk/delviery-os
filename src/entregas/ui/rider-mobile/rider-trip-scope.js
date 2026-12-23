@@ -23,8 +23,13 @@ export function selectActiveRiderTrip(snap, nativeSessionActor = null) {
   if (nativeSessionActor != null && riderIdentity(nativeSessionActor) !== id)
     return null;
   if (!Array.isArray(snap?.trips)) return null;
-  return snap.trips.find(t =>
+  const active = snap.trips.filter(t =>
     t && typeof t === "object" && !Array.isArray(t) &&
     t.courier_actor_id === id && ACTIVE_TRIP_STATES.has(t.state)
-  ) ?? null;
+  );
+  // Uma viagem malformada tambem conta como conflito; nunca escolher a primeira.
+  if (active.length !== 1) return null;
+  const only = active[0];
+  return typeof only.trip_id === "string" &&
+    only.trip_id.length > 0 && only.trip_id.trim() === only.trip_id ? only : null;
 }

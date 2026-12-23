@@ -348,11 +348,7 @@ function scheduleQueuePoll() {
  */
 function currentStop(t) {
   if (!t) return null;
-  return t.deliveries.find(
-    (d) =>
-      d.active &&
-      !["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state),
-  );
+  return t.deliveries.filter(d=>d.active&&!["entregue_confirmado","cliente_nao_encontrado","cancelado","removido_da_viagem"].includes(d.state)).slice().sort((a,b)=>(a.planned_stop_order??99)-(b.planned_stop_order??99))[0]??null;
 }
 
 /**
@@ -373,6 +369,83 @@ function stopPhase(t, s) {
   return "idle";
 }
 
+// 19/12 (César): endereços salvos das outras unidades. Ponto exato do Google (place_id) e coordenadas para o Waze,
+// conferidos no Google Maps em 19/12/2026. Valem para "+ Nova parada", para o cartão "Endereços salvos" e para
+// qualquer parada cujo destino seja um desses endereços.
+const UNIDADES_SALVAS = Object.freeze([
+  Object.freeze({ chave: "pinheiros", nome: "TATÁ Sushi Pinheiros", endereco: "Av. Brigadeiro Faria Lima, 120 - Pinheiros, São Paulo - SP, 05426-200", lat: -23.5603845, lng: -46.6960715, place_id: "ChIJL5feUgBXzpQRGavfaamMjRA", marca: /faria\s+lima,?\s*(n[º°o.]?\s*)?120(?!\d)/i }),
+  Object.freeze({ chave: "poke", nome: "TATÁ Poke", endereco: "Rua Tucambira, 212 - Pinheiros, São Paulo - SP, 05428-020", lat: -23.5636791, lng: -46.697552, place_id: "ChIJUQUpbKVXzpQR5sJ9LDHukxE", marca: /tucambira,?\s*(n[º°o.]?\s*)?212(?!\d)/i }),
+]);
+function unidadeSalva(destination) {
+  return typeof destination === "string" ? UNIDADES_SALVAS.find((u) => u.marca.test(destination)) ?? null : null;
+}
+function deliveryMapUrl(destination) {
+  if (typeof destination !== "string" || !destination.trim()) return null;
+  const u = unidadeSalva(destination);
+  if (u) return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(u.nome + ", " + u.endereco) + "&destination_place_id=" + u.place_id;
+  return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destination.trim());
+}
+function wazeUrl(destination) {
+  if (typeof destination !== "string" || !destination.trim()) return null;
+  const u = unidadeSalva(destination);
+  return u ? "https://waze.com/ul?ll=" + u.lat + "," + u.lng + "&navigate=yes" : "https://waze.com/ul?q=" + encodeURIComponent(destination.trim()) + "&navigate=yes";
+}
+// 19/12: no app instalado, o WebView recusa abrir endereço de fora e o "Abrir rota" não fazia nada.
+// Agora o endereço é copiado no toque (ainda dentro do gesto) e, se a página continuar visível 1,5 s depois
+// (o mapa não abriu), aparece o aviso para colar no Google Maps ou no Waze. Fora do app, nada muda.
+function copyRouteText(t) {
+  const fallback = () => { try { const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.position = "fixed"; a.style.opacity = "0"; document.body.append(a); a.select(); const ok = document.execCommand("copy"); a.remove(); return ok; } catch { return false; } };
+  try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(fallback); return true; } } catch {}
+  return fallback();
+}
+function showRouteHint(destination, after) {
+  let el = document.getElementById("routeHint");
+  if (!el) { el = document.createElement("p"); el.id = "routeHint"; el.setAttribute("role", "status"); el.style.margin = ".5rem 0"; el.style.fontWeight = "600"; }
+  if (after && el.previousElementSibling !== after) after.insertAdjacentElement("afterend", el);
+  el.textContent = "Endereço copiado: " + destination + ". Se o mapa não abriu, abra o Google Maps ou o Waze e cole.";
+  clearTimeout(showRouteHint.t); showRouteHint.t = setTimeout(() => el.remove(), 90000);
+}
+function openDeliveryMap(destination) {
+  const url=deliveryMapUrl(destination); if(!url)return;
+  const d = destination.trim(), btn = document.getElementById("btnPrimary");
+  copyRouteText(d);
+  let saiu = false; const onHide = () => { if (document.visibilityState === "hidden") saiu = true; };
+  document.addEventListener("visibilitychange", onHide);
+  setTimeout(() => { document.removeEventListener("visibilitychange", onHide); if (!saiu) showRouteHint(d, btn); }, 1500);
+  window.location.assign(url);
+}
+// 19/12 (César): cartão "Endereços salvos" na tela sem viagem: abre o Google Maps ou o Waze direto no ponto da
+// unidade (no app r54 o mapa abre fora; no r53 ou se não abrir, o endereço fica copiado e o aviso aparece).
+const ESTILO_ACAO_SALVA = { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "44px", padding: "0 .8rem", border: "1px solid #1f3e2e", borderRadius: "12px", background: "transparent", color: "#8cc63f", font: "inherit", fontWeight: "600", textDecoration: "none" };
+function linkRota(rotulo, href, endereco, ancora) {
+  const a = document.createElement("a");
+  a.textContent = rotulo; a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; Object.assign(a.style, ESTILO_ACAO_SALVA);
+  a.addEventListener("click", () => {
+    copyRouteText(endereco);
+    let saiu = false; const onHide = () => { if (document.visibilityState === "hidden") saiu = true; };
+    document.addEventListener("visibilitychange", onHide);
+    setTimeout(() => { document.removeEventListener("visibilitychange", onHide); if (!saiu) showRouteHint(endereco, ancora || a); }, 1500);
+  });
+  return a;
+}
+let cartaoSalvos = null;
+function cartaoEnderecosSalvos() {
+  const box = document.createElement("section");
+  box.className = "card"; box.id = "enderecosSalvos"; box.setAttribute("aria-label", "Endereços salvos"); box.style.marginTop = ".75rem";
+  const h = document.createElement("p"); h.className = "label-meta"; h.textContent = "Endereços salvos · outras unidades";
+  box.append(h);
+  for (const u of UNIDADES_SALVAS) {
+    const item = document.createElement("div"); item.dataset.unidade = u.chave; item.style.margin = ".6rem 0 .9rem";
+    const nome = document.createElement("strong"); nome.textContent = u.nome;
+    const end = document.createElement("p"); end.className = "meta"; end.style.margin = ".15rem 0 .55rem"; end.textContent = u.endereco;
+    const linha = document.createElement("div"); linha.style.display = "flex"; linha.style.flexWrap = "wrap"; linha.style.gap = ".4rem";
+    const copiar = document.createElement("button"); copiar.type = "button"; copiar.textContent = "Copiar"; Object.assign(copiar.style, ESTILO_ACAO_SALVA, { color: "#a8bca0" });
+    copiar.onclick = () => { copyRouteText(u.endereco); showRouteHint(u.endereco, item); };
+    linha.append(linkRota("Google Maps", deliveryMapUrl(u.endereco), u.endereco, item), linkRota("Waze", wazeUrl(u.endereco), u.endereco, item), copiar);
+    item.append(nome, end, linha); box.append(item);
+  }
+  return box;
+}
 function addressHint(orderRef) {
   const o = (snap?.ready_orders || []).find((x) => x.order_ref === orderRef);
   if (o?.label) {
@@ -382,12 +455,277 @@ function addressHint(orderRef) {
   return orderRef;
 }
 
+let plannedTrip = null;
+let routeEstimate = null;
+let ownRouteMap = null;
+let briefByOrder = new Map();
+let briefKey = "";
+let briefCheckedAt = 0;
+let briefRequest = 0;
+const itaimClock = new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"});
+
+const SELF_DISPATCH = "/api/rider/ready-orders";
+let availableOrders = [];
+let manualOrders = [];
+let manualForm = null;
+let chosenOrders = [];
+const operationalRef = ref => typeof ref==="string" && ref.startsWith("OPS-");
+const allRiderOrders=()=>[...availableOrders,...manualOrders];
+const selectedManual=()=>manualOrders.filter(o=>chosenOrders.includes(o.order_ref)).map(o=>o.manual);
+const stopLabel=ref=>operationalRef(ref)?(briefByOrder.get(ref)?.label||"Serviço operacional"):ref;
+let selfLoading = false;
+let selfBusy = false;
+let selfReady = false;
+let selfMessage = "";
+let selfRequest = null;
+let selfChecked = 0;
+let selfAppReady = true;
+let selfMarkup = "";
+let lastQueueRead = null;
+
+function queueAfterRefresh(previous, current, appAvailable) {
+  if (appAvailable) return current;
+  const seen = new Set(current.map(order => order.order_ref));
+  return [...current, ...previous.filter(order => order.automatic === true && !seen.has(order.order_ref)).map(order => ({...order, stale:true}))];
+}
+
+async function refreshReadyOrders(force = false) {
+  if (!snap?.rider_self_dispatch || selfLoading || selfBusy ||
+      (!force && Date.now() - selfChecked < 10_000)) return;
+  selfLoading = true;
+  selfChecked = Date.now();
+  try {
+    const data = await api(SELF_DISPATCH, {cache: "no-store", signal: AbortSignal.timeout(5000)});
+    selfAppReady = data.app_source_available !== false;
+    availableOrders = queueAfterRefresh(availableOrders, data.orders, selfAppReady);
+    if (!selfRequest) chosenOrders = chosenOrders.filter(ref => allRiderOrders().some(o => o.order_ref === ref));
+    selfReady = true;
+    if (selfAppReady) lastQueueRead = Date.now();
+  } catch (error) {
+    selfReady = false;
+    if (error.status === 401 || error.status === 403) {
+      availableOrders = []; manualOrders = []; manualForm = null; chosenOrders = []; selfRequest = null; lastQueueRead = null;
+      selfMessage = "Entre de novo para consultar os pedidos.";
+    }
+  } finally { selfLoading = false; render(); }
+}
+
+async function actSelfDispatch(action) {
+  if (!chosenOrders.length || selfBusy || !selfReady ||
+      (!selfRequest && availableOrders.some(o => o.stale && chosenOrders.includes(o.order_ref)))) return;
+  selfBusy = true;
+  selfMessage = "";
+  render();
+  try {
+    if (action === "prepare" && !selfRequest) {
+      selfRequest = {request_id: newCommandId("ct"), order_refs: chosenOrders.slice(), ...(selectedManual().length?{manual_stops:selectedManual()}: {})};
+    }
+    const data = await api(SELF_DISPATCH, {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({action, ...(action === "prepare" ? selfRequest : {order_refs: chosenOrders, ...(selectedManual().length?{request_id:newCommandId("ct"),manual_stops:selectedManual()}: {})})}),
+    });
+    if (action === "suggest") {
+      if (data.route) {
+        chosenOrders = data.route.stops.map(stop => stop.order_ref);
+        selfMessage = `Sugestão aplicada. Cerca de ${Math.ceil(data.route.total_seconds / 60)} min com a volta. Você pode mudar a ordem.`;
+      } else selfMessage = "Sem estimativa para esses endereços. Você pode escolher a ordem e montar a viagem.";
+    } else {
+      await refresh();
+      if (activeTrip()) { chosenOrders = []; manualOrders=[]; manualForm=null; selfRequest = null; }
+      else selfMessage = "Viagem registrada. Atualize para abrir a saída.";
+    }
+  } catch (error) {
+    if (error.status >= 400 && error.status < 500) selfRequest = null;
+    selfMessage = error.transport || error.status >= 500 ?
+      "Sem resposta. Tente de novo quando a conexão voltar." : error.message;
+  } finally {
+    selfBusy = false;
+    render();
+    if (!selfRequest) void refreshReadyOrders(true);
+  }
+}
+
+function renderManualForm(panel, locked, limit) {
+  if (!manualForm) {
+    const details=document.createElement("details");
+    details.className="card";
+    details.dataset.operationalForm="1";
+    panel.querySelectorAll("[data-operational-form]").forEach(el=>el.remove());
+    details.innerHTML='<summary>+ Nova parada</summary><form><label>Destino <select name="preset"><option value="pinheiros">TATÁ Sushi Pinheiros</option><option value="poke">TATÁ Poke</option><option value="other">Outro endereço</option></select></label><p class="meta" data-address>Av. Brigadeiro Faria Lima, 120 - Pinheiros, São Paulo - SP, 05426-200</p><label data-other hidden>Endereço completo <input name="address" maxlength="180" placeholder="Rua, número, cidade"></label><label>Finalidade <select name="purpose"><option value="transferencia">Transferência entre unidades</option><option value="retirada">Retirada</option><option value="entrega_avulsa">Entrega avulsa</option><option value="servico">Outro serviço</option></select></label><label>Observação (opcional) <input name="note" maxlength="160"></label><p class="meta" role="status"></p><button type="submit" class="ghost">Adicionar à rota</button></form>';
+    const form=details.querySelector("form"),preset=form.elements.preset,other=form.querySelector("[data-other]"),addressText=form.querySelector("[data-address]"),status=form.querySelector("[role=status]");
+    const presets=Object.fromEntries(UNIDADES_SALVAS.map(u=>[u.chave,[u.nome,u.endereco]]));
+    function updateAddress(){const p=presets[preset.value];other.hidden=!!p;addressText.hidden=!p;addressText.textContent=p?p[1]:"";form.elements.address.required=!p;}
+    preset.addEventListener("change",updateAddress);updateAddress();
+    form.addEventListener("submit",event=>{
+      event.preventDefault();
+      if(selfBusy||!selfReady||selfRequest||activeTrip()||chosenOrders.length>=Math.min(snap.policy.max_stops,5))return;
+      const p=presets[preset.value],address=form.elements.address.value.trim(),note=form.elements.note.value.trim(),purpose=form.elements.purpose.value;
+      if(!p && (address.length<6||address.length>180)){status.textContent="Informe o endereço completo.";return;}
+      const ref=newCommandId("OPS-DRAFT");
+      const manual={client_ref:ref,purpose,note,...(p?{preset:preset.value}:{address})};
+      if(manualOrders.some(o=>o.manual.purpose===purpose&&o.manual.preset===manual.preset&&o.manual.address===manual.address&&o.manual.note===note)){status.textContent="Essa parada já está na lista.";return;}
+      manualOrders.push({order_ref:ref,label:(p?p[0]:address)+" · serviço avulso",manual});
+      chosenOrders.push(ref);selfMessage="Parada adicionada.";status.textContent="";form.elements.note.value="";form.elements.address.value="";details.open=false;render();
+    });
+    manualForm=details;
+  }
+  if(manualForm.parentNode!==panel)panel.append(manualForm);
+  const form=manualForm.querySelector("form");
+  form.querySelector("button").disabled=locked||chosenOrders.length>=Math.min(limit,5);
+  try{if(!cartaoSalvos)cartaoSalvos=cartaoEnderecosSalvos();if(cartaoSalvos.parentNode!==panel)panel.append(cartaoSalvos);}catch{}
+}
+function renderSelfDispatch() {
+  const panel = $("stopCard");
+  panel.hidden = false;
+  const limit = snap.policy.max_stops;
+  const waiting = selfBusy || !selfReady;
+  const locked = waiting || !!selfRequest;
+  const selectedAppUnavailable = availableOrders.some(o => o.stale && chosenOrders.includes(o.order_ref));
+  const queueStatus = !selfReady || !selfAppReady ?
+    (lastQueueRead ? "Reconectando · última leitura às " + itaimClock.format(lastQueueRead) :
+      selfLoading ? "Buscando pedidos…" : "Aguardando conexão com o leitor de pedidos.") : "";
+  const pending = selfRequest?.order_refs ?? [];
+  const queue = pending.length ? pending.map(order_ref => allRiderOrders().find(o => o.order_ref === order_ref) ??
+    {order_ref, label: "Pedido " + order_ref}) : allRiderOrders();
+  const markup = `<p class="label-meta">Pedidos para entrega</p>
+    ${queue.map((o, i) => {
+      const position = chosenOrders.indexOf(o.order_ref);
+      return `<label class="meta"><input type="checkbox" data-pick="${i}" ${position >= 0 ? "checked" : ""}
+        ${locked || (position < 0 && (chosenOrders.length >= limit || o.stale)) ? "disabled" : ""} /> ${escapeHtml(o.label)}</label><br>`;
+    }).join("")}
+    ${selfReady && selfAppReady && !queue.length ? "<p>Aguardando pedidos para entrega.</p>" : ""}
+    ${chosenOrders.length ? `<p class="label-meta">Ordem das paradas</p><ol>${chosenOrders.map((ref, i) => {
+      const label = queue.find(o => o.order_ref === ref)?.label ?? ref;
+      return `<li>${escapeHtml(label)}
+        <button type="button" class="ghost" data-up="${i}" aria-label="Subir ${escapeHtml(label)}" ${locked || i === 0 ? "disabled" : ""}>↑</button>
+        <button type="button" class="ghost" data-down="${i}" aria-label="Descer ${escapeHtml(label)}" ${locked || i === chosenOrders.length - 1 ? "disabled" : ""}>↓</button></li>`;
+    }).join("")}</ol>` : ""}
+    <p class="meta" role="status">${escapeHtml(selfMessage && !lastQueueRead ? selfMessage : queueStatus || selfMessage)}</p>
+    <button type="button" class="ghost" id="btnRiderSuggest" ${locked || selectedAppUnavailable || chosenOrders.length < 2 ? "hidden" : ""}>Sugerir melhor ordem</button>
+    <button type="button" class="ghost" id="btnRiderRefresh" ${selfLoading || selfBusy ? "disabled" : ""}>Atualizar pedidos</button>`;
+  if (markup !== selfMarkup || !panel.querySelector("#btnRiderRefresh")) {
+    panel.innerHTML = markup;
+    selfMarkup = markup;
+  }
+  renderManualForm(panel,locked,limit);
+  panel.onchange = event => {
+    if (!event.target.matches("[data-pick]")) return;
+    const ref = queue[Number(event.target.dataset.pick)].order_ref;
+    selfMessage = "";
+    if (event.target.checked) chosenOrders.push(ref);
+    else chosenOrders = chosenOrders.filter(value => value !== ref);
+    render();
+  };
+  panel.onclick = event => {
+    const up = event.target.dataset.up;
+    const down = event.target.dataset.down;
+    if (up === undefined && down === undefined) return;
+    const index = Number(up ?? down);
+    const next = index + (up === undefined ? 1 : -1);
+    [chosenOrders[index], chosenOrders[next]] = [chosenOrders[next], chosenOrders[index]];
+    selfMessage = "";
+    render();
+  };
+  $("btnRiderSuggest").onclick = () => actSelfDispatch("suggest");
+  $("btnRiderRefresh").onclick = () => refreshReadyOrders(true);
+  const primary = $("btnPrimary");
+  primary.hidden = !chosenOrders.length;
+  primary.disabled = waiting || (!selfRequest && selectedAppUnavailable);
+  primary.textContent = selfRequest ? "Retomar montagem" : "Montar minha viagem";
+  primary.onclick = () => actSelfDispatch("prepare");
+}
+
+let readyPoll = null;
+function watchReadyOrders() {
+  if (!snap?.rider_self_dispatch || readyPoll !== null) return;
+  const refreshWhileWaiting = () => {
+    if (document.visibilityState === "visible") void refreshReadyOrders();
+  };
+  readyPoll = setInterval(refreshWhileWaiting, 15_000);
+  document.addEventListener("visibilitychange", refreshWhileWaiting);
+  window.addEventListener("online", refreshWhileWaiting);
+}
+
 async function refresh() {
   snap = await snapshot();
+  watchReadyOrders();
+  if (activeTrip() && selfRequest) { chosenOrders = []; manualOrders=[]; manualForm=null; selfRequest = null; selfMessage = ""; }
+  void refreshReadyOrders();
+  const trip = activeTrip();
+  const id = trip?.trip_id || null;
+  const scope = trip ? [id,trip.state,...trip.deliveries.map(d=>d.order_ref+":"+d.state)].join("|") : "";
+  if (plannedTrip !== id) {
+    plannedTrip = id;
+    routeEstimate = null;
+    ownRouteMap = null;
+    briefByOrder = new Map();
+    briefRequest++;
+    briefKey = "";
+  }
+  if (id && (briefKey !== scope || Date.now()-briefCheckedAt >= 20_000)) {
+    const request = ++briefRequest;
+    briefKey = scope;
+    briefCheckedAt = Date.now();
+    const ref = encodeURIComponent(id);
+    const load = route => fetch(route + "?trip_id=" + ref+(route==="/api/trip/timeline"?"&map=plan":""),{cache:"no-store",signal:AbortSignal.timeout(5000)})
+      .then(r=>r.ok?r.json():null).catch(()=>null);
+    void Promise.all([load("/api/trip/timeline"),load("/api/trip/delivery-brief")]).then(([timeline,brief])=>{
+      if (request!==briefRequest || activeTrip()?.trip_id!==id) return;
+      if (timeline?.trip_id===id) {routeEstimate = timeline.route_summary ?? null;ownRouteMap=timeline.route_map?.trip_id===id?timeline.route_map:null;}else ownRouteMap=null;
+      if (brief?.trip_id===id && Array.isArray(brief.stops)) {
+        briefByOrder = new Map(brief.stops.map(row=>[row.order_ref,row]));
+      }
+      render();
+    });
+  }
   render();
 }
 
 /** Pinta a partir do último snapshot e das intenções guardadas no aparelho. */
+function renderOwnRouteMap(t){
+  let panel=$("riderPlanMap");
+  if(!panel){panel=document.createElement("section");panel.id="riderPlanMap";panel.className="card stop-card";$("stageRail").insertAdjacentElement("afterend",panel);}
+  if(!t){panel.hidden=true;panel.dataset.signature="";panel.replaceChildren();return;}
+  const m=ownRouteMap?.trip_id===t.trip_id?ownRouteMap:null;
+  const sig=JSON.stringify([t.trip_id,m]);panel.hidden=false;if(panel.dataset.signature===sig)return;panel.dataset.signature=sig;panel.replaceChildren();
+  const title=document.createElement("strong");title.textContent="Mapa da viagem";panel.append(title);
+  const caption=document.createElement("p");caption.className="meta";
+  if(!m||!Array.isArray(m.store)||!Array.isArray(m.next)){caption.textContent="Aguardando o mapa da rota.";panel.append(caption);return;}
+  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+  const points=[m.store,...m.next.map(n=>n.point),...(m.planned_path||[])].filter(valid);
+  if(!points.length){caption.textContent="Mapa indisponível.";panel.append(caption);return;}
+  const minLat=Math.min(...points.map(p=>p[0]))-.002,maxLat=Math.max(...points.map(p=>p[0]))+.002,minLon=Math.min(...points.map(p=>p[1]))-.002,maxLon=Math.max(...points.map(p=>p[1]))+.002;
+  const W=360,H=230,scale=Math.min((W-36)/((maxLon-minLon)*.92),(H-36)/(maxLat-minLat));
+  const cx=(minLon+maxLon)/2,cy=(minLat+maxLat)/2,xy=p=>[W/2+(p[1]-cx)*.92*scale,H/2-(p[0]-cy)*scale];
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 360 230");svg.setAttribute("role","img");svg.setAttribute("aria-label","Mapa das paradas planejadas");svg.style.cssText="width:100%;display:block;background:#10251b;border-radius:14px;margin:.65rem 0;";
+  const el=(tag,attrs)=>{const x=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;};
+  const line=(pts,color,width)=>{if(pts.length<2)return;svg.append(el("polyline",{points:pts.map(p=>xy(p).map(n=>n.toFixed(1)).join(",")).join(" "),fill:"none",stroke:color,"stroke-width":width,"stroke-linejoin":"round","stroke-linecap":"round"}));};
+  for(const [cls,flat] of m.lines||[]){if(!Array.isArray(flat))continue;const p=[];for(let i=0;i+1<flat.length;i+=2)if(Number.isFinite(flat[i])&&Number.isFinite(flat[i+1]))p.push([flat[i],flat[i+1]]);line(p,cls===1?"#365141":"#234033",cls===1?2.8:1.4);}
+  line((m.planned_path||[]).filter(valid),"#9cd65b",4);
+  function marker(p,label,color){if(!valid(p))return;const [x,y]=xy(p);svg.append(el("circle",{cx:x,cy:y,r:11,fill:color,stroke:"#10251b","stroke-width":2}));const text=el("text",{x,y:y+4,"text-anchor":"middle","font-size":11,"font-weight":700,fill:"#10251b"});text.textContent=label;svg.append(text);}
+  marker(m.store,"T","#9cd65b");for(const n of m.next)marker(n.point,String(n.order),["entregue_confirmado","cliente_nao_encontrado"].includes(n.state)?"#96a79c":"#f1ead8");
+  panel.append(svg);
+  caption.textContent=(m.planned_path?.length?"Trajeto planejado.":"Trajeto não calculado para todos os endereços.")+(m.unresolved?" "+m.unresolved+" parada(s) sem ponto no mapa.":"")+" A localização ao vivo não é mostrada nesta tela.";
+  panel.append(caption);const source=document.createElement("small");source.className="meta";source.textContent="Ruas: OpenStreetMap (ODbL) · base local"+(m.map_date?" · "+m.map_date:"");panel.append(source);
+}
+function riderOverview(t) {
+  let panel=$("riderOverview");
+  if(!panel){panel=document.createElement("section");panel.id="riderOverview";panel.className="card stop-card";$("stopCard").insertAdjacentElement("afterend",panel);}
+  if(!t){panel.hidden=true;return;}
+  const stops=t.deliveries.filter(d=>d.active).slice().sort((a,b)=>(a.planned_stop_order??99)-(b.planned_stop_order??99));
+  const terminal=["entregue_confirmado","cliente_nao_encontrado","cancelado","removido_da_viagem"];
+  const rows=stops.map(d=>({ref:d.order_ref,n:d.planned_stop_order,state:d.state,address:plannedTrip===t.trip_id?briefByOrder.get(d.order_ref)?.destino??null:null,label:plannedTrip===t.trip_id?briefByOrder.get(d.order_ref)?.label??null:null}));
+  const fresh=selfReady&&selfAppReady&&lastQueueRead&&Date.now()-lastQueueRead<45000;
+  const queue=fresh?availableOrders.filter(o=>!o.stale&&!stops.some(d=>d.order_ref===o.order_ref)):[];
+  const signature=JSON.stringify([t.trip_id,t.state,rows,fresh,queue.map(o=>o.order_ref)]);
+  panel.hidden=false;if(panel.dataset.signature===signature)return;panel.dataset.signature=signature;panel.replaceChildren();
+  const heading=document.createElement("strong");heading.textContent="Minha viagem · "+rows.filter(r=>terminal.includes(r.state)).length+"/"+rows.length+" concluídas";panel.append(heading);
+  const list=document.createElement("ol");list.style.paddingLeft="1.4rem";
+  for(const r of rows){const li=document.createElement("li");li.style.margin=".6rem 0";const name=document.createElement("span");name.textContent=r.label||r.address||(r.ref.startsWith("OPS-")?"Serviço operacional":"Pedido "+r.ref);li.append(name);const state=document.createElement("small");state.className="meta";state.style.display="block";state.textContent=terminal.includes(r.state)?(r.state==="entregue_confirmado"?"Concluída":r.state.replace(/_/g," ")):"Pendente";li.append(state);if(r.address&&!terminal.includes(r.state)){const link=document.createElement("a");link.className="ghost";link.href=deliveryMapUrl(r.address);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir rota";li.append(link);}list.append(li);}
+  panel.append(list);
+  const next=document.createElement("p");next.className="meta";next.textContent=!fresh?"Próximos pedidos: aguardando leitura.":queue.length?queue.length+" pedido(s) disponível(is) para a próxima viagem.":"Nenhum novo pedido disponível para a próxima viagem.";
+  panel.append(next);if(fresh&&queue.length){const hint=document.createElement("p");hint.className="meta";hint.textContent="Finalize esta viagem para montar a próxima.";panel.append(hint);}
+}
 function render() {
   if (!snap) return;
   // Uma única fonte: snap.connection + pending_sync (nunca misturar com outro canal)
@@ -426,10 +764,63 @@ function render() {
   const t = withDeviceIntents(serverTrip);
   const s = currentStop(t);
   const phase = stopPhase(t, s);
+  renderOwnRouteMap(t);
+  riderOverview(t);
+  const estimate = $("riderRouteEstimate");
+  if (estimate) {
+    const plan = plannedTrip === serverTrip?.trip_id ? routeEstimate : null;
+    const sameStops = plan && !plan.route_changed &&
+      serverTrip.deliveries.filter(d => d.active).every((d, i) => d.order_ref === plan.plan.stops[i]?.order_ref) &&
+      serverTrip.deliveries.filter(d => d.active).length === plan.plan.stops.length;
+    estimate.hidden = !sameStops;
+    const leg = sameStops ? plan.plan.stops.find(stop => stop.order_ref === s?.order_ref) : null;
+    const seconds = sameStops ? leg?.arrival_seconds ?? plan.plan.total_seconds : null;
+    const start = Date.parse(plan?.started_at || "");
+    const predictedTime = seconds !== null && Number.isFinite(start) ? itaimClock.format(start+seconds*1000) : null;
+    estimate.textContent = seconds === null ? "" : predictedTime
+      ? (leg ? "Chegada prevista às " : "Volta prevista às ") + predictedTime +
+        (Date.now() > start+seconds*1000 ? " · passou da previsão inicial" : "")
+      : "Previsão desde a saída: " + Math.ceil(seconds / 60) + " min" + (leg ? " até esta parada." : " com retorno.");
+  }
   renderDeviceQueue(serverTrip);
+
+  const orderBrief = t && s && plannedTrip === t.trip_id ? briefByOrder.get(s.order_ref) : null;
+  const briefPanel = $("riderDeliveryBrief");
+  if (briefPanel) {
+    const needsMachine=phase==="depart" && [...briefByOrder.values()].some(item=>item.acao_pagamento==="levar_maquina");
+    briefPanel.hidden = !needsMachine && (!orderBrief || !["depart","en_route","arrived"].includes(phase));
+    briefPanel.replaceChildren();
+    if (!briefPanel.hidden) {
+      const rows = [];
+      if (needsMachine && orderBrief?.acao_pagamento !== "levar_maquina") rows.push(["Antes de sair", "Levar a máquina para esta viagem"]);
+      if(orderBrief?.operational){rows.push(["Serviço",orderBrief.label||"Serviço operacional"],["Destino",orderBrief.destino||"A conferir"]);if(orderBrief.observacao_entrega)rows.push(["Observação",orderBrief.observacao_entrega]);}
+      else if (orderBrief) {
+        const payment = {online:"Pagamento on-line informado",pix:"Pix",levar_maquina:"Levar a máquina",dinheiro:"Dinheiro — conferir valor e troco"}[orderBrief.acao_pagamento];
+        rows.push(["Cliente",orderBrief.cliente || "A conferir com a expedição"],
+          ["Destino",orderBrief.destino || "A conferir com a expedição"],
+          ["Forma de pagamento",orderBrief.forma_pagamento || "Não informada"],
+          ["Pagamento",payment || "A conferir com a expedição"],
+          ["Modalidade",orderBrief.pagamento_online===true?"On-line informada":orderBrief.pagamento_online===false?"Não on-line informada":"Não informada"],
+          ["Valor a receber","A conferir — pagamento não confirmado"]);
+        if (typeof orderBrief.valor_pedido==="number" && Number.isFinite(orderBrief.valor_pedido)) rows.push(["Total do pedido",new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(orderBrief.valor_pedido)]);
+        if (orderBrief.contato) rows.push(["Contato",orderBrief.contato]);
+        if (orderBrief.observacao_entrega) rows.push(["Observação do cliente",orderBrief.observacao_entrega]);
+        if (orderBrief.horario_fonte) rows.push(["Prazo informado pelo pedido",orderBrief.horario_fonte]);
+      }
+      for (const [label, value] of rows) {
+        const row = document.createElement("p");
+        const title = document.createElement("strong");
+        title.textContent = label + " · ";
+        row.append(title, document.createTextNode(value));
+        briefPanel.append(row);
+      }
+      if(orderBrief?.destino){for(const [label,href] of [["Google Maps",deliveryMapUrl(orderBrief.destino)],["Waze",wazeUrl(orderBrief.destino)]]){const link=document.createElement("a");link.className="ghost";link.textContent=label;link.href=href;link.target="_blank";link.rel="noopener noreferrer";briefPanel.append(link);}const copiar=document.createElement("button");copiar.type="button";copiar.className="ghost";copiar.textContent="Copiar endereço";const destinoCopia=String(orderBrief.destino).trim();copiar.onclick=()=>{const d=destinoCopia;copyRouteText(d);showRouteHint(d,copiar);};briefPanel.append(copiar);}
+    }
+  }
 
   // Reset actions
   const primary = $("btnPrimary");
+  primary.disabled = false;
   const secondary = $("btnSecondary");
   const notFound = $("btnNotFound");
   const problemRow = $("problemRow");
@@ -446,10 +837,12 @@ function render() {
     $("stageRail").innerHTML = "";
     $("stopMeta").textContent = "Viagem";
     $("stopTitle").textContent = "Nenhuma viagem ativa";
-    $("stopSub").textContent = "Peça ao console para montar e atribuir uma viagem.";
+    $("stopSub").textContent = snap.rider_self_dispatch ?
+      "Escolha seus pedidos e organize as paradas." : "Peça ao console para montar e atribuir uma viagem.";
     $("stopCard").hidden = true;
     $("nextLine").textContent = "";
     $("tripFoot").textContent = "";
+    if (snap.rider_self_dispatch) renderSelfDispatch();
     return;
   }
 
@@ -465,7 +858,7 @@ function render() {
     $("stopCard").innerHTML = t.deliveries
       .map(
         (d) =>
-          `<div class="meta">${escapeHtml(d.planned_stop_order)}. ${escapeHtml(d.order_ref)} ${chip(d.state)}</div>`,
+          `<div class="meta">${escapeHtml(d.planned_stop_order)}. ${escapeHtml(stopLabel(d.order_ref))} ${chip(d.state)}</div>`,
       )
       .join("");
     $("nextLine").textContent = "";
@@ -479,22 +872,22 @@ function render() {
     // NÃO mostrar Cliente não encontrado.
     $("stageRail").innerHTML = `<span class="stage on">A caminho</span><span class="stage">No local</span><span class="stage">Entregar</span>`;
     $("stopMeta").textContent = `Parada ${order} de ${total}${t._pendingDeparture ? " · saída guardada no aparelho" : ""}`;
-    $("stopTitle").textContent = addressHint(s.order_ref);
-    $("stopSub").textContent = `Pedido ${s.order_ref}`;
+    $("stopTitle").textContent = operationalRef(s.order_ref)?stopLabel(s.order_ref):addressHint(s.order_ref);
+    $("stopSub").textContent = operationalRef(s.order_ref)?stopLabel(s.order_ref):`Pedido ${s.order_ref}`;
     $("stopCard").hidden = false;
     $("stopCard").className = "card stop-card";
-    $("stopCard").innerHTML = `<div style="font-weight:600">Pedido ${escapeHtml(s.order_ref)}</div>
+    $("stopCard").innerHTML = `<div style="font-weight:600">${operationalRef(s.order_ref)?escapeHtml(stopLabel(s.order_ref)):"Pedido "+escapeHtml(s.order_ref)}</div>
       <div class="meta">${chip(s.state)}</div>`;
     const next = t.deliveries.find(
       (d) => d.active && d.planned_stop_order === order + 1,
     );
     $("nextLine").textContent = next
-      ? `Próxima: ${addressHint(next.order_ref)} · ${next.order_ref}`
+      ? (operationalRef(next.order_ref) ? `Próxima: ${stopLabel(next.order_ref)}` : `Próxima: ${addressHint(next.order_ref)} · ${next.order_ref}`)
       : "Última parada desta viagem";
 
-    primary.hidden = false;
+    primary.hidden = !orderBrief?.destino;
     primary.textContent = "Abrir rota";
-    primary.onclick = () => openRoute(s);
+    primary.onclick = () => openDeliveryMap(orderBrief?.destino);
 
     secondary.hidden = false;
     secondary.textContent = "Cheguei";
@@ -510,27 +903,45 @@ function render() {
       s._pending === "arrive"
         ? `Parada ${order} de ${total} · chegada guardada no aparelho`
         : `Parada ${order} de ${total} · chegada registrada`;
-    $("stopTitle").textContent = addressHint(s.order_ref);
+    $("stopTitle").textContent = orderBrief?.label || orderBrief?.destino || addressHint(s.order_ref);
     $("stopSub").textContent = "Entregue o pedido e confirme quando o cliente receber.";
     $("stopCard").hidden = false;
     $("stopCard").className = "card stop-card edge-green";
-    $("stopCard").innerHTML = `<div style="font-weight:600">Pedido ${escapeHtml(s.order_ref)}</div>
+    $("stopCard").innerHTML = `<div style="font-weight:600">${operationalRef(s.order_ref)?escapeHtml(stopLabel(s.order_ref)):"Pedido "+escapeHtml(s.order_ref)}</div>
       <div class="meta">${chip(s.state)}</div>
       <div class="mark">${s._pending === "arrive" ? "CHEGADA GUARDADA · AGUARDANDO ENVIO" : "CHEGADA REGISTRADA"}</div>`;
     $("nextLine").textContent = "";
 
     primary.hidden = false;
-    primary.textContent = "Confirmar entrega";
+    primary.textContent = operationalRef(s.order_ref)?"Concluir serviço":"Confirmar entrega";
     primary.onclick = () => actConfirm(t, s);
 
     problemRow.hidden = false;
-    notFound.hidden = false;
+    notFound.hidden = operationalRef(s.order_ref);
     btnProblem.hidden = false;
   } else if (phase === "returning") {
     $("stageRail").innerHTML = `<span class="stage done">Rota</span><span class="stage on">Retorno</span>`;
     $("stopMeta").textContent = "Retorno";
     $("stopTitle").textContent = "Voltando para a casa";
-    $("stopSub").textContent = "Quando chegar, o console pode encerrar a viagem.";
+    $("stopSub").textContent = "Confirme o retorno somente depois de chegar à loja.";
+    const resolved=serverTrip?.deliveries?.filter(d=>d.active)||[];
+    if(!deviceQueueOn()&&resolved.length&&resolved.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state))){primary.hidden=false;primary.textContent="Cheguei à loja";primary.onclick=()=>actReportedReturn(t);}
+    $("stopCard").hidden = true;
+    $("nextLine").textContent = "";
+    problemRow.hidden = false;
+    btnProblem.hidden = false;
+  } else if (t.state === "em_rota" && !s) {
+    // All remaining stops are terminal in the local view. Only the server
+    // snapshot can establish confirmation; pending local intents do not.
+    const done = serverTrip?.deliveries?.filter((d) => d.active) || [];
+    const confirmed = done.length > 0 && done.every((d) => ["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state));
+    const allDelivered = confirmed && done.every((d) => d.state === "entregue_confirmado");
+    $("stageRail").innerHTML = `<span class="stage done">Rota</span><span class="stage on">Retorno</span>`;
+    $("stopMeta").textContent = "Fim das paradas";
+    $("stopTitle").textContent = allDelivered ? "Entrega confirmada" : confirmed ? "Paradas finalizadas" : "Aguardando confirmação";
+    $("stopSub").textContent = confirmed ? "Paradas finalizadas. Inicie o retorno antes de montar outra rota." : "Aguarde a sincronização com o servidor antes do retorno.";
+    if(confirmed&&!deviceQueueOn()){primary.hidden=false;primary.textContent="Iniciar retorno";primary.onclick=()=>actReturn(t);}
+    else if(confirmed)$("stopSub").textContent="Paradas finalizadas. Peça ao líder para iniciar o retorno desta viagem.";
     $("stopCard").hidden = true;
     $("nextLine").textContent = "";
     problemRow.hidden = false;
@@ -538,7 +949,7 @@ function render() {
   } else {
     $("stageRail").innerHTML = "";
     $("stopMeta").textContent = "Viagem";
-    $("stopTitle").textContent = chip(t.state).replace(/<[^>]+>/g, t.state);
+    $("stopTitle").textContent = chip(t.state).replace(/<[^>]+>/g, "");
     $("stopSub").textContent = "";
     $("stopCard").hidden = true;
   }
@@ -551,11 +962,6 @@ function render() {
   secondary.disabled = blocked;
   notFound.disabled = blocked;
   btnProblem.disabled = blocked;
-}
-
-function openRoute(s) {
-  const q = encodeURIComponent(addressHint(s.order_ref) + " São Paulo");
-  window.open(`https://www.openstreetmap.org/search?query=${q}`, "_blank", "noopener");
 }
 
 async function act(fn) {
@@ -603,6 +1009,8 @@ function actDepart(t) {
   });
 }
 
+function actReturn(t) {return act(async()=>{if(!confirm("Iniciar retorno à loja?"))return;return perform("ret:"+t.trip_id,()=>({type:"StartTripReturn",command_id:cid("ret"),occurred_at:now(),...commandContext(t),trip_id:t.trip_id}));});}
+function actReportedReturn(t){return act(async()=>{if(!confirm("Você já retornou à loja?"))return;return perform("ret-close:"+t.trip_id,()=>({type:"CloseTripManually",command_id:cid("ret-close"),occurred_at:now(),...commandContext(t),trip_id:t.trip_id,reason:"Retorno à loja declarado pelo próprio motoboy"}));});}
 function actArrive(t, s) {
   return act(async () => {
     return perform(`arr:${t.trip_id}:${s.delivery_id}`, () => ({
@@ -970,6 +1378,11 @@ $("btnConsentAccept").addEventListener("click", () => {
 $("btnConsentDecline").addEventListener("click", () => {
   if (cap.consent) cap.consent.decline({}).catch((e) => renderError($("errorBox"), e.message));
 });
+const withdrawButton=$("btnWithdrawConsent");
+if (withdrawButton && native?.requestConsentWithdrawal) {
+  withdrawButton.hidden=false;
+  withdrawButton.addEventListener("click",()=>native.requestConsentWithdrawal());
+}
 $("btnLocationSettings").addEventListener("click", () => {
   if (native) native.openAppSettings();
 });
@@ -993,6 +1406,7 @@ if (native) {
 ensureAccess({
   gateBefore: $("main").firstElementChild,
   logoutIn: document.querySelector(".m-header"),
+  recoverSavedAccess: true,
 }).then((actor) => {
   if (actor) refresh().catch((e) => renderError($("errorBox"), e.message));
 });

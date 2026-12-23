@@ -1,3 +1,7 @@
+import { prepareOperationalSelection, isOperationalRef, operationalPurpose, operationalLabel } from "../src/entregas/pilot/operational-stops";
+import { loadAppDispatchOrders, loadDispatchIntake, loadGestorDeliveryBrief, loadNeemoDeliveryBrief } from "../src/entregas/pilot/dispatch-intake";
+import { DispatchRouting, tripRouteSummary } from "../src/entregas/pilot/dispatch-routing";
+import { createCentralMapa } from "../src/entregas/pilot/central-mapa"; /* central-mapa D120 */
 /**
  * Servidor PILOTO CONTROLADO — ENTREGAS
  * - FileUnitOfWork single-instance
@@ -8,7 +12,7 @@
  */
 import http from "node:http";
 import https from "node:https";
-import { createPublicKey, type KeyObject } from "node:crypto";
+import { createHash, createPublicKey, type KeyObject } from "node:crypto";
 import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, extname, isAbsolute } from "node:path";
 import { loadPilotConfig, resolveBanner, findUserByToken } from "../src/entregas/pilot/pilot-config";
@@ -60,7 +64,12 @@ import {
 } from "../src/entregas/pilot/trip-timeline";
 import { freshnessOf } from "../src/entregas/pilot/dispatch-projection";
 import { consultarIdentidadeDoAparelho } from "../src/entregas/pilot/device-identity-client";
-import { authorizeDelegatedPilotHttp } from "../src/entregas/pilot/delegated-http-authorization";
+import { authorizeDelegatedPilotHttp, authorizeDelegatedTermHttp } from "../src/entregas/pilot/delegated-http-authorization";
+import { handleAuthenticatedNativeTermAck } from "../src/entregas/pilot/native-term-ack";
+import { WithdrawalStore } from "../src/entregas/consent/location-withdrawal";
+import { issueWebConsentRead } from "../src/entregas/foundation/web-consent-read";
+import { readLocationAuthority } from "../src/entregas/pilot/location-authority-client";
+import { confirmPlatformWithdrawal } from "../src/entregas/pilot/platform-withdrawal-client";
 import { fetchCanonicalTripGps } from "../src/entregas/pilot/platform-location-client";
 import {
   decidirControleDeCaptura,
@@ -136,6 +145,18 @@ const rawDataDir = process.env.ENTREGAS_DATA_DIR?.trim() || cfg.data_dir;
 const dataDir = isAbsolute(rawDataDir) ? rawDataDir : join(process.cwd(), rawDataDir);
 mkdirSync(dataDir, { recursive: true });
 const log = createPilotLogger(dataDir);
+const dispatchRouting = new DispatchRouting(dataDir);
+const appDispatchMarker = join(dataDir,"app-auto-dispatch.json");
+let appDispatchSince: number | null = null;
+if (existsSync(appDispatchMarker)) {
+  try {
+    const marker = JSON.parse(readFileSync(appDispatchMarker,"utf8"));
+    if (marker.unit === "ITAIM" && typeof marker.activated_at === "string") {
+      const since = Date.parse(marker.activated_at);
+      if (Number.isSafeInteger(since)) appDispatchSince = since;
+    }
+  } catch { /* An invalid marker leaves the automatic App feed disabled. */ }
+}
 /*
  * A facade resolve o próprio caminho a partir de `cfg.data_dir`. Se ela
  * receber a config crua enquanto o servidor usa `dataDir`, os dois gravam em
@@ -203,7 +224,7 @@ const concessaoDeCaptura = (
 ): string | null => {
   // So para a viagem DESTE motoboy, decidida pelo dominio; nunca a partir do pedido.
   if (!TRIP_GRANT_SECRET || !trip || !identity.actor_id || trip.courier_actor_id !== identity.actor_id ||
-      trip.unit_id !== identity.unit_id) return null;
+      trip.unit_id !== identity.unit_id || withdrawals.blocked(identity.unit_id,identity.actor_id)) return null;
   const inicio = trip.started_at ? new Date(trip.started_at) : null;
   const fim = trip.closed_at ? new Date(trip.closed_at) : null;
   if ((inicio && !Number.isFinite(inicio.getTime())) || (fim && !Number.isFinite(fim.getTime()))) return null;
@@ -248,6 +269,14 @@ try {
 // Plataforma configurada = GPS canônico ativo. Nesse modo nunca caímos de
 // volta silenciosamente para a memória do piloto.
 const CANONICAL_GPS_ACTIVE = PLATFORM_URL.length > 0;
+const webConsentAuthority=async(actor:{actor_id:string;role:string},device:string)=>{
+  if(withdrawals.blocked(cfg.unit_id,actor.actor_id))return "withdrawn" as const;
+  if(!CANONICAL_GPS_ACTIVE)return LEGACY_GPS_LAB ? "not_withdrawn" as const : "unknown" as const;
+  try{
+    const token=issueWebConsentRead({unit_id:cfg.unit_id,actor_id:actor.actor_id,device_id:device,role:actor.role,secret:PLATFORM_READ_SECRET,now:new Date()});
+    return await readLocationAuthority({platformBaseUrl:PLATFORM_URL,authorization:"Bearer "+token,identity:{unit_id:cfg.unit_id,actor_id:actor.actor_id,device_id:device},purpose:"web_consent"});
+  }catch{return "unknown" as const}
+};
 
 /*
  * TLS e bind. Falha fechada: pedir HTTPS e não ter certificado derruba o
@@ -265,6 +294,8 @@ if (bindResolution.fatal) {
   process.exit(1);
 }
 const BIND = bindResolution.host;
+// Legacy state is permitted solely in an explicitly declared isolated local lab.
+const LEGACY_GPS_LAB = process.env.ENTREGAS_LABORATORIO === "1" && cloud.env === "local" && !cloud.remote && !cloud.publicUrl && !bindResolution.exposedToLan && !CANONICAL_GPS_ACTIVE;
 
 /* Configuração externa da unidade e do termo — ambas fora do Git.
    Caminho absoluto é usado como está, igual ao diretório de dados: `join`
@@ -315,7 +346,12 @@ const ackStorage: AckStorage = {
   appendLine: (line) => appendFileSync(ackFile, line + "\n", "utf8"),
   readLines: () => (existsSync(ackFile) ? readFileSync(ackFile, "utf8").split("\n") : []),
 };
-const ackStore = new AcknowledgementStore(ackStorage);
+const withdrawalFile = join(dataDir, "location-withdrawals.jsonl");
+const withdrawals = new WithdrawalStore({
+  appendLine: (line) => appendFileSync(withdrawalFile, line + "\n", {encoding:"utf8",flush:true}),
+  readLines: () => existsSync(withdrawalFile) ? readFileSync(withdrawalFile,"utf8").split("\n") : [],
+});
+const ackStore = new AcknowledgementStore(ackStorage,(unit,rider)=>withdrawals.blocked(unit,rider));
 
 /**
  * Autenticacao POR REQUISICAO para a API do aparelho.
@@ -363,9 +399,20 @@ function internalRiderRoster(): Array<{ rider_id: string; label: string }> {
   return roster;
 }
 
+function riderSelfDispatch(): boolean {
+  return cfg.source_mode === "real" && cfg.unit_id === "ITAIM" &&
+    persistenceBackend?.kind === "postgres" && persistenceBackend.database_role === "deliveryos_itaim_dispatch";
+}
+
+function riderDispatchCommandBlocked(type: unknown, actor: ActorContext): boolean {
+  return riderSelfDispatch() && (type === "CreateTrip" ||
+    (type === "ConfirmTripDeparture" && actor.role !== "motoboy_interno"));
+}
+
 /** Snapshot da requisição: quem expede recebe a lista de motoboys da casa. */
+let centralMapa: ReturnType<typeof createCentralMapa> | null = null; /* central-mapa D120 */
 async function snapshotFor(actor: ActorContext | null): Promise<Record<string, unknown>> {
-  const snap = (await facade.snapshot()) as unknown as Record<string, unknown>;
+  const snap = { ...await facade.snapshot(), rider_self_dispatch: riderSelfDispatch() };
   if (!actor || actor.role === "motoboy_interno") return snap;
   return { ...snap, internal_riders: internalRiderRoster() };
 }
@@ -539,11 +586,15 @@ function transformHtml(html: string, pathname: string): string {
     /AMBIENTE DE DEMONSTRAÇÃO[^<]*/g,
     banner,
   );
-  if (tataSourceStatus.enabled && pathname === "/console/index.html") {
+  if (pathname === "/console/" || pathname === "/console/index.html") { /* central-mapa D120 */
+      out = out.replace('<a href="#focus-title">Ver viagem em foco</a></nav>', '<a href="#focus-title">Ver viagem em foco</a><a href="/central/">Central no mapa</a></nav>')
+          .replace("O mapa da rota ainda não está ligado.", 'O mapa ao vivo está na <a href="/central/">central de acompanhamento</a>.');
+  }
+  if (tataSourceStatus.enabled && (pathname === "/console/" || pathname === "/console/index.html")) {
     out = out.replace("· Demo · sem shell · sem Copiloto · sem GPS de produção",
       '· Ensaio · <a href="/copiloto/">Copiloto: fonte de pedidos</a> · GPS desligado');
   }
-  if (operatorRuntime.enabled && pathname === "/console/index.html") {
+  if (operatorRuntime.enabled && (pathname === "/console/" || pathname === "/console/index.html")) {
     out = out.replace('</body>', '<p><a href="/copiloto/pedidos/">Leitura de comandas · acesso individual</a></p></body>');
   }
   // esconder dock de demo na expedição iFood (id ou class; operação: ausente no HTML)
@@ -710,6 +761,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         ok: true,
         module: "ENTREGAS",
         mode: "operational",
+        source_mode: cfg.source_mode ?? null,
         unit: cfg.unit_name,
         banner: envBanner,
         demo: false,
@@ -730,7 +782,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         term_synthetic: termoSintetico,
         unit_configured: unitConfig.ok,
         device_session_authority: "platform",
-        dispatch_location_source: CANONICAL_GPS_ACTIVE ? "platform_event_log" : "legacy_memory_lab",
+        dispatch_location_source: CANONICAL_GPS_ACTIVE ? "platform_event_log" : LEGACY_GPS_LAB ? "legacy_memory_lab" : "unavailable",
         dispatch_location_read_configured: CANONICAL_GPS_ACTIVE && PLATFORM_READ_SECRET.length >= 32,
       });
     }
@@ -806,6 +858,9 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         process_started_at: PROCESS_STARTED_AT,
       });
       if (!r.ok) return reply(r.code === "session_required" ? 401 : 403, { ok: false, code: r.code });
+      // O modo vem da configuração da instância, inclusive para uma fila vazia.
+      // Um consumidor antigo continua a receber o mesmo contrato JSON.
+      if (cfg.source_mode) res.setHeader("X-DeliveryOS-Source-Mode", cfg.source_mode);
       return reply(200, r.observation);
     }
 
@@ -878,6 +933,10 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       }
 
       const trip = await facade.readTripCaptureState(tripId);
+      const remoteAuthority = await readLocationAuthority({platformBaseUrl:PLATFORM_URL,authorization,identity:identidade.identity,purpose:"device"});
+      const locallyWithdrawn = !!identidade.identity.actor_id && withdrawals.blocked(identidade.identity.unit_id,identidade.identity.actor_id);
+      if(locallyWithdrawn || remoteAuthority==="withdrawn") return reply(200,{ok:true,capture:false,trip_id:tripId,reason:"consent_withdrawn",checked_at:new Date().toISOString(),trip_grant:null});
+      if(remoteAuthority!=="not_withdrawn") return reply(503,{ok:false,unknown:true,reason:"location_authority_unknown"});
       const decisaoTrip = decidirControleDeCaptura(identidade.identity, tripId, trip);
       if (decisaoTrip.decision === "unknown") {
         return reply(503, { ok: false, unknown: true, reason: decisaoTrip.reason });
@@ -914,7 +973,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         term_publishable: termoPublicavelAgora,
         term_accepted_for_device: termAccepted,
       });
-      const capturaLiberada = decisaoPrivacidade.decision === "continue";
+      const capturaLiberada = decisaoPrivacidade.decision === "continue" && !withdrawals.blocked(identidade.identity.unit_id,actorId);
       return reply(200, {
         ok: true,
         capture: capturaLiberada,
@@ -944,6 +1003,12 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
        Não publicável = sem texto: nada de apresentar modelo com [[PENDENTE]]. */
     if (url.pathname === "/api/term" && req.method === "GET") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
+      const device=(url.searchParams.get("device_id")||"").trim();
+      if(actor.role==="motoboy_interno"&&device){
+        const authority=await webConsentAuthority(actor,device);
+        if(authority==="withdrawn")return reply(409,{ok:false,code:"withdrawn_requires_new_authorization",human:"A autorização de localização foi retirada.",capture:false});
+        if(authority!=="not_withdrawn")return reply(503,{ok:false,code:"location_authority_unknown",human:"Não foi possível confirmar a autorização deste aparelho.",capture:false});
+      }
       const r = buildTermPresentation({
         term: activeTerm,
         summary: TERM_SUMMARY_ITAIM,
@@ -955,9 +1020,45 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       return reply(r.status, r.body);
     }
 
+    if (url.pathname === "/api/term/withdraw-native" && req.method === "POST") {
+      if (url.search) return reply(400,{ok:false,code:"no_query_parameters"});
+      const delegated=typeof req.headers.authorization==="string"?/^Bearer\s+(pt1\.[^\s]+)$/i.exec(req.headers.authorization)?.[1]:undefined;
+      if(!delegated)return reply(401,{ok:false,code:"term_delegation_required"});
+      const auth=await authorizeDelegatedTermHttp({bearer:delegated,unit_id:cfg.unit_id,public_key:pilotDelegationPublicKey,key_id:pilotDelegationKid,platform_base_url:PLATFORM_URL,now_s:Math.floor(Date.now()/1000)});
+      if(!auth.ok)return reply(auth.status,{ok:false,code:auth.reason});
+      let input:unknown;try{input=JSON.parse(await readBody(req));}catch{return reply(400,{ok:false,code:"invalid_json"});}
+      const result=await confirmPlatformWithdrawal({input,identity:auth.claims,store:withdrawals,now:new Date(),bearer:delegated,platformBaseUrl:PLATFORM_URL});
+      return reply(result.status,result.body);
+    }
+
+    if (url.pathname === "/api/term/acknowledge-native" && req.method === "POST") {
+      if (url.search) return reply(400, {ok:false,code:"no_query_parameters"});
+      const delegated = typeof req.headers.authorization === "string" ? /^Bearer\s+(pt1\.[^\s]+)$/i.exec(req.headers.authorization)?.[1] : undefined;
+      if (!delegated) return reply(401,{ok:false,code:"term_delegation_required"});
+      const auth = await authorizeDelegatedTermHttp({bearer:delegated,unit_id:cfg.unit_id,public_key:pilotDelegationPublicKey,key_id:pilotDelegationKid,platform_base_url:PLATFORM_URL,now_s:Math.floor(Date.now()/1000)});
+      if (!auth.ok) return reply(auth.status,{ok:false,code:auth.reason,retryable:auth.status===503});
+      let input:Record<string,unknown>;
+      try { input=JSON.parse(await readBody(req)); } catch { return reply(400,{ok:false,code:"invalid_json"}); }
+      if(withdrawals.blocked(auth.claims.unit_id,auth.claims.actor_id))return reply(409,{ok:false,code:"withdrawn_requires_new_authorization"});
+      const authority=await readLocationAuthority({platformBaseUrl:PLATFORM_URL,authorization:"Bearer "+delegated,identity:auth.claims,purpose:"term"});
+      if(authority==="withdrawn")return reply(409,{ok:false,code:"withdrawn_requires_new_authorization"});
+      if(authority!=="not_withdrawn")return reply(503,{ok:false,code:"location_authority_unknown",retryable:true});
+      const result=handleAuthenticatedNativeTermAck({input,identity:auth.claims,term:activeTerm,store:ackStore,now:new Date()});
+      return reply(result.status,result.body);
+    }
+
     if (url.pathname === "/api/term/acknowledge" && req.method === "POST") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
+      if(withdrawals.blocked(cfg.unit_id,actor.actor_id))return reply(409,{ok:false,code:"withdrawn_requires_new_authorization"});
+      if(actor.role!=="motoboy_interno")return reply(403,{ok:false,code:"not_rider"});
       const body = JSON.parse(await readBody(req)) as Record<string, unknown>;
+      if(!body||typeof body!=="object"||Array.isArray(body)||!(body.status==="accepted"||body.status==="declined"))return reply(400,{ok:false,code:"incomplete_ack"});
+      const device=typeof body.device_id==="string"?body.device_id.trim():"";
+      if(!device)return reply(400,{ok:false,code:"incomplete_ack"});
+      if((body.rider_id!==undefined&&body.rider_id!==actor.actor_id)||(body.unit_id!==undefined&&body.unit_id!==cfg.unit_id))return reply(403,{ok:false,code:"authority_identity_mismatch"});
+      const authority=await webConsentAuthority(actor,device);
+      if(authority==="withdrawn"||withdrawals.blocked(cfg.unit_id,actor.actor_id))return reply(409,{ok:false,code:"withdrawn_requires_new_authorization",human:"A autorização de localização foi retirada."});
+      if(authority!=="not_withdrawn")return reply(503,{ok:false,code:"location_authority_unknown",human:"Não foi possível confirmar a autorização deste aparelho."});
       // Sem `acknowledgement_id`: a rider-mobile manda só a decisão, e o
       // registro é montado aqui, com o motoboy da SESSÃO (Q-018). Com ele, o
       // caminho antigo do registro completo segue exatamente como era.
@@ -993,6 +1094,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         });
       }
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
+      if (!LEGACY_GPS_LAB) return reply(503,{ok:false,code:"location_authority_unknown",retryable:true});
       if (!gpsFlags.gps_capture_enabled) {
         return reply(409, {
           ok: false,
@@ -1067,6 +1169,10 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         return reply(400, { ok: false, code: "INVALID_TRIP_IDS" });
       const identidade = { unit_id: auth.claims.unit_id, actor_id: auth.claims.actor_id, device_id: auth.claims.device_id };
       const grants: Record<string, string | null> = {};
+      if(withdrawals.blocked(identidade.unit_id,identidade.actor_id)){for(const id of ids as string[])grants[id]=null;return reply(200,{ok:true,grants});}
+      const authority=await readLocationAuthority({platformBaseUrl:PLATFORM_URL,authorization:"Bearer "+delegated,identity:identidade,purpose:"event"});
+      if(authority==="unknown")return reply(503,{ok:false,code:"location_authority_unknown",retryable:true});
+      if(authority==="withdrawn"){for(const id of ids as string[])grants[id]=null;return reply(200,{ok:true,grants});}
       for (const tripId of new Set(ids as string[])) {
         const trip = await facade.readTripCaptureState(tripId);
         // Sem saída registrada não houve captura autorizada: nada a conceder.
@@ -1121,6 +1227,12 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         }
         // O aparelho propoe; o dominio dispoe. Nenhuma regra e reavaliada aqui.
         const cmd = { ...ev.command } as Record<string, unknown>;
+        if (riderDispatchCommandBlocked(cmd.type, eventActor)) {
+          results.push({event_id: ev.event_id, ok: false, code: "USE_RIDER_DISPATCH", retryable: false});
+          continue;
+        }
+        delete cmd.route_plan;
+        delete cmd.route_preview;
         if (typeof cmd.courier_actor_id === "string") {
           cmd.courier_actor_id = asInternalRiderActorId(cmd.courier_actor_id);
         }
@@ -1136,6 +1248,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         const r = await facade.executeAs(eventActor, cmd as never, {
           event_id:ev.event_id,idempotency_key:key,device_id:attestedDeviceId,
         });
+        if (r.ok && r.trip?.trip.state === "encerrada") dispatchRouting.clearDestination(r.trip.trip.trip_id);
         results.push({
           event_id:ev.event_id,ok:r.ok,
           error:r.ok?undefined:r.error,
@@ -1143,6 +1256,34 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         });
       }
       return reply(200, { ok: true, results });
+    }
+
+    if (url.pathname === "/api/trip/delivery-brief" && req.method === "GET") {
+      if (!actor) return reply(401, {ok:false,human:NO_SESSION});
+      if (actor.role !== "motoboy_interno") return reply(403, {ok:false});
+      const tripId = (url.searchParams.get("trip_id") || "").trim();
+      if (!tripId || tripId.length > 160) return reply(400, {ok:false});
+      const trip = (await facade.snapshot()).trips.find(t => t.trip_id === tripId);
+      if (!trip) return reply(403, {ok:false});
+      if (trip.state === "encerrada") {
+        dispatchRouting.clearDestination(tripId);
+        return reply(200, {ok:true,trip_id:tripId,stops:[]});
+      }
+      const refs = trip.deliveries
+        .filter(d => d.active && !["entregue_confirmado","cancelado","removido_da_viagem"].includes(d.state))
+        .map(d => d.order_ref);
+      res.setHeader("Cache-Control","no-store");
+      const saved = new Map(dispatchRouting.destinationsFor(tripId).map(s => [s.order_ref,s]));
+      const neemo = loadNeemoDeliveryBrief(refs);
+      const observed = await loadGestorDeliveryBrief(refs);
+      return reply(200, {ok:true,trip_id:tripId,stops:refs.map(ref => {
+        const stop=saved.get(ref);
+        if(isOperationalRef(ref)) return {order_ref:ref,operational:true,purpose:operationalPurpose(ref),label:stop?.operational?.label??operationalLabel(ref),destino:stop?.destination??null,observacao_entrega:stop?.operational?.note??null,pagamento:"nao_aplicavel"};
+        const brief=neemo.get(ref) ?? stop?.neemo;
+        return {order_ref:ref, destino:stop?.neemo?.address || stop?.destination || brief?.address || null,
+          cliente:brief?.name ?? observed.get(ref)?.cliente ?? null,
+          horario_fonte:observed.get(ref)?.horario_fonte ?? null, pagamento:"nao_confirmado", acao_pagamento:brief?.forma_pagamento?brief.payment??null:null, forma_pagamento:brief?.forma_pagamento??null, pagamento_online:brief?.pagamento_online??null, valor_pedido:brief?.valor_pedido??null, contato:brief?.contato??null, observacao_entrega:brief?.observacao_entrega??null};
+      })});
     }
 
     if (url.pathname === "/api/trip/timeline" && req.method === "GET") {
@@ -1161,14 +1302,35 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         log.warn("route_access", "Timeline bloqueada por conteudo inesperado.", tripId);
         return reply(500, { ok: false, human: "Nao foi possivel montar a linha do tempo." });
       }
-      const snap = (await facade.snapshot()) as {
-        trips?: Array<{ trip_id: string; deliveries: Array<{ delivery_id: string }> }>;
-      };
-      const trip = (snap.trips ?? []).find((t) => t.trip_id === tripId);
+      const trip = (await facade.snapshot()).trips.find((t) => t.trip_id === tripId);
+      let route_map:unknown=null;
+      if(actor.role==="motoboy_interno"&&url.searchParams.get("map")==="plan"&&trip?.courier_actor_id===actor.actor_id){
+        centralMapa ??= createCentralMapa({
+            dataDir,
+            gpsActive: (CANONICAL_GPS_ACTIVE || LEGACY_GPS_LAB) && gpsFlags.gps_capture_enabled === true,
+            snapshot: (a) => snapshotFor(a as ActorContext) as never,
+            listTripEvents: (id) => facade.listTripEvents(id) as never,
+            routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
+            destinationsFor: (id) => dispatchRouting.destinationsFor(id),
+            openMap: () => (dispatchRouting as unknown as { openMap(): unknown }).openMap(),
+            canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
+            freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
+            readGps: async (a, tripId) => {
+                if (!CANONICAL_GPS_ACTIVE) return { ok: true, points: (pointsByTrip.get(tripId) ?? []) as never };
+                const c = await fetchCanonicalTripGps({ platformBaseUrl: PLATFORM_URL, unitId: cfg.unit_id, actor: a as ActorContext, tripId, secret: PLATFORM_READ_SECRET, scope: "route" });
+                return c.ok ? { ok: true, points: canonicalRoutePoints(c.body.points, tripId) as never } : { ok: false, status: c.status, human: c.human };
+            },
+            audit: (a, tripId, n) => appendFileSync(routeAuditFile, JSON.stringify(buildRouteAudit({ actor_id: a.actor_id, role: a.role as never, trip_id: tripId, granted: true, point_count: n, now: new Date() })) + "\n", "utf8"),
+        });
+        try{route_map=await centralMapa.ownPlan(actor,tripId);}catch{route_map=null;}
+      }
+      res.setHeader("Cache-Control","no-store");
       return reply(200, {
         ok: true,
         trip_id: tripId,
         timeline,
+        ...(url.searchParams.get("map")==="plan"?{route_map}:{}),
+        route_summary: trip ? tripRouteSummary(events, trip.deliveries.filter(d => d.active).map(d => d.order_ref)) : null,
         arrivals: (trip?.deliveries ?? []).map((d) => summarizeArrival(d.delivery_id, timeline)),
       });
     }
@@ -1222,6 +1384,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         });
       }
 
+      if (!LEGACY_GPS_LAB) return reply(503,{ok:false,code:"location_authority_unknown",retryable:true});
       const points = pointsByTrip.get(tripId) ?? [];
       const last = points[points.length - 1];
       return reply(200, {
@@ -1295,6 +1458,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         }
         source = "platform.event_log";
       } else {
+        if (!LEGACY_GPS_LAB) return reply(503,{ok:false,code:"location_authority_unknown",retryable:true});
         points = pointsByTrip.get(tripId) ?? [];
         source = "legacy_memory_lab";
       }
@@ -1317,9 +1481,125 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       });
     }
 
+    if (url.pathname.startsWith("/api/central/") && req.method === "GET") { /* central-mapa D120 */
+        centralMapa ??= createCentralMapa({
+            dataDir,
+            gpsActive: (CANONICAL_GPS_ACTIVE || LEGACY_GPS_LAB) && gpsFlags.gps_capture_enabled === true,
+            snapshot: (a) => snapshotFor(a as ActorContext) as never,
+            listTripEvents: (id) => facade.listTripEvents(id) as never,
+            routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
+            destinationsFor: (id) => dispatchRouting.destinationsFor(id),
+            openMap: () => (dispatchRouting as unknown as { openMap(): unknown }).openMap(),
+            canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
+            freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
+            readGps: async (a, tripId) => {
+                if (!CANONICAL_GPS_ACTIVE) return { ok: true, points: (pointsByTrip.get(tripId) ?? []) as never };
+                const c = await fetchCanonicalTripGps({ platformBaseUrl: PLATFORM_URL, unitId: cfg.unit_id, actor: a as ActorContext, tripId, secret: PLATFORM_READ_SECRET, scope: "route" });
+                return c.ok ? { ok: true, points: canonicalRoutePoints(c.body.points, tripId) as never } : { ok: false, status: c.status, human: c.human };
+            },
+            audit: (a, tripId, n) => appendFileSync(routeAuditFile, JSON.stringify(buildRouteAudit({ actor_id: a.actor_id, role: a.role as never, trip_id: tripId, granted: true, point_count: n, now: new Date() })) + "\n", "utf8"),
+        });
+        const r = await centralMapa.handle(url, actor ?? null);
+        return reply(r.status, r.body);
+    }
     if (url.pathname === "/api/snapshot" && req.method === "GET") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
       return reply(200, await snapshotFor(actor));
+    }
+
+    if (url.pathname === "/api/rider/ready-orders" && ["GET", "POST"].includes(req.method ?? "")) {
+      if (!riderSelfDispatch()) return reply(404, { ok: false });
+      if (!actor) return reply(401, { ok: false, human: NO_SESSION });
+      if (actor.role !== "motoboy_interno") return reply(403, { ok: false });
+      if (req.method === "GET") return reply(200, { ok: true, ...(await facade.riderQueueView()) });
+
+      let body: { order_refs?: unknown; request_id?: unknown; action?: unknown; manual_stops?: unknown };
+      try { body = JSON.parse(await readBody(req)); }
+      catch { return reply(400, { ok: false, error: "Confira os pedidos selecionados." }); }
+      const rawRefs = body?.order_refs;
+      if (!Array.isArray(rawRefs) || rawRefs.length < 1 || rawRefs.length > cfg.max_stops ||
+          rawRefs.some(ref => typeof ref !== "string" || !/^[A-Za-z0-9:_|.-]{1,128}$/.test(ref)) ||
+          new Set(rawRefs).size !== rawRefs.length || !["suggest", "prepare"].includes(String(body.action))) {
+        return reply(400, { ok: false, error: "Selecione os pedidos que vão sair nesta viagem." });
+      }
+      let selection:ReturnType<typeof prepareOperationalSelection>;
+      try { selection=prepareOperationalSelection({actor,unit:cfg.unit_id,requestId:body.request_id,refs:rawRefs as string[],manual:body.manual_stops,maxStops:cfg.max_stops}); }
+      catch (e) {return reply(400,{ok:false,error:e instanceof Error?e.message:"Confira as paradas."});}
+      const refs=selection.refs;
+      const manualByRef=new Map(selection.stops.map(s=>[s.order_ref,s]));
+      const ready = (await facade.riderReadyOrders()).map(o => o.order_ref);
+      const canUseQueue = selection.commercialRefs.every(ref => ready.includes(ref));
+      if (body.action === "suggest" && !canUseQueue) {
+        return reply(409, { ok: false, error: "Um pedido saiu da fila. Confira os pedidos prontos." });
+      }
+      const neemo = canUseQueue ? loadNeemoDeliveryBrief(selection.commercialRefs) : new Map();
+      const stops = refs.map(order_ref => ({order_ref, destination: manualByRef.get(order_ref)?.destination ?? neemo.get(order_ref)?.route}));
+      const preview = stops.every(stop => stop.destination) ?
+        dispatchRouting.preview({stops}, actor.actor_id, [...ready,...manualByRef.keys()], cfg.max_stops, new Date(), neemo, body.action === "prepare") : null;
+      if (body.action === "suggest") return reply(200, { ok: true, route: preview?.ok ? {...preview.route,stops:preview.route.stops.map(s=>({...s,order_ref:selection.uiByRef.get(s.order_ref)??s.order_ref}))} : null });
+
+      const requestId = body.request_id;
+      if (typeof requestId !== "string" || !/^ct-[A-Za-z0-9-]{32,36}$/.test(requestId)) {
+        return reply(400, { ok: false, error: "Selecione os pedidos novamente." });
+      }
+      const id = createHash("sha256").update(JSON.stringify([actor.actor_id, requestId])).digest("hex").slice(0, 32);
+      const tripId = "TR-" + id;
+      // A resposta pode se perder depois do commit. O mesmo toque sempre identifica a mesma viagem.
+      const previous = (await facade.snapshot()).trips.find(t => t.trip_id === tripId);
+      if (!previous && !canUseQueue) {
+        return reply(409, { ok: false, error: "Um pedido saiu da fila. Confira os pedidos prontos." });
+      }
+      if(previous && previous.deliveries.map(d=>d.order_ref).join("\n")!==refs.join("\n")) return reply(409,{ok:false,error:"Esta seleção já foi usada para outra viagem."});
+      if(selection.stops.length && (!previous || previous.state==="preparando_saida")) {
+        try {if(!dispatchRouting.saveOperationalDestinations(tripId,refs,neemo,selection.stops)) return reply(503,{ok:false,error:"Não foi possível guardar os destinos. Tente novamente."});}
+        catch {return reply(503,{ok:false,error:"Não foi possível guardar os destinos. Tente novamente."});}
+      }
+      const result = previous ? null : await facade.executeAs(actor, {
+        type: "CreateTrip", command_id: "create-" + id, trip_id: tripId,
+        occurred_at: new Date().toISOString(), courier_actor_id: asInternalRiderActorId(actor.actor_id),
+        deliveries: refs.map((order_ref, i) => ({delivery_id: "DL-" + id + "-" + (i + 1), order_ref, planned_stop_order: i + 1})),
+        ...(preview?.ok ? {route_plan: preview.route} : {}),
+      }, undefined, selection.stops.map(s=>s.order_ref));
+      const saved = result?.trip ? null : previous ?? (await facade.snapshot()).trips.find(t => t.trip_id === tripId);
+      if (!result?.ok && (!saved || saved.deliveries.map(d => d.order_ref).join("\n") !== refs.join("\n"))) {
+        return reply(409, { ok: false, error: result?.error ?? "Esta seleção já foi usada para outra viagem." });
+      }
+      if (!selection.stops.length && (result?.trip?.trip.state ?? saved?.state) === "preparando_saida") {
+        try { dispatchRouting.saveReadyDestinations(tripId, refs, canUseQueue ? neemo : loadNeemoDeliveryBrief(refs)); }
+        catch { log.warn("command_failed", "Ficha temporária da entrega indisponível."); }
+      }
+      return reply(200, { ok: true, trip_id: tripId });
+    }
+
+    // Operational intake is explicit and uses existing authenticated dispatch sessions.
+    if (url.pathname === "/api/dispatch-intake" && ["GET","POST"].includes(req.method || "")) {
+      res.setHeader("Cache-Control","no-store");
+      if (!actor || !["gerente","lider_delivery","operador_expedicao"].includes(actor.role) || doCampo) return reply(403,{ok:false});
+      if (cfg.source_mode !== "real" || cfg.unit_id !== "ITAIM" || persistenceBackend?.kind !== "postgres" || persistenceBackend.database_role !== "deliveryos_itaim_dispatch" || process.env.ENTREGAS_INTAKE_ENABLED !== "1") return reply(200,{ok:false,enabled:false,candidates:[]});
+      const current=await loadDispatchIntake(await snapshotFor(actor));
+      if (appDispatchSince !== null && riderSelfDispatch()) current.candidates = current.candidates.filter(c => c.source !== "neemo");
+      if(req.method==="GET")return reply(200,{ok:true,enabled:true,...current});
+      const input=JSON.parse(await readBody(req));
+      if(input?.confirmed_ready!==true || typeof input.order_ref!=="string")return reply(400,{ok:false,human:"Confirme a comanda pronta na expedição."});
+      const candidate=current.candidates.find(c=>c.order_ref===input.order_ref);
+      if(!candidate)return reply(409,{ok:false,human:"Pedido indisponível ou já registrado. Atualize a fila."});
+      return reply(200,await facade.registerReadyOrder(candidate.order_ref,candidate.label,"proprio"));
+    }
+
+    if (url.pathname === "/api/dispatch-route/preview" && req.method === "POST") {
+      if (!actor || !["gerente","lider_delivery","operador_expedicao"].includes(actor.role) || doCampo) {
+        return reply(403, { ok: false });
+      }
+      if (cfg.unit_id !== "ITAIM" || cfg.source_mode !== "real" ||
+          persistenceBackend?.database_role !== "deliveryos_itaim_dispatch") return reply(404, { ok: false });
+      let input: unknown;
+      try { input = JSON.parse(await readBody(req)); }
+      catch { return reply(400, { ok: false, human: "Confira os endereços informados." }); }
+      const snap = await facade.snapshot();
+      const ready = snap.ready_orders.map(o => o.order_ref);
+      const preview = dispatchRouting.preview(input, actor.actor_id,
+        ready, cfg.max_stops, new Date(), loadNeemoDeliveryBrief(ready));
+      return reply(preview.ok ? 200 : preview.status, preview);
     }
 
     if (url.pathname === "/api/ready-order" && req.method === "POST") {
@@ -1335,6 +1615,39 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     if (url.pathname === "/api/command" && req.method === "POST") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
       const body = JSON.parse(await readBody(req)) as Record<string, unknown>;
+      if (riderDispatchCommandBlocked(body.type, actor)) {
+        return reply(403, { ok: false, error: "A viagem é montada e iniciada pelo motoboy no app." });
+      }
+      const previewToken = body.route_preview;
+      const routeTripId = typeof body.trip_id === "string" ? body.trip_id : "";
+      delete body.route_preview;
+      delete body.route_plan;
+      if (previewToken !== undefined) {
+        const deliveries = body.deliveries as Array<{ order_ref?: unknown }> | undefined;
+        if (body.type !== "CreateTrip" || doCampo || cfg.source_mode !== "real" ||
+            persistenceBackend?.database_role !== "deliveryos_itaim_dispatch" ||
+            !["gerente","lider_delivery","operador_expedicao"].includes(actor.role) ||
+            !Array.isArray(deliveries) ||
+            deliveries.some(d => !d || typeof d.order_ref !== "string")) {
+          return reply(400, { result: { ok: false, error: "Confira os pedidos da rota." } });
+        }
+        const refs = deliveries.map(d => String(d.order_ref));
+        const verified = dispatchRouting.check(previewToken, actor.actor_id, refs);
+        if (!verified) return reply(409, { result: { ok: false, error: "A previsão venceu ou os pedidos mudaram. Calcule a rota novamente." } });
+        if (verified.sealed) {
+          const existing = (await facade.snapshot()).trips.find(trip => trip.trip_id === routeTripId);
+          if (existing?.state === "encerrada") {
+            dispatchRouting.clearDestination(routeTripId);
+            return reply(409, { result: { ok: false, error: "Esta viagem ja foi encerrada." } });
+          }
+        }
+        if (verified.sealed && !dispatchRouting.storeDestination(routeTripId, verified.sealed)) {
+          return reply(409, { result: { ok: false, error: "Os destinos desta viagem mudaram. Calcule a rota novamente." } });
+        }
+        body.route_plan = verified.plan;
+        const byRef = new Map(deliveries.map(d => [d.order_ref, d]));
+        body.deliveries = verified.plan.stops.map(stop => byRef.get(stop.order_ref));
+      }
       if (typeof body.courier_actor_id === "string") {
         body.courier_actor_id = asInternalRiderActorId(body.courier_actor_id);
       }
@@ -1345,7 +1658,12 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         body.external_courier_ref = asExternalCourierRef(body.external_courier_ref);
       }
       const result = await facade.executeAs(actor, body as never);
+      if (result.ok && result.trip?.trip.state === "encerrada") dispatchRouting.clearDestination(result.trip.trip.trip_id);
       const snap = await snapshotFor(actor);
+      if (previewToken !== undefined && routeTripId && Array.isArray(snap.trips) &&
+          snap.trips.some(trip => trip.trip_id === routeTripId && trip.state === "encerrada")) {
+        dispatchRouting.clearDestination(routeTripId);
+      }
       return reply(200, { result, snapshot: snap });
     }
 
@@ -1475,6 +1793,7 @@ async function startServer(): Promise<void> {
     env: process.env,
     data_dir: dataDir,
     unit_id: cfg.unit_id,
+    source_mode: cfg.source_mode,
   });
   facade = new PilotApplicationFacade(
     cfgResolved,
@@ -1483,7 +1802,11 @@ async function startServer(): Promise<void> {
       ? fonteComAtestacaoDeProdutor(persistenceBackend.storage, assinanteDeProdutor)
       : persistenceBackend.storage,
     persistenceBackend.ready_orders,
-    { internalRiders: () => new Set(internalRiderRoster().map((r) => r.rider_id)) },
+    {
+        internalRiders: () => new Set(internalRiderRoster().map((r) => r.rider_id)),
+        appDispatchOrders: () => riderSelfDispatch() && appDispatchSince !== null ?
+          loadAppDispatchOrders(appDispatchSince) : {available:true, orders:[]},
+      },
   );
   console.log(
     "[piloto] atestacao do produtor do feed: " +

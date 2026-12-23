@@ -25,6 +25,7 @@ import { montarHandlersDaTrajetoriaDoPronto } from "../runtime/handler-trajetori
 import { montarEspinhaDeInteligencia } from "../runtime/intelligence-spine";
 import { INTELLIGENCE_SPINE_INTERVAL_MS } from "../runtime/intelligence-retention";
 import { reconstruirNoBoot, resumoDaMemoria } from "../runtime/replay-no-boot";
+import {GpsRetentionScheduler} from "../runtime/gps-retention-candidate";
 
 /**
  * Handlers registrados.
@@ -137,8 +138,10 @@ async function main(): Promise<void> {
     );
   }
 
+  const gpsRetention = new GpsRetentionScheduler(cliente);
   const laco = async (): Promise<void> => {
     while (rodando) {
+      await gpsRetention.tick();
       try {
         const r = await runtime.tick();
         const houve =

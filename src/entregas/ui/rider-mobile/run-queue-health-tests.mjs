@@ -390,7 +390,7 @@ const guardSource = readFileSync(new URL("rider-command-context.js", dir), "utf8
 const { riderCommandContext } = await import("data:text/javascript;base64," +
   Buffer.from(guardSource).toString("base64"));
 const actor = { actor_id: "rider-itaim-lab", role: "motoboy_interno" };
-const trip = { trip_id: "LAB_TRIP_ITAIM", courier_actor_id: actor.actor_id };
+const trip = { trip_id: "LAB_TRIP_ITAIM", courier_actor_id: actor.actor_id, state: "em_rota" };
 const authenticated = {
   nativePresent: true,
   nativeAvailable: true,

@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {generateKeyPairSync} from "node:crypto";
+import {emitirToken} from "./auth/device-token";
+import {issuePilotDelegation,issuePilotTermDelegation,type RegisteredPilotDevice} from "./auth/pilot-delegation-issuer";
+import {tratarRetiradaLocalizacao} from "./runtime/rota-retirada-localizacao";
+import {withdrawalId} from "../entregas/consent/location-withdrawal";
+const now=1792000000,secret="synthetic-withdrawal-lab".padEnd(60,"x"),kp=generateKeyPairSync("ed25519");
+let device:RegisteredPilotDevice={state:"active",device_id:"LAB-DEVICE",actor_id:"LAB-RIDER",unit_id:"ITAIM",role:"motoboy_interno"};
+const registry={find:async()=>device};
+const platform=emitirToken({device_id:device.device_id,actor_id:device.actor_id!,unit_id:device.unit_id,issued_by:"LAB",agora:new Date((now-1)*1000),validade_s:300,segredo:secret}).token;
+const p={platform_token:platform,platform_signing_secret:secret,private_key:kp.privateKey,kid:"lab",registry,now_s:now};
+let writes=0,fail=false,bad=false;
+const sql={query:async(q:string,params?:readonly unknown[])=>{assert.match(q,/identity.record_location_withdrawal/);assert.deepEqual(params,["ITAIM","LAB-RIDER","LAB-DEVICE",withdrawalId("ITAIM","LAB-RIDER")]);writes++;if(fail)throw Error("lab disk");return [{withdrawal_id:bad?"other":params![3],withdrawn_at:new Date(now*1000),device_id:"LAB-DEVICE"}]}};
+const deps={key_id:"lab",public_key:kp.publicKey,registry,now:()=>new Date(now*1000),sql:sql as never};
+let n=0;async function t(name:string,fn:()=>Promise<void>){await fn();n++;console.log("PASS",name)}
+async function main(){const e=await issuePilotDelegation(p),a=await issuePilotTermDelegation(p);assert.ok(e.ok&&a.ok);if(!e.ok||!a.ok)throw Error("issue");const bearer="Bearer "+a.token;
+const run=(auth:string|undefined=bearer,unit="ITAIM",body:unknown={withdraw:true})=>tratarRetiradaLocalizacao(auth,unit,body,deps);
+await t("missing auth denied",async()=>assert.equal((await run("")).status,401));
+await t("platform credential denied",async()=>assert.equal((await run("Bearer "+platform)).status,401));
+await t("event credential denied",async()=>assert.equal((await run("Bearer "+e.token)).status,401));
+await t("wrong unit denied",async()=>assert.equal((await run(bearer,"MOOCA")).status,403));
+await t("explicit action required",async()=>assert.equal((await run(bearer,"ITAIM",{})).status,400));
+await t("identity injection denied",async()=>assert.equal((await run(bearer,"ITAIM",{withdraw:true,rider_id:"other"})).status,400));
+await t("no rejected request writes",async()=>assert.equal(writes,0));
+await t("verified identity gets precise receipt",async()=>{const x=await run();assert.equal(x.status,200);assert.equal(x.corpo.capture,false);assert.equal(x.corpo.withdrawal_id,withdrawalId("ITAIM","LAB-RIDER"));assert.equal(x.corpo.recorded_at,new Date(now*1000).toISOString())});
+await t("wrong DB receipt fails closed",async()=>{bad=true;assert.equal((await run()).status,503);bad=false});
+await t("DB failure never claims confirmation",async()=>{fail=true;assert.equal((await run()).status,503);fail=false});
+await t("revoked device denied before SQL",async()=>{const before=writes;device={...device,state:"revoked"};assert.equal((await run()).status,403);assert.equal(writes,before)});
+console.log("PLATFORM_WITHDRAWAL_ROUTE_PASS",n)}
+main().catch(e=>{console.error(e.message);process.exitCode=1});

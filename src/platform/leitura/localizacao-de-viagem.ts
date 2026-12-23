@@ -134,14 +134,14 @@ export async function lerLocalizacaoCanonicaDaViagem(
     await tx.query("SET TRANSACTION READ ONLY");
     const linhas = await tx.query<LinhaGps>(
       `SELECT event_id, idempotency_key, unit_id, object_id, device_id, actor_id,
-              occurred_at, recorded_at, source_mode, sequence_local, clock_trust, payload
-         FROM platform.event_log
+              occurred_at, e.recorded_at, source_mode, sequence_local, clock_trust, d.payload
+         FROM platform.event_log e JOIN platform.gps_detail_current_candidate d USING (event_id)
         WHERE event_type = 'gps_batch_received'
           AND object_type = 'trip'
           AND unit_id = $1
           AND object_id = $2
           AND source_mode = $3
-        ORDER BY sequence_local ASC NULLS LAST, recorded_at ASC, event_id ASC`,
+        ORDER BY sequence_local ASC NULLS LAST, e.recorded_at ASC, event_id ASC`,
       [opcoes.unit_id, opcoes.trip_id, opcoes.source_mode],
     );
     const points = linhas.map((l) => pontoDaLinha(l, opcoes.source_mode));

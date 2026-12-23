@@ -1,3 +1,4 @@
+import { isOperationalRef, operationalPurpose } from "./operational-stops";
 /**
  * Facade do piloto: ApplicationService + UnitOfWork injetável + sessão por token.
  * O backend arquivo continua default; a facade não conhece mais o formato do store.
@@ -34,7 +35,6 @@ import type { ActorContext, OperationalRole } from "../operational/auth";
 import type { Command } from "../operational/commands";
 import type { TripAggregate } from "../foundation/trip-machine";
 import type { Handoff } from "../foundation/types";
-import { closeView } from "../foundation/close-view";
 import type { Occurrence } from "../operational/occurrence";
 import type { RiderOperationalState } from "../operational/rider-state";
 import type { PilotConfig } from "./pilot-config";
@@ -57,8 +57,6 @@ export interface PilotSnapshot {
     trip_id: string;
     state: string;
     courier_actor_id: string;
-    /** Só em viagem encerrada: como foi encerrada. "manual" é ato administrativo e NÃO confirma entrega. */
-    close?: { mode: string; closed_at?: string; reason?: string; actor_id?: string };
     deliveries: Array<{
       delivery_id: string;
       order_ref: string;
@@ -106,6 +104,7 @@ export interface PilotFacadeOptions {
    * deles. Sem ela (testes de domínio, demo), o comportamento antigo segue.
    */
   readonly internalRiders?: () => ReadonlySet<string>;
+  readonly appDispatchOrders?: () => {available: boolean; orders: ReadonlyArray<{order_ref: string; label: string}>};
 }
 
 /** Entrega que ainda leva o pedido a um cliente: nao pode ganhar gemea. */
@@ -275,6 +274,7 @@ export class PilotApplicationFacade {
       });
       return { ok: false, human: "Seu perfil não pode registrar pedidos prontos." };
     }
+    if (typeof order_ref !== "string" || order_ref.startsWith("OPS-")) return {ok:false,human:"Referência de serviço operacional reservada."};
     const added = await this.readyOrders.add({
       order_ref,
       label,
@@ -304,6 +304,7 @@ export class PilotApplicationFacade {
     actor: ActorContext | null,
     cmd: Command | Record<string, unknown>,
     inbound?: { event_id: string; idempotency_key: string; device_id: string | null },
+    operationalRefs: readonly string[] = [],
   ): Promise<AppResult> {
     const verifiedActor = actor ? Object.freeze({ ...actor }) : null;
     const previous = this.commandTail;
@@ -311,7 +312,7 @@ export class PilotApplicationFacade {
     this.commandTail = new Promise<void>((resolve) => { unlock = resolve; });
     await previous;
     try {
-      const result = await this.executeAsSerial(verifiedActor, cmd, inbound);
+      const result = await this.executeAsSerial(verifiedActor, cmd, inbound, Object.freeze([...operationalRefs]));
       // Execução serializada: o último erro neste ponto é o deste ator.
       if (verifiedActor) {
         this.lastErrorByActor.set(verifiedActor.actor_id, {
@@ -329,6 +330,7 @@ export class PilotApplicationFacade {
     actor: ActorContext | null,
     cmd: Command | Record<string, unknown>,
     inbound?: { event_id: string; idempotency_key: string; device_id: string | null },
+    operationalRefs: readonly string[] = [],
   ): Promise<AppResult> {
     if (!actor) {
       this.last_human_error = "É preciso entrar com seu acesso antes de agir.";
@@ -359,6 +361,14 @@ export class PilotApplicationFacade {
 
     // Viagem para quem não é motoboy da casa ficava sem dono real: o console
     // montava tudo para `rid-demo`, e o motoboy de verdade nunca tinha GPS.
+    const requestedRefs = full.type === "CreateTrip" && Array.isArray(full.deliveries) ? full.deliveries.map(d=>d.order_ref) : full.type === "AddDeliveryToTrip" ? [full.order_ref] : [];
+    const reserved = requestedRefs.filter(r=>typeof r==="string" && r.startsWith("OPS-"));
+    if (reserved.length || operationalRefs.length) {
+      const allowed = new Set(operationalRefs);
+      if (full.type !== "CreateTrip" || actor.role !== "motoboy_interno" || String(full.courier_actor_id)!==actor.actor_id || this.cfg.source_mode!=="real" || this.cfg.unit_id!=="ITAIM" || inbound || reserved.length!==allowed.size || reserved.some(r=>!isOperationalRef(r)||!allowed.has(r))) {
+        return {ok:false,code:"OPERATIONAL_REF_FORBIDDEN",error:"Parada operacional só pode ser criada na própria montagem autenticada."};
+      }
+    }
     const riders = this.options.internalRiders?.();
     if (riders && (full.type === "CreateTrip" || full.type === "AssignInternalRider") &&
         !riders.has(String(full.courier_actor_id))) {
@@ -383,6 +393,25 @@ export class PilotApplicationFacade {
         const stored = new Map([...fila].map(([ref, o]) => [ref, o.channel]));
         const deliveries =
           full.type === "CreateTrip" ? full.deliveries : [full];
+        if (full.type === "CreateTrip" && actor.role === "motoboy_interno" && this.cfg.source_mode === "real") {
+          const existingTrips = await this.uow.trips.list();
+          const appRefs = new Set(this.options.appDispatchOrders?.().orders.map(order => order.order_ref) ?? []);
+          if (existingTrips.some(({deliveries: prior}) => prior.some(d => appRefs.has(d.order_ref) &&
+              deliveries.some(x => x.order_ref === d.order_ref)))) {
+            return { ok: false, code: "APP_ORDER_ALREADY_ASSIGNED", error: "Este pedido App já entrou em uma viagem." };
+          }
+          for (const r of operationalRefs) stored.set(r,"proprio");
+          for (const d of deliveries) {
+            // App is admitted by the reader. Only the physical expedição queue supplies a ready fact.
+            if (!stored.has(d.order_ref) && appRefs.has(d.order_ref)) stored.set(d.order_ref,"app");
+          }
+          if (deliveries.some(d => !canalProprioValidado(stored.get(d.order_ref)))) {
+            return { ok: false, code: "ORDER_NOT_READY", error: "Um pedido saiu da lista. Atualize os pedidos." };
+          }
+          const active = existingTrips.some(({trip}) =>
+            String(trip.courier_actor_id) === actor.actor_id && trip.state !== "encerrada");
+          if (active) return { ok: false, code: "RIDER_HAS_TRIP", error: "Você já está com uma viagem ativa." };
+        }
         for (const delivery of deliveries) {
           if (!stored.has(delivery.order_ref)) continue;
           const channel = stored.get(delivery.order_ref);
@@ -695,6 +724,27 @@ export class PilotApplicationFacade {
     };
   }
 
+  async riderReadyOrders(): Promise<Array<{order_ref: string; label: string}>> {
+    return (await this.riderQueueView()).orders;
+  }
+
+  async riderQueueView(): Promise<{app_source_available: boolean; orders: Array<{order_ref: string; label: string; automatic?: true}>}> {
+    if (this.activeActor?.role !== "motoboy_interno") return {app_source_available:false, orders:[]};
+    const manual = (await this.readyOrders.list())
+      .filter(o => o.channel === "proprio" || o.channel === "app")
+      .map(o => ({
+        order_ref: o.order_ref,
+        label: o.label.match(/^Pedido (?:# ?)?[A-Za-z0-9-]{1,24}(?=\s*·|$)/i)?.[0] ??
+          "Pedido " + o.order_ref,
+      }));
+    const automatic = this.options.appDispatchOrders?.();
+    if (!automatic?.orders.length) return {app_source_available:automatic?.available ?? true, orders:manual};
+    const taken = new Set((await this.uow.trips.list()).flatMap(t => t.deliveries.map(d => d.order_ref)));
+    const manualRefs = new Set(manual.map(o => o.order_ref));
+    const eligible = automatic.orders.filter(o => !taken.has(o.order_ref) && !manualRefs.has(o.order_ref));
+    return {app_source_available:automatic.available, orders:[...manual,...eligible.map(o => ({...o, automatic:true as const}))]};
+  }
+
   async snapshot(): Promise<PilotSnapshot> {
     const [
       tripRecords,
@@ -714,7 +764,6 @@ export class PilotApplicationFacade {
       trip_id: rec.trip.trip_id,
       state: rec.trip.state,
       courier_actor_id: String(rec.trip.courier_actor_id),
-      ...closeView(rec.trip),
       deliveries: [...rec.deliveries]
         .sort((a, b) => a.planned_stop_order - b.planned_stop_order)
         .map((d) => ({
@@ -723,6 +772,7 @@ export class PilotApplicationFacade {
           state: d.state,
           active: d.active,
           planned_stop_order: d.planned_stop_order,
+          ...(isOperationalRef(d.order_ref) ? {operational:true, purpose:operationalPurpose(d.order_ref)} : {}),
         })),
     }));
 

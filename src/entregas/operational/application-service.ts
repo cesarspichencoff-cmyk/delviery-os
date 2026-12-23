@@ -475,6 +475,7 @@ export class EntregasApplicationService {
       occurred_at: cmd.occurred_at,
       policy: this.policy,
       initial_deliveries: cmd.deliveries,
+      route_plan: cmd.route_plan,
     });
     if (!r.ok) return { ok: false, error: r.error.message, code: r.error.code };
     this.logReady(log, cmd.unit_id, cmd.trip_id, cmd.deliveries, ready);
@@ -787,9 +788,15 @@ export class EntregasApplicationService {
   private async closeManual(
     cmd: Extract<Command, { type: "CloseTripManually" }>,
   ): Promise<AppResult> {
-    assertCan(cmd.actor, "trip_close_manual");
+    const riderReported = cmd.actor.role === "motoboy_interno";
+    if (!riderReported) assertCan(cmd.actor, "trip_close_manual");
     const rec = await this.uow.trips.get(cmd.trip_id);
     if (!rec) return { ok: false, error: "Trip não encontrada", code: "NOT_FOUND" };
+    if(riderReported){
+      assertOwnTrip(cmd.actor,rec.trip.courier_actor_id);
+      const active=rec.deliveries.filter(d=>d.active);
+      if(cmd.reason!=="Retorno à loja declarado pelo próprio motoboy" || rec.trip.state!=="retornando" || !active.length || !active.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state))) return {ok:false,code:"PRECONDITION_FAILED",error:"Confirme todas as paradas e o retorno à loja antes de encerrar."};
+    }
     const log = new InMemoryEventLog();
     const agg: TripAggregate = {
       trip: rec.trip,
@@ -801,7 +808,7 @@ export class EntregasApplicationService {
       cmd.occurred_at,
       cmd.actor.actor_id,
       cmd.reason,
-      MANUAL_CLOSE_ROLES,
+      riderReported ? [...MANUAL_CLOSE_ROLES,"motoboy_interno"] : MANUAL_CLOSE_ROLES,
       cmd.actor.role === "lider_delivery" || cmd.actor.role === "gerente"
         ? cmd.actor.role
         : cmd.actor.role,

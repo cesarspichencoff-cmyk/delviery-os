@@ -136,17 +136,11 @@ async function subirPiloto(opcoes: {
   }
   delete (env as Record<string, string | undefined>).ENTREGAS_BIND;
   delete (env as Record<string, string | undefined>).ENTREGAS_HTTPS;
-  const separador = process.platform === "win32" ? ";" : ":";
-  const tsxCli = (process.env.PATH ?? "")
-    .split(separador)
-    .map((bin) => join(bin, "..", "tsx", "dist", "cli.mjs"))
-    .find((candidato) => existsSync(candidato));
-  if (!tsxCli) throw new Error("tsx_cli_nao_localizado_no_path");
-  const processo = spawn(process.execPath, [tsxCli, "tools/entregas_pilot_server.ts"], {
-    cwd: RAIZ,
-    env,
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
+  const server = join(RAIZ, "dist", "tools", "entregas_pilot_server.js");
+  if (!existsSync(server)) throw new Error("build_do_piloto_ausente");
+  const processo = spawn(process.execPath, [server], {
+    cwd: RAIZ, env, stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true, detached: process.platform !== "win32",
   });
   const log: string[] = [];
   processo.stdout?.on("data", (d) => log.push(String(d)));
@@ -317,6 +311,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
           postar({ type: "service_state", foreground_service_running: false, notification_visible: false, bound_trip_id: estado.viagem,
             permission_state: estado.permissao === "granted" ? "granted_precise" : "denied", location_services_enabled: true }); }, 30); },
       openAppSettings: () => chamar("openAppSettings"),
+      requestConsentWithdrawal: () => chamar("requestConsentWithdrawal"),
       startTripCapture: (tripId) => { chamar("startTripCapture", tripId);
         const b = bloqueios().filter((x) => x !== "no_active_trip");
         if (b.length) { postar({ type: "error", error: b[0].startsWith("permission") ? "permission_denied" : "not_supported", detail: "bloqueado: " + b[0], block: b[0] }); return; }

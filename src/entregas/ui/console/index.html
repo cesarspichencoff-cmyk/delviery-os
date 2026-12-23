@@ -30,12 +30,21 @@
       <section class="panel dispatch-ready" aria-labelledby="ready-title">
         <p class="label-meta" id="ready-title">01 · Preparar saída</p>
         <h2 class="rail-title">Prontos para sair</h2>
-        <p class="muted small">Marque pedidos e monte a viagem. No máximo <strong id="maxStops">—</strong> paradas (piloto).</p>
+        <p class="muted small" id="tripAssemblyHelp">Marque pedidos e monte a viagem. No máximo <strong id="maxStops">—</strong> paradas (piloto).</p>
         <div id="readyList" class="list" role="list"></div>
+        <section id="dispatchIntake" hidden aria-label="Pedidos de entrega"><h3 class="label-meta">Pedidos disponíveis</h3><p id="dispatchIntakeStatus" class="muted small"></p><div id="dispatchIntakeList" class="list"></div><button type="button" class="ghost wide" id="dispatchIntakeRefresh">Atualizar pedidos</button></section>
         <label class="rider-pick" id="riderPick" for="riderSelect" hidden>
           <span class="label-meta">Motoboy da casa</span>
           <select id="riderSelect" aria-label="Motoboy da casa para esta viagem"></select>
         </label>
+        <details id="dispatchRoute" hidden>
+          <summary>Otimizar paradas e prever tempo</summary>
+          <div id="routeStops"></div>
+          <button type="button" class="ghost wide" id="btnRoutePreview">Calcular rota</button>
+          <p id="routeStatus" class="muted small" aria-live="polite"></p>
+          <ol id="routeOrder"></ol>
+          <p class="muted small">Tempos estimados, sem trânsito ao vivo. Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+        </details>
         <button type="button" class="primary wide" id="btnCreateTrip">Iniciar viagem com motoboy da casa</button>
         <p class="status-line" id="tripHint"></p>
       </section>
@@ -62,6 +71,7 @@
         <div id="focusDetail" class="focus-detail"></div>
         <div id="addressSeq" class="address-seq" hidden aria-label="Sequência de endereços da viagem"></div>
         <p class="loc-line" id="locLine" role="status" data-freshness="unknown" data-usable="false">Sem posição nesta viagem</p>
+        <p id="tripRouteSummary" class="muted small" hidden></p>
         <div id="tripTimeline" class="timeline" data-count="0" aria-label="Linha do tempo da viagem"></div>
         <div class="focus-actions" id="focusActions"></div>
         <p class="map-note muted" id="mapNote">

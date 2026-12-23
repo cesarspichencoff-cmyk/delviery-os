@@ -4,11 +4,12 @@
  */
 import type { KeyObject } from "node:crypto";
 import {
-  issuePilotDelegation, type PilotIssuerRegistry,
+  issuePilotDelegation, issuePilotTermDelegation, type PilotIssuerRegistry,
 } from "../auth/pilot-delegation-issuer";
 import type { RespostaDaRota } from "./rota-ingestao";
 
 export const ROTA_DELEGACAO_PILOTO = "/api/device/pilot-delegation";
+export const ROTA_DELEGACAO_TERMO = "/api/device/pilot-term-delegation";
 export interface PilotDelegationRouteDeps {
   platform_secret: string;
   private_key: KeyObject | null;
@@ -20,6 +21,12 @@ export async function tratarDelegacaoPiloto(
   authorization: string | undefined,
   deps: PilotDelegationRouteDeps,
 ): Promise<RespostaDaRota> {
+  return tratarDelegacaoPorFinalidade(authorization, deps, false);
+}
+export async function tratarDelegacaoTermo(authorization: string | undefined, deps: PilotDelegationRouteDeps): Promise<RespostaDaRota> {
+  return tratarDelegacaoPorFinalidade(authorization, deps, true);
+}
+async function tratarDelegacaoPorFinalidade(authorization: string | undefined, deps: PilotDelegationRouteDeps, termOnly: boolean): Promise<RespostaDaRota> {
   if (!deps.private_key || !deps.key_id) return {
     status: 503,
     corpo: { ok:false, code:"delegation_disabled", retryable:true },
@@ -30,7 +37,7 @@ export async function tratarDelegacaoPiloto(
     corpo:{ ok:false, code:"platform_bearer_required" },
   };
   const now = Math.floor(deps.now().getTime()/1000);
-  const issued = await issuePilotDelegation({
+  const issued = await (termOnly ? issuePilotTermDelegation : issuePilotDelegation)({
     platform_token:bearer[1],
     platform_signing_secret:deps.platform_secret,
     private_key:deps.private_key,
@@ -47,7 +54,7 @@ export async function tratarDelegacaoPiloto(
     corpo:{
       ok:true, pilot_token:issued.token, expires_in_s:issued.expires_in_s,
       device_id:issued.device_id, actor_id:issued.actor_id, unit_id:issued.unit_id,
-      audience:"deliveryos-pilot-event-write",
+      audience:termOnly ? "deliveryos-pilot-term-write" : "deliveryos-pilot-event-write",
     },
   };
 }

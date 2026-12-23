@@ -29,10 +29,7 @@ export interface TimelineEntry {
   shadow: boolean;
   /** Marca a distinção que mais confunde: chegada não é entrega. */
   confirms_delivery: boolean;
-  /**
-   * Responsável autenticado que o SERVIDOR gravou no evento (a sessão de quem agiu, nunca um nome vindo da página).
-   * Ausente quando o evento não tem ator (ex.: detecção do sistema).
-   */
+  /** Responsável autenticado que o servidor gravou no evento. Ausente quando não há ator. */
   actor_id?: string;
 }
 

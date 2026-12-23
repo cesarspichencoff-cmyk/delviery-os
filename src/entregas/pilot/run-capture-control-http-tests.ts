@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer as createHttpServer, type Server } from "node:http";
+import {verifyWebConsentRead} from "../foundation/web-consent-read";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { createServer as createHttpsServer, type Server } from "node:https";
 import { createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,6 +21,7 @@ const PILOT_UNIT = "ITAIM";
 // X1: outro motoboy, da MESMA unidade, num aparelho próprio e válido.
 const DEVICE_OTHER_RIDER_BEARER = "device-token-q019-outro-motoboy";
 const TRIP_GRANT_SECRET = "segredo-sintetico-da-concessao-de-viagem-0123456789";
+const WEB_READ_SECRET="synthetic-web-read-secret-only-fixture-0123456789";
 const GRANT_SECRETS = new Map([[PILOT_UNIT, TRIP_GRANT_SECRET]]);
 const grantOf = (body: Record<string, unknown>) => {
   const v = verifyTripCaptureGrant(body.trip_grant, GRANT_SECRETS, new Date());
@@ -37,9 +39,23 @@ function freePort(): Promise<number> {
   });
 }
 
-async function startIdentity(): Promise<{ base: string; server: Server }> {
+async function startIdentity(): Promise<{ base: string; server: Server; cert:string;dir:string }> {
+  const dir=mkdtempSync(join(tmpdir(),"capture-identity-tls-"));
+  const key=join(dir,"key.pem"),cert=join(dir,"cert.pem");
+  for(const exe of ["openssl","C:/Program Files/Git/usr/bin/openssl.exe","C:/Program Files/Git/mingw64/bin/openssl.exe"]){const q=spawnSync(exe,["req","-x509","-newkey","rsa:2048","-nodes","-keyout",key,"-out",cert,"-days","1","-subj","/CN=127.0.0.1","-addext","subjectAltName=IP:127.0.0.1"],{windowsHide:true,encoding:"utf8",env:{...process.env,MSYS_NO_PATHCONV:"1",MSYS2_ARG_CONV_EXCL:"*"}});if(q.status===0&&existsSync(cert))break;}
+  if(!existsSync(cert)){rmSync(dir,{recursive:true,force:true});throw Error("openssl missing");}
   const port = await freePort();
-  const server = createHttpServer((req, res) => {
+  const server = createHttpsServer({key:readFileSync(key),cert:readFileSync(cert)},(req, res) => {
+    if(req.url==="/api/device/location-authority"&&req.method==="GET"){
+      if(req.headers["x-entregas-purpose"]==="web_consent") {
+        const c=verifyWebConsentRead(String(req.headers.authorization??"").replace(/^Bearer\s+/,""),new Map([[PILOT_UNIT,WEB_READ_SECRET]]),new Date());
+        if(!c||c.actor_id!=="rid-1"||c.unit_id!==PILOT_UNIT||!["dev-q019","dev-q019-outro"].includes(c.device_id)){res.writeHead(403);return res.end("{}");}
+        res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,authority_version:"location-authority@1",state:"not_withdrawn",unit_id:c.unit_id,rider_id:c.actor_id,device_id:c.device_id}));
+      }
+      const other=req.headers.authorization==="Bearer "+DEVICE_OTHER_RIDER_BEARER;
+      if(!other&&req.headers.authorization!=="Bearer "+DEVICE_BEARER){res.writeHead(401);return res.end("{}");}
+      res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,authority_version:"location-authority@1",state:"not_withdrawn",unit_id:PILOT_UNIT,rider_id:other?"rid-2":"rid-1",device_id:other?"dev-q019-rid2":"dev-q019"}));
+    }
     if (req.url === "/api/device/identity" && req.method === "GET") {
       if (req.headers.authorization === `Bearer ${DEVICE_OTHER_UNIT_BEARER}`) {
         res.writeHead(200, { "content-type": "application/json" });
@@ -77,12 +93,12 @@ async function startIdentity(): Promise<{ base: string; server: Server }> {
     res.writeHead(404).end();
   });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
-  return { base: `http://127.0.0.1:${port}`, server };
+  return { base: `https://127.0.0.1:${port}`, server,cert,dir };
 }
 
 interface Pilot { base: string; proc: ChildProcess; dir: string; log: string[] }
 
-async function startPilot(platformBase: string): Promise<Pilot> {
+async function startPilot(platformBase: string,caCert:string): Promise<Pilot> {
   const port = await freePort();
   const dir = mkdtempSync(join(tmpdir(), "capture-http-"));
   const marca = "SEM VALOR LEGAL — APENAS TESTE SIMULADO";
@@ -121,6 +137,8 @@ async function startPilot(platformBase: string): Promise<Pilot> {
     ENTREGAS_PILOT_CONFIG: "config/entregas-pilot.example.json",
     ENTREGAS_DATA_DIR: join(dir, "data"),
     ENTREGAS_PLATFORM_URL: platformBase,
+    NODE_EXTRA_CA_CERTS:caCert,
+    ENTREGAS_PLATFORM_READ_SECRET:WEB_READ_SECRET,
     ENTREGAS_TERM_CONFIG: termPath,
     ENTREGAS_GPS_FLAGS_CONFIG: flagsPath,
     ENTREGAS_LABORATORIO: "1",
@@ -130,7 +148,7 @@ async function startPilot(platformBase: string): Promise<Pilot> {
   delete (env as Record<string, string | undefined>).ENTREGAS_HTTPS;
   const pilotJs = join(ROOT, "dist", "tools", "entregas_pilot_server.js");
   const proc = spawn(process.execPath, [pilotJs], {
-    cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], detached: true,
+    cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], windowsHide:true, detached: process.platform!=="win32",
   });
   const log: string[] = [];
   proc.stdout?.on("data", (d) => log.push(String(d)));
@@ -167,7 +185,7 @@ async function capture(base: string, tripId: string, bearer = DEVICE_BEARER) {
 
 async function main() {
   const identity = await startIdentity();
-  const pilot = await startPilot(identity.base);
+  const pilot = await startPilot(identity.base,identity.cert);
   const trip = "Q019-HTTP-1";
   const now = new Date().toISOString();
   try {
@@ -274,6 +292,7 @@ async function main() {
     await stopTestProcess(pilot.proc);
     rmSync(pilot.dir, { recursive: true, force: true });
     await new Promise<void>((resolve) => identity.server.close(() => resolve()));
+    rmSync(identity.dir,{recursive:true,force:true});
   }
 }
 void main().catch((e) => {

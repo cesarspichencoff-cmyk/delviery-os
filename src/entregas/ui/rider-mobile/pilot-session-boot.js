@@ -20,6 +20,6 @@ window.entregasPilotLogin = async (token) => {
   });
   const data = await r.json();
   if (data.ok) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  else if (r.status === 401) localStorage.removeItem(TOKEN_KEY);
   return data;
 };

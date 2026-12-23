@@ -8,7 +8,7 @@ import { verificarToken } from "./device-token";
 import {
   PILOT_DELEGATION_AUDIENCE, PILOT_DELEGATION_ISSUER,
   PILOT_DELEGATION_SCOPE, PILOT_DELEGATION_VERSION,
-  PILOT_MAX_TOKEN_SECONDS, type PilotDelegationClaims,
+  PILOT_MAX_TOKEN_SECONDS, PILOT_TERM_AUDIENCE, PILOT_TERM_SCOPE, type PilotDelegationClaims,
 } from "../../entregas/pilot/delegated-authorization";
 
 export interface RegisteredPilotDevice {
@@ -43,6 +43,14 @@ const validId = (x: unknown): x is string =>
   typeof x === "string" && x.length > 0 && x.length <= 128 && x.trim() === x;
 
 export async function issuePilotDelegation(p: PilotIssuerParams): Promise<PilotIssueResult> {
+  return issuePilotPurpose(p, false);
+}
+
+export async function issuePilotTermDelegation(p: PilotIssuerParams): Promise<PilotIssueResult> {
+  return issuePilotPurpose(p, true);
+}
+
+async function issuePilotPurpose(p: PilotIssuerParams, termOnly: boolean): Promise<PilotIssueResult> {
   if (!Number.isSafeInteger(p.now_s) || p.now_s <= 0) return denied(503, "bad_issuer_clock");
   if (!validId(p.kid) || p.private_key.type !== "private" ||
       p.private_key.asymmetricKeyType !== "ed25519")
@@ -70,6 +78,7 @@ export async function issuePilotDelegation(p: PilotIssuerParams): Promise<PilotI
     return denied(403, "registered_device_actor_unit_mismatch");
   if (!["motoboy_interno", "lider_delivery", "gerente"].includes(device.role))
     return denied(403, "role_not_eligible_for_pilot");
+  if (termOnly && device.role !== "motoboy_interno") return denied(403, "term_requires_rider");
   const ttl = p.expires_in_s ?? 180;
   if (!Number.isSafeInteger(ttl) || ttl < 1 || ttl > PILOT_MAX_TOKEN_SECONDS)
     return denied(503, "delegation_ttl_out_of_range");
@@ -78,8 +87,8 @@ export async function issuePilotDelegation(p: PilotIssuerParams): Promise<PilotI
   const tokenClaims: PilotDelegationClaims = {
     v: PILOT_DELEGATION_VERSION,
     iss: PILOT_DELEGATION_ISSUER,
-    aud: PILOT_DELEGATION_AUDIENCE,
-    scope: PILOT_DELEGATION_SCOPE,
+    aud: termOnly ? PILOT_TERM_AUDIENCE : PILOT_DELEGATION_AUDIENCE,
+    scope: termOnly ? PILOT_TERM_SCOPE : PILOT_DELEGATION_SCOPE,
     kid: p.kid, jti,
     device_id: device.device_id,
     unit_id: device.unit_id,

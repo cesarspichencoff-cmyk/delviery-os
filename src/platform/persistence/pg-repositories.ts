@@ -516,6 +516,12 @@ export class PgTransactionalWriter {
       return await this.client.transaction(async (tx) => {
         let gravados = 0;
         for (const f of facts) {
+          const gps = f.event_type === "gps_batch_received";
+          if (gps) {
+            const healthy = await tx.query("SELECT 1 FROM platform.gps_retention_health_candidate WHERE singleton AND last_success > clock_timestamp()-interval '30 seconds' AND last_success <= clock_timestamp()");
+            if (healthy.length !== 1) throw new Error("GPS retention unavailable");
+          }
+          if (gps && (!f.recorded_at || !f.device_id || !f.actor_id)) throw new Error("GPS requires server receipt and identity");
           const r = await tx.query<SqlRow>(
             `INSERT INTO platform.event_log
                (event_id, unit_id, object_type, object_id, event_type, payload, occurred_at,
@@ -530,7 +536,7 @@ export class PgTransactionalWriter {
               f.object_type,
               f.object_id,
               f.event_type,
-              JSON.stringify(f.payload ?? {}),
+              JSON.stringify(gps ? {} : (f.payload ?? {})),
               f.occurred_at,
               f.recorded_at ?? new Date().toISOString(),
               f.origin,
@@ -546,6 +552,9 @@ export class PgTransactionalWriter {
               f.clock_trust,
             ],
           );
+          if (gps && r.length === 1) {
+            await tx.query("INSERT INTO platform.gps_detail_candidate(event_id,payload,recorded_at,expires_at) SELECT event_id,$2::jsonb,recorded_at,LEAST(recorded_at,occurred_at)+interval '24 hours' FROM platform.event_log WHERE event_id=$1 AND recorded_at+interval '24 hours'>clock_timestamp() AND occurred_at+interval '24 hours'>clock_timestamp()", [f.event_id, JSON.stringify(f.payload)]);
+          }
           gravados += r.length;
         }
 
@@ -558,10 +567,11 @@ export class PgTransactionalWriter {
         return { ok: true as const, facts: gravados, messages: messages.length };
       });
     } catch (e) {
+      const withdrawn = e instanceof Error && (e as Error & {code?:string}).code === "23514" && e.message === "gps_consent_withdrawn";
       return {
         ok: false as const,
-        code: "storage",
-        detail: e instanceof Error ? e.message : String(e),
+        code: withdrawn ? "gps_consent_withdrawn" : "storage",
+        detail: withdrawn ? "gps_consent_withdrawn" : e instanceof Error ? e.message : String(e),
       };
     }
   }

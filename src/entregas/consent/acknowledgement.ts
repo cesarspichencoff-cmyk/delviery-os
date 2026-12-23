@@ -183,7 +183,7 @@ export class AcknowledgementStore {
   private readonly records: AcknowledgementRecord[] = [];
   private readonly seen = new Set<string>();
 
-  constructor(private readonly storage: AckStorage) {
+  constructor(private readonly storage: AckStorage, private readonly captureBlocked: (unit: string, rider: string) => boolean = () => false) {
     for (const line of storage.readLines()) {
       const trimmed = line.trim();
       if (!trimmed) continue;
@@ -206,9 +206,10 @@ export class AcknowledgementStore {
       (r) => r.acknowledgement_id === record.acknowledgement_id,
     );
     if (existing) return { stored: false, record: existing };
+    // Publish in-memory receipt only after storage reports success.
+    this.storage.appendLine(JSON.stringify(record));
     this.seen.add(record.acknowledgement_id);
     this.records.push(record);
-    this.storage.appendLine(JSON.stringify(record));
     return { stored: true, record };
   }
 
@@ -222,6 +223,7 @@ export class AcknowledgementStore {
 
   /** Aceite válido para o termo exato apresentado agora. */
   findAccepted(rider_id: string, term: LocationTerm): AcknowledgementRecord | undefined {
+    if (this.captureBlocked(term.unit_id, rider_id)) return undefined;
     const hash = hashTerm(term);
     return this.records.find(
       (r) =>
@@ -241,6 +243,7 @@ export class AcknowledgementStore {
     device_id: string,
     term: LocationTerm,
   ): AcknowledgementRecord | undefined {
+    if (this.captureBlocked(term.unit_id, rider_id)) return undefined;
     const hash = hashTerm(term);
     return this.records.find(
       (r) =>

@@ -1,4 +1,5 @@
 import { CONTRACT_VERSION_FULL } from "./contract";
+import { validDispatchRoute, type DispatchRoutePlan } from "./dispatch-route-plan";
 import type { InternalRiderActorId } from "./brands";
 import type { PilotPolicy } from "./policy";
 import type { InMemoryEventLog } from "./event-log";
@@ -19,6 +20,7 @@ export interface CreateTripInput {
   created_by: string;
   occurred_at: string;
   policy: PilotPolicy;
+  route_plan?: DispatchRoutePlan;
   initial_deliveries: Array<{
     delivery_id: string;
     order_ref: string;
@@ -82,6 +84,10 @@ export function createTrip(
     };
   }
 
+  if (input.route_plan && !validDispatchRoute(input.route_plan, input.initial_deliveries.map(d => d.order_ref))) {
+    return { ok: false, error: new DomainError("PRECONDITION_FAILED", "A rota precisa corresponder aos pedidos da viagem.") };
+  }
+
   const deliveries = new Map<string, Delivery>();
   const delivery_ids: string[] = [];
   input.initial_deliveries.forEach((d, i) => {
@@ -109,6 +115,7 @@ export function createTrip(
       unit_id: input.unit_id,
       courier_actor_id: input.courier_actor_id,
       delivery_ids,
+      ...(input.route_plan ? { route_plan: input.route_plan } : {}),
     },
   });
 
@@ -385,7 +392,12 @@ export function closeTripManual(
   authorizedRoles: string[],
   actorRole: string,
 ): ApplyResult<TripAggregate> {
-  // authorizedRoles: papéis COR piloto (lider_delivery | gerente)
+  // A declaração de retorno próprio é manual, nunca detecção GPS.
+  if(actorRole==="motoboy_interno"){
+    const active=[...agg.deliveries.values()].filter(d=>d.active);
+    if(actor_id!==String(agg.trip.courier_actor_id)||reason!=="Retorno à loja declarado pelo próprio motoboy"||agg.trip.state!=="retornando"||!active.length||!active.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state))) return {ok:false,error:new DomainError("PRECONDITION_FAILED","Retorno próprio ainda não elegível.")};
+  }
+  // authorizedRoles: papéis COR piloto e retorno próprio estritamente validado
   if (!authorizedRoles.includes(actorRole as never) && !authorizedRoles.includes(actorRole)) {
     return {
       ok: false,
@@ -423,7 +435,7 @@ export function closeTripManual(
     object_id: agg.trip.trip_id,
     event_type: "trip_closed_manual",
     occurred_at,
-    origin: "ops_console",
+    origin: actorRole==="motoboy_interno" ? "device" : "ops_console",
     actor_id,
     idempotency_key: `trip_closed_manual:${agg.trip.trip_id}`,
     payload: { reason, actorRole, close_mode: "manual" },

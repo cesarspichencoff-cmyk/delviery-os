@@ -24,6 +24,7 @@ export const NATIVE_METHODS = [
   "status",
   "requestLocationPermission",
   "openAppSettings",
+  "requestConsentWithdrawal",
   "recordTermAcknowledgement",
   "receipt",
   "syncNow",
@@ -71,6 +72,7 @@ export function detectNativeBridge(win = globalThis) {
       /** O registro montado pelo SERVIDOR; o Kotlin confere o aparelho. */
       recordTermAcknowledgement: (record) => parse(n.recordTermAcknowledgement(JSON.stringify(record))),
       requestLocationPermission: () => n.requestLocationPermission(),
+      requestConsentWithdrawal: typeof n.requestConsentWithdrawal === "function" ? () => n.requestConsentWithdrawal() : null,
       openAppSettings: () => (typeof n.openAppSettings === "function" ? n.openAppSettings() : undefined),
       startTripCapture: (tripId) => n.startTripCapture(String(tripId)),
       stopTripCapture: () => n.stopTripCapture(),

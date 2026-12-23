@@ -28,6 +28,7 @@ export function createDispatchLocation(opts = {}) {
   let location = null;
   let timeline = [];
   let arrivals = [];
+  let routeSummary = null;
   let error = null;
   let loading = false;
   let generation = 0;
@@ -62,6 +63,7 @@ export function createDispatchLocation(opts = {}) {
       last_point: valid && location.coordinates_visible ? location.last_point : undefined,
       timeline,
       arrivals,
+      route_summary: routeSummary,
       // Contagem que interessa ao operador: quantas paradas chegaram mas não
       // foram confirmadas. É o buraco que gera ligação de cliente.
       pending_confirmation: arrivals.filter(
@@ -78,6 +80,7 @@ export function createDispatchLocation(opts = {}) {
     location = null;
     timeline = [];
     arrivals = [];
+    routeSummary = null;
     error = null;
     loading = false;
   }
@@ -98,18 +101,24 @@ export function createDispatchLocation(opts = {}) {
     loading = true;
     render();
     try {
-      const [loc, tl] = await Promise.all([
+      const [locationResult, timelineResult] = await Promise.allSettled([
         fetchJson(`/api/trip/location?trip_id=${encodeURIComponent(requestedTrip)}`),
         fetchJson(`/api/trip/timeline?trip_id=${encodeURIComponent(requestedTrip)}`),
       ]);
       if (request !== generation) return;
-      if (!loc?.ok || !tl?.ok || (loc.trip_id && loc.trip_id !== requestedTrip)) {
+      const loc = locationResult.status === "fulfilled" ? locationResult.value : null;
+      const tl = timelineResult.status === "fulfilled" ? timelineResult.value : null;
+      if (loc?.ok && (!loc.trip_id || loc.trip_id === requestedTrip)) {
+        location = loc;
+        receivedAt = now().getTime();
+      }
+      if (tl?.ok && (!tl.trip_id || tl.trip_id === requestedTrip)) {
+        timeline = tl.timeline || [];
+        arrivals = tl.arrivals || [];
+        routeSummary = tl.route_summary || null;
+      } else if (!location) {
         throw new Error("Resposta indisponível ou fora da viagem");
       }
-      location = loc;
-      receivedAt = now().getTime();
-      timeline = tl.timeline || [];
-      arrivals = tl.arrivals || [];
     } catch (e) {
       if (request !== generation) return;
       clear();

@@ -11,7 +11,6 @@ import type { Command } from "../../operational/commands";
 import type { AppResult } from "../../operational/application-service";
 import type { TripAggregate } from "../../foundation/trip-machine";
 import type { Handoff } from "../../foundation/types";
-import { closeView } from "../../foundation/close-view";
 import type { Occurrence } from "../../operational/occurrence";
 import type { RiderOperationalState } from "../../operational/rider-state";
 
@@ -25,7 +24,6 @@ export interface UiSnapshot {
     trip_id: string;
     state: string;
     courier_actor_id: string;
-    close?: { mode: string; closed_at?: string; reason?: string; actor_id?: string };
     deliveries: Array<{
       delivery_id: string;
       order_ref: string;
@@ -151,7 +149,6 @@ export class UiApplicationFacade {
       trip_id: agg.trip.trip_id,
       state: agg.trip.state,
       courier_actor_id: String(agg.trip.courier_actor_id),
-      ...closeView(agg.trip),
       deliveries: [...agg.deliveries.values()]
         .sort((a, b) => a.planned_stop_order - b.planned_stop_order)
         .map((d) => ({

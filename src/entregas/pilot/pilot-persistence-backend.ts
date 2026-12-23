@@ -66,6 +66,7 @@ function parseSsl(env: NodeJS.ProcessEnv, url: string): boolean | undefined {
 async function preflightPostgres(
   client: Awaited<ReturnType<typeof createPgClient>>,
   unitId: string,
+  sourceMode?: "real" | "simulated" | "control",
 ): Promise<{ role: string; receipts: PilotPersistenceBackend["native_inbound_receipts"] }> {
   const roleRows = await client.query<{
     current_user: string;
@@ -85,13 +86,21 @@ async function preflightPostgres(
     throw new Error("não foi possível identificar o papel PostgreSQL atual");
   }
   const role = roleRows[0];
-  if (role.current_user !== "deliveryos_entregas_pilot") {
+  const expectedRole = sourceMode === "real" ? "deliveryos_itaim_dispatch" : "deliveryos_entregas_pilot";
+  if (role.current_user !== expectedRole) {
     throw new Error(
-      `papel PostgreSQL recusado: ${role.current_user}; esperado deliveryos_entregas_pilot`,
+      `papel PostgreSQL recusado: ${role.current_user}; papel incompatível com o modo da instância`,
     );
   }
   if (role.rolsuper || role.rolcreaterole || role.rolcreatedb || role.rolbypassrls) {
     throw new Error("papel do piloto tem autoridade administrativa indevida");
+  }
+
+  if (sourceMode === "real") {
+    const target = await client.query<{ db: string }>("SELECT current_database() AS db");
+    if (unitId !== "ITAIM" || target.length !== 1 || target[0].db !== "deliveryos_itaim_operacional_stage") {
+      throw new Error("REAL_INSTANCE_DATABASE_MISMATCH");
+    }
   }
 
   const migrations = await client.query<{ version: string }>(
@@ -179,6 +188,24 @@ async function preflightPostgres(
   const [receipt] = await client.query<{ present: boolean }>(
     "SELECT to_regclass('entregas.inbound_receipt') IS NOT NULL AS present",
   );
+  // Only the independently provisioned ITAIM database/role is a receipt authority.
+  // The shared simulated pilot retains the original disabled policy.
+  if (sourceMode === "real" && role.current_user === "deliveryos_itaim_dispatch" && receipt?.present) {
+    const verified = await client.query<{ migration_ok: boolean; read_insert: boolean; forbidden: boolean; unit_constraint: boolean; unique_keys: boolean; immutable: boolean }>(
+      "SELECT " +
+      "EXISTS(SELECT 1 FROM platform.schema_migration WHERE version='0012_itaim_inbound_receipt' AND checksum='477a33d88fda11b2') AS migration_ok, " +
+      "(has_table_privilege(current_user,'entregas.inbound_receipt','SELECT') AND has_table_privilege(current_user,'entregas.inbound_receipt','INSERT')) AS read_insert, " +
+      "(has_table_privilege(current_user,'entregas.inbound_receipt','UPDATE') OR has_table_privilege(current_user,'entregas.inbound_receipt','DELETE') OR has_table_privilege(current_user,'entregas.inbound_receipt','TRUNCATE')) AS forbidden, " +
+      "EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='entregas.inbound_receipt'::regclass AND conname='inbound_receipt_itaim_only' AND contype='c' AND convalidated AND pg_get_constraintdef(oid) = 'CHECK ((unit_id = ''ITAIM''::text))') AS unit_constraint, " +
+      "(SELECT count(*)=3 FROM pg_constraint WHERE conrelid='entregas.inbound_receipt'::regclass AND contype IN ('p','u') AND convalidated AND pg_get_constraintdef(oid) IN ('PRIMARY KEY (unit_id, event_id)','UNIQUE (unit_id, idempotency_key)','UNIQUE (unit_id, command_id)')) AS unique_keys, " +
+      "EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='entregas.inbound_receipt'::regclass AND tgname='inbound_receipt_sem_update' AND tgenabled IN ('O','A') AND NOT tgisinternal AND tgfoid='entregas.impedir_mutacao_domain_event()'::regprocedure AND tgtype=27) AS immutable"
+    );
+    const v = verified[0];
+    if (v?.migration_ok && v.read_insert && !v.forbidden && v.unit_constraint && v.unique_keys && v.immutable) {
+      return { role: role.current_user, receipts: { available: true, reason: null } };
+    }
+    return { role: role.current_user, receipts: { available: false, reason: "receipt_schema_or_privileges_not_verified" } };
+  }
   // This shared role is not a per-unit receipt authority. Do not grant it
   // broad receipt access merely to make native sync appear functional.
   return { role: role.current_user, receipts: { available: false,
@@ -189,9 +216,14 @@ export async function createPilotPersistenceBackend(args: {
   env?: NodeJS.ProcessEnv;
   data_dir: string;
   unit_id: string;
+  source_mode?: "real" | "simulated" | "control";
 }): Promise<PilotPersistenceBackend> {
   const env = args.env ?? process.env;
   const kind = parseBackend(env);
+
+  if (args.source_mode === "real" && kind !== "postgres") {
+    throw new PilotPersistenceConfigError("A operação real exige a base PostgreSQL separada", "ENTREGAS_STORAGE_BACKEND");
+  }
 
   if (kind === "file") {
     return {
@@ -226,7 +258,7 @@ export async function createPilotPersistenceBackend(args: {
   });
 
   try {
-    const preflight = await preflightPostgres(client, args.unit_id);
+    const preflight = await preflightPostgres(client, args.unit_id, args.source_mode);
     const storage: PilotUnitOfWorkSource = {
       kind: "external",
       open: () => new PgEntregasUnitOfWork(client, args.unit_id),

@@ -36,6 +36,7 @@ interface CmdBase {
 
 export interface CreateTripCmd extends CmdBase {
   type: "CreateTrip";
+  route_plan?: import("../foundation/dispatch-route-plan").DispatchRoutePlan;
   trip_id: string;
   courier_actor_id: InternalRiderActorId;
   deliveries: Array<{ delivery_id: string; order_ref: string; channel?: Channel }>;
