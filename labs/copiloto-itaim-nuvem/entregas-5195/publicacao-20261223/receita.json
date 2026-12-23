@@ -1,0 +1,23 @@
+{
+  "id": "entregas-20261223",
+  "programas": ["dist/tools/entregas_pilot_server.js", "dist/tools/entregas_autorizar_celular.js", "dist/tools/entregas_device_admin.js", "dist/src/platform/bin/portao-de-campo.js"],
+  "extras": [
+    { "onde": "dados", "path": "routing-road-network.json", "antes": "ddbf9f32a9670b99901194a8fdba3870d3e0b868ce69f9330506faa9cfc6f7b2", "de": "<mapa>" },
+    { "onde": "mesa", "path": "Autorizar celular do motoboy.cmd", "antes": "384a3703f76946892c45e6473ef0163db858259ae2902c5b6cb68ce6595925f5",
+      "de": "labs/copiloto-itaim-nuvem/entregas-5195/publicacao-20261223/Autorizar celular do motoboy.cmd" }
+  ],
+  "provas": [
+    { "porta": "portao", "rota": "/rider-mobile/", "status": 200 },
+    { "porta": "portao", "rota": "/api/rider/ready-orders", "status": 401 },
+    { "porta": "portao", "rota": "/relatorio/", "status": 404 },
+    { "porta": "portao", "rota": "/api/day-report", "status": 404 },
+    { "porta": "portao", "rota": "/api/month-report", "status": 404 },
+    { "porta": "piloto", "rota": "/relatorio/", "status": 200 },
+    { "porta": "piloto", "rota": "/api/month-report", "status": 401 },
+    { "porta": "piloto", "rota": "/api/snapshot", "status": 200, "conta": "ponte-nuvem", "contem": "\"rider_self_dispatch\":true" },
+    { "porta": "piloto", "rota": "/api/central/mapa", "status": 200, "conta": "ponte-nuvem" },
+    { "porta": "piloto", "rota": "/api/central/ruas", "status": 200, "conta": "ponte-nuvem", "contem": "IBGE, Censo 2022" },
+    { "porta": "piloto", "rota": "/api/day-report", "status": 200, "conta": "ponte-nuvem", "so_avisa": true },
+    { "porta": "piloto", "rota": "/api/month-report", "status": 200, "conta": "ponte-nuvem", "so_avisa": true }
+  ]
+}

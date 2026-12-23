@@ -2018,7 +2018,8 @@ async function startServer(): Promise<void> {
     console.log(`  Home por operador (outros aparelhos): ${homeGateway.enabled ? "SIM, so leitura, por codigo de gerente/lider" : "NAO"}`);
 
     const recent = () => void finishRecentTrips().catch(() => log.warn("command_failed", "Km das viagens de hoje e de ontem não puderam ser conferidos agora."));
-    recent();
+    // Abrir o mapa segura o servidor por um instante: só depois que quem o iniciou já conferiu a saúde dele.
+    setTimeout(recent, 30_000).unref();
     setInterval(recent, 15 * 60_000).unref();
 
     if (facade.supportsFileBackup) {
