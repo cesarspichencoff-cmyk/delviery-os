@@ -111,6 +111,6 @@ for (const [L, V] of [[48, 37], [45, 35], [42, 33], [40, 33], [38, 32], [35, 30]
 R.simulacao.sensibilidade = [.4, .66, .8].map(k => { const s = soma(N.map(n => simular(n, 40, 33, k))); return { efeito: k, d45: s.d45, barrados: s.barrados }; });
 console.log("  se cada pedido a menos na fila valer 0,4 / 0,66 / 0,8 min: " + R.simulacao.sensibilidade.map(s => `${b45} → ${s.d45}`).join(" · "));
 
-R.pesos_finais = treinar(C, dias); console.log("\nPESOS PARA PRODUÇÃO (28 dias):", JSON.stringify({ curva: R.pesos_finais.curva, leitura: R.pesos_finais.leitura }));
+R.pesos_finais = treinar(C, dias); console.log("\nPESOS PARA PRODUÇÃO (" + dias.filter(d => C[d]).length + " jantares):", JSON.stringify({ curva: R.pesos_finais.curva, leitura: R.pesos_finais.leitura }));
 const saida = path.join(__dirname, "../../data/generated/termometro-pausa"); fs.mkdirSync(saida, { recursive: true }); fs.writeFileSync(path.join(saida, "resultado.json"), JSON.stringify(R, null, 1));
 module.exports = { N, R };

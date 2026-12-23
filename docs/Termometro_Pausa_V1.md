@@ -1,7 +1,8 @@
 # Termômetro de Pausa · V1
 
 > 23/12/2026 · Pedido do César: sinalizar o melhor momento de pausar a loja, com termômetro próprio.
-> **Estado: testado em histórico real. Não está ligado à loja ao vivo. Nunca pausa nada sozinho.**
+> **Estado: testado em histórico real. Nunca pausa nada sozinho.** A tela dentro do DeliveryOS e o aviso por
+> praça, pedidos em seguida, estão em `docs/Termometro_Pausa_Por_Praca.md`.
 > A tabela de falha hora por hora e a lista de noites não estão neste arquivo porque o repositório é
 > público. Elas saem de `node tools/termometro-pausa/historia.js` e da página gerada, fora do Git.
 
@@ -19,7 +20,7 @@ pedidos atrasados já entraram faz tempo.
 
 ## 1. O que sabemos com confiança (dado real)
 
-Fonte: 28 dias do observador do Itaim (23/11 a 22/12/2026), 6.965 pedidos com preparo medido. Preparo =
+Fonte: 28 dias do observador do Itaim (23/11 a 22/12/2026, 26 deles com jantar), 6.965 pedidos com preparo medido. Preparo =
 do minuto em que o pedido apareceu "em preparo" até o Pronto, ou até a saída se o Pronto não foi apertado.
 O teste cobre 21 jantares (02 a 22/12); **cada noite foi prevista só com as noites anteriores**.
 
@@ -82,7 +83,7 @@ leitura 6,1 min; o aviso sai 38 min antes (mediana) de três pedidos passarem de
 ## 3. O que falta validar
 
 1. **Se "falha" é mesmo 45 min.** Foi corte de trabalho; quem confirma é o César.
-2. **Uso ao vivo.** Os números são de reprise. Falta rodar em sombra, sem mostrar à equipe, e comparar.
+2. **Uso ao vivo.** Os números são de reprise do histórico, não de uso na loja.
 3. **O efeito real de pausar.** Só se mede pausando no aviso e registrando a hora.
 4. **Noite de cozinha travada.** Em 22/12 a cozinha travou com fila pequena e a lista de pedidos não mostra
    por quê. O termômetro perdeu essa noite e a de 02/12: avisou 6 das 8 ruins (20% ou mais acima de 45).
@@ -97,10 +98,8 @@ leitura 6,1 min; o aviso sai 38 min antes (mediana) de três pedidos passarem de
 
 ## 5. Próxima ação mais segura
 
-Ligar em **sombra** no DeliveryOS do Itaim: lê a lista que a TV da cozinha já recebe, guarda leitura e
-aviso, não mostra nada à equipe. Depois de algumas noites, incluindo sexta e domingo, comparar com o que
-aconteceu e só então decidir se aparece. Depende de **aprovação do César**. O adaptador está pronto e
-testado com listas inventadas (`TERMOMETRO.doDeliveryOS`), ainda não com a loja no ar.
+A proposta era ligar em sombra, sem mostrar à equipe. Em 23/12 o César decidiu que ele aparece no DeliveryOS e
+também sugere por praça. O que foi feito, o que falta e como publicar: `docs/Termometro_Pausa_Por_Praca.md`.
 
 ## 6. O que não fazer agora
 
@@ -137,7 +136,7 @@ em zero, cresce com a prova e esquece em cerca de uma hora. A leitura precisa se
 O lote fica fora do Git (`docs/Inventario_Dados_Primarios.md`, `sombra_itaim_2026-12`).
 
 ```bash
-node tools/termometro-pausa/testes.js      # 39 provas do motor e da tela, noites inventadas, sem o lote
+node tools/termometro-pausa/testes.js      # 62 provas do motor, das praças e das falas, sem o lote
 node tools/termometro-pausa/historia.js    # hora por hora, motivos, cortes prováveis
 node tools/termometro-pausa/backtest.js    # acerto, comparação de regras, simulação, pesos
 node tools/termometro-pausa/nove_meses.js  # outro período (precisa da branch research/proposta-b-claude)

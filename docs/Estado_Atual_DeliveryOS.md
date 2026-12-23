@@ -66,9 +66,11 @@ documentada — aguardando aprovação para implementar.
   + `docs/Checklist_Fonte_Continua_iFood.md`).
 - Proposta conceitual de Conferência Dirigida (`docs/Proposta_Sinal_Conferencia_Dirigida.md`) — sem código.
 - Direção visual futura salva como inspiração (ver §13).
-- **Termômetro de Pausa V1** (23/12/2026, `docs/Termometro_Pausa_V1.md`): diz quando pausar e quando
-  reabrir a loja. Testado em 21 jantares reais, 13 de 15 avisos certos. Motor separado de `motor.js` e
-  `decisao.js`. **Não ligado ao vivo**: aguarda aprovação para rodar em sombra.
+- **Termômetro de Pausa** (23/12/2026): diz quando pausar e quando reabrir a loja
+  (`docs/Termometro_Pausa_V1.md`, 13 de 15 avisos certos) e sugere conferir uma praça quando ela fica como nas
+  noites que travaram (`docs/Termometro_Pausa_Por_Praca.md`, 15 de 17), sempre em 21 jantares reais que ele não
+  tinha visto. A tela para o DeliveryOS do Itaim está pronta em `labs/copiloto-itaim-nuvem/termometro-2312/`.
+  **Não está no ar**: aguarda autorização do César para publicar. Motor separado de `motor.js` e `decisao.js`.
 
 ## 6. Evidências principais
 

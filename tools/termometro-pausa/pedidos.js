@@ -9,7 +9,7 @@ const minuto = iso => { const d = new Date(Date.parse(iso) - 3 * 3600e3); return
 const PRONTO = new Set(["ready", "awaiting_pickup"]);
 
 function lerDia(arquivo) {
-  const P = new Map(), leituras = [];
+  const P = new Map(), leituras = [], itens = new Map(), fila = new Map(), contagens = [];
   for (const linha of fs.readFileSync(arquivo, "utf8").split("\n")) {
     if (!linha) continue;
     const e = JSON.parse(linha);
@@ -25,15 +25,21 @@ function lerDia(arquivo) {
       if (e.state === "departed" && p.saiu === null) p.saiu = t;
       if (e.state === "cancelled") p.canc = t;
       if (e.stations && e.stations.length) p.pracas = e.stations;
-    } else if (e.event === "snapshot_summary") leituras.push(minuto(e.source_at));
+    } else if (e.event === "snapshot_summary") { leituras.push(minuto(e.source_at)); fila.set(e.source_at, e.in_preparation); }
+    else if (e.event === "contexto_v85" && e.valid) contagens.push(e);
   }
+  // Itens em preparo por praça: a mesma soma que a bolinha da tela mostra. Até 30/11 o observador contava só os 30
+  // primeiros pedidos da fila; minuto em que ficou pedido de fora vale null (não observado), nunca um número menor.
+  for (const e of contagens) itens.set(Math.floor(minuto(e.source_at)), e.pedidosObservados >= fila.get(e.source_at) ? Object.fromEntries(e.porPraca.map(x => [x.praca, x.unidadesComerciaisPorEtapa])) : null);
   // só entra quem foi visto chegando em preparo; T = preparo observado (até o Pronto, ou até a saída se o Pronto não foi apertado)
   const pedidos = [...P.values()].filter(p => p.ini !== null && p.primeiro === "preparing").map(p => {
     const fim = p.pronto !== null ? p.pronto : p.saiu;
     return { ini: p.ini, fim, canc: p.canc, pracas: p.pracas, T: fim !== null ? fim - p.ini : null, turno: p.ini >= 630 && p.ini < 1020 ? "almoco" : p.ini >= 1050 && p.ini < 1400 ? "jantar" : null };
   }).filter(p => p.turno).sort((a, b) => a.ini - b.ini);
-  return { pedidos, leituras };
+  return { pedidos, leituras, itens };
 }
+/* itens por praça no minuto t (leitura de até 3 min atrás, como no resto); null = sem leitura */
+function itensEm(dia, t) { for (let k = 0; k <= 3; k++) if (dia.itens.has(t - k)) return dia.itens.get(t - k); return null; }
 function lerLote() {
   if (!fs.existsSync(PASTA)) { console.error("Lote não encontrado em " + PASTA + "\nEle fica fora do Git (docs/Politica_Dados.md). Ver docs/Inventario_Dados_Primarios.md."); process.exit(2); }
   const D = {};
@@ -57,4 +63,4 @@ function cortes(D) {
   return saida;
 }
 
-module.exports = { PASTA, lerLote, aberto, valido, mediana, hhmm, diaSemana, cortes };
+module.exports = { PASTA, lerLote, itensEm, aberto, valido, mediana, hhmm, diaSemana, cortes };

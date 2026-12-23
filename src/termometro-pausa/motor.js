@@ -14,7 +14,7 @@
 (function (root) {
   "use strict";
 
-  /* Pesos aprendidos em 28 dias reais do Itaim (23/11 a 22/12/2026, jantar) por
+  /* Pesos aprendidos em 26 jantares reais do Itaim (23/11 a 22/12/2026) por
      tools/termometro-pausa/backtest.js. Não editar à mão: rodar o backtest e copiar a saída. */
   const PARAMETROS = {
     versao: "itaim-jantar-2026-12-22",
@@ -101,10 +101,11 @@
    *            em_preparo:[{id, min}], cancelados?: Set<id> }
    */
   function observar(s, l) {
-    if (!l || !Array.isArray(l.em_preparo) || !Number.isFinite(l.t)) return base("sem_leitura", { motivo: "fonte_ausente" });
-    if (l.t - (Number.isFinite(l.fonte_t) ? l.fonte_t : l.t) > REGRAS.fonte_velha_min) return base("sem_leitura", { motivo: "fonte_velha" });
+    if (!l || !Number.isFinite(l.t)) return base("sem_leitura", { motivo: "fonte_ausente" });
     const t = l.t, turno = turnoDe(l.dia, t);
     if (!turno) return base("sem_leitura", { motivo: "fora_do_expediente" });
+    if (!Array.isArray(l.em_preparo)) return base("sem_leitura", { motivo: "fonte_ausente", turno });
+    if (t - (Number.isFinite(l.fonte_t) ? l.fonte_t : t) > REGRAS.fonte_velha_min) return base("sem_leitura", { motivo: "fonte_velha", turno });
     const chave = l.dia + "|" + turno;
     if (s.chave !== chave) zerar(s, chave);
 
@@ -133,7 +134,7 @@
     if (turno === "almoco") return base("observando", Object.assign(r, { motivo: "almoco_sem_prova" }));
 
     // sinal com memória: liga acima do limite, só desliga quando a cozinha esvaziou de verdade
-    const medivel = t >= REGRAS.jantar[0] && t < REGRAS.jantar[1];
+    const medivel = r.medivel = t >= REGRAS.jantar[0] && t < REGRAS.jantar[1];
     if (!seguido) s.quente = s.frio = null;
     if (s.sinal !== "pausar") {
       s.quente = medivel && minutos >= L.pausar ? (s.quente === null ? t : s.quente) : null;

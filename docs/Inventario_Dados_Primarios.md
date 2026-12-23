@@ -210,16 +210,17 @@ Local: `data/raw/incoming/sombra_itaim_2026-12/` (gitignorado, confirmado por `g
 | Arquivo | `eventos-AAAA-MM-DD.jsonl` (28 arquivos, um por dia) |
 |---|---|
 | Tipo | JSONL do observador em sombra do Itaim: primeira vez que cada pedido foi visto, mudança de estado e resumo de cada leitura |
-| Período | 23/11, 24/11 e 27/11 a 22/12/2026 (28 dias; 25 e 26/11 não existem na origem) |
+| Período | 23/11, 24/11 e 27/11 a 22/12/2026 (28 dias; 25 e 26/11 não existem na origem). **26 jantares**: 24/11 e 27/11 só têm almoço |
 | Tamanho / Hash SHA-256 | 41 MB, 55.854 linhas / `60ab7bfc2474ed2cec7328a189663ca03d70aa790b916ff8633b99986677be25` (de `cat *.jsonl`) |
 | Origem | cópia só de leitura do computador do caixa. O original continua lá |
 | Primário ou agregado | **Primário**: mudança de estado por pedido, com resolução de cerca de 1 min |
-| O que traz | 7.463 pedidos-dia, 18.840 mudanças de estado, 11.132 leituras, praças de cada pedido |
-| O que NÃO traz | itens, valores, **quem pausou a loja e quando**, motivo de atraso, Pronto por praça |
+| O que traz | 7.463 pedidos-dia, 18.840 mudanças de estado, 11.132 leituras, praças de cada pedido, soma de itens em preparo por praça a cada leitura |
+| Parcial | **Até 30/11 a soma por praça contava só os 30 primeiros pedidos da fila**: 116 minutos de jantar em 4 noites (23, 28, 29 e 30/11). O parser trata esses minutos como não observados. De 01/12 em diante está completa |
+| O que NÃO traz | itens de cada pedido, valores, **quem pausou a loja e quando**, motivo de atraso, Pronto por praça |
 | PII | Nenhuma. A chave do pedido é um código diário irreversível |
 | Entra no Git? | **Não** (bruto) |
-| Camada servida | Termômetro de Pausa: fila, ritmo e tempo de preparo reais minuto a minuto |
-| Parser | `tools/termometro-pausa/pedidos.js`. Relatório: `docs/Termometro_Pausa_V1.md`. **Integração ao vivo aguarda aprovação** |
+| Camada servida | Termômetro de Pausa: fila, ritmo, tempo de preparo e carga por praça, minuto a minuto |
+| Parser | `tools/termometro-pausa/pedidos.js`. Relatórios: `docs/Termometro_Pausa_V1.md` e `docs/Termometro_Pausa_Por_Praca.md`. **Integração ao vivo aguarda aprovação** |
 
 ## O que este lote NÃO resolve (honestidade)
 

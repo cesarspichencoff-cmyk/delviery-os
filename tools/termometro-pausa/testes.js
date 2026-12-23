@@ -57,10 +57,10 @@ const em = (r, t) => r.find(l => l.t === t).x, lista = (n, min) => Array.from({ 
 prova("almoço de domingo vai até 16h30", T.turnoDe(DOM, 980) === "almoco" && T.turnoDe(TER, 980) === null);
 
 // 13. A tela fala em toda situação, sem buraco no texto, e no almoço nunca manda pausar
-{ const TELA = require("../../src/termometro-pausa/tela.js"), falas = [];
+{ const TELA = require("../../src/termometro-pausa/tela.js"), FALA = require("../../src/termometro-pausa/fala.js"), falas = [];
   for (const dia of [TER, DOM]) for (const ritmo of [.3, 1.1, 2]) { const s = T.novaSessao(), P = [];
     for (let t = 660; t < 1400; t++) { if (Math.floor(t * ritmo) > Math.floor((t - 1) * ritmo) && !(t > 1200 && t < 1225)) for (let k = 0; k < Math.floor(t * ritmo) - Math.floor((t - 1) * ritmo); k++) P.push({ id: P.length, ini: t, fim: t + 14 + Math.round(.7 * P.filter(p => p.fim > t).length) });
-      const r = T.observar(s, { dia, t, fonte_t: t % 97 === 0 ? t - 9 : t, em_preparo: P.filter(p => p.ini <= t && p.fim > t).map(p => ({ id: p.id, min: t - p.ini })) }); falas.push({ r, f: TELA.falar(r) }); } }
+      const r = T.observar(s, { dia, t, fonte_t: t % 97 === 0 ? t - 9 : t, em_preparo: P.filter(p => p.ini <= t && p.fim > t).map(p => ({ id: p.id, min: t - p.ini })) }); falas.push({ r, f: FALA.falar(r) }); } }
   const estados = new Set(falas.map(x => x.r.estado));
   prova("tela: toda leitura tem título", falas.every(x => x.f.titulo.length > 3));
   prova("tela: nenhum texto com undefined, null ou NaN", !falas.some(x => /undefined|null|NaN/.test(x.f.titulo + x.f.apoio + x.f.porque)));
@@ -68,5 +68,31 @@ prova("almoço de domingo vai até 16h30", T.turnoDe(DOM, 980) === "almoco" && T
   prova("tela: a simulação passou por calma, aviso e falta de leitura", ["calmo", "pausar", "sem_leitura", "observando"].every(e => estados.has(e)));
   const h = TELA.campo([{ t: 1080, minutos: 20 }, { t: 1081, minutos: 21 }, { t: 1100, minutos: 22 }, { t: 1101, minutos: 23 }], { w: 300, h: 100, de: 1080, ate: 1380, limite: 40, agora: 1101 });
   prova("tela: buraco de leitura não é emendado", (h.match(/class="relevo" d="([^"]*)"/)[1].match(/M/g) || []).length === 2); }
+
+// 14. Praças: só avisa com a praça cheia E a cozinha enchendo, uma por vez, depois de durar; recua do foco e não repete
+{ const P = require("../../src/termometro-pausa/pracas.js"), L = P.LIMITES, r = (minutos, x) => Object.assign({ turno: "jantar", medivel: true, minutos }, x), cheia = { enrolados: L.enrolados + 4, duplas: L.duplas - 1 };
+  const corre = (de, ate, itens, leitura, extra) => { const s = P.novaSessao(), out = []; for (let t = de; t <= ate; t++) out.push({ t, a: P.observar(s, Object.assign({ dia: TER, t, itens: typeof itens === "function" ? itens(t) : itens }, extra), typeof leitura === "function" ? leitura(t) : leitura) }); return out; };
+  const c = corre(1200, 1230, cheia, r(37)), p = c.find(x => x.a);
+  prova("praça: avisa com praça cheia e cozinha enchendo", p && p.a.praca === "enrolados" && p.a.itens === L.enrolados + 4 && p.a.foco, p); prova("praça: espera 3 min", p.t === 1203, p.t);
+  prova("praça: foco dura 15 min e depois recua", c.filter(x => x.a && x.a.foco).length === 15 && c[30].a && !c[30].a.foco, c.filter(x => x.a && x.a.foco).length);
+  prova("praça: cozinha tranquila não avisa", corre(1200, 1230, cheia, r(35)).every(x => !x.a)); prova("praça: abaixo do limite não avisa", corre(1200, 1230, { enrolados: L.enrolados - 1 }, r(44)).every(x => !x.a));
+  prova("praça: almoço, fora da janela medida e sem leitura ficam em silêncio", [r(44, { turno: "almoco" }), r(44, { medivel: false }), { turno: "jantar", medivel: true, minutos: null }, null].every(x => corre(1200, 1230, cheia, x).every(y => !y.a)));
+  prova("praça: pico de 2 min não avisa", corre(1200, 1230, t => t < 1202 ? cheia : { enrolados: 10 }, r(40)).every(x => !x.a));
+  prova("praça: se já parece pausada, não sugere", corre(1200, 1230, cheia, r(40), { ultima: { enrolados: 12 } }).every(x => !x.a));
+  const duas = corre(1200, 1230, { enrolados: L.enrolados, duplas: L.duplas * 2 }, r(40)).filter(x => x.a); prova("praça: uma por vez, a mais cheia para o normal dela", duas.length > 0 && duas.every(x => x.a.praca === "duplas"), duas[0]);
+  const vai = corre(1200, 1300, t => ({ enrolados: t < 1210 || t >= 1216 && t < 1230 || t >= 1250 ? L.enrolados + 4 : 5 }), r(40)).filter(x => x.a), ligou = vai.filter((x, i) => !i || vai[i - 1].t !== x.t - 1).map(x => x.t); prova("praça: esvaziou, sai; não volta ao foco antes de 30 min", ligou.length === 2 && ligou[1] - ligou[0] > 40, ligou);
+  const s = P.novaSessao(); for (let t = 1200; t < 1206; t++) P.observar(s, { dia: TER, t, itens: cheia }, r(40)); prova("praça: dia novo começa do zero", P.observar(s, { dia: "2026-12-16", t: 1200, itens: cheia }, r(40)) === null);
+  const v = P.doDeliveryOS({ production_tv: { orders: [{ key: "a", minutes: 9, items: [{ station: "duplas", quantity: 3 }, { station: "duplas", quantity: 2 }, { station: "unknown", quantity: 1 }] }, { key: "b", minutes: 2, items: [{ station: "duplas", quantity: 1 }] }] } }); prova("praça: soma as quantidades como a bolinha da tela", v.itens.duplas === 6 && v.ultima.duplas === 2, v); prova("praça: sem lista não vira zero", P.doDeliveryOS({}).itens === null); }
+// 15. A linha do topo: uma coisa por vez, a loja antes da praça, o precedente por extenso, e nada fora do horário
+{ const F = require("../../src/termometro-pausa/fala.js"), H = { de: "2026-11-23", ate: "2026-12-22", noites: 26, pracas: { enrolados: { limite: 42, noites: 12, medidas: 11, longas: 9, ultima: { dia: "2026-12-20", t: 1254, min: 54 } }, enrolados_quentes: { limite: 18, noites: 8, medidas: 8, longas: 8, ultima: { dia: "2026-12-18", t: 1195, min: 45 } } } };
+  const a = { praca: "enrolados", itens: 46, foco: true }, base = { minutos: 41.2, fila: 39, entrada15: 18, saida15: 9, noite: 0, estourados: 1, turno: "jantar", tendencia: "subindo", motivo: "entrando_mais", pausa_sugerida: 10, voltar_em: 6, sem_entrada: 1, fora_do_ritmo: false }, L = (x, y = null) => F.linha(Object.assign({}, base, x), y, H), texto = l => l ? [l.titulo, ...l.texto, l.praca || ""].join(" ") : "";
+  const loja = L({ estado: "pausar", foco: true }, a), praca = L({ estado: "enchendo", foco: false, minutos: 37 }, a);
+  prova("linha: a loja vem antes, com a praça como opção", loja.titulo === "Hora de pausar a loja" && /só uma praça, confira Enrolados: são 46 itens/.test(loja.praca), loja);
+  prova("linha: praça com fato, precedente e pedido", praca.tipo === "foco" && praca.titulo === "A praça Enrolados já ficou assim" && texto(praca).includes("São 46 itens agora. Em 9 das 12 noites") && praca.texto[1] === "Confira se precisa pausar.", praca);
+  prova("linha: praça fora do foco vira clima", L({ estado: "enchendo", foco: false }, Object.assign({}, a, { foco: false })).tipo === "clima"); prova("linha: com a pausa em curso, não fala de praça", L({ estado: "segurar", foco: false }, a).titulo === "Segure a pausa");
+  prova("linha: fora do horário não ocupa lugar", F.linha({ estado: "sem_leitura", motivo: "fora_do_expediente" }, null, H) === null); prova("linha: no almoço só observa", ["observando", "sem_leitura"].every(e => /só observa/.test(texto(L({ estado: e, turno: "almoco" }, a)))));
+  prova("precedente: todas as noites", F.falarPraca({ praca: "enrolados_quentes", itens: 19 }, H).antes.startsWith("Nas 8 noites")); prova("precedente: dia da semana certo", F.falarPraca(a, H).ultima.startsWith("No domingo, 20/12, às 20h54, levaram 54"), F.falarPraca(a, H).ultima);
+  prova("precedente: sem histórico, não inventa", (f => f.antes === "" && f.ultima === "" && f.base === "")(F.falarPraca(a, null)));
+  prova("linha: nenhum texto com undefined, null ou NaN", !["calmo", "enchendo", "pausar", "segurar", "acima", "voltar", "sem_leitura"].some(e => [true, false].some(foco => [a, null].some(y => /undefined|null|NaN/.test(texto(L({ estado: e, foco }, y))))))); }
 
 console.log(`${ok} provas passaram, ${falhas} falharam`); process.exit(falhas ? 1 : 0);

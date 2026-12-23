@@ -100,7 +100,7 @@ const avisos=L=>L.filter((r,i)=>["pausar","segurar","acima"].includes(r.estado)&
 function preparar(){for(const N of LISTA){N.L=passar(N);N.av=avisos(N.L)}}
 const em=(N,m)=>N.L.filter(r=>r.t<=m).pop()||N.L[0];
 function pintar(){
-  const N=LISTA[noite],r=em(N,t),f=TELA.falar(r),c=$("campo");
+  const N=LISTA[noite],r=em(N,t),f=FALA.falar(r),c=$("campo");
   $("palco").dataset.tom=r.foco?r.estado:"";$("qual").textContent=(real?"":"Noite inventada, só para mostrar · ")+dow(N.d)+", "+dm(N.d)+" · jantar";$("hora").textContent=hh(t);
   $("titulo").textContent=f.titulo;$("apoio").textContent=f.apoio;$("porque").textContent=f.porque;
   c.innerHTML=TELA.campo(N.L.filter(x=>x.t<=t),{w:c.clientWidth,h:c.clientHeight,de:DE,ate:ATE,limite,agora:t,cortes:N.cortes,rotulo:true,ponto:true});

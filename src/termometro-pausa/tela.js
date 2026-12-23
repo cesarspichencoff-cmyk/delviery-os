@@ -3,36 +3,10 @@
  * ----------------------------------------------------------------------------
  * A noite é um campo. Baixo e verde: a cozinha flui, e o vazio em cima é saúde.
  * Quando passa da linha, só o que transbordou ganha a cor de atenção.
- * Uma frase por vez. Nenhum botão: a máquina mostra, a pessoa decide.
- * Só desenha: toda regra mora no motor.js.
+ * Só desenha: a regra mora no motor.js e as frases no fala.js.
  * ==========================================================================*/
 (function (root) {
   "use strict";
-  const n = x => String(Math.round(x));
-  const ped = x => x === 1 ? "1 pedido" : x + " pedidos";
-
-  /* leitura do motor → o que a pessoa lê */
-  function falar(r) {
-    const novo = r.minutos === null ? "" : "Um pedido que entrar agora fica pronto em cerca de " + n(r.minutos) + "\u00a0min.";
-    const porque = r.motivo === "cozinha_lenta" ? "Hoje a cozinha está levando uns " + n(r.noite) + " min a mais que o normal."
-      : r.motivo === "entrando_mais" ? "Nos últimos 15 min entraram " + r.entrada15 + " e saíram " + r.saida15 + "."
-      : "São " + ped(r.fila) + " na cozinha.";
-    if (r.estado === "sem_leitura") return r.motivo === "fora_do_expediente"
-      ? { titulo: "Fora do horário", apoio: "O termômetro acompanha o jantar, a partir das 18h15.", porque: "" }
-      : { titulo: "Sem leitura agora", apoio: "A lista da cozinha não chegou nos últimos 3 min. Confira no Gestor.", porque: "" };
-    if (r.estado === "observando") return { titulo: "Almoço, só observando", apoio: ped(r.fila) + " na cozinha.", porque: "O acerto no almoço ainda não foi provado, então aqui ele não sugere pausa." };
-    if (r.fora_do_ritmo && r.estado !== "pausar") return { titulo: "A cozinha saiu do ritmo", apoio: r.estourados + " de " + ped(r.fila) + " já passaram de 45 min.", porque: "Um pedido novo pode demorar mais do que os " + n(r.minutos) + " min que eu calculo. Olhe a cozinha antes de reabrir." };
-    switch (r.estado) {
-      case "calmo": return { titulo: "Tudo fluindo", apoio: novo, porque: "" };
-      case "enchendo": return { titulo: r.tendencia === "subindo" ? "A cozinha está enchendo" : r.tendencia === "descendo" ? "A cozinha está esvaziando" : "Cozinha carregada", apoio: novo, porque: r.tendencia === "subindo" ? porque : "" };
-      case "pausar": return { titulo: "Hora de pausar", apoio: novo, porque: porque + " Uma pausa de uns " + r.pausa_sugerida + " min leva a cozinha de " + r.fila + " para 30 pedidos." };
-      case "segurar": return { titulo: "Segure a pausa", apoio: r.voltar_em > 0 ? "Dá para reabrir em uns " + Math.max(1, r.voltar_em) + " min." : "Quase no ponto de reabrir.", porque: ped(r.fila) + " na cozinha, e ninguém entra há " + n(r.sem_entrada) + " min." };
-      case "acima": return { titulo: "Ainda acima do limite", apoio: novo, porque: porque };
-      case "voltar": return { titulo: r.sem_entrada >= 8 ? "Pode reabrir" : "A cozinha voltou ao normal", apoio: novo, porque: "" };
-    }
-    return { titulo: "Sem leitura agora", apoio: "", porque: "" };
-  }
-
   /* o campo: leituras [{t, minutos}] viram relevo. Buraco de leitura fica em branco, nunca emendado. */
   let serie = 0;
   function campo(L, o) {
@@ -51,7 +25,7 @@
       + (o.ponto && ultimo ? '<g class="agora" transform="translate(' + f(Math.max(9, Math.min(w - 9, X(ultimo.t)))) + " " + f(Y(ultimo.minutos)) + ')"><circle class="pulso" r="9"/><circle r="6"/></g>' : "") + "</svg>";
   }
 
-  const API = { falar, campo };
+  const API = { campo };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   if (root) root.TELA = API;
 })(typeof window !== "undefined" ? window : null);
