@@ -10,7 +10,7 @@ import {
 } from "./delivery-rules";
 import type { Delivery, DomainEvent, Trip } from "./types";
 import { DomainError, type ApplyResult } from "./types";
-import type { TripState } from "./enums";
+import { DELIVERY_RESOLVED_STATES, type TripState } from "./enums";
 
 export interface CreateTripInput {
   trip_id: string;
@@ -510,6 +510,53 @@ export function removeDeliveryFromTrip(
     state: { trip: agg.trip, deliveries },
     events: [],
   };
+}
+
+/**
+ * O motoboy (ou a expedição) muda a sequência das paradas que faltam. Parada concluída não se move, e
+ * a parada em que ele já avisou que chegou continua sendo a atual. O fato guarda antes e depois.
+ */
+export function reorderStops(
+  log: InMemoryEventLog,
+  agg: TripAggregate,
+  pending_ids: readonly string[],
+  occurred_at: string,
+  actor_id: string,
+  command_id: string,
+): ApplyResult<TripAggregate> {
+  if (agg.trip.state === "encerrada") {
+    return { ok: false, error: new DomainError("TRIP_TERMINAL", "Trip encerrada") };
+  }
+  const active = [...agg.deliveries.values()].filter((d) => d.active)
+    .sort((a, b) => a.planned_stop_order - b.planned_stop_order);
+  const resolved = active.filter((d) => DELIVERY_RESOLVED_STATES.includes(d.state) && d.state !== "entrega_sem_confirmacao");
+  const pending = active.filter((d) => !resolved.includes(d));
+  if (new Set(pending_ids).size !== pending_ids.length || pending_ids.length !== pending.length ||
+      !pending.every((d) => pending_ids.includes(d.delivery_id))) {
+    return { ok: false, error: new DomainError("PRECONDITION_FAILED", "As paradas desta viagem mudaram. Confira a lista e tente de novo.") };
+  }
+  const here = pending.find((d) => d.state === "chegada_detectada" || d.state === "entrega_sem_confirmacao");
+  if (here && pending_ids[0] !== here.delivery_id) {
+    return { ok: false, error: new DomainError("PRECONDITION_FAILED", "Conclua a parada em que você está antes de trocar a ordem dela.") };
+  }
+  const order = [...resolved.map((d) => d.delivery_id), ...pending_ids];
+  const before = pending.map((d) => d.delivery_id);
+  const deliveries = new Map(agg.deliveries);
+  order.forEach((id, i) => deliveries.set(id, { ...deliveries.get(id)!, planned_stop_order: i + 1 }));
+  const state = { trip: agg.trip, deliveries };
+  if (before.every((id, i) => id === pending_ids[i])) return { ok: true, state, events: [] };
+  const refs = (ids: readonly string[]) => ids.map((id) => agg.deliveries.get(id)!.order_ref);
+  const ev = logEvent(log, {
+    object_type: "trip",
+    object_id: agg.trip.trip_id,
+    event_type: "stop_reordered",
+    occurred_at,
+    origin: "ops_console",
+    actor_id,
+    idempotency_key: `stop_reordered:${agg.trip.trip_id}:${command_id}`,
+    payload: { trip_id: agg.trip.trip_id, before: refs(before), after: refs(pending_ids) },
+  });
+  return { ok: true, state, events: [ev] };
 }
 
 export function addDeliveryToTrip(

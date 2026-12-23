@@ -1,3 +1,4 @@
+import { CONFERIR_S } from "../foundation/dispatch-priority";
 import { isOperationalRef, operationalPurpose } from "./operational-stops";
 /**
  * Facade do piloto: ApplicationService + UnitOfWork injetável + sessão por token.
@@ -104,7 +105,27 @@ export interface PilotFacadeOptions {
    * deles. Sem ela (testes de domínio, demo), o comportamento antigo segue.
    */
   readonly internalRiders?: () => ReadonlySet<string>;
-  readonly appDispatchOrders?: () => {available: boolean; orders: ReadonlyArray<{order_ref: string; label: string}>};
+  readonly appDispatchOrders?: () => {available: boolean; unreadable?: number; orders: ReadonlyArray<AppDispatchOrder>};
+}
+
+/** Pedido próprio lido da Teknisa: hora de abertura e pagamento quando a fonte informa. */
+export interface AppDispatchOrder {
+  order_ref: string; label: string; opened_at?: string; source?: "app" | "celular"; payment?: string | null; quick?: boolean;
+}
+
+/**
+ * A entrega segura o pedido? Retirado da viagem volta para a lista; viagem encerrada SEM ter saído
+ * também devolve. Depois da saída, fica: o sistema não sabe provar que não foi entregue.
+ */
+function holdsOrder(trip: { state: string }, d: { active: boolean; state: string }): boolean {
+  return d.active && !(trip.state === "encerrada" && d.state === "aguardando_saida");
+}
+
+/** Mais tempo esperando primeiro. Sem hora conhecida depois; muito antigo por último, para conferir. */
+function mostLateFirst<T extends AppDispatchOrder>(orders: T[], now = Date.now()): T[] {
+  const rank = (o: T) => !o.opened_at ? 1 : now - Date.parse(o.opened_at) > CONFERIR_S * 1000 ? 2 : 0;
+  return orders.map((o, i) => ({o, i})).sort((a, b) => rank(a.o) - rank(b.o) ||
+    (a.o.opened_at ?? "").localeCompare(b.o.opened_at ?? "") || a.i - b.i).map(x => x.o);
 }
 
 /** Entrega que ainda leva o pedido a um cliente: nao pode ganhar gemea. */
@@ -393,10 +414,10 @@ export class PilotApplicationFacade {
         const stored = new Map([...fila].map(([ref, o]) => [ref, o.channel]));
         const deliveries =
           full.type === "CreateTrip" ? full.deliveries : [full];
-        if (full.type === "CreateTrip" && actor.role === "motoboy_interno" && this.cfg.source_mode === "real") {
+        if (actor.role === "motoboy_interno" && this.cfg.source_mode === "real") {
           const existingTrips = await this.uow.trips.list();
           const appRefs = new Set(this.options.appDispatchOrders?.().orders.map(order => order.order_ref) ?? []);
-          if (existingTrips.some(({deliveries: prior}) => prior.some(d => appRefs.has(d.order_ref) &&
+          if (existingTrips.some(({trip, deliveries: prior}) => prior.some(d => appRefs.has(d.order_ref) && holdsOrder(trip, d) &&
               deliveries.some(x => x.order_ref === d.order_ref)))) {
             return { ok: false, code: "APP_ORDER_ALREADY_ASSIGNED", error: "Este pedido App já entrou em uma viagem." };
           }
@@ -408,7 +429,7 @@ export class PilotApplicationFacade {
           if (deliveries.some(d => !canalProprioValidado(stored.get(d.order_ref)))) {
             return { ok: false, code: "ORDER_NOT_READY", error: "Um pedido saiu da lista. Atualize os pedidos." };
           }
-          const active = existingTrips.some(({trip}) =>
+          const active = full.type === "CreateTrip" && existingTrips.some(({trip}) =>
             String(trip.courier_actor_id) === actor.actor_id && trip.state !== "encerrada");
           if (active) return { ok: false, code: "RIDER_HAS_TRIP", error: "Você já está com uma viagem ativa." };
         }
@@ -555,7 +576,7 @@ export class PilotApplicationFacade {
       if (result.trip) {
         this.tripCache.set(result.trip.trip.trip_id, result.trip);
         const used = new Set(
-          [...result.trip.deliveries.values()].map((d) => d.order_ref),
+          [...result.trip.deliveries.values()].filter((d) => d.active).map((d) => d.order_ref),
         );
         await this.readyOrders.removeByOrderRefs([...used]);
       }
@@ -724,11 +745,11 @@ export class PilotApplicationFacade {
     };
   }
 
-  async riderReadyOrders(): Promise<Array<{order_ref: string; label: string}>> {
+  async riderReadyOrders(): Promise<AppDispatchOrder[]> {
     return (await this.riderQueueView()).orders;
   }
 
-  async riderQueueView(): Promise<{app_source_available: boolean; orders: Array<{order_ref: string; label: string; automatic?: true}>}> {
+  async riderQueueView(): Promise<{app_source_available: boolean; app_unreadable?: number; orders: Array<AppDispatchOrder & {automatic?: true}>}> {
     if (this.activeActor?.role !== "motoboy_interno") return {app_source_available:false, orders:[]};
     const manual = (await this.readyOrders.list())
       .filter(o => o.channel === "proprio" || o.channel === "app")
@@ -738,11 +759,13 @@ export class PilotApplicationFacade {
           "Pedido " + o.order_ref,
       }));
     const automatic = this.options.appDispatchOrders?.();
-    if (!automatic?.orders.length) return {app_source_available:automatic?.available ?? true, orders:manual};
-    const taken = new Set((await this.uow.trips.list()).flatMap(t => t.deliveries.map(d => d.order_ref)));
+    if (!automatic?.orders.length) return {app_source_available:automatic?.available ?? true, app_unreadable:automatic?.unreadable ?? 0, orders:manual};
+    const taken = new Set((await this.uow.trips.list()).flatMap(t => t.deliveries.filter(d => holdsOrder(t.trip, d)).map(d => d.order_ref)));
+    const known = new Map(automatic.orders.map(o => [o.order_ref, o]));
     const manualRefs = new Set(manual.map(o => o.order_ref));
     const eligible = automatic.orders.filter(o => !taken.has(o.order_ref) && !manualRefs.has(o.order_ref));
-    return {app_source_available:automatic.available, orders:[...manual,...eligible.map(o => ({...o, automatic:true as const}))]};
+    const orders = [...manual.map(o => ({...known.get(o.order_ref), ...o})), ...eligible.map(o => ({...o, automatic:true as const}))];
+    return {app_source_available:automatic.available, app_unreadable:automatic.unreadable ?? 0, orders:mostLateFirst(orders)};
   }
 
   async snapshot(): Promise<PilotSnapshot> {

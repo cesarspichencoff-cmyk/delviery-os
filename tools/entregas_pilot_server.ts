@@ -1,6 +1,9 @@
 import { prepareOperationalSelection, isOperationalRef, operationalPurpose, operationalLabel } from "../src/entregas/pilot/operational-stops";
 import { loadAppDispatchOrders, loadDispatchIntake, loadGestorDeliveryBrief, loadNeemoDeliveryBrief } from "../src/entregas/pilot/dispatch-intake";
-import { DispatchRouting, tripRouteSummary } from "../src/entregas/pilot/dispatch-routing";
+import { DispatchRouting, tripRouteSummary, type StopFacts } from "../src/entregas/pilot/dispatch-routing";
+import { PhoneEnrollment } from "../src/entregas/pilot/phone-enrollment";
+import { handlingFor, orderByWait } from "../src/entregas/foundation/dispatch-priority";
+import { DELIVERY_RESOLVED_STATES } from "../src/entregas/foundation/enums";
 import { createCentralMapa } from "../src/entregas/pilot/central-mapa"; /* central-mapa D120 */
 /**
  * Servidor PILOTO CONTROLADO — ENTREGAS
@@ -269,6 +272,7 @@ try {
 // Plataforma configurada = GPS canônico ativo. Nesse modo nunca caímos de
 // volta silenciosamente para a memória do piloto.
 const CANONICAL_GPS_ACTIVE = PLATFORM_URL.length > 0;
+const phones=new PhoneEnrollment();
 const webConsentAuthority=async(actor:{actor_id:string;role:string},device:string)=>{
   if(withdrawals.blocked(cfg.unit_id,actor.actor_id))return "withdrawn" as const;
   if(!CANONICAL_GPS_ACTIVE)return LEGACY_GPS_LAB ? "not_withdrawn" as const : "unknown" as const;
@@ -409,12 +413,87 @@ function riderDispatchCommandBlocked(type: unknown, actor: ActorContext): boolea
     (type === "ConfirmTripDeparture" && actor.role !== "motoboy_interno"));
 }
 
+/** Espera e tempo na porta de cada pedido, só do que a fonte informou. */
+function stopFacts(refs: readonly string[], queue: ReadonlyArray<{ order_ref: string; opened_at?: string }>,
+  neemo: ReadonlyMap<string, { payment?: string | null; pagamento_online?: boolean | null }>): StopFacts {
+  const opened = new Map(queue.map(o => [o.order_ref, o.opened_at]));
+  return new Map(refs.map(ref => {
+    const at = Date.parse(opened.get(ref) ?? "");
+    return [ref, { handling_seconds: handlingFor(neemo.get(ref)),
+      ...(Number.isFinite(at) ? { waited_seconds: Math.max(0, Math.round((Date.now() - at) / 1000)) } : {}) }] as const;
+  }));
+}
+
+/** Endereço fora do mapa não pode deixar o atrasado para trás: sem trajeto, vale o tempo de espera. */
+function suggestedByWait(hasRoute: boolean, stops: Array<{ order_ref: string; ui: string }>, facts: StopFacts) {
+  if (hasRoute || !stops.some(s => facts.get(s.order_ref)?.waited_seconds !== undefined)) return {};
+  return { order_by_wait: orderByWait(stops.map(s => ({ ...s, ...facts.get(s.order_ref) }))).map(s => s.ui) };
+}
+
+/**
+ * O motoboy muda a própria viagem. Recebe a lista INTEIRA das paradas que faltam, na ordem desejada; o
+ * servidor calcula o que sai, o que entra e a ordem. Repetir o mesmo pedido leva ao mesmo resultado, então
+ * resposta perdida não duplica nada. Incluir pedido, só antes da saída (regra add_after_start).
+ */
+async function editRiderTrip(actor: ActorContext, body: { trip_id?: unknown; order_refs: string[]; base_refs?: unknown; request_id?: unknown }):
+  Promise<{ status: number; body: Record<string, unknown> }> {
+  const no = (status: number, error: string) => ({ status, body: { ok: false, error } });
+  const { request_id: request, order_refs: wanted, base_refs: base } = body;
+  if (typeof request !== "string" || !/^ct-[A-Za-z0-9-]{32,36}$/.test(request) || !Array.isArray(base)) return no(400, "Abra a edição da viagem novamente.");
+  const read = async () => (await facade.snapshot()).trips.find(t => t.trip_id === body.trip_id && t.courier_actor_id === actor.actor_id);
+  let trip = await read();
+  if (!trip || !["preparando_saida", "em_rota"].includes(trip.state)) return no(409, "Esta viagem não pode mais ser alterada.");
+  const tripId = trip.trip_id;
+  const isOpen = (d: { active: boolean; state: string }) => d.active && (d.state === "entrega_sem_confirmacao" || !(DELIVERY_RESOLVED_STATES as string[]).includes(d.state));
+  const left = () => trip!.deliveries.filter(isOpen);
+  const now = left().map(d => d.order_ref);
+  // Vale a viagem que ele estava vendo; ou a que já ficou como ele pediu / no meio do caminho (reenvio).
+  const expected = new Set([...base, ...wanted]);
+  if (now.some(ref => !expected.has(ref)) || base.some(ref => typeof ref !== "string" || (!now.includes(ref) && wanted.includes(ref)))) {
+    return no(409, "As paradas desta viagem mudaram. Confira a lista e tente de novo.");
+  }
+  const removed = left().filter(d => !wanted.includes(d.order_ref)), added = wanted.filter(ref => !now.includes(ref));
+  const here = left().find(d => ["chegada_detectada", "entrega_sem_confirmacao"].includes(d.state));
+  if (here && wanted[0] !== here.order_ref) return no(409, "Conclua a parada em que você está antes de mudar a ordem dela.");
+  if (added.length) {
+    if (trip.state !== "preparando_saida") return no(409, "Depois da saída não dá para incluir pedido. Ele entra na próxima viagem.");
+    const ready = new Set((await facade.riderReadyOrders()).map(o => o.order_ref));
+    if (added.some(ref => !ready.has(ref))) return no(409, "Um pedido saiu da lista. Atualize os pedidos.");
+  }
+  if (trip.deliveries.filter(d => d.active).length - removed.length + added.length > cfg.max_stops) return no(409, `No máximo ${cfg.max_stops} paradas por viagem.`);
+  const id = (...parts: string[]) => createHash("sha256").update(JSON.stringify([tripId, request, ...parts])).digest("hex").slice(0, 32);
+  const run = async (kind: string, ref: string, command: Record<string, unknown>) => {
+    const r = await facade.executeAs(actor, { ...command, command_id: `edit-${kind}-${id(kind, ref)}`, trip_id: tripId, occurred_at: new Date().toISOString() });
+    return r.ok || r.code === "DUPLICATE_COMMAND" ? null : r.error ?? "Não foi possível alterar a viagem.";
+  };
+  for (const d of removed) {
+    const failed = await run("rm", d.order_ref, { type: "RemoveDeliveryFromTrip", delivery_id: d.delivery_id, reason: "Retirado da viagem pelo próprio motoboy" });
+    if (failed) return no(409, failed);
+  }
+  for (const [i, ref] of added.entries()) {
+    const failed = await run("add", ref, { type: "AddDeliveryToTrip", delivery_id: "DL-" + id("delivery", ref), order_ref: ref, planned_stop_order: trip.deliveries.length + i + 1 });
+    if (failed) return no(409, failed);
+  }
+  trip = await read();
+  if (!trip) return no(409, "Esta viagem não pode mais ser alterada.");
+  const byRef = new Map(left().map(d => [d.order_ref, d.delivery_id]));
+  const failed = await run("order", wanted.join("|"), { type: "ReorderStops", delivery_ids: wanted.map(ref => byRef.get(ref) ?? "") });
+  if (failed) return no(409, failed);
+  if (added.length || removed.length) {
+    try { dispatchRouting.syncDestinations(tripId, trip.deliveries.filter(d => d.active).map(d => d.order_ref), loadNeemoDeliveryBrief(wanted)); }
+    catch { log.warn("command_failed", "Ficha temporária da entrega indisponível."); }
+  }
+  return { status: 200, body: { ok: true, trip_id: tripId } };
+}
+
 /** Snapshot da requisição: quem expede recebe a lista de motoboys da casa. */
 let centralMapa: ReturnType<typeof createCentralMapa> | null = null; /* central-mapa D120 */
 async function snapshotFor(actor: ActorContext | null): Promise<Record<string, unknown>> {
   const snap = { ...await facade.snapshot(), rider_self_dispatch: riderSelfDispatch() };
   if (!actor || actor.role === "motoboy_interno") return snap;
-  return { ...snap, internal_riders: internalRiderRoster() };
+  const names = new Map(internalRiderRoster().map(r => [r.rider_id, r.label]));
+  return { ...snap, internal_riders: internalRiderRoster(),
+    ...(["gerente", "lider_delivery"].includes(actor.role) ? { phones_waiting: phones.list().map(p => ({ ...p, label: names.get(p.rider_id) ?? "Motoboy" })) } : {}) };
 }
 
 /** O termo so e apresentavel depois que o responsavel preenche os campos. */
@@ -1006,6 +1085,11 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       const device=(url.searchParams.get("device_id")||"").trim();
       if(actor.role==="motoboy_interno"&&device){
         const authority=await webConsentAuthority(actor,device);
+        if(authority==="device_not_authorized"){
+          phones.note(actor.actor_id,device,url.searchParams.get("device_proof"));
+          return reply(503,{ok:false,code:"device_not_authorized",human:"Este celular ainda não foi autorizado. Peça à gerência para liberar; depois disso o GPS liga sozinho na saída.",capture:false});
+        }
+        if(authority==="not_withdrawn")phones.authorized(actor.actor_id,device);
         if(authority==="withdrawn")return reply(409,{ok:false,code:"withdrawn_requires_new_authorization",human:"A autorização de localização foi retirada.",capture:false});
         if(authority!=="not_withdrawn")return reply(503,{ok:false,code:"location_authority_unknown",human:"Não foi possível confirmar a autorização deste aparelho.",capture:false});
       }
@@ -1312,6 +1396,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
             listTripEvents: (id) => facade.listTripEvents(id) as never,
             routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
             destinationsFor: (id) => dispatchRouting.destinationsFor(id),
+            phoneWaiting: (riderId) => phones.waiting(riderId),
             openMap: () => (dispatchRouting as unknown as { openMap(): unknown }).openMap(),
             canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
             freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
@@ -1489,6 +1574,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
             listTripEvents: (id) => facade.listTripEvents(id) as never,
             routeSummary: (ev, refs) => tripRouteSummary(ev as never, refs) as never,
             destinationsFor: (id) => dispatchRouting.destinationsFor(id),
+            phoneWaiting: (riderId) => phones.waiting(riderId),
             openMap: () => (dispatchRouting as unknown as { openMap(): unknown }).openMap(),
             canSeeRoute: (role) => authorizeRouteAccess(role as never).allowed,
             freshnessOf: (last, n, now) => freshnessOf(last as never, n, now) as never,
@@ -1513,30 +1599,52 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       if (actor.role !== "motoboy_interno") return reply(403, { ok: false });
       if (req.method === "GET") return reply(200, { ok: true, ...(await facade.riderQueueView()) });
 
-      let body: { order_refs?: unknown; request_id?: unknown; action?: unknown; manual_stops?: unknown };
+      let body: { order_refs?: unknown; request_id?: unknown; action?: unknown; manual_stops?: unknown; trip_id?: unknown; base_refs?: unknown };
       try { body = JSON.parse(await readBody(req)); }
       catch { return reply(400, { ok: false, error: "Confira os pedidos selecionados." }); }
       const rawRefs = body?.order_refs;
       if (!Array.isArray(rawRefs) || rawRefs.length < 1 || rawRefs.length > cfg.max_stops ||
           rawRefs.some(ref => typeof ref !== "string" || !/^[A-Za-z0-9:_|.-]{1,128}$/.test(ref)) ||
-          new Set(rawRefs).size !== rawRefs.length || !["suggest", "prepare"].includes(String(body.action))) {
+          new Set(rawRefs).size !== rawRefs.length || !["suggest", "prepare", "edit"].includes(String(body.action))) {
         return reply(400, { ok: false, error: "Selecione os pedidos que vão sair nesta viagem." });
+      }
+      if (body.action === "edit") {
+        const edited = await editRiderTrip(actor, body as never);
+        return reply(edited.status, edited.body);
+      }
+      if (body.action === "suggest" && body.trip_id !== undefined) {
+        const trip = (await facade.snapshot()).trips.find(t => t.trip_id === body.trip_id && t.courier_actor_id === actor.actor_id);
+        if (trip?.state !== "preparando_saida") return reply(409, { ok: false, error: "A sugestão vale antes da saída." });
+        const queue = await facade.riderReadyOrders(), wanted = rawRefs as string[];
+        const allowed = [...trip.deliveries.filter(d => d.active).map(d => d.order_ref), ...queue.map(o => o.order_ref)];
+        if (wanted.some(ref => !allowed.includes(ref))) return reply(409, { ok: false, error: "As paradas mudaram. Confira a lista." });
+        const saved = new Map(dispatchRouting.destinationsFor(trip.trip_id).map(d => [d.order_ref, d.destination]));
+        const neemo = loadNeemoDeliveryBrief(wanted);
+        const facts = stopFacts(wanted, [...queue, ...(appDispatchSince !== null ? loadAppDispatchOrders(appDispatchSince).orders : [])], neemo);
+        const stops = wanted.map(order_ref => ({ order_ref, destination: saved.get(order_ref) ?? neemo.get(order_ref)?.route }));
+        const preview = stops.every(stop => stop.destination)
+          ? dispatchRouting.preview({ stops }, actor.actor_id, allowed, cfg.max_stops, new Date(), neemo, false, facts) : null;
+        return reply(200, { ok: true, route: preview?.ok ? preview.route : null,
+          ...suggestedByWait(preview?.ok === true, wanted.map(ref => ({ order_ref: ref, ui: ref })), facts) });
       }
       let selection:ReturnType<typeof prepareOperationalSelection>;
       try { selection=prepareOperationalSelection({actor,unit:cfg.unit_id,requestId:body.request_id,refs:rawRefs as string[],manual:body.manual_stops,maxStops:cfg.max_stops}); }
       catch (e) {return reply(400,{ok:false,error:e instanceof Error?e.message:"Confira as paradas."});}
       const refs=selection.refs;
       const manualByRef=new Map(selection.stops.map(s=>[s.order_ref,s]));
-      const ready = (await facade.riderReadyOrders()).map(o => o.order_ref);
+      const queue = await facade.riderReadyOrders();
+      const ready = queue.map(o => o.order_ref);
       const canUseQueue = selection.commercialRefs.every(ref => ready.includes(ref));
       if (body.action === "suggest" && !canUseQueue) {
         return reply(409, { ok: false, error: "Um pedido saiu da fila. Confira os pedidos prontos." });
       }
       const neemo = canUseQueue ? loadNeemoDeliveryBrief(selection.commercialRefs) : new Map();
+      const facts = stopFacts(refs, queue, neemo);
       const stops = refs.map(order_ref => ({order_ref, destination: manualByRef.get(order_ref)?.destination ?? neemo.get(order_ref)?.route}));
       const preview = stops.every(stop => stop.destination) ?
-        dispatchRouting.preview({stops}, actor.actor_id, [...ready,...manualByRef.keys()], cfg.max_stops, new Date(), neemo, body.action === "prepare") : null;
-      if (body.action === "suggest") return reply(200, { ok: true, route: preview?.ok ? {...preview.route,stops:preview.route.stops.map(s=>({...s,order_ref:selection.uiByRef.get(s.order_ref)??s.order_ref}))} : null });
+        dispatchRouting.preview({stops}, actor.actor_id, [...ready,...manualByRef.keys()], cfg.max_stops, new Date(), neemo, body.action === "prepare", facts) : null;
+      if (body.action === "suggest") return reply(200, { ok: true, route: preview?.ok ? {...preview.route,stops:preview.route.stops.map(s=>({...s,order_ref:selection.uiByRef.get(s.order_ref)??s.order_ref}))} : null,
+        ...suggestedByWait(preview?.ok === true, refs.map(ref=>({order_ref:ref,ui:selection.uiByRef.get(ref)??ref})), facts) });
 
       const requestId = body.request_id;
       if (typeof requestId !== "string" || !/^ct-[A-Za-z0-9-]{32,36}$/.test(requestId)) {

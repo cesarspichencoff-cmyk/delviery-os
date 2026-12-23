@@ -8,6 +8,7 @@ export type Command =
   | CreateTripCmd
   | AddDeliveryToTripCmd
   | RemoveDeliveryFromTripCmd
+  | ReorderStopsCmd
   | AssignInternalRiderCmd
   | ConfirmTripDepartureCmd
   | RecordArrivalDetectedCmd
@@ -57,6 +58,13 @@ export interface RemoveDeliveryFromTripCmd extends CmdBase {
   trip_id: string;
   delivery_id: string;
   reason: string;
+}
+
+/** Nova sequência das paradas que FALTAM (todas elas, na ordem desejada). */
+export interface ReorderStopsCmd extends CmdBase {
+  type: "ReorderStops";
+  trip_id: string;
+  delivery_ids: string[];
 }
 
 export interface AssignInternalRiderCmd extends CmdBase {

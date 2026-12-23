@@ -57,6 +57,8 @@ const cap = {
   ready: false,
   initializing: false,
   initError: null,
+  retryAt: 0,
+  retryTimer: null,
   me: null,
   deviceId: null,
   deviceProof: null,
@@ -480,6 +482,7 @@ let selfMessage = "";
 let selfRequest = null;
 let selfChecked = 0;
 let selfAppReady = true;
+let selfUnreadable = 0;
 let selfMarkup = "";
 let lastQueueRead = null;
 
@@ -497,6 +500,7 @@ async function refreshReadyOrders(force = false) {
   try {
     const data = await api(SELF_DISPATCH, {cache: "no-store", signal: AbortSignal.timeout(5000)});
     selfAppReady = data.app_source_available !== false;
+    selfUnreadable = Number(data.app_unreadable) || 0;
     availableOrders = queueAfterRefresh(availableOrders, data.orders, selfAppReady);
     if (!selfRequest) chosenOrders = chosenOrders.filter(ref => allRiderOrders().some(o => o.order_ref === ref));
     selfReady = true;
@@ -527,7 +531,10 @@ async function actSelfDispatch(action) {
     if (action === "suggest") {
       if (data.route) {
         chosenOrders = data.route.stops.map(stop => stop.order_ref);
-        selfMessage = `Sugestão aplicada. Cerca de ${Math.ceil(data.route.total_seconds / 60)} min com a volta. Você pode mudar a ordem.`;
+        selfMessage = `Sugestão aplicada. Mais atrasados primeiro; cerca de ${Math.ceil(data.route.total_seconds / 60)} min com a volta. Você pode mudar a ordem.`;
+      } else if (data.order_by_wait) {
+        chosenOrders = data.order_by_wait;
+        selfMessage = "Coloquei os mais antigos primeiro. Falta endereço no mapa, então não calculei o caminho. Você pode mudar a ordem.";
       } else selfMessage = "Sem estimativa para esses endereços. Você pode escolher a ordem e montar a viagem.";
     } else {
       await refresh();
@@ -574,6 +581,32 @@ function renderManualForm(panel, locked, limit) {
   form.querySelector("button").disabled=locked||chosenOrders.length>=Math.min(limit,5);
   try{if(!cartaoSalvos)cartaoSalvos=cartaoEnderecosSalvos();if(cartaoSalvos.parentNode!==panel)panel.append(cartaoSalvos);}catch{}
 }
+/** Tempo desde a ABERTURA da comanda. A fonte não informa o prazo prometido, então não se chama atraso. */
+const OLD_ORDER_MIN = 180;
+const waitedMinutes = (order) => {
+  const at = Date.parse(order?.opened_at || "");
+  return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 60000)) : null;
+};
+const minutesText = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`;
+function orderDetail(order) {
+  const waited = waitedMinutes(order);
+  const parts = [];
+  if (waited !== null) parts.push(`aberto às ${itaimClock.format(Date.parse(order.opened_at))}, há ${minutesText(waited)}`);
+  if (order.quick) parts.push("pago on-line, só deixar");
+  else if (order.payment === "levar_maquina") parts.push("levar a máquina");
+  else if (order.payment === "dinheiro") parts.push("dinheiro");
+  else if (order.payment === "pix") parts.push("Pix, conferir");
+  if (order.stale) parts.push("aguardando nova leitura");
+  return parts.join(" · ");
+}
+const orderRow = (order, inner) => {
+  const waited = waitedMinutes(order), detail = orderDetail(order);
+  return `<label class="pick-row"${waited !== null && waited >= 60 && waited <= OLD_ORDER_MIN ? ' data-late="true"' : ""}>${inner}<span><span class="pick-name">${escapeHtml(order.label)}</span>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span></label>`;
+};
+/** Os abertos há muito tempo podem ter saído por fora do app: ficam por último, com o aviso. */
+const isOldOrder = (order) => (waitedMinutes(order) ?? 0) > OLD_ORDER_MIN;
+const OLD_ORDERS_TITLE = '<p class="label-meta pick-old">Abertos há mais de 3 horas · confira se já não saíram</p>';
+
 function renderSelfDispatch() {
   const panel = $("stopCard");
   panel.hidden = false;
@@ -590,9 +623,11 @@ function renderSelfDispatch() {
   const markup = `<p class="label-meta">Pedidos para entrega</p>
     ${queue.map((o, i) => {
       const position = chosenOrders.indexOf(o.order_ref);
-      return `<label class="meta"><input type="checkbox" data-pick="${i}" ${position >= 0 ? "checked" : ""}
-        ${locked || (position < 0 && (chosenOrders.length >= limit || o.stale)) ? "disabled" : ""} /> ${escapeHtml(o.label)}</label><br>`;
+      return (isOldOrder(o) && !queue.slice(0, i).some(isOldOrder) ? OLD_ORDERS_TITLE : "") + orderRow(o,
+        `<input type="checkbox" data-pick="${i}" ${position >= 0 ? "checked" : ""}
+        ${locked || (position < 0 && (chosenOrders.length >= limit || o.stale)) ? "disabled" : ""} />`);
     }).join("")}
+    ${selfUnreadable ? `<p class="meta">${selfUnreadable} pedido(s) não puderam ser lidos no sistema e podem faltar aqui. Confira com o caixa.</p>` : ""}
     ${selfReady && selfAppReady && !queue.length ? "<p>Aguardando pedidos para entrega.</p>" : ""}
     ${chosenOrders.length ? `<p class="label-meta">Ordem das paradas</p><ol>${chosenOrders.map((ref, i) => {
       const label = queue.find(o => o.order_ref === ref)?.label ?? ref;
@@ -708,12 +743,120 @@ function renderOwnRouteMap(t){
   caption.textContent=(m.planned_path?.length?"Trajeto planejado.":"Trajeto não calculado para todos os endereços.")+(m.unresolved?" "+m.unresolved+" parada(s) sem ponto no mapa.":"")+" A localização ao vivo não é mostrada nesta tela.";
   panel.append(caption);const source=document.createElement("small");source.className="meta";source.textContent="Ruas: OpenStreetMap (ODbL) · base local"+(m.map_date?" · "+m.map_date:"");panel.append(source);
 }
+/* ---------------- Editar a viagem já montada ----------------
+ * O rascunho vive só na tela; o servidor recebe a lista inteira do que falta e registra a mudança.
+ * Precisa de rede de propósito: ordem guardada no aparelho poderia valer depois de outra pessoa mexer. */
+const DONE_STOP = ["entregue_confirmado", "cliente_nao_encontrado", "cancelada", "retorno_solicitado", "cancelado", "removido_da_viagem"];
+const openStops = (t) => t.deliveries.filter((d) => d.active && !DONE_STOP.includes(d.state))
+  .slice().sort((a, b) => (a.planned_stop_order ?? 99) - (b.planned_stop_order ?? 99));
+let tripEdit = null;
+const editLabel = (ref) => {
+  const brief = briefByOrder.get(ref);
+  return brief?.label || brief?.destino || allRiderOrders().find((o) => o.order_ref === ref)?.label ||
+    (operationalRef(ref) ? "Serviço operacional" : `${/^teknisa:/.test(ref) ? "Comanda " + ref.split("|").pop().replace(/^0+(?=.)/, "").slice(-6) : "Pedido"} · sem endereço no sistema`);
+};
+
+async function saveTripEdit(t) {
+  if (!tripEdit || tripEdit.busy) return;
+  const removed = tripEdit.base.filter((ref) => !tripEdit.refs.includes(ref));
+  if (removed.length && !confirm(`Tirar ${removed.length} pedido(s) desta viagem?`)) return;
+  // O mesmo rascunho reenviado usa o mesmo identificador: resposta perdida não repete a mudança.
+  tripEdit.request ??= newCommandId("ct");
+  tripEdit.busy = true; tripEdit.message = "Salvando…"; render();
+  try {
+    await api(SELF_DISPATCH, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(12000),
+      body: JSON.stringify({ action: "edit", trip_id: t.trip_id, order_refs: tripEdit.refs, base_refs: tripEdit.base, request_id: tripEdit.request }) });
+    tripEdit = null;
+    briefKey = "";
+  } catch (error) {
+    const lost = error.transport || !error.status || error.status >= 500;
+    tripEdit.busy = false;
+    tripEdit.message = lost ? "Sem resposta. Toque em Salvar de novo quando a conexão voltar." : error.message;
+    if (!lost) tripEdit.request = null;
+  }
+  await refresh().catch(() => render());
+  void refreshReadyOrders(true);
+}
+
+async function suggestTripEdit(t) {
+  if (!tripEdit || tripEdit.busy) return;
+  const draft = tripEdit;
+  draft.busy = true; render();
+  try {
+    const data = await api(SELF_DISPATCH, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ action: "suggest", trip_id: t.trip_id, order_refs: draft.refs }) });
+    const refs = data.route?.stops.map((s) => s.order_ref) ?? data.order_by_wait;
+    if (refs) { draft.refs = refs; draft.request = null; }
+    draft.message = data.route ? "Mais atrasados primeiro, com o melhor caminho. Confira e salve."
+      : refs ? "Mais antigos primeiro. Falta endereço no mapa, então não calculei o caminho." : "Sem dados para sugerir. Escolha a ordem.";
+  } catch (error) { draft.message = error.message || "Não foi possível sugerir agora."; }
+  draft.busy = false;
+  render();
+}
+
+function renderTripEdit(t) {
+  let panel = $("tripEdit");
+  if (!panel) { panel = document.createElement("section"); panel.id = "tripEdit"; panel.className = "card stop-card"; $("riderOverview").insertAdjacentElement("afterend", panel); }
+  const can = snap.rider_self_dispatch === true && t && ["preparando_saida", "em_rota"].includes(t.state) && openStops(t).length > 0;
+  if (!can || (tripEdit && tripEdit.trip !== t.trip_id)) tripEdit = null;
+  panel.hidden = !can;
+  if (!can) { panel.replaceChildren(); panel.dataset.markup = ""; return; }
+  const preparing = t.state === "preparando_saida";
+  let markup;
+  if (!tripEdit) markup = '<button type="button" class="ghost" data-edit="open">Alterar a rota</button>';
+  else {
+    const e = tripEdit, open = openStops(t);
+    const here = open.find((d) => ["chegada_detectada", "entrega_sem_confirmacao"].includes(d.state))?.order_ref;
+    const queue = preparing && selfReady ? availableOrders.filter((o) => !o.stale && !e.refs.includes(o.order_ref)) : [];
+    const full = t.deliveries.filter((d) => d.active).length - open.length + e.refs.length >= snap.policy.max_stops;
+    const off = (x) => (e.busy || x ? "disabled" : "");
+    markup = `<strong>Alterar a rota</strong><ol class="edit-stops">${e.refs.map((ref, i) => {
+      const label = escapeHtml(editLabel(ref)), fixed = ref === here;
+      return `<li><span>${label}${fixed ? "<small>Você está nesta parada</small>" : ""}</span><span class="edit-actions">
+        <button type="button" class="ghost" data-edit="up" data-i="${i}" aria-label="Subir ${label}" ${off(i === 0 || fixed || (i === 1 && here))}>↑</button>
+        <button type="button" class="ghost" data-edit="down" data-i="${i}" aria-label="Descer ${label}" ${off(i === e.refs.length - 1 || fixed)}>↓</button>
+        <button type="button" class="ghost" data-edit="remove" data-i="${i}" aria-label="Tirar ${label}" ${off(fixed || e.refs.length === 1)}>Tirar</button></span></li>`;
+    }).join("")}</ol>
+      ${queue.length ? `<p class="label-meta">Incluir nesta viagem</p>${queue.map((o) => orderRow(o,
+        `<input type="checkbox" data-edit="add" data-ref="${escapeHtml(o.order_ref)}" ${off(full)} />`)).join("")}` : ""}
+      ${preparing ? "" : '<p class="meta">Depois da saída dá para trocar a ordem ou tirar uma parada. Pedido novo entra na próxima viagem.</p>'}
+      <p class="meta" role="status">${escapeHtml(e.message || "")}</p>
+      ${preparing && e.refs.length > 1 ? `<button type="button" class="ghost" data-edit="suggest" ${off(false)}>Sugerir melhor ordem</button>` : ""}
+      <button type="button" class="ghost" data-edit="cancel" ${off(false)}>Cancelar</button>
+      <button type="button" class="ghost edit-save" data-edit="save" ${off(e.refs.join("|") === e.base.join("|"))}>Salvar rota</button>`;
+  }
+  if (panel.dataset.markup !== markup) { panel.innerHTML = markup; panel.dataset.markup = markup; }
+  panel.onclick = (event) => {
+    const button = event.target.closest("[data-edit]"), what = button?.dataset.edit;
+    if (!what || button.disabled) return;
+    if (what === "open") {
+      if (pendingIntents(t)) { renderError($("errorBox"), "Há uma ação guardada no aparelho. Espere ela ser enviada antes de alterar a rota."); return; }
+      const refs = openStops(t).map((d) => d.order_ref);
+      tripEdit = { trip: t.trip_id, base: refs, refs: refs.slice(), request: null, busy: false, message: "" };
+      void refreshReadyOrders(true);
+    } else if (what === "cancel") tripEdit = null;
+    else if (what === "save") return void saveTripEdit(t);
+    else if (what === "suggest") return void suggestTripEdit(t);
+    else {
+      const i = Number(button.dataset.i), refs = tripEdit.refs;
+      if (what === "up") [refs[i - 1], refs[i]] = [refs[i], refs[i - 1]];
+      if (what === "down") [refs[i + 1], refs[i]] = [refs[i], refs[i + 1]];
+      if (what === "remove") refs.splice(i, 1);
+      if (what === "add") refs.push(button.dataset.ref);
+      tripEdit.request = null; tripEdit.message = "";
+    }
+    render();
+  };
+}
+/** Chegada ou entrega ainda na fila do aparelho: a ordem do servidor está atrás do que ele já fez. */
+const pendingIntents = (t) => (withDeviceIntents(t)?.deliveries ?? []).some((d) => d._pending);
+
 function riderOverview(t) {
   let panel=$("riderOverview");
   if(!panel){panel=document.createElement("section");panel.id="riderOverview";panel.className="card stop-card";$("stopCard").insertAdjacentElement("afterend",panel);}
   if(!t){panel.hidden=true;return;}
   const stops=t.deliveries.filter(d=>d.active).slice().sort((a,b)=>(a.planned_stop_order??99)-(b.planned_stop_order??99));
-  const terminal=["entregue_confirmado","cliente_nao_encontrado","cancelado","removido_da_viagem"];
+  const terminal=DONE_STOP;
   const rows=stops.map(d=>({ref:d.order_ref,n:d.planned_stop_order,state:d.state,address:plannedTrip===t.trip_id?briefByOrder.get(d.order_ref)?.destino??null:null,label:plannedTrip===t.trip_id?briefByOrder.get(d.order_ref)?.label??null:null}));
   const fresh=selfReady&&selfAppReady&&lastQueueRead&&Date.now()-lastQueueRead<45000;
   const queue=fresh?availableOrders.filter(o=>!o.stale&&!stops.some(d=>d.order_ref===o.order_ref)):[];
@@ -721,7 +864,7 @@ function riderOverview(t) {
   panel.hidden=false;if(panel.dataset.signature===signature)return;panel.dataset.signature=signature;panel.replaceChildren();
   const heading=document.createElement("strong");heading.textContent="Minha viagem · "+rows.filter(r=>terminal.includes(r.state)).length+"/"+rows.length+" concluídas";panel.append(heading);
   const list=document.createElement("ol");list.style.paddingLeft="1.4rem";
-  for(const r of rows){const li=document.createElement("li");li.style.margin=".6rem 0";const name=document.createElement("span");name.textContent=r.label||r.address||(r.ref.startsWith("OPS-")?"Serviço operacional":"Pedido "+r.ref);li.append(name);const state=document.createElement("small");state.className="meta";state.style.display="block";state.textContent=terminal.includes(r.state)?(r.state==="entregue_confirmado"?"Concluída":r.state.replace(/_/g," ")):"Pendente";li.append(state);if(r.address&&!terminal.includes(r.state)){const link=document.createElement("a");link.className="ghost";link.href=deliveryMapUrl(r.address);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir rota";li.append(link);}list.append(li);}
+  for(const r of rows){const li=document.createElement("li");li.style.margin=".6rem 0";const name=document.createElement("span");name.textContent=editLabel(r.ref);li.append(name);const state=document.createElement("small");state.className="meta";state.style.display="block";state.textContent=terminal.includes(r.state)?(r.state==="entregue_confirmado"?"Concluída":r.state.replace(/_/g," ")):"Pendente";li.append(state);if(r.address&&!terminal.includes(r.state)){const link=document.createElement("a");link.className="ghost";link.href=deliveryMapUrl(r.address);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir rota";li.append(link);}list.append(li);}
   panel.append(list);
   const next=document.createElement("p");next.className="meta";next.textContent=!fresh?"Próximos pedidos: aguardando leitura.":queue.length?queue.length+" pedido(s) disponível(is) para a próxima viagem.":"Nenhum novo pedido disponível para a próxima viagem.";
   panel.append(next);if(fresh&&queue.length){const hint=document.createElement("p");hint.className="meta";hint.textContent="Finalize esta viagem para montar a próxima.";panel.append(hint);}
@@ -766,6 +909,7 @@ function render() {
   const phase = stopPhase(t, s);
   renderOwnRouteMap(t);
   riderOverview(t);
+  renderTripEdit(serverTrip);
   const estimate = $("riderRouteEstimate");
   if (estimate) {
     const plan = plannedTrip === serverTrip?.trip_id ? routeEstimate : null;
@@ -855,10 +999,10 @@ function render() {
     $("stopTitle").textContent = "Confirme a saída da casa";
     $("stopSub").textContent = `${total} parada(s) nesta viagem.`;
     $("stopCard").hidden = false;
-    $("stopCard").innerHTML = t.deliveries
+    $("stopCard").innerHTML = openStops(t)
       .map(
-        (d) =>
-          `<div class="meta">${escapeHtml(d.planned_stop_order)}. ${escapeHtml(stopLabel(d.order_ref))} ${chip(d.state)}</div>`,
+        (d, i) =>
+          `<div class="meta">${i + 1}. ${escapeHtml(editLabel(d.order_ref))} ${chip(d.state)}</div>`,
       )
       .join("");
     $("nextLine").textContent = "";
@@ -872,8 +1016,8 @@ function render() {
     // NÃO mostrar Cliente não encontrado.
     $("stageRail").innerHTML = `<span class="stage on">A caminho</span><span class="stage">No local</span><span class="stage">Entregar</span>`;
     $("stopMeta").textContent = `Parada ${order} de ${total}${t._pendingDeparture ? " · saída guardada no aparelho" : ""}`;
-    $("stopTitle").textContent = operationalRef(s.order_ref)?stopLabel(s.order_ref):addressHint(s.order_ref);
-    $("stopSub").textContent = operationalRef(s.order_ref)?stopLabel(s.order_ref):`Pedido ${s.order_ref}`;
+    $("stopTitle").textContent = editLabel(s.order_ref);
+    $("stopSub").textContent = orderBrief?.cliente ? `Cliente ${orderBrief.cliente}` : "";
     $("stopCard").hidden = false;
     $("stopCard").className = "card stop-card";
     $("stopCard").innerHTML = `<div style="font-weight:600">${operationalRef(s.order_ref)?escapeHtml(stopLabel(s.order_ref)):"Pedido "+escapeHtml(s.order_ref)}</div>
@@ -882,7 +1026,7 @@ function render() {
       (d) => d.active && d.planned_stop_order === order + 1,
     );
     $("nextLine").textContent = next
-      ? (operationalRef(next.order_ref) ? `Próxima: ${stopLabel(next.order_ref)}` : `Próxima: ${addressHint(next.order_ref)} · ${next.order_ref}`)
+      ? `Próxima: ${editLabel(next.order_ref)}`
       : "Última parada desta viagem";
 
     primary.hidden = !orderBrief?.destino;
@@ -1135,7 +1279,8 @@ function syncCapture(t) {
     return;
   }
   if (!cap.ready) {
-    if (!cap.initializing) void initCapture();
+    // Falha espera antes de tentar de novo. Sem a pausa, cada desenho da tela pedia o termo outra vez.
+    if (!cap.initializing && Date.now() >= cap.retryAt) void initCapture();
     return;
   }
   const d = captureDecision({
@@ -1265,6 +1410,7 @@ function renderDeviceIdentity() {
   box.hidden = false;
 }
 
+const CAPTURE_RETRY_MS = 60_000;
 async function initCapture() {
   cap.initializing = true;
   try {
@@ -1296,7 +1442,7 @@ async function initCapture() {
       const flagOn = cap.policies.flags && cap.policies.flags.gps_capture_enabled === true;
       const publishable = cap.policies.term && cap.policies.term.publishable === true;
       if (flagOn && publishable && cap.deviceId) {
-        const tr = await api(`/api/term?device_id=${encodeURIComponent(cap.deviceId)}`);
+        const tr = await api(`/api/term?device_id=${encodeURIComponent(cap.deviceId)}${cap.deviceProof ? `&device_proof=${cap.deviceProof}` : ""}`);
         if (tr.acknowledgement) adoptAck(tr.acknowledgement);
         else if (tr.term) showConsent(tr.term);
       }
@@ -1305,6 +1451,10 @@ async function initCapture() {
     cap.ready = true;
   } catch (e) {
     cap.initError = e && e.message ? e.message : "Não foi possível preparar a localização.";
+    // Tenta sozinho de minuto em minuto: autorizado o celular, o GPS liga sem ninguém reabrir o app.
+    cap.retryAt = Date.now() + CAPTURE_RETRY_MS;
+    clearTimeout(cap.retryTimer);
+    cap.retryTimer = setTimeout(() => { if (!cap.ready && !cap.initializing) void initCapture(); }, CAPTURE_RETRY_MS + 50);
     $("locLine").textContent = cap.initError;
   } finally {
     cap.initializing = false;

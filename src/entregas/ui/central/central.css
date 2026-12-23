@@ -168,3 +168,8 @@ body {
 .c-basis, .c-obs { color: #bfcbb2; }
 :is(button, a, [tabindex]):focus-visible { outline: 3px solid #8cc63f; outline-offset: 2px; }
 @media (max-width: 860px) { .c-detail { border-top-color: #1f3e2e; } }
+
+/* Onde está e para onde vai, em texto */
+.c-where { grid-column: 1 / -1; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
+.c-where b { font-weight: 600; opacity: .7; margin-right: .3rem; }
+.c-after { opacity: .75; }

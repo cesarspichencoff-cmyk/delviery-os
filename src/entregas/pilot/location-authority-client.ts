@@ -1,6 +1,6 @@
 /** Necessary, not sufficient, condition for GPS: fresh canonical non-withdrawal. */
 type Identity={unit_id:string;actor_id:string|null;device_id:string};
-export type LocationAuthority="withdrawn"|"not_withdrawn"|"unknown";
+export type LocationAuthority="withdrawn"|"not_withdrawn"|"unknown"|"device_not_authorized";
 export async function readLocationAuthority(p:{platformBaseUrl:string;authorization:string|undefined;identity:Identity;purpose:"device"|"event"|"term"|"web_consent";fetchImpl?:typeof fetch}):Promise<LocationAuthority>{
  if(!p.authorization||!p.identity.actor_id)return "unknown";
  let endpoint:string;
@@ -10,6 +10,11 @@ export async function readLocationAuthority(p:{platformBaseUrl:string;authorizat
    const res=await (p.fetchImpl??fetch)(endpoint,{method:"GET",redirect:"error",signal:c.signal,headers:{
      authorization:p.authorization,"x-entregas-unit":p.identity.unit_id,"x-entregas-purpose":p.purpose
    }});
+   // Só no pedido da própria página do motoboy: o aparelho existe, mas ninguém o autorizou ainda.
+   if(res.status===403&&p.purpose==="web_consent"){
+     const refused=await res.json() as Record<string,unknown>;
+     return refused.code==="web_consent_device_not_bound"?"device_not_authorized":"unknown";
+   }
    if(res.status!==200)return "unknown";
    const b=await res.json() as Record<string,unknown>;
    if(b.ok!==true||b.authority_version!=="location-authority@1"||b.unit_id!==p.identity.unit_id||b.rider_id!==p.identity.actor_id||b.device_id!==p.identity.device_id)return "unknown";

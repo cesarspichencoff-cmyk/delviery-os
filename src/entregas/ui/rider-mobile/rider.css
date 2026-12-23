@@ -366,3 +366,16 @@ body.mobile .access-gate h2 { font-family: var(--font-editorial); font-weight: 5
 body.mobile .access-gate label { color: #bfcbb2; font-weight: 600; font-size: .9rem; }
 body.mobile .access-gate input { background: #08130d; border: 1px solid #2c5940; border-radius: 12px; color: #f2ebd9; padding: .6rem .75rem; min-height: 52px; }
 body.mobile button.primary, body.mobile button.btn-sovereign { color: #0b1a11; }
+
+/* Lista de pedidos e edição da rota */
+.pick-row { color: #f2ebd9; font-size: 1rem; display: flex; align-items: flex-start; gap: .7rem; padding: .7rem 0; min-height: 48px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.pick-row input { width: 22px; height: 22px; margin: .1rem 0 0; flex: none; }
+.pick-row small, .edit-stops small { color: #bfcbb2; display: block; margin-top: .15rem; font-size: .9rem; }
+.pick-row[data-late="true"] small { color: #f2c94c; }
+.pick-name { font-weight: 600; }
+.pick-old { margin-top: 1rem; }
+.edit-stops { padding-left: 1.3rem; }
+.edit-stops li { padding: .55rem 0; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.edit-actions { display: flex; gap: .4rem; margin-top: .45rem; }
+#tripEdit button { width: auto; min-width: 48px; min-height: 48px; margin: .3rem .4rem 0 0; padding: .5rem .9rem; border: 1px solid #1f3e2e; border-radius: 14px; text-decoration: none; }
+#tripEdit .edit-save:not(:disabled) { background: #8cc63f; color: #08110c; font-weight: 700; }

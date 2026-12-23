@@ -1,3 +1,5 @@
+import { DESVIO_TOLERADO_S, goesBefore, quickDrop } from "./dispatch-priority";
+
 /**
  * Estimate a round trip using directed road legs. Coordinates and address
  * strings are deliberately absent from the plan carried by the trip journal.
@@ -10,6 +12,10 @@ export interface RoadLeg {
 export interface DispatchStop {
   order_ref: string;
   due_in_seconds?: number;
+  /** Há quanto tempo o pedido foi aberto. Manda na ordem quando o atraso é grande. */
+  waited_seconds?: number;
+  /** Tempo na porta desta parada (só deixar × cobrar). Ausente = o padrão do plano. */
+  handling_seconds?: number;
 }
 
 export interface DispatchRoutePlan {
@@ -26,6 +32,8 @@ export interface DispatchRoutePlan {
     travel_seconds: number;
     travel_meters: number;
     late_seconds: number | null;
+    /** Só quando difere do padrão do plano; planos antigos não têm. */
+    handling_seconds?: number;
   }>;
 }
 
@@ -51,11 +59,35 @@ export function optimizeDispatchRoute(
     return leg && Number.isFinite(leg.seconds) && leg.seconds >= 0 &&
       Number.isFinite(leg.meters) && leg.meters >= 0 ? leg : null;
   };
+  const handlingOf = (index: number) => orders[index - 1].handling_seconds ?? handlingSeconds;
+  if (orders.some(o => o.handling_seconds !== undefined &&
+      (!Number.isInteger(o.handling_seconds) || o.handling_seconds < 0 || o.handling_seconds > 900))) return null;
+  const arrivalAt = (sequence: number[], target: number): number => {
+    let clock = 0, at = 0;
+    for (const stop of sequence) {
+      const road = legAt(at, stop);
+      if (!road) return Infinity;
+      clock += Math.ceil(road.seconds);
+      if (stop === target) return clock;
+      clock += handlingOf(stop);
+      at = stop;
+    }
+    return Infinity;
+  };
+  /** Quem está muito atrasado só espera por parada de só deixar, e só se ela quase não custar nada. */
+  const respectsDelay = (sequence: number[]) => sequence.every((stop, i) => {
+    const ahead = sequence.slice(0, i).filter(other => goesBefore(orders[stop - 1], orders[other - 1]));
+    if (!ahead.length) return true;
+    if (!ahead.every(other => quickDrop(orders[other - 1]))) return false;
+    return arrivalAt(sequence, stop) - arrivalAt(sequence.filter(x => !ahead.includes(x)), stop) <= DESVIO_TOLERADO_S;
+  });
+  const path: number[] = [];
   const selected: DispatchRoutePlan["stops"] = [];
   let best: { score: number[]; plan: DispatchRoutePlan } | null = null;
 
   function visit(from: number, remaining: number[], elapsed: number, meters: number) {
     if (remaining.length === 0) {
+      if (!preserveOrder && !respectsDelay(path)) return;
       const back = legAt(from, 0);
       if (!back) return;
       const returnSeconds = Math.ceil(back.seconds);
@@ -86,15 +118,19 @@ export function optimizeDispatchRoute(
       const road = legAt(from, next);
       if (!road) continue;
       const order = orders[next - 1];
+      const handling = handlingOf(next);
       const travelSeconds = Math.ceil(road.seconds);
       const arrival = elapsed + travelSeconds;
       selected.push({
         order_ref: order.order_ref, arrival_seconds: arrival,
         travel_seconds: travelSeconds, travel_meters: Math.round(road.meters),
         late_seconds: order.due_in_seconds === undefined ? null :
-          Math.max(arrival + handlingSeconds - order.due_in_seconds, 0),
+          Math.max(arrival + handling - order.due_in_seconds, 0),
+        ...(handling !== handlingSeconds ? { handling_seconds: handling } : {}),
       });
-      visit(next, remaining.filter(other => other !== next), arrival + handlingSeconds, meters + road.meters);
+      path.push(next);
+      visit(next, remaining.filter(other => other !== next), arrival + handling, meters + road.meters);
+      path.pop();
       selected.pop();
     }
   }
@@ -116,9 +152,10 @@ export function validDispatchRoute(plan: unknown, orders: readonly string[]): pl
   for (const [i, stop] of route.stops.entries()) {
     if (!stop || stop.order_ref !== orders[i] || !bounded(stop.travel_seconds, route.total_seconds) ||
         !bounded(stop.travel_meters, 200_000) ||
+        (stop.handling_seconds !== undefined && !bounded(stop.handling_seconds, 900)) ||
         (stop.late_seconds !== null && !bounded(stop.late_seconds, route.total_seconds)) ||
         stop.arrival_seconds !== elapsed + stop.travel_seconds) return false;
-    elapsed = stop.arrival_seconds + route.handling_seconds;
+    elapsed = stop.arrival_seconds + (stop.handling_seconds ?? route.handling_seconds);
   }
   return elapsed + route.return_seconds === route.total_seconds;
 }

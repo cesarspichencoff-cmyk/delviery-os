@@ -43,6 +43,7 @@ const LABELS: Record<string, { label: string; author: TimelineAuthor }> = {
   trip_created: { label: "Viagem montada", author: "operacao" },
   delivery_added: { label: "Pedido adicionado à viagem", author: "operacao" },
   delivery_removed: { label: "Pedido retirado da viagem", author: "operacao" },
+  stop_reordered: { label: "Ordem das paradas alterada", author: "motoboy" },
   trip_started: { label: "Saiu para entrega", author: "motoboy" },
   arrival_detected: { label: "Chegada detectada pelo GPS", author: "sistema" },
   arrival_reported: { label: 'Motoboy avisou "Cheguei"', author: "motoboy" },

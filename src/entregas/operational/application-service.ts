@@ -13,6 +13,7 @@ import {
   closeTripManual,
   addDeliveryToTrip,
   removeDeliveryFromTrip,
+  reorderStops,
   type TripAggregate,
 } from "../foundation/trip-machine";
 import {
@@ -255,6 +256,8 @@ export class EntregasApplicationService {
           return await this.addDelivery(cmd, ready);
         case "RemoveDeliveryFromTrip":
           return await this.removeDelivery(cmd);
+        case "ReorderStops":
+          return await this.reorder(cmd);
         case "ConfirmTripDeparture":
           return await this.depart(cmd);
         case "RecordArrivalDetected":
@@ -546,6 +549,25 @@ export class EntregasApplicationService {
       cmd.actor.actor_id,
       this.policy,
     );
+    if (!r.ok) return { ok: false, error: r.error.message, code: r.error.code };
+    await this.saveAgg(r.state, rec.version, log);
+    return { ok: true, trip: r.state };
+  }
+
+  private async reorder(cmd: Extract<Command, { type: "ReorderStops" }>): Promise<AppResult> {
+    assertCan(cmd.actor, "trip_mutate");
+    if (!Array.isArray(cmd.delivery_ids) || cmd.delivery_ids.some((id) => typeof id !== "string")) {
+      return { ok: false, error: "Informe a ordem das paradas.", code: "PRECONDITION_FAILED" };
+    }
+    const rec = await this.uow.trips.get(cmd.trip_id);
+    if (!rec) return { ok: false, error: "Trip não encontrada", code: "NOT_FOUND" };
+    assertOwnTrip(cmd.actor, rec.trip.courier_actor_id);
+    const log = new InMemoryEventLog();
+    const agg: TripAggregate = {
+      trip: rec.trip,
+      deliveries: new Map(rec.deliveries.map((d) => [d.delivery_id, d])),
+    };
+    const r = reorderStops(log, agg, cmd.delivery_ids, cmd.occurred_at, cmd.actor.actor_id, cmd.command_id);
     if (!r.ok) return { ok: false, error: r.error.message, code: r.error.code };
     await this.saveAgg(r.state, rec.version, log);
     return { ok: true, trip: r.state };

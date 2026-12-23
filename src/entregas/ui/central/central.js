@@ -99,7 +99,7 @@ function updateTrip(t) {
     v.dests.clearLayers();
     t.next.forEach((n, i) => {
       if (!n.point) return;
-      const done = ["entregue_confirmado", "cancelado", "removido_da_viagem"].includes(n.state);
+      const done = n.done === true;
       L.marker(n.point, { icon: L.divIcon({ className: "", html: `<div class="c-dest" data-done="${done}" data-late="${!!n.delay_s}">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }), keyboard: false })
         .bindTooltip(`${i + 1}. ${esc(n.label || n.order_ref)}${n.predicted_at ? " · chega ~" + hhmm(n.predicted_at) : ""}`, { className: "c-tip", direction: "top", offset: [0, -10] }).addTo(v.dests);
     });
@@ -149,7 +149,7 @@ function renderRail(d) {
   const ol = $("cTrips");
   $("cCalm").hidden = d.trips.length > 0;
   const html = d.trips.map((t) => {
-    const nxt = t.next.find((n) => !["entregue_confirmado", "cancelado", "removido_da_viagem"].includes(n.state));
+    const nxt = t.next.find((n) => !n.done);
     const late = t.next.some((n) => n.delay_s);
     const eta = t.state === "retornando" || !nxt ? { at: t.return_at, lbl: t.return_basis === "plano_vencido" ? "volta · passou" : "volta" }
       : { at: nxt.predicted_at, lbl: nxt.basis === "plano_vencido" ? "passou do previsto" : "próxima" };
@@ -159,6 +159,9 @@ function renderRail(d) {
       <span class="c-trip-name">${esc(t.rider.label)}</span>
       <span class="c-trip-eta">${hhmm(eta.at)}<small>${eta.lbl}</small></span>
       <span class="c-trip-line">${STATE[t.state] || t.state} · ${sinal}${t.in_transit_s != null ? " · " + mins(t.in_transit_s) + " na rua" : ""}${late ? ' · <span class="c-late">atraso</span>' : ""}</span>
+      ${t.whereabouts ? `<span class="c-where"><b>Onde</b> ${esc(t.whereabouts.now)}</span>
+      <span class="c-where"><b>Destino</b> ${esc(t.whereabouts.heading)}${t.whereabouts.arrival ? " " + esc(t.whereabouts.arrival) : ""}</span>
+      ${t.whereabouts.after ? `<span class="c-where c-after">${esc(t.whereabouts.after)}</span>` : ""}` : ""}
     </li>`;
   }).join("");
   if (ol.dataset.sig !== html) { ol.innerHTML = html; ol.dataset.sig = html; }
@@ -206,9 +209,9 @@ function renderDetail(d) {
   ];
   $("cFacts").innerHTML = facts.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`).join("");
   $("cStops").innerHTML = t.next.map((n, i) => {
-    const done = ["entregue_confirmado", "cancelado", "removido_da_viagem"].includes(n.state);
+    const done = n.done === true;
     return `<li data-done="${done}"><span class="n">${i + 1}</span><span>${esc(n.label || "Endereço não disponível")}${n.delay_s ? ` <span class="c-late">+${mins(n.delay_s)}</span>` : ""}</span>
-      <span class="t">${done ? "entregue" : hhmm(n.predicted_at)}<small>${done ? "" : n.basis === "gps" ? "pelo GPS" : n.basis === "plano" ? "pelo plano" : n.basis === "plano_vencido" ? "passou do previsto" : "sem previsão"}</small></span></li>`;
+      <span class="t">${done ? (n.state === "entregue_confirmado" ? "entregue" : n.state === "cliente_nao_encontrado" ? "não encontrado" : "encerrada") : hhmm(n.predicted_at)}<small>${done ? "" : n.basis === "gps" ? "pelo GPS" : n.basis === "plano" ? "pelo plano" : n.basis === "plano_vencido" ? "passou do previsto" : "sem previsão"}</small></span></li>`;
   }).join("");
   const sg = $("cSuggest");
   if (t.suggestion) { sg.hidden = false; sg.textContent = `Sequência mais curta a partir de onde ele está: ${t.suggestion.order.map((r) => (t.next.findIndex((n) => n.order_ref === r) + 1)).join(" → ")} (economiza ~${mins(t.suggestion.saves_s)}). Só sugestão: a decisão é da equipe.`; }

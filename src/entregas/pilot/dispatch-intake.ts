@@ -1,5 +1,7 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
+import { handlingFor, PARADA_SO_DEIXAR_S } from "../foundation/dispatch-priority";
+import type { AppDispatchOrder } from "./pilot-facade";
 import { lerPedidosReaisDoReader } from "../../platform/leitura/pedidos-reais-do-reader";
 export type NeemoBrief = { route:string; address:string; name:string|null; payment:"online"|"pix"|"levar_maquina"|"dinheiro"|null; forma_pagamento?:string|null; pagamento_online?:boolean|null; valor_pedido?:number|null; contato?:string|null; observacao_entrega?:string|null; number:string; observed:number };
 const { loadNeemoOrders, loadNeemoBriefOrders } = require("./neemo-source.cjs") as {loadNeemoOrders(native:unknown,now:number):Map<string,NeemoBrief>;loadNeemoBriefOrders(native:unknown,now:number,refs:readonly string[]):Map<string,NeemoBrief>};
@@ -32,7 +34,8 @@ export function projectDispatchIntake(view:any,native:any,checkpointFresh:boolea
    if(!own&&(p.origem!=="DLV_FOS"||native.invalidos!==0))continue;
    if(p.retido!==false||p.dia!==day(now)||!fresh(p.observado_em,now,own?20*60_000:120_000)||
       typeof p.chave!=="string"||!/^0001\|01\|[a-zA-Z0-9_-]{1,40}\|[a-zA-Z0-9_-]{1,40}$/.test(p.chave))continue;
-   const label=code(p.codigo_curto);if(!label||(own&&ownCounts.get(label)!==1))continue;
+   // Lançado pelo celular não tem número de app: vale a comanda, senão nunca aparecia aqui.
+   const label=code(p.codigo_curto)||(own?"":code(p.chave.split("|")[3]?.replace(/^0+(?=.)/,"").slice(-6)));if(!label||(own&&ownCounts.get(label)!==1))continue;
    const ref="teknisa:"+p.chave;if(seen.has(ref))continue;seen.add(ref);
    // A printed or imported comanda is not proof that the package is ready to leave.
    out.candidates.push({order_ref:ref,label:"Pedido "+label,modality:own?"entrega própria":"entrega celular",source:own?"neemo":"teknisa",readyObserved:false});
@@ -105,30 +108,47 @@ const appLocalClock = new Intl.DateTimeFormat("sv-SE", {
 });
 const localStamp = (ms: number) => appLocalClock.format(ms).replace(" ", "T");
 
+/**
+ * Todo pedido próprio do dia que o leitor viu: app (DLV_NMO) e lançado pelo celular no sistema (DLV_FOS).
+ *
+ * Não esconde por idade nem por retenção: a retenção do leitor é sobre impressão, e o mais atrasado é
+ * justamente o que precisa aparecer. A idade vai junto, e quem monta a viagem decide.
+ * Estado nativo: o app só entra em "3". O lançado pelo celular vai a "4" minutos depois de aberto (medido
+ * em 22/12), então "4" não prova entrega e continua na lista.
+ */
 export function projectAppDispatch(
   native: ReturnType<typeof lerPedidosReaisDoReader> | null, checkpointFresh: boolean, since: number, now: number,
-): Array<{order_ref: string; label: string}> {
+  briefs: ReadonlyMap<string, NeemoBrief> = new Map(),
+): AppDispatchOrder[] {
   if (!checkpointFresh || native?.estado !== "lido" || !Number.isSafeInteger(since) || since > now) return [];
-  const earliest = localStamp(Math.max(since, now - 90 * 60_000));
-  const latest = localStamp(now + 120_000);
-  const today = day(now);
-  const distinct = new Map<string, {order_ref: string; label: string} | null>();
-  for (const p of native.pedidos) {
-    if (p.origem !== "DLV_NMO" || p.dia !== today || !/^[0-9]{1,12}$/.test(p.codigo_curto ?? "")) continue;
-    const number = p.codigo_curto!;
-    if (distinct.has(number)) { distinct.set(number, null); continue; }
-    const opened = p.aberto_em_local;
-    const eligible = p.estado_nativo === "3" && p.retido === false &&
+  const earliest = localStamp(since), latest = localStamp(now + 120_000), today = day(now);
+  const afterMidnight = localStamp(now - 6 * 3600_000);
+  const rows = native.pedidos.filter(p => {
+    const opened = p.aberto_em_local, app = p.origem === "DLV_NMO";
+    return (app ? p.estado_nativo === "3" && /^[0-9]{1,12}$/.test(p.codigo_curto ?? "")
+        : p.origem === "DLV_FOS" && ["3", "4"].includes(p.estado_nativo)) &&
       /^0001\|01\|[a-zA-Z0-9_-]{1,40}\|[a-zA-Z0-9_-]{1,40}$/.test(p.chave) &&
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(opened) && opened >= earliest && opened <= latest;
-    distinct.set(number, eligible ? {order_ref:"teknisa:"+p.chave,label:"Pedido "+number+" · App"} : null);
-  }
-  return [...distinct.values()].flatMap(entry => entry ? [entry] : []);
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(opened) && opened >= earliest && opened <= latest &&
+      (p.dia === today || opened >= afterMidnight);
+  });
+  const repeated = new Map<string, number>();
+  for (const p of rows) if (p.origem === "DLV_NMO") repeated.set(p.codigo_curto!, (repeated.get(p.codigo_curto!) ?? 0) + 1);
+  return rows.map((p): AppDispatchOrder => {
+    const order_ref = "teknisa:" + p.chave, app = p.origem === "DLV_NMO";
+    const comanda = p.chave.split("|")[3]!.replace(/^0+(?=.)/, "").slice(-6), brief = briefs.get(order_ref);
+    return { order_ref, source: app ? "app" : "celular", opened_at: new Date(p.aberto_em_local + "-03:00").toISOString(),
+      label: !app ? "Lançado no celular · comanda " + comanda
+        : "Pedido " + p.codigo_curto + " · App" + (repeated.get(p.codigo_curto!)! > 1 ? " · comanda " + comanda : ""),
+      ...(brief ? { payment: brief.payment, quick: handlingFor(brief) === PARADA_SO_DEIXAR_S } : {}) };
+  });
 }
 
 export function loadAppDispatchOrders(since: number, now = Date.now()) {
   const {native,checkpointFresh} = readNativeDispatch(now);
-  return {available:checkpointFresh && native?.invalidos === 0, orders:projectAppDispatch(native,checkpointFresh,since,now)};
+  // Cada linha já é validada sozinha: uma ilegível não pode esconder todas as outras de quem monta a viagem.
+  return {available:checkpointFresh && native?.estado === "lido",
+    unreadable:native?.estado === "lido" ? native.invalidos : 0,
+    orders:projectAppDispatch(native,checkpointFresh,since,now,checkpointFresh ? loadNeemoOrders(native,now) : undefined)};
 }
 
 export function loadNeemoDeliveryBrief(refs: readonly string[], now=Date.now()) {

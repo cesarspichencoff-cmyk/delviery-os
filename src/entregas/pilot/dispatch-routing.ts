@@ -1,6 +1,6 @@
 import { isOperationalRef, type OperationalStop } from "./operational-stops";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DomainEvent } from "../foundation/types";
 import { LocalRoadNetwork, readLocalRoadNetwork, type Point } from "../foundation/dispatch-local-roads";
@@ -12,6 +12,8 @@ const PREVIEW_VALID_MS = 30 * 60_000;
 const ACTIVE_DESTINATION_MS = 24 * 60 * 60_000;
 
 type RouteInput = { order_ref: string; destination: string; due_minutes?: number };
+/** Espera e tempo na porta por pedido, apurados no SERVIDOR; nunca vêm do corpo da requisição. */
+export type StopFacts = ReadonlyMap<string, { waited_seconds?: number; handling_seconds?: number }>;
 type PreviewFailure = { ok: false; status: number; human: string; orders?: string[] };
 type PaymentBrief = {name:string|null;address:string;payment:"online"|"pix"|"levar_maquina"|"dinheiro"|null; forma_pagamento?:string|null; pagamento_online?:boolean|null; valor_pedido?:number|null; contato?:string|null; observacao_entrega?:string|null};
 type RouteBrief = PaymentBrief & {route:string};
@@ -166,7 +168,23 @@ export class DispatchRouting {
     }));
   }
 
-  preview(input: unknown, actor: string, readyOrders: readonly string[], maxStops: number, now = new Date(), neemo: ReadonlyMap<string,RouteBrief> = new Map(), preserveOrder = false):
+  /** Viagem editada: acompanha os pedidos que ficaram e guarda o destino dos que entraram. */
+  syncDestinations(tripId: string, refs: readonly string[], neemo: ReadonlyMap<string, RouteBrief>): void {
+    const saved = new Map(this.destinationsFor(tripId).map(d => [d.order_ref, d]));
+    const stops = refs.flatMap((order_ref): ActiveDestination[] => {
+      const kept = saved.get(order_ref);
+      if (kept) return [kept];
+      const brief = neemo.get(order_ref);
+      return brief ? [{ order_ref, destination: brief.route, neemo: privateBrief(brief) }] : [];
+    });
+    if (!stops.length) return;
+    mkdirSync(this.destinationDir(), { recursive: true, mode: 0o700 });
+    const file = this.destinationPath(tripId), draft = file + "." + randomBytes(6).toString("hex");
+    writeFileSync(draft, this.sealDestinations({ expires_at: Date.now() + ACTIVE_DESTINATION_MS, stops }), { flag: "wx", mode: 0o600 });
+    renameSync(draft, file);
+  }
+
+  preview(input: unknown, actor: string, readyOrders: readonly string[], maxStops: number, now = new Date(), neemo: ReadonlyMap<string,RouteBrief> = new Map(), preserveOrder = false, facts: StopFacts = new Map()):
     PreviewFailure | { ok: true; route: DispatchRoutePlan; proof: string } {
     const stops = readyInput(input, new Set(readyOrders), maxStops);
     if (!stops) return { ok: false, status: 400, human: "Confira os pedidos prontos, os destinos e os prazos informados." };
@@ -182,7 +200,7 @@ export class DispatchRouting {
     }
     const matrix = map.matrix([ITAIM_STORE, ...resolved.flatMap(stop => stop ? [stop.point] : [])]);
     const plan = matrix && optimizeDispatchRoute(stops.map(s => ({
-      order_ref: s.order_ref, ...(s.due_minutes !== undefined ? { due_in_seconds: s.due_minutes * 60 } : {}),
+      order_ref: s.order_ref, ...facts.get(s.order_ref), ...(s.due_minutes !== undefined ? { due_in_seconds: s.due_minutes * 60 } : {}),
     })), matrix, HANDLING_SECONDS, map.mapDate, now, preserveOrder);
     if (!plan) return { ok: false, status: 422,
       human: "O mapa local não confirmou o trajeto completo, incluindo a volta. Confira os destinos." };

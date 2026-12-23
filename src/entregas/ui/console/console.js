@@ -610,7 +610,14 @@ async function onTripAct(act, tripId) {
 function renderRiders() {
   const list = snap.riders || [];
   $("emptyRiders").hidden = list.length > 0;
-  $("ridersList").innerHTML = list
+  // Celular que pediu GPS e ninguém autorizou: enquanto isso, a viagem dele fica sem posição.
+  const phones = snap.phones_waiting || [];
+  if (phones.length) $("emptyRiders").hidden = true;
+  $("ridersList").innerHTML = phones.map((p) => `<div class="item" role="listitem" data-phone-waiting>
+      <div><strong>${esc(p.label)}</strong> <span class="chip warn">Celular sem autorização</span>
+        <div class="meta">O GPS dele não liga até este celular ser autorizado.</div>
+        <div class="meta" style="overflow-wrap:anywhere">Aparelho: ${esc(p.device_id)}<br>Vínculo: ${esc(p.proof || "abra o app atualizado neste celular")}</div></div>
+    </div>`).join("") + list
     .map(
       (r) => `<div class="item" role="listitem">
       <div>

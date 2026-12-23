@@ -18,6 +18,8 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { describeWhereabouts } from "./whereabouts";
+
 export type LatLon = [number, number];
 type Actor = { actor_id: string; role: string };
 type Delivery = { delivery_id: string; order_ref: string; planned_stop_order?: number; state: string; active: boolean };
@@ -42,6 +44,8 @@ export interface CentralDeps {
   routeSummary(events: Evt[], currentOrders: string[]): RouteSummary;
   destinationsFor(tripId: string): { order_ref: string; destination: string; neemo?: { address?: string } }[];
   openMap(): unknown;
+  /** O celular deste motoboy pediu localização e ainda não foi autorizado. */
+  phoneWaiting?(riderId: string): boolean;
   canSeeRoute(role: string | undefined): boolean;
   freshnessOf(last: GpsPt | undefined, count: number, now: Date): Fresh;
   readGps(actor: Actor, tripId: string): Promise<{ ok: true; points: GpsPt[] } | { ok: false; status: number; human?: string }>;
@@ -56,7 +60,7 @@ const USABLE_ACC_M = 100;     // DEFAULT_GPS_POLICY.max_accuracy_usable_m
 const STOP_RADIUS_M = 40, STOP_MIN_S = 120, NEAR_DEST_M = 60, NEAR_STORE_M = 80;
 const MIN_REF_N = 5;
 const ACTIVE = new Set(["preparando_saida", "em_rota", "retornando"]);
-const DONE_DELIVERY = new Set(["entregue_confirmado", "cancelado", "removido_da_viagem"]);
+const DONE_DELIVERY = new Set(["entregue_confirmado", "cliente_nao_encontrado", "cancelada", "retorno_solicitado", "cancelado", "removido_da_viagem"]);
 const ROAD_SPEED: Record<string, number> = { motorway: 48, trunk: 39, primary: 31, secondary: 27, tertiary: 24,
   unclassified: 21, residential: 19, living_street: 11, service: 12, road: 16 };
 const MAJOR = new Set(["motorway", "trunk", "primary", "secondary", "tertiary"]);
@@ -321,15 +325,14 @@ export function createCentralMapa(deps: CentralDeps) {
     const sum = deps.routeSummary(ev, live.map(d => d.order_ref));
     const startedAt = ev.find(e => e.event_type === "trip_started")?.occurred_at ?? null;
     const plan = sum?.plan ?? null;
-    const order = new Map((plan?.stops ?? []).map((s, i) => [s.order_ref, i]));
     const dest = new Map(deps.destinationsFor(t.trip_id).map(d => [d.order_ref, d]));
     const resolve = (ref: string): LatLon | null => {
       const d = dest.get(ref); if (!d || !net) return null;
       const r = (net as { resolve(s: string): { point: LatLon } | null }).resolve(d.destination);
       return r ? rp(r.point) : null;
     };
-    const stopsAll = [...live].sort((a, b) => (order.get(a.order_ref) ?? a.planned_stop_order ?? 99) - (order.get(b.order_ref) ?? b.planned_stop_order ?? 99))
-      .map(d => ({ order_ref: d.order_ref, state: d.state, label: dest.get(d.order_ref)?.neemo?.address || dest.get(d.order_ref)?.destination || null, point: resolve(d.order_ref) }));
+    const stopsAll = [...live].sort((a, b) => (a.planned_stop_order ?? 99) - (b.planned_stop_order ?? 99))
+      .map(d => ({ order_ref: d.order_ref, delivery_id: d.delivery_id, state: d.state, label: dest.get(d.order_ref)?.neemo?.address || dest.get(d.order_ref)?.destination || null, point: resolve(d.order_ref) }));
     const pend = stopsAll.filter(s => !DONE_DELIVERY.has(s.state));
     const reg = regionOf(stopsAll.flatMap(s => (s.point ? [s.point] : [])));
     if (reg) regionCache.set(t.trip_id, reg);
@@ -380,10 +383,10 @@ export function createCentralMapa(deps: CentralDeps) {
           if (Number.isFinite(current)) {
             let best = idx, bestC = current;
             if (idx.length >= 2 && idx.length <= 5) for (const p of permutations(idx)) { const c = cost(p); if (c < bestC - 1) { best = p; bestC = c; } }
-            let clock = 0, prev = 0, dist = 0; const path: LatLon[] = []; const eta: Record<string, number> = {};
-            for (const s of idx) { const l = m[prev][s]!; clock += l.seconds * k; dist += l.meters; path.push(...l.path); eta[pendPts[s - 1].order_ref] = Math.round(clock); clock += HANDLING_S; prev = s; }
+            let clock = 0, prev = 0, dist = 0; const path: LatLon[] = []; const eta: Record<string, number> = {}, way: Record<string, number> = {};
+            for (const s of idx) { const l = m[prev][s]!; clock += l.seconds * k; dist += l.meters; path.push(...l.path); eta[pendPts[s - 1].order_ref] = Math.round(clock); way[pendPts[s - 1].order_ref] = Math.round(dist); clock += HANDLING_S; prev = s; }
             const r = m[prev][back]!; clock += r.seconds * k; dist += r.meters; path.push(...r.path);
-            value = { path, eta, return_s: Math.round(clock), remaining_m: Math.round(dist),
+            value = { path, eta, way, return_s: Math.round(clock), remaining_m: Math.round(dist),
               suggestion: current - bestC >= 120 ? { order: best.map(s => pendPts[s - 1].order_ref), saves_s: Math.round((current - bestC) * k) } : null };
           }
         }
@@ -398,7 +401,7 @@ export function createCentralMapa(deps: CentralDeps) {
       pred = { key: cacheKey, at: at.getTime(), value: { gps: value, planned } };
       routeCache.set(t.trip_id, pred);
     }
-    const pv = (pred?.value ?? { gps: null, planned: null }) as { gps: null | { path: LatLon[]; eta: Record<string, number>; return_s: number; remaining_m: number; suggestion: unknown }; planned: LatLon[] | null };
+    const pv = (pred?.value ?? { gps: null, planned: null }) as { gps: null | { path: LatLon[]; eta: Record<string, number>; way: Record<string, number>; return_s: number; remaining_m: number; suggestion: unknown }; planned: LatLon[] | null };
     const ageOfPred = pred ? Math.round((at.getTime() - pred.at) / 1000) : 0;
     const startMs = startedAt ? ts(startedAt) : null;
     const next = stopsAll.map(s => {
@@ -413,15 +416,21 @@ export function createCentralMapa(deps: CentralDeps) {
         : !usable && plannedAt ? plannedAt : null;
       const delay = overdue ? Math.round((at.getTime() - ts(plannedAt!)) / 1000)
         : predicted && plannedAt ? Math.round((ts(predicted) - ts(plannedAt)) / 1000) : null;
-      return { order_ref: s.order_ref, state: s.state, label: s.label, point: s.point, planned_at: plannedAt, predicted_at: predicted,
+      return { order_ref: s.order_ref, state: s.state, done, label: s.label, point: s.point, planned_at: plannedAt, predicted_at: predicted,
         basis: etaS !== undefined ? "gps" : overdue ? "plano_vencido" : predicted ? "plano" : null, delay_s: delay !== null && delay > 300 ? delay : null };
     });
     const planReturn = startMs !== null && plan ? startMs + plan.total_seconds * 1000 : null;
     const returnAt = pv.gps ? new Date(at.getTime() + (pv.gps.return_s - ageOfPred) * 1000).toISOString()
       : planReturn !== null && planReturn >= at.getTime() ? new Date(planReturn).toISOString() : null;
     const returnBasis = pv.gps ? "gps" : returnAt ? "plano" : planReturn !== null ? "plano_vencido" : null;
+    const whereabouts = describeWhereabouts({
+      state: t.state, now: at, events: ev, stops: next.map((n, i) => ({ ...n, delivery_id: stopsAll[i].delivery_id })), net,
+      point: lastPt ? { at: ll(lastPt), occurred_at: lastPt.occurred_at, usable, age_s: age! } : null,
+      next_m: pend[0] ? pv.gps?.way[pend[0].order_ref] ?? null : null, return_at: returnAt, return_basis: returnBasis,
+      phoneWaiting: !lastPt && !!t.courier_actor_id && deps.phoneWaiting?.(t.courier_actor_id) === true,
+    });
     return {
-      trip_id: t.trip_id, state: t.state,
+      trip_id: t.trip_id, state: t.state, whereabouts,
       rider: { id: t.courier_actor_id ?? null, label: (t.courier_actor_id && labels.get(t.courier_actor_id)) || "Motoboy da casa" },
       started_at: startedAt, in_transit_s: startMs !== null ? Math.max(0, Math.round((at.getTime() - startMs) / 1000)) : null,
       signal: { ...signal, freshness: fresh.freshness, age_s: age, accuracy_m: lastPt ? Math.round(lastPt.accuracy_m) : null,
