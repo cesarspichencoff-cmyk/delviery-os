@@ -28,13 +28,13 @@ function limite(A, s, dias) {
 const aprender = (A, dias) => { const L = {}; for (const s of PRACAS) { const l = limite(A, s, dias); if (l) L[s] = l; } return L; };
 
 /* o jantar inteiro pelo motor da loja e pelo aviso da praça, minuto a minuto */
-function noite(D, d, parametros, limites, aoLer) {
+function noite(D, d, parametros, limites, aoLer, perdeu) {
   const X = D[d].pedidos.filter(p => p.turno === "jantar"), s = P.novaSessao(limites);
   passar(d, D, "jantar", parametros, (t, r) => {
     const itens = itensEm(D[d], t), ultima = {};
     for (const q of PRACAS) { let u = -Infinity; for (const p of X) if (p.ini <= t && p.pracas.includes(q)) u = p.ini; ultima[q] = t - u; }
     aoLer(t, r, P.observar(s, { dia: d, t, itens, ultima }, r), itens);
-  });
+  }, perdeu);
 }
 const depois = (D, d, t, praca, w = 15) => D[d].pedidos.filter(p => p.turno === "jantar" && valido(p) && p.ini > t && p.ini <= t + w && (!praca || p.pracas.includes(praca))).map(p => p.T);
 

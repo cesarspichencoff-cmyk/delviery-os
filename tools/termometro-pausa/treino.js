@@ -5,13 +5,13 @@ const { valido, mediana } = require("./pedidos.js");
 const NEUTRO = { versao: "neutro", curva: { base: 0, fila: 0 }, leitura: { base: 0, fila: 0, entrada15: 0, noite: 0 }, limites: Object.assign({}, T.PARAMETROS.limites, { pausar: 1e9 }) };
 
 /* Passa um turno inteiro pelo MESMO motor que roda ao vivo: a cada minuto, a lista "em preparo" com minutos inteiros. */
-function passar(dia, D, turno, parametros, aoLer) {
+function passar(dia, D, turno, parametros, aoLer, perdeu) {
   const { pedidos, leituras } = D[dia], X = pedidos.filter(p => p.turno === turno); if (X.length < 20) return null;
   const s = T.novaSessao(parametros), lidos = new Set(leituras.map(Math.floor));
   const [a, b] = turno === "jantar" ? [1080, 1400] : [660, T.fimDeSemana(dia) ? 990 : 900];
   for (let t = a; t < b; t++) {
     let fonte = null; for (let k = 0; k <= 3; k++) if (lidos.has(t - k)) { fonte = t - k; break; }
-    if (fonte === null) continue;                                         // sem leitura: o motor não é chamado, como ao vivo
+    if (fonte === null || perdeu && perdeu()) continue;                   // sem leitura: o motor não é chamado, como ao vivo
     const em_preparo = []; X.forEach((p, i) => { if (p.ini <= t && (p.fim === null || p.fim > t) && (p.canc === null || p.canc > t)) em_preparo.push({ id: i, min: Math.floor(t - p.ini) }); });
     aoLer(t, T.observar(s, { dia, t, fonte_t: fonte, em_preparo }), s);
   }

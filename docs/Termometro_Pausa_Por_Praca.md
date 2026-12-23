@@ -62,7 +62,10 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
 ## 3. O que falta validar
 
 1. **Uso real.** Os números são de reprise do histórico, não de uso na loja.
-2. **Quantas vezes a leitura da cozinha falta no jantar.** Quando falta, ele diz "Sem leitura agora" e não calcula.
+2. **Quantas leituras se perdem entre o servidor e a tela no pico.** No caixa quase não falta: 2 a 4 minutos em 320
+   nas três noites conferidas. No caminho até a tela, ninguém mediu. O que se sabe é quanto ele aguenta (`perda.js`,
+   26 jantares): perdendo 22% das leituras, 99% dos avisos saem no mesmo minuto; perdendo metade, 95% saem com até
+   1 min de diferença. Sem nenhuma por 3 min, ele diz "Sem leitura agora" e não calcula.
 3. **A página no ar.** O arquivo publicado não pode ser lido daqui. O que foi conferido: as camadas do servidor que
    mexem nessa página têm a mesma impressão digital da cópia testada, e os 9 trechos do arquivo que elas citam
    aparecem na cópia exatamente uma vez. Existe uma folha de estilo no ar (`tata-refino.css`) que não está no Git:
@@ -80,8 +83,9 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
 
 ## 5. Próxima ação mais segura
 
-Publicar com volta pronta, de preferência com a loja fechada, e olhar a tela Agora na primeira leitura do almoço e às
-18h15. Depois de algumas noites, incluindo sexta e domingo, comparar os avisos com o que aconteceu.
+Publicar com volta pronta, de preferência com a loja fechada (entre 15h e 18h, ou depois das 23h20), recarregar as
+telas abertas e olhar a Agora às 18h15. Depois de algumas noites, incluindo sexta e domingo, comparar os avisos com o
+que aconteceu.
 
 ## 6. O que não fazer agora
 
@@ -110,6 +114,7 @@ que a pessoa lê) e `tela.js` (só a página do histórico). No DeliveryOS, `lab
 ```bash
 node tools/termometro-pausa/testes.js                        # 62 provas com noites inventadas, sem o lote
 node tools/termometro-pausa/pracas.js --noites --controle    # limites, acerto, controle e precedentes
+node tools/termometro-pausa/perda.js                         # os avisos quando a tela perde leituras
 node labs/copiloto-itaim-nuvem/termometro-2312/testes.mjs    # 14 provas da camada do servidor
 node labs/copiloto-itaim-nuvem/termometro-2312/provas.cjs <assets>                    # 12 provas na página
 node labs/copiloto-itaim-nuvem/termometro-2312/provas.cjs <assets> --noite 2026-12-18 # noite real contra o motor
@@ -118,6 +123,10 @@ node labs/copiloto-itaim-nuvem/termometro-2312/montar.js <módulo principal no a
 
 Nas noites reais de 11, 18 e 21/12 a página disse o mesmo que o motor nos 951 minutos com leitura.
 
+Em 23/12, às 14h02, a leitura real que estava no servidor passou pelas duas funções que leem a lista: 7 pedidos em
+preparo, itens por praça e 32 s de idade. A lista chega completa. O limite de 40 que aparece nela é só a janela da TV
+da cozinha.
+
 **Publicar** (só com autorização do César para esta publicação):
 
 1. Conferir que a versão no ar é a mesma usada para montar. Se mudou, montar de novo.
@@ -125,6 +134,7 @@ Nas noites reais de 11, 18 e 21/12 a página disse o mesmo que o motor nos 951 m
    As ligações são herdadas e os arquivos do site mantidos.
 3. Comparar as impressões digitais de cada módulo com as de antes e só então ativar.
 4. Conferir erros do servidor nos minutos seguintes e a tela Agora com os próprios olhos.
+5. Recarregar as telas que já estavam abertas. Elas não buscam a versão nova sozinhas.
 
 O registro de publicações do projeto (`publicacao_linhagem`) está parado em 13/12: as versões de 17 a 19/12 não
 foram anotadas. Acertar isso antes de usar o publicador antigo de novo, que confere a base por ali.
