@@ -5181,3 +5181,33 @@ da loja.
 computador da loja). O vínculo do celular de cada um ainda falta: o código só sai do próprio aparelho.
 
 **Não publicado:** código, mapa e termo. Dependem do César (Q-056 a Q-058).
+
+### D157 — Publicar o Entregas na loja com volta automática (23/12/2026)
+
+**Por quê:** a troca mexe em 70 arquivos, no mapa de ruas e na lista que o lançador confere antes de subir. Feita à mão,
+uma queda de conexão no meio deixaria os motoboys sem app.
+
+**Decidido** (`tools/entregas_publicar_itaim.cjs`; uso em
+`labs/copiloto-itaim-nuvem/entregas-5195/publicacao-20261223/PUBLICAR.md`):
+- Um pacote só, preso pela impressão digital. Ele diz o que a loja tem de ter antes, o que passa a ter e do que depende.
+- Só com a loja fechada e sem viagem aberta. Guarda tudo com o piloto ainda no ar; depois para, troca, religa pelo caminho
+  oficial da loja, prova e observa por 45 segundos. Qualquer falha devolve tudo, byte a byte, e religa a versão anterior.
+- Banco, contas, termo, GPS, portão e serviço crítico ficam fora.
+
+**A observação nasceu do ensaio:** uma versão que subia, passava nas provas e caía 2,5 segundos depois ficava registrada
+como publicada. Os 45 segundos cobrem a primeira conta dos km, 30 segundos depois da subida.
+
+**Recusado:** copiar arquivo por arquivo pela conexão remota; pasta nova com troca de caminho, que mexeria no lançador, no
+vigia e no supervisor; publicar com a loja aberta.
+
+**Provado:**
+- Numa cópia da pasta da loja, com o lançador e o religador de lá e pedidos inventados: publicou em 47 s com o app parado
+  0,6 s; desfez em 0,8 s; os 1.286 arquivos voltaram iguais. Quatro versões quebradas de propósito (não sobe, demora
+  demais, tela errada, cai depois) voltaram sozinhas em 2 a 8 s.
+- No Windows da loja, numa pasta de mentira à parte (23/12, 15h05): publicou, desfez e voltou sozinho de duas versões
+  quebradas, parado 1,2 s. O app de verdade seguiu no ar. O `conferir`, que só lê, achou a loja como esperado e recusou
+  por estar aberta.
+- `run-publicar-itaim-tests` 13/13 e 56 sabotagens, nenhuma despercebida. A ferramenta que conecta o celular ganhou a
+  prova dela: `run-autorizar-celular-tests` 8/8 e 29 sabotagens, nenhuma despercebida.
+
+**Não publicado.** Espera o sim do César para a loja e, à parte, para o envio do código.
