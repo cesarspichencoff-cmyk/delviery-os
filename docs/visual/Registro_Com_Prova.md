@@ -26,20 +26,52 @@ bem à única pergunta necessária: *havia gente naquela mesa naquela hora?*
 | O vídeo sai direto do gravador, pela hora real, sem tela nem SIM Next | 75 s em 1080p = 19,5 MB em 2,1 s (`clipe_dvr.js`) |
 | O corte acerta o momento de uma saída de pedido | noite de 22/12, portão: 10 pedidos com saída registrada; sacola vista com clareza em **8**, provável em 1, não vista em 1. Um 11º registro era repetido, e **foi o vídeo que mostrou** (a sacola daquele pedido já tinha saído 11 min antes) |
 | O cruzamento explica atraso | num pedido 35 min atrasado, o tempo se perdeu **antes** do portão, não na saída |
-| As câmeras do salão veem as mesas do mapa | às 22:22:30, as **9 de 9** mesas físicas abertas no sistema tinham gente na imagem; nenhuma "aberta e vazia" |
-| De um registro (hora + mesa) sai uma tira pronta | 4 momentos da mesa + o caixa na hora, em 15 a 28 s por registro (`prova_mesa.ps1`) |
-| Mesa que não bate quase sempre tem explicação inocente | em 3 testes: 1 bateu no segundo; 1 era fila de espera transferida para a mesa; 1 era conta dividida ou reaberta |
+| **Os descontos e cortesias batem com a câmera** | todas as **27** linhas em mesa de verdade, de 18 a 23/12 (R$ 3.143,03): em **25** havia gente na mesa enquanto a conta estava aberta; **2** foram só lançamento, sem ninguém (R$ 58,98). Tabela no §2.1 |
+| O número da mesa aponta para o lugar certo | mapa refeito em 23/12 com a hora de abertura e de pagamento de 435 contas, em 14 horários e 6 câmeras. Prova cruzada: mesa 24 de 22/12, 4 pessoas na conta e 4 na imagem |
+| De um registro (hora + mesa) sai uma tira pronta | 4 momentos da mesa + o caixa na hora, em 9 a 28 s por registro (`prova_mesa.ps1`) |
+| A lista não precisa ser digitada nem fotografada | hora, mesa, item, valor e motivo do desconto já estão no banco do caixa; uma leitura leva de 39 a 160 ms e não grava nada lá. `ler_descontos_caixa.ps1` devolveu as mesmas 27 linhas em 81 ms, com o motivo só por categoria, sem nome |
 | O gravador do salão guarda pouco | ~9 dias medidos em 22/12. Reclamação que chega depois não tem mais vídeo |
 | A máquina inteira já roda sozinha em um caso | porta da peixaria: o próprio sistema percebe, corta o vídeo e monta a página. 208 usos no almoço de 22/12; 24 sorteados, 24 verdadeiros (dossiê §3.6) |
 
 O corte que acerta, o atraso que se explica e a mesa que bate são o motivo de a direção ser esta: **o sistema acerta o trecho, e quem erra é a leitura
 apressada.**
 
+### 2.1 As 27 linhas, conferidas uma a uma [FATO]
+
+| como foi paga | linhas | gente na mesa | o que a câmera mostrou |
+|---|---|---|---|
+| maquininha, na mesa | 18 | **17** | no segundo do pagamento o garçom está ao lado da mesa; em duas o cliente tinha acabado de sair (20/12, mesas 6 e 10) |
+| caixa fixo (consumo da casa, permuta, uma cortesia) | 9 | **8** | o lançamento vem **depois**: a mesa já está vazia ou com outro cliente. A prova está entre a abertura e o fechamento |
+
+As 2 sem ninguém: balcão 44 em 21/12 (conta de 3 min, 2 itens, consumo da casa) e mesa 2 em 22/12 (conta de 1 min, 1 item de R$ 10, funcionário 50%).
+As duas têm cara de **uso da mesa só para registrar** [HIPÓTESE]: quem lançou sabe dizer. Não indicam nada além disso.
+
+**O que sobra como pergunta, e não como divergência:** em duas contas de grupo (mesa 17 em 21/12, R$ 42; mesa 11 em 23/12, R$ 139 sobre R$ 278)
+o motivo é "funcionário 50%". A câmera mostra um grupo sentado como cliente; não diz, nem deve dizer, quem ali é da equipe.
+
+**Tudo que teve desconto em mesa, 18 a 23/12** (dia 23 até 15h20): 70 vendas. Funcionário 50%: 38, sendo 34 em contas 100+, que não têm mesa física ·
+consumo da casa: 11 (R$ 1.361,62) · cortesia ao cliente: 10 (R$ 493,90) · permuta: 4 · promoção do cartão: 3 (R$ 365,94) · aniversariante: 2 ·
+acerto de delivery: 2. **Um** item sem motivo escrito. No delivery, 372 vendas têm desconto automático sem motivo (R$ 1.853,92), provável cupom [HIPÓTESE].
+
+**César estava certo sobre o leitor do salão, em parte.** Ele já marca cada item com desconto (22/12: 28 no leitor e 28 no caixa; 18/12: 50 e 50), mas não
+guarda valor, motivo nem forma de pagamento. Os três estão no mesmo banco que ele já lê.
+
+**Nenhum item sumiu.** 525 contas e 3.567 itens que o leitor viu, comparados com o que foi vendido: todos vendidos, cancelados com registro ou passados
+para outra mesa (`conferir_salao.js`). O que isso **não** vê: item que nunca foi digitado e "desistência", que o caixa guarda sem hora e sem motivo (95 no período).
+
+### 2.2 O erro que quase virou conclusão
+
+A primeira versão do mapa tinha **os dois lados da câmera 6 trocados** (8 a 11 no lugar de 20 a 24). A "prova" de 22/12, 9 mesas de 9 com gente, não provava nada:
+a casa estava cheia, e qualquer mesa teria gente. O erro só apareceu ao comparar com a hora de pagamento, com poucas contas abertas. Consequências, já corrigidas: 7 das
+27 tiras foram refeitas, e **o exemplo enviado a César em 23/12 cedo mostrava as mesas 11 e 10, não a 24**. Regra que fica: conferência de mapa se faz com a casa
+quase vazia, quando só um lugar pode estar ocupado.
+
 ## 3. Como funciona para desconto e cortesia
 
-1. Entra a lista do dia: hora, mesa, valor, motivo, quem autorizou.
-2. Para cada linha, o sistema monta uma tira: a mesa 10 e 5 min antes, na hora e 5 min depois, mais o caixa na hora.
-3. Separa só o que não fecha: mesa vazia na hora · mesa que esvaziou muito antes · motivo fora da lista oficial de
+1. Entra a lista: abertura, fechamento e pagamento da conta, mesa, valor e motivo. Vem do caixa, só leitura.
+2. Para cada linha, o sistema monta uma tira: a conta em 1/3 e em 3/4 do tempo, no fechamento e no pagamento, mais o caixa na hora.
+   Olhar só a hora do lançamento **acusaria errado**: conta da casa é lançada depois que a mesa esvazia.
+3. Separa só o que não fecha: ninguém na mesa durante a conta inteira · motivo em branco · motivo fora da lista oficial de
    cortesia · sem autorização anotada. São as regras que já existem no POP do caixa (P-22 a P-25).
 4. Uma pessoa olha **só essas**. A conferência semanal do POP (P-37), que hoje sorteia três fechamentos, passa a
    receber os casos certos.
@@ -66,17 +98,18 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 
 ## 5. Hipóteses [HIPÓTESE]
 
-- Descontos sem ninguém na mesa são raros, então a lista para olhar será curta.
+- ~~Descontos sem ninguém na mesa são raros, então a lista para olhar será curta.~~ **Medido: 2 em 27.**
 - Conferir um caso pela tira leva menos de 1 min; procurar à mão leva vários. **O tempo à mão nunca foi cronometrado**:
   sem isso, qualquer "economiza 70%" é chute.
 - A conversa do cliente ("faltou item") pode puxar o próprio vídeo pela mesma via, já que o pedido tem hora de saída.
 
 ## 6. Falta validar
 
-1. **Os descontos em si [UNKNOWN].** O DeliveryOS ainda não recebe desconto, cortesia, cancelamento nem valor. Só a
-   equipe ou o sistema do caixa têm isso.
-2. Números de mesa fora do mapa do salão (100 a 130, 170, 180 e 14, 22, 23, 61): o que são.
-3. Mesas da varanda à noite: a imagem é escura; não foi testada mesa por mesa.
+1. ~~Os descontos em si~~ **respondido:** estão no banco do caixa, que guarda poucos dias (em 23/12, o mais antigo era 18/12). O DeliveryOS continua sem receber
+   valor nem motivo.
+2. ~~Números de mesa fora do mapa~~ **respondido:** 14, 22 e 23 são mesas físicas (14 junto da 15; 23 e 22 entre a 24 e a 21). 100 a 119, 130, 170, 171 e 180 não têm
+   mesa: equipe, consumo da casa e acertos, a confirmar com César. A 61 não apareceu em 6 dias.
+3. Mesas da varanda: 65 e 66 conferidas por pagamento, à noite inclusive. 60, 62 e 64 seguem só pela posição na planta.
 4. O corte de reclamação, de ponta a ponta, em um caso real.
 5. **A hora de saída do pedido some.** Medido em 23/12: nos 200 pedidos já fechados de 22/12, o DeliveryOS não guarda mais a hora em que saíram; ela só existe
    enquanto o pedido está aberto. Consequência dupla: reclamação do dia seguinte não tem o minuto para buscar, e o teste grande de saídas só dá para fazer
@@ -84,7 +117,9 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 
 ## 7. Risco
 
-- **Ler divergência como culpa.** É o risco maior. Nos testes apareceram 2 divergências, e as duas eram inocentes.
+- **Ler divergência como culpa.** É o risco maior. Nesta conferência, **todas** as divergências aparentes do começo eram falsas: vinham do meu mapa errado da câmera 6 e de conta da casa lançada depois que a mesa esvaziou.
+- **Perder o prazo.** O caixa guarda ~6 dias e o gravador ~9. Quem confere uma vez por semana perde o começo dela.
+- **Câmera 6 (Salão 2) falhando.** Em 9 de 64 amostras de 15 a 22/12 a imagem veio cinza e deslocada (dossiê §10.2). Onze mesas aparecem nela, quatro só nela (20 a 23): sem conserto, parte das tiras sai ilegível.
 - **Privacidade.** Cliente e colaborador aparecem. Trecho fica só no computador da loja e tem prazo para sumir; a equipe
   precisa saber que existe câmera e para quê. Antes de usar imagem em advertência, conferir com quem cuida do trabalhista.
 - **Dependência de um PC antigo.** O Lucas-PC tem 4 GB e já caiu sozinho. O motor retoma de onde parou, mas não corta
@@ -93,9 +128,10 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 
 ## 8. Próxima ação mais segura
 
-**Um dia de descontos e cortesias, em foto ou impresso, com hora e mesa.** Rodo todos, mostro as tiras e contamos juntos:
-quantos fecham, quantos não, quantos dos que não fecham tinham explicação. Custo zero, nada tocado no caixa.
-Só se valer a pena, aí sim: pedir autorização para o leitor do DeliveryOS ler os descontos do sistema do caixa (somente leitura).
+**Conferência duas vezes por semana, segunda e quinta de manhã, antes de abrir** (o caixa guarda ~6 dias; uma vez por semana não alcança). Uma leitura curta no
+caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. **Depende do ok dele para virar rotina.**
+
+Depois de um mês, a conta que decide se vale continuar: quantas linhas, quantas não fecharam, quantas tinham explicação.
 
 Em paralelo: guardar a hora de saída antes de o pedido fechar (mudança pequena no DeliveryOS, a propor em separado) e, com ela, medir as saídas de um jantar
 inteiro, com mais de 60 casos.

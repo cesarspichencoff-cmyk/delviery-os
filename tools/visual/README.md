@@ -3,13 +3,13 @@
 Cópia fiel dos scripts rodados no Lucas-PC em `C:\TATA_Visual\scripts\` em 20/12/2026.
 Dossiê: `docs/visual/Inteligencia_Visual_TATA_Itaim.md`.
 
-> **O que está vivo hoje (23/12):** a **Rodada 11**, no fim deste arquivo. As rodadas 4 a 9, que liam a tela do SIM Next, foram
+> **O que está vivo hoje (24/12):** a **Rodada 11**, no fim deste arquivo. As rodadas 4 a 9, que liam a tela do SIM Next, foram
 > **aposentadas**: leem célula fixa do mosaico e, quando alguém troca as câmeras de lugar, medem a câmera errada (aconteceu em 22/12).
 
 Regras: nenhum script guarda senha nem manda imagem para fora da máquina. Acesso aos DVRs só pelo usuário comum `visualiza`, lido do cofre cifrado do
 Windows; administrador, só na sessão em que César autoriza e nunca em arquivo. A única coisa que sai da loja é o **texto** do aviso "pessoa com a loja vazia".
-Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1`, `set_compat.ps1`, `set_pin.ps1`, `ajustar_dvr.js` e
-`pacote_madrugada.ps1` (todos com registro e rollback).
+Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1`, `set_compat.ps1`, `set_pin.ps1`, `ajustar_dvr.js`, `pacote_madrugada.ps1` e
+`fixar_endereco_dvr.js` (todos com registro e rollback). No caixa, só **leitura**: `ler_descontos_caixa.ps1` e `conferir_salao.js` rodam lá sem deixar arquivo.
 `fechar_simnext.ps1` e `login_simnext.ps1` digitam a senha do SIM Next, que vem **só** da variável de ambiente `SIMNEXT_SAIDA` do processo,
 e só depois de confirmar que o foco está no campo de senha do próprio SIM Next. Ela nunca é escrita em arquivo ou log.
 
@@ -180,14 +180,17 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | `relogio_dvr.json` | até que hora real cada DVR gravou com o relógio errado (acerto em 23/12 02:42:17). O `clipe_dvr.js` escolhe sozinho | — |
 | `folha_dav.ps1` | tira de conferência de um ou mais `.dav`, com a hora real escrita. Sozinho usa os quadros-chave (1 a cada 2 s); com `-Em '6,7,8.5'` pega o quadro no segundo exato | `.jpg` pedido |
 | `quadros_dav.ps1` | o mesmo com quadros maiores; `-Ini`/`-Fim` no relógio do DVR | `.jpg` |
-| `mesas_cameras.json` | mesa → câmera e recorte (32 mesas da planta). **Falta a equipe confirmar.** A câmera 6 grava espelhada | — |
-| `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora, no formato do celular, em ~15 s. Aceita lista | `provas\*.jpg` (somem em 30 dias) |
+| `mesas_cameras.json` | mesa → câmera e recorte (36 mesas). Conferido em 23/12 com a hora de abertura e pagamento de 435 contas; 60, 62 e 64 seguem só pela planta. A câmera 6 grava espelhada | — |
+| `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora, no formato do celular, em 9 a 28 s. Aceita lista; cada linha é `pagamento;mesa;motivo e valor;abertura;fechamento` e então os 4 momentos saem da vida da conta | `provas\*.jpg` (somem em 30 dias; subpastas não) |
+| `ler_descontos_caixa.ps1` | descontos e cortesias em mesa entre duas datas, direto do banco do caixa, na forma que o `prova_mesa.ps1` lê. Só consulta, 81 ms; motivo por categoria, sem nome | console |
+| `conferir_salao.js` | compara o que o leitor do salão viu com o que foi vendido: item que sumiu, desistência, cancelado. Entra pelo teclado (`node -`), não deixa arquivo no caixa | console |
+| `fixar_endereco_dvr.js` | **altera**: tira o DVR do endereço automático e fixa o número; guarda o estado de antes, para se o endereço já tiver dono, relê no fim | `backup_inicial\rede_*.json` |
 | `porta_dav.ps1` | mede a porta da peixaria em cada quadro-chave (só números) e decide a letra: `E` fresta escura (empurrou para dentro) · `F` folha toda aberta no corredor · `S` folha um pouco para fora · `M` mexeu · `L` luz trocando, não decide | console |
 | `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia, 5 momentos por passagem. `-Medidas x.txt -Dia d -SoLista` testa a regra em medidas já feitas, sem baixar nada | `clipes\peixaria\` (7 dias), `evidencias\peixaria_aberturas.csv` |
 | `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
 | `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
 | `teste_regra_porta.js` | cópia da regra da porta para testar em segundos: compara com a lista de referência e simula os blocos de 2 min ao vivo. Amostras (só números) em `provas\amostras_porta`: manhã, almoço e noite de 22/12, dia 23/12 | console |
-| `registro_dvr.js` | lê o registro interno do DVR (reinícios, energia, disco) entre duas horas, só leitura, por `DVR_U`/`DVR_P`; precisa de administrador e não imprime usuário, endereço nem senha | console |
+| `registro_dvr.js` | lê o registro interno do DVR (reinícios, energia, disco, perda de sinal por câmera: `Event Perda`) entre duas horas, só leitura, por `DVR_U`/`DVR_P`; precisa de administrador e não imprime usuário, endereço nem senha | console |
 | `limpa_testes.ps1` | apaga só os arquivos de teste de `tmp\` e separa os clipes antigos da porta errada | — |
 | `criar_aviso.ps1` | cria o código do aviso (cifrado, mostrado uma vez) e a tarefa do Windows que religa os vigias a cada 10 min | `segredo\aviso.xml` |
 | `pacote_madrugada.ps1` | qualidade, nomes e relógio dos DVRs, com a loja vazia; `-Passo plano` mostra tudo sem gravar | `backup_inicial\volta_*.json` |
@@ -211,4 +214,8 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 - Refazer um período passado com `-De/-Ate` usa a referência de luz de **agora**: a hora de início pode mudar 1 s e nascer um registro repetido. Confira os vizinhos e apague o repetido.
 - PowerShell não separa vírgulas de lista com `-File`; use `powershell -Command "& 'x.ps1' -Horas a,b"`.
 - O registro do DVR marca `0x01` quando a energia caiu e `0x00` no reinício programado (os dois reiniciam quinta às 02:00). Fim de gravação às 15:00 e 23:00 é horário, não queda.
+- **O endereço do gravador pode mudar.** Em 23/12 às 20:47 o roteador deu outro número ao DVR-A e o vigia ficou quase 4 h sem ele. Fixo desde 24/12. Se um gravador sumir: procurar quem responde na porta 37777 e comparar o MAC.
+- À tarde (15:01 a 18:01) e fora de hora o DVR-B só grava com movimento. Porta aberta e parada não gera gravação: some do registro do vigia e **parece fechada**. Junte os pedaços que terminam e recomeçam em `F`.
+- Mapa de mesa só se confere com a casa quase vazia. Com ela cheia, qualquer mesa "tem gente" e o mapa errado passa.
+- O registro do DVR escreve `dia-mês-ano`: ordenar como texto embaralha os meses.
 - O gravador tem **três** qualidades por câmera: `MainFormat[0]` contínua, `[1]` por movimento, `[2]` por alarme. Trocar só a primeira deixa a madrugada com a imagem antiga.

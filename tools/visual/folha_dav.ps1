@@ -38,7 +38,7 @@ public static class Folha {
  static Bitmap Uma(string dav,int desvio,int cada,int col,int de,int ate,string titulo,string em){ outp=new List<Bitmap>(); k=0; fica=null; List<int[]> fr=new List<int[]>(); msg="sem quadro-chave";
   byte[] b=File.ReadAllBytes(dav); List<int[]> use=new List<int[]>(); int o=0,pri=-1,ult=-9999;
   while(o+24<b.Length){ if(!(b[o]==68&&b[o+1]==72&&b[o+2]==65&&b[o+3]==86)){o++;continue;} int n=BitConverter.ToInt32(b,o+12); if(n<32||o+n>b.Length){o++;continue;}
-   int t=BitConverter.ToInt32(b,o+16), s=((t>>12)&31)*3600+((t>>6)&63)*60+(t&63); if(pri<0)pri=s; if(b[o+4]==0xfd||b[o+4]==0xfc) fr.Add(new int[]{o,n,s,BitConverter.ToUInt16(b,o+20),b[o+4]}); if(b[o+4]==0xfd&&s-pri>=de&&s-pri<=ate&&s-ult>=cada){ use.Add(new int[]{o,n,s}); ult=s; } o+=n; }
+   int t=BitConverter.ToInt32(b,o+16), s=((t>>12)&31)*3600+((t>>6)&63)*60+(t&63); if(pri<0)pri=s; if(s<pri-43200)s+=86400; if(b[o+4]==0xfd||b[o+4]==0xfc) fr.Add(new int[]{o,n,s,BitConverter.ToUInt16(b,o+20),b[o+4]}); if(b[o+4]==0xfd&&s-pri>=de&&s-pri<=ate&&s-ult>=cada){ use.Add(new int[]{o,n,s}); ult=s; } o+=n; }
   if(em!=""&&fr.Count>0) use=Escolhe(fr,em); if(use.Count==0) return null; int want=use.Count;
   int p=0; PLAY_GetFreePort(ref p); PLAY_SetStreamOpenMode(p,1); PLAY_OpenStream(p,IntPtr.Zero,0,8*1024*1024); CB cb=On; PLAY_SetDecCallBackEx(p,cb,IntPtr.Zero); PLAY_Play(p,IntPtr.Zero); PLAY_SetPlaySpeed(p,64f);
   DateTime fim=DateTime.Now.AddSeconds(150); for(int i=0;i<want+3;i++){ int[] f=use[Math.Min(i,want-1)]; byte[] x=new byte[f[1]]; Buffer.BlockCopy(b,f[0],x,0,f[1]); while(PLAY_InputData(p,x,(uint)x.Length)==0&&DateTime.Now<fim) Thread.Sleep(10); }
