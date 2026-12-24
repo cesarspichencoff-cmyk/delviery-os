@@ -107,8 +107,9 @@
 | A4 | `Device.CompatibilityMode` False → **True** **só no DVR-B** (Id 2, 192.168.0.60) + `SystemSettings.ExhibitLastView` False → **True** nas 2 linhas (o SIM Next reabre o último mosaico) | SIM Next fechado pelo fluxo normal (senha de saída + confirmação), alteração numa transação com contagem de linhas conferida (1 e 2), app reaberto, login feito (`tools/visual/set_compat.ps1`, `fechar_simnext.ps1`, `confirmar_saida.ps1`, `login_simnext.ps1`) | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_compat1_20261220_183550.sdf` (1.966.080 bytes) · rollback: `fechar_simnext.ps1` → `confirmar_saida.ps1` → `set_compat.ps1 -Compat 0 -ExibirUltima 0` → `login_simnext.ps1 -Usuario admin` (ou restaurar o backup com o SIM Next fechado) | **ativo desde 18:35:51**, em medição |
 | A3 | Relógio do Lucas-PC: cliente NTP do Windows apontado para `a.ntp.br` + `time.windows.com` e sincronizado | `w32tm /config /manualpeerlist:... /syncfromflags:manual /update` + `/resync` (`tools/visual/ntp_config.ps1`) | `C:\TATA_Visual\backup_inicial\ntp_config_antes_20261220_131035.txt` · rollback: `w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update` | **ativo**: desvio +39,08 s → −0,0008 s (13:11) |
 | A5 | Stream **fixado em extra** (`OpenChannelStream_StreamType=1`, `IsStreamPinned=True`) nas 30 células do DVR-B (canais 17–32) nas **2** composições de layout (1 = mosaico salvo; 4 = "última visualização", criada pelo `ExhibitLastView` de A4). DVR-A intocado (conferido no "depois"). **Achado:** na composição 4, alguém tinha deixado **Canal9 do DVR-B em stream PRINCIPAL e fixo** — e o Canal9 foi exatamente o gatilho da queda de 21:04 | SIM Next fechado a partir da tela de login (sem senha), transação com contagem conferida (15 × nº de composições; a 1ª tentativa abortou sozinha com n=30≠15 e fez rollback), app reaberto, login, aviso "Conta Intelbras" fechado pelo X (`tools/visual/set_pin.ps1`, `ciclo_do_login.ps1`) | `C:\TATA_Visual\backup_inicial\DatabaseContext_pre_pin1_20261220_212625.sdf` (1.966.080 bytes) · rollback: `set_pin.ps1 -Pin 0` pelo mesmo ciclo, ou restaurar o backup com o SIM Next fechado | **ativo desde 21:26:25**; mosaico 21/21 às 21:27:41 |
+| A6 | **Nos dois DVRs, 22 a 24/12, com autorização de César:** detecção de pessoa em 18 câmeras, qualidade das três gravações, imagem do mosaico, nomes, relógio automático, usuário `visualiza`, endereço de rede fixo | `ajustar_dvr.js`, `pacote_madrugada.ps1`, `fixar_endereco_dvr.js` | `backup_inicial\volta_*.json` e `rede_*.json` | ativo; detalhes em §9.1.4, §9.1.5 e §9.1.9 |
 
-Nada foi alterado nos DVRs, nas gravações, nas credenciais, no firewall ou no CAIXA_MOOCA. No Windows,
+Nunca foram alterados: gravações existentes, senhas, firmware, firewall e o CAIXA_MOOCA. No Windows,
 a única mudança é a fonte de hora (A3); o serviço já estava ligado e automático.
 Efeito colateral de A3: o `monitor_saude.csv` tem um salto de +39 s às 13:11 (correção de relógio, não evento). O backup integral da base original está em
 `C:\TATA_Visual\backup_inicial\DatabaseContext_20261220_122833.sdf` (1.900.544 bytes) e o
@@ -614,7 +615,7 @@ alerta de "acúmulo de pessoas" na cozinha, qualquer tela de mosaico nova (isso 
 
 ---
 
-### 9.1 Antirroubo (pedido de César, 22/12) — pesquisado, nada ligado ainda
+### 9.1 Antirroubo (pedido de César, 22/12) — pesquisa; o que foi ligado está em §9.1.4 e §12
 
 **Com confiança (documento oficial):**
 - O MHDX 3116-C classifica pessoa em 16 canais e tem linha/cerca virtual em até 4 canais; as ações de evento
@@ -1005,3 +1006,41 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 - Fechar o SIM Next por script exige responder a dois diálogos, conferindo o foco antes de digitar.
 - Medir processamento com scripts de medição rodando contamina o número; só a série do monitor é limpa.
 - Contador de desempenho por nome em inglês não funciona em Windows em português; use WMI.
+
+---
+
+## 13. Auditoria final (24/12/2026, 01:00)
+
+**As 13 entregas pedidas**
+
+| entrega | onde | estado honesto |
+|---|---|---|
+| 1 Inventário | §1 | completo para PC, SIM Next e DVRs |
+| 2 Configurações aplicadas | §2, §9.1.4, §9.1.5, §9.1.9 | completo, tudo com arquivo de volta |
+| 3 Evidências | §3, §10 | completo; travamento, qualidade, porta e descontos com antes e depois |
+| 4 IA nativa homologada | §4 | **parcial:** acerto de pessoa medido só na B16 (13 de 14); nas outras 17, só a ausência de alarme falso em uma noite |
+| 5 Matriz por câmera | [`matriz_cameras.csv`](matriz_cameras.csv) | completa para as 20 em uso |
+| 6 Limitações | §5 | completo |
+| 7 Pesquisa | §6, §9.1.7 | feita; várias fontes lidas só pelo resumo, e está dito onde |
+| 8 Troca de câmeras | §8 | recomendação; **nenhuma câmera nova foi testada** |
+| 9 Arquitetura | §7 | Geração 1 em uso; **Gerações 2 e 3 são projeto** |
+| 10 Experimentos | §10 | completo, com os reprovados e os meus erros |
+| 11 Plano · 12 Checkpoint | §11, §12 | em dia |
+
+**Regressões procuradas depois das mudanças desta madrugada [FATO, 00:57]:** com o endereço fixo, a saída para a internet, o DNS e o acesso do aplicativo continuam configurados iguais; relógios a no máximo 2 s
+do PC; nenhum reinício e nenhuma perda de sinal nos dois gravadores; mosaico com 7 e 16 conexões e a mesma carga (35 a 37%). **Não testado:** abrir o aplicativo do celular de fora da loja.
+
+**Esquecido ou sem teste**
+- **Recebimento de mercadoria, desperdício e retrabalho:** citados no pedido, nunca testados. Pelo mapa, nenhuma câmera aponta para o lixo, a pesagem ou a conferência da entrega [INFERÊNCIA].
+- **Treino com exemplos:** não feito. Precisa de trechos escolhidos por uma pessoa e da autorização de quem aparece.
+- **Abertura e fechamento:** o vigia já anota sozinho (23/12: última pessoa às 00:27, abriu às 06:55:50), mas ninguém recebe isso ainda.
+- **Aviso de loja vazia:** nunca tocou por um caso real, só no teste de texto de 22/12. Zero alarme falso em **uma** noite não é prova de que pega um ladrão.
+- **Pergunte ao vídeo** ("mostre quando..."): a busca é por hora e lugar. Por conteúdo, só com um computador dedicado (§7).
+
+**Alternativas melhores do que a câmera (recomendação, não testadas)**
+- **Porta da peixaria:** um sensor de porta com bipe, ou um termômetro com registro, avisa na hora e não depende deste computador. A câmera serve para contar e provar.
+- **Peixe:** pesar na abertura e no fechamento responde melhor do que vigiar gesto (§9.1.7).
+- **Roubo com a loja fechada:** central de alarme com sensor nas portas e nobreak funciona sem o Lucas-PC (§9.1). O aviso de hoje depende dele ligado, com luz e internet.
+
+**Veredito:** a Geração 1 está em uso e provada em quatro coisas: vídeo de qualquer hora, porta da peixaria, descontos com imagem e vigia da loja vazia sem alarme falso. Ainda **não é excelência**: falta uma semana
+rodando sem conserto meu, um caso real de loja vazia, e alguém da operação usando no dia a dia. O maior risco hoje não é inteligência, é **energia e um computador só**.
