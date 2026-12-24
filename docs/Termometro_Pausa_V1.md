@@ -37,7 +37,7 @@ O teste cobre 21 jantares (02 a 22/12); **cada noite foi prevista só com as noi
 
 | Regra | Avisos certos¹ | Pedidos que entraram com o sinal ligado: >35 / >45 min | Cobre dos >45 | Ligado por noite |
 |---|---:|---:|---:|---:|
-| **Termômetro, limite 40** | **13 de 15** | 77% / 46% | 62% | 67 min |
+| **Termômetro, limite 40** | **13 de 15** | 78% / 46% | 62% | 65 min |
 | Termômetro, limite 38 | 14 de 19 | 75% / 43% | 68% | 73 min |
 | Termômetro, limite 42 | 12 de 13 | 78% / 48% | 54% | 55 min |
 | Termômetro, limite 45 | 10 de 11 | 80% / 52% | 47% | 48 min |
@@ -77,13 +77,15 @@ leitura 6,1 min; o aviso sai 38 min antes (mediana) de três pedidos passarem de
   não explica, *parecem* pausas. Em 10 dos 15 avisos houve um deles depois; no meio-tempo entraram 349
   pedidos, 166 acima de 45. Reabrir com menos de 33 na cozinha foi seguido de pedidos de 27 min; com 33 ou
   mais, de 38 min.
-- **"Fora do ritmo"** (10 ou mais na cozinha e 35% deles acima de 45 min) baixa a confiança e impede o
-  termômetro de dizer "calmo" ou "pode reabrir". São poucos casos: é proteção, não resultado provado.
+- **"Fora do ritmo"** (10 ou mais na cozinha, 35% deles acima de 45 min e menos saídas em 15 min do que os que
+  restam) baixa a confiança e impede o termômetro de dizer "calmo" ou "pode reabrir". São poucos casos: é
+  proteção, não resultado provado. A terceira condição entrou em 24/12, depois do primeiro jantar no ar.
 
 ## 3. O que falta validar
 
 1. **Se "falha" é mesmo 45 min.** Foi corte de trabalho; quem confirma é o César.
-2. **Uso ao vivo.** Os números são de reprise do histórico, não de uso na loja.
+2. **Uso ao vivo.** Os números são de reprise do histórico. O primeiro jantar no ar (23/12) está em
+   `docs/Termometro_Pausa_Por_Praca.md`; uma noite é pouco.
 3. **O efeito real de pausar.** Só se mede pausando no aviso e registrando a hora.
 4. **Noite de cozinha travada.** Em 22/12 a cozinha travou com fila pequena e a lista de pedidos não mostra
    por quê. O termômetro perdeu essa noite e a de 02/12: avisou 6 das 8 ruins (20% ou mais acima de 45).

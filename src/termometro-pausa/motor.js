@@ -125,8 +125,9 @@
     const c = s.p.leitura, L = s.p.limites;
     const minutos = c.base + c.fila * fila + c.entrada15 * entrada15 + c.noite * noite;
     const estourados = lista.filter(x => x.min > 45).length;
-    // muitos pedidos velhos presos: a cozinha saiu do ritmo e a fila deixa de contar a história toda
-    const fora_do_ritmo = fila >= 10 && estourados / fila >= 0.35;
+    // muitos pedidos velhos presos: a cozinha saiu do ritmo e a fila deixa de contar a história toda.
+    // Na pausa longa só sobram os velhos; se em 15 min saem tantos quantos restam, ela está esvaziando, não presa.
+    const fora_do_ritmo = fila >= 10 && estourados / fila >= 0.35 && saida15 < fila;
 
     const r = { minutos, fila, entrada15, saida15, noite, estourados, sem_entrada, fora_do_ritmo, turno,
       confianca: fora_do_ritmo ? "baixa" : "normal" };
@@ -157,7 +158,7 @@
         Object.assign(r, { desde: s.aviso, pausa_sugerida: sugerida, voltar_em: Math.round(falta), foco: !parece_pausada && t - s.aviso < REGRAS.foco_min }));
     }
     if (s.voltou !== null && t - s.voltou < REGRAS.voltar_foco_min && minutos < L.pausar)
-      return base("voltar", Object.assign(r, { desde: s.voltou, foco: sem_entrada !== null && sem_entrada >= 8 }));
+      return base("voltar", Object.assign(r, { desde: s.voltou, foco: !fora_do_ritmo && sem_entrada !== null && sem_entrada >= 8 }));
     return base(minutos < L.calmo && !fora_do_ritmo ? "calmo" : "enchendo", r);
   }
 

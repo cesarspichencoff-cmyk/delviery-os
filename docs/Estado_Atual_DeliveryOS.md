@@ -70,7 +70,8 @@ documentada — aguardando aprovação para implementar.
   (`docs/Termometro_Pausa_V1.md`, 13 de 15 avisos certos) e sugere conferir uma praça quando ela fica como nas
   noites que travaram (`docs/Termometro_Pausa_Por_Praca.md`, 15 de 17), sempre em 21 jantares reais que ele não
   tinha visto. **No ar no DeliveryOS do Itaim desde 23/12, 15h08**, autorizado pelo César
-  (`labs/copiloto-itaim-nuvem/termometro-2312/`). Motor separado de `motor.js` e `decisao.js`.
+  (`labs/copiloto-itaim-nuvem/termometro-2312/`). Primeiro jantar conferido: os três avisos certos e um defeito de
+  mensagem, com a correção pronta em 24/12 e ainda não publicada. Motor separado de `motor.js` e `decisao.js`.
 
 ## 6. Evidências principais
 

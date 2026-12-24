@@ -222,6 +222,16 @@ Local: `data/raw/incoming/sombra_itaim_2026-12/` (gitignorado, confirmado por `g
 | Camada servida | Termômetro de Pausa: fila, ritmo, tempo de preparo e carga por praça, minuto a minuto |
 | Parser | `tools/termometro-pausa/pedidos.js`. Relatórios: `docs/Termometro_Pausa_V1.md` e `docs/Termometro_Pausa_Por_Praca.md`. Integração ao vivo aprovada pelo César em 23/12/2026 |
 
+### Complemento `sombra_itaim_2026-12-23` (copiado em 24/12/2026)
+
+Mesma origem, mesmo formato e mesmas regras do lote acima, em pasta separada (`data/raw/incoming/sombra_itaim_2026-12-23/`,
+gitignorada) para **não entrar no treino**: serve só para conferir o primeiro jantar com o termômetro no ar.
+
+- 1 arquivo (`eventos-2026-12-23.jsonl`), 1.845 linhas, 1.389.992 bytes, 256 pedidos, 674 mudanças de estado, 325 leituras.
+- SHA-256 `2eb45856ddc8dc229863aeda78ed7cb0b7a3552752957d027d54b851f6dab8db`.
+- Lido depois do fechamento, só leitura. 9 minutos do jantar sem leitura, por falta de ligação da loja. Sem PII. Não entra no Git.
+- Uso: `TERMOMETRO_LOTE=<pasta> node …` com `pedidos.js`. Relatório em `docs/Termometro_Pausa_Por_Praca.md`.
+
 ## O que este lote NÃO resolve (honestidade)
 
 - **Não é uma integração contínua** — é uma janela de ~24h com composição (`relatorio_pedidos_01-07.html`)

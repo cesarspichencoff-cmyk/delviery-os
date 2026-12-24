@@ -2,8 +2,8 @@
 
 > 23/12/2026 · Pedido do César: o termômetro dentro do DeliveryOS, e que ele também sugira por praça, no tom
 > "a praça X já ficou assim no histórico, confira se precisa pausar".
-> **Estado: no ar no DeliveryOS do Itaim desde 23/12/2026, 15h08, com o "pode publicar" do César. Falta ver o
-> primeiro jantar. Nunca pausa nada sozinho.**
+> **Estado: no ar no DeliveryOS do Itaim desde 23/12/2026, 15h08, com o "pode publicar" do César. O
+> primeiro jantar foi conferido e deixou uma correção pronta, que ainda não foi publicada. Nunca pausa nada sozinho.**
 > Datas e tempos de cada praça não estão neste arquivo porque o repositório é público. Eles saem de
 > `node tools/termometro-pausa/pracas.js --noites`. O termômetro da loja está em `docs/Termometro_Pausa_V1.md`.
 
@@ -20,6 +20,25 @@
 
 Um aviso por vez, a loja antes da praça, no máximo 15 min cada. Não aparece em TV nem no salão. "Como sei
 disso" mostra a última noite igual e de quantas noites saiu a conta.
+
+## Primeiro jantar no ar (23/12)
+
+Conferido depois do fechamento: o registro do caixa (lote `sombra_itaim_2026-12-23`) passou pelo mesmo código que
+estava no ar. Ninguém da loja confirmou ainda o que viu na tela.
+
+- Um aviso de praça, um da loja e um "pode reabrir". **Os três certos**, pela mesma régua do histórico.
+- A loja parou de receber pedidos cerca de 40 min depois do aviso. O registro não diz se foi pausa.
+- No pico os pedidos levaram mais do que o cartão previa. Foi a noite, não um vício do número: nos 26 jantares em que
+  ele aprendeu, a diferença mediana fica entre 0 e 2 min em todas as faixas.
+- 9 dos 320 minutos ficaram sem leitura. A loja perdeu a ligação com o servidor: o caixa, que não usa esta página, caiu
+  junto com as telas. Nesse tempo o cartão diz "Sem leitura agora".
+- **Defeito encontrado:** seis minutos depois do "Pode reabrir", o cartão passou a dizer "A cozinha saiu do ritmo, olhe
+  a cozinha antes de reabrir". Numa pausa longa só sobram pedidos velhos, mesmo com a cozinha esvaziando depressa.
+
+**Correção, pronta em 24/12 e ainda não publicada.** "Saiu do ritmo" agora exige também que os pedidos não estejam
+saindo: menos saídas em 15 min do que os que restam. A frase só fala em reabrir se a loja está parada, e essa mensagem
+não ocupa mais o foco. No histórico, os 15 avisos de pausa saem nos mesmos minutos (13 certos), "pode reabrir" segue
+certo em 13 de 14 e vem 3, 10 e 17 min mais cedo em três noites.
 
 ## 1. O que sabemos com confiança (dado real)
 
@@ -61,15 +80,19 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
 
 ## 3. O que falta validar
 
-1. **Uso real.** Os números são de reprise do histórico, não de uso na loja.
-2. **Quantas leituras se perdem entre o servidor e a tela no pico.** No caixa quase não falta: 2 a 4 minutos em 320
-   nas três noites conferidas. No caminho até a tela, ninguém mediu. O que se sabe é quanto ele aguenta (`perda.js`,
-   26 jantares): perdendo 22% das leituras, 99% dos avisos saem no mesmo minuto; perdendo metade, 95% saem com até
+1. **Uso real.** Uma noite no ar é pouco. O acerto acima é de reprise do histórico, não de uso na loja.
+2. **Quantas leituras se perdem no caminho até a tela.** Do caixa ao servidor foi medido no pico de três noites e fica
+   dentro do que ele aguenta, igual antes e depois da publicação. Do servidor à tela, ninguém mediu. O que ele aguenta
+   (`perda.js`, 26 jantares): perdendo 22% das leituras, 99% dos avisos saem no mesmo minuto; perdendo metade, 95% saem com até
    1 min de diferença. Sem nenhuma por 3 min, ele diz "Sem leitura agora" e não calcula.
 3. **O cartão numa tela de verdade.** O arquivo da página só sai com login, então a conferência final é de quem abre a
-   Agora. O que foi conferido de fora: as camadas do servidor que mexem nessa página têm a mesma impressão digital da
-   cópia testada, os 9 trechos do arquivo que elas citam aparecem na cópia exatamente uma vez, e as 12 provas passam
-   com a folha de estilo do ar (`/_tata/refino.css`, que não está no Git).
+   Agora. O que foi conferido de fora:
+   - as telas baixaram a versão com o termômetro pelo menos 12 vezes em 23/12, das 18h25 às 22h29 (o arquivo cresceu
+     16.146 bytes, o peso exato do que a camada acrescenta), e nenhuma baixou a antiga depois da publicação;
+   - as camadas do servidor que mexem nessa página têm a mesma impressão digital da cópia testada, e as 12 provas passam
+     com a folha de estilo do ar (`/_tata/refino.css`, que não está no Git);
+   - **a cópia testada é de 11/12 e a página no ar é de 12 ou 13/12**, com 1.458 bytes a mais. Essa versão não está no
+     GitHub. O cartão usa nomes internos da página: se algum mudou, a página sai como sempre, sem ele.
 4. **Se 45 min é mesmo a "falha".** Foi corte de trabalho; quem confirma é o César.
 
 ## 4. Riscos
@@ -83,8 +106,8 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
 
 ## 5. Próxima ação mais segura
 
-Recarregar as telas abertas e olhar a Agora às 18h15 do primeiro jantar. Se algo der errado, voltar para a versão
-anterior. Depois de algumas noites, incluindo sexta e domingo, comparar os avisos com o que aconteceu.
+Publicar a correção com a loja fechada, se o César autorizar, e recarregar as telas abertas. Depois de algumas noites,
+incluindo sexta e domingo, comparar os avisos com o que aconteceu. A noite nova não entra no treino: ela só confere.
 
 ## 6. O que não fazer agora
 
@@ -111,7 +134,7 @@ que a pessoa lê) e `tela.js` (só a página do histórico). No DeliveryOS, `lab
 ## Como refazer, publicar e desligar
 
 ```bash
-node tools/termometro-pausa/testes.js                        # 62 provas com noites inventadas, sem o lote
+node tools/termometro-pausa/testes.js                        # 66 provas com noites inventadas, sem o lote
 node tools/termometro-pausa/pracas.js --noites --controle    # limites, acerto, controle e precedentes
 node tools/termometro-pausa/perda.js                         # os avisos quando a tela perde leituras
 node labs/copiloto-itaim-nuvem/termometro-2312/testes.mjs    # 14 provas da camada do servidor
@@ -120,7 +143,8 @@ node labs/copiloto-itaim-nuvem/termometro-2312/provas.cjs <assets> --noite 2026-
 node labs/copiloto-itaim-nuvem/termometro-2312/montar.js <módulo principal no ar>     # gera a camada, fora do Git
 ```
 
-Nas noites reais de 11, 18 e 21/12 a página disse o mesmo que o motor nos 951 minutos com leitura.
+Nas noites reais de 11, 18 e 21/12 a página disse o mesmo que o motor nos 951 minutos com leitura. Com a correção de
+24/12, o mesmo em 18/12 (316 minutos) e em 23/12 (307 minutos, com a queda da ligação no meio).
 
 Em 23/12, às 14h02, a leitura real que estava no servidor passou pelas duas funções que leem a lista: 7 pedidos em
 preparo, itens por praça e 32 s de idade. A lista chega completa. O limite de 40 que aparece nela é só a janela da TV
@@ -130,7 +154,8 @@ da cozinha.
 
 1. Conferir que a versão no ar é a mesma usada para montar. Se mudou, montar de novo.
 2. Subir uma versão com todos os módulos que estão no ar, sem mexer neles, mais `termometro-2312.js` como principal.
-   As ligações são herdadas e os arquivos do site mantidos.
+   As ligações são herdadas e os arquivos do site mantidos. **Nunca subir os arquivos do site a partir do Git:** ele
+   parou em 11/12 e a página voltaria para trás.
 3. Comparar as impressões digitais de cada módulo com as de antes e só então ativar.
 4. Conferir erros do servidor nos minutos seguintes e a tela Agora com os próprios olhos.
 5. Recarregar as telas que já estavam abertas. Elas não buscam a versão nova sozinhas.
@@ -140,6 +165,7 @@ cinco que já estavam no ar, as 13 ligações, a configuração do site e a de e
 minutos seguintes, 554 chamadas e nenhum erro, e o caixa continuou gravando.
 
 O registro de publicações do projeto (`publicacao_linhagem`) está parado em 13/12: as versões de 17 a 23/12 não
-foram anotadas. Acertar isso antes de usar o publicador antigo de novo, que confere a base por ali.
+foram anotadas, e os commits que ele cita de 10 a 13/12 não estão neste repositório. Acertar isso antes de usar o
+publicador antigo de novo, que confere a base por ali.
 
 **Desligar:** variável `TERMOMETRO_PAUSA=0`, ou ativar de novo a versão anterior.

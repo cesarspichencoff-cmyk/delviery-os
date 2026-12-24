@@ -19,7 +19,7 @@
       ? { titulo: "Fora do horário", apoio: "O termômetro acompanha o jantar, a partir das 18h15.", porque: "" }
       : { titulo: "Sem leitura agora", apoio: "A lista da cozinha não chegou nos últimos 3 min. Confira no Gestor.", porque: "" };
     if (r.estado === "observando") return { titulo: "Almoço, só observando", apoio: ped(r.fila) + " na cozinha.", porque: "O acerto no almoço ainda não foi provado, então aqui ele não sugere pausa." };
-    if (r.fora_do_ritmo && r.estado !== "pausar") return { titulo: "A cozinha saiu do ritmo", apoio: r.estourados + " de " + ped(r.fila) + " já passaram de 45 min.", porque: "Um pedido novo pode demorar mais do que os " + n(r.minutos) + " min que eu calculo. Olhe a cozinha antes de reabrir." };
+    if (r.fora_do_ritmo && r.estado !== "pausar") return { titulo: "A cozinha saiu do ritmo", apoio: r.estourados + " de " + ped(r.fila) + " já passaram de 45 min.", porque: "Um pedido novo pode demorar mais do que os " + n(r.minutos) + " min que eu calculo. Olhe a cozinha" + (r.sem_entrada >= 8 ? " antes de reabrir." : ".") };
     switch (r.estado) {
       case "calmo": return { titulo: "Tudo fluindo", apoio: novo, porque: "" };
       case "enchendo": return { titulo: r.tendencia === "subindo" ? "A cozinha está enchendo" : r.tendencia === "descendo" ? "A cozinha está esvaziando" : "Cozinha carregada", apoio: novo, porque: r.tendencia === "subindo" ? porque : "" };
