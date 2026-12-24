@@ -12,3 +12,10 @@ Ensaiado numa cópia da loja, com os programas de religar de lá:
 - publicou e desfez, com a pasta voltando byte a byte; o app para por menos de um segundo e o serviço que recebe o GPS não para;
 - quatro versões quebradas de propósito voltaram sozinhas, sem deixar diferença;
 - o celular que espera autorização continua na lista depois de religar e depois de morto à força.
+
+## O ícone do caixa
+
+Outro ato, com autorização própria (Q-060). `entrar-caixa.cjs` deixa o ícone "TATA Entregas Itaim" entrado na conta do
+Atendimento, pela própria tela de entrada: `conferir` só lê, `entrar=SIM` entra, `sair=SIM` desfaz. O código vai do cadastro da
+loja direto para o navegador do ícone, na mesma máquina, e não aparece em lugar nenhum. Com a janela do ícone aberta, ele não
+mexe. Ensaiado numa cópia da loja: entrar, conferir, repetir, sair, código antigo guardado, código errado e janela aberta.
