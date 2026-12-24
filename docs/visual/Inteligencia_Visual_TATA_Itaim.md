@@ -787,9 +787,18 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
   tudo antes de gravar.
 - **Conferido em gravação nova [FATO, 23/12 08:05]:** A1, A2 e A3 a 15 quadros/s e ~795 kbps; A7 em 15 quadros/s e 1.583 kbps. Relógio: 1 a 2 s do PC nos dois.
 - **[ERRO MEU, achado em 23/12 08:30 conferindo gravação nova]** O gravador tem **três** ajustes por câmera: contínua, por movimento e por alarme. O pacote trocou só
-  o da contínua. A gravação por movimento (B fora de 10:01–15:00 e 18:01–23:00; A das 23:00 às 07:31), que é justamente a da **loja vazia**, segue com os valores
-  antigos: A2, A3 e A6 em 720p com 30 quadros/s e só 512 kbps; A7 em 720p com 512 kbps; B em 15 quadros/s e 2048 kbps. `pacote_madrugada.ps1` já trata os três.
-  **Aplicar com a loja vazia** (24/12, ~03:10), porque a troca reinicia a imagem da câmera por instantes.
+  o da contínua. A gravação por movimento (B fora de 10:01–15:00 e 18:01–23:00; A das 23:00 às 07:31), que é justamente a da **loja vazia**, ficou com os valores
+  antigos até 24/12: A2, A3 e A6 em 720p com 30 quadros/s e só 512 kbps; A7 em 720p com 512 kbps; B em 15 quadros/s e 2048 kbps. `pacote_madrugada.ps1` já trata os três.
+- **Consertado em 24/12 00:54, com a loja vazia desde 00:42 [FATO]:** 30 de 30 ajustes conferidos no DVR-A e 70 de 70 no DVR-B; volta em `volta_52_20261224T035409.json` e `volta_60_20261224T035413.json`.
+
+  | gravação por movimento | antes | depois |
+  |---|---|---|
+  | A4 estoque | 1.162 kbps (00:53:48) | **1.758 kbps**, 15 quadros/s (00:54:28) |
+  | A2, A3 | 30 quadros/s em só 573 kbps (00:10) | ajustadas para 15 quadros/s e 768 kbps; ninguém passou ali depois da troca para provar |
+  | B2 planta | 15 quadros/s, 2.114 kbps (00:52:48) | **7 quadros/s, 518 kbps** (00:54:48) |
+  | B16 peixaria | 15 quadros/s, 2.252 kbps (00:24:28) | ajustada para 12 quadros/s e 1.536 kbps; falta uma passagem para provar |
+
+  Gravação contínua conferida em 23/12 12:30: B9, B14 e B16 a 12 quadros/s e ~1.640 kbps. SIM Next igual (7 e 16 conexões, 37%).
 
 #### 9.1.6 Energia: o que derruba os gravadores e apaga o vigia (medido em 23/12, só leitura)
 Fonte: registro interno dos dois DVRs (`registro_dvr.js`), registro do Windows e a própria gravação.
@@ -963,7 +972,7 @@ comprar câmera antes de a prova mostrar que falta imagem.
 
 ---
 
-## 12. Checkpoint para continuidade (24/12/2026, 00:50)
+## 12. Checkpoint para continuidade (24/12/2026, 01:00)
 
 **Vivo no Lucas-PC**
 | o quê | como confere | como para |
@@ -984,7 +993,7 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 **Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
 
 **A conferir na primeira oportunidade**
-1. Aplicar a qualidade na gravação **por movimento** dos dois gravadores, com a loja vazia (`pacote_madrugada.ps1 -Passo qualidade`, §9.1.5), e conferir uma gravação nova.
+1. Qualidade da gravação **por movimento**: aplicada em 24/12 00:54 e provada em A4 e B2 (§9.1.5). Falta ver uma passagem nova em A2, A3 e B16.
 2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: os vigias precisam se reconectar sozinhos, e os endereços fixos precisam continuar .52 e .60.
 3. Dias guardados em cada DVR, por volta de 06/01.
 4. O Windows ainda abre o SIM Plus antigo ao ligar; o SIM Next precisa de uma pessoa para abrir e entrar. Depois de uma queda de luz o mosaico não volta sozinho (os vigias voltam).
