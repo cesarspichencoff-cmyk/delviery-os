@@ -1,0 +1,20 @@
+{
+  "id": "entregas-20261224",
+  "programas": ["dist/tools/entregas_pilot_server.js", "dist/tools/entregas_autorizar_celular.js", "dist/tools/entregas_device_admin.js", "dist/src/platform/bin/portao-de-campo.js"],
+  "extras": [],
+  "provas": [
+    { "porta": "portao", "rota": "/rider-mobile/", "status": 200, "contem": "O que aconteceu?" },
+    { "porta": "portao", "rota": "/rider-mobile/rider.css", "status": 200, "contem": "overflow-x: clip" },
+    { "porta": "portao", "rota": "/api/rider/ready-orders", "status": 401 },
+    { "porta": "portao", "rota": "/relatorio/", "status": 404 },
+    { "porta": "portao", "rota": "/api/day-report", "status": 404 },
+    { "porta": "portao", "rota": "/api/month-report", "status": 404 },
+    { "porta": "piloto", "rota": "/relatorio/", "status": 200 },
+    { "porta": "piloto", "rota": "/api/month-report", "status": 401 },
+    { "porta": "piloto", "rota": "/api/snapshot", "status": 200, "conta": "ponte-nuvem", "contem": "\"rider_self_dispatch\":true" },
+    { "porta": "piloto", "rota": "/api/central/mapa", "status": 200, "conta": "ponte-nuvem" },
+    { "porta": "piloto", "rota": "/api/central/ruas", "status": 200, "conta": "ponte-nuvem", "contem": "IBGE, Censo 2022" },
+    { "porta": "piloto", "rota": "/api/day-report", "status": 200, "conta": "ponte-nuvem", "so_avisa": true },
+    { "porta": "piloto", "rota": "/api/month-report", "status": 200, "conta": "ponte-nuvem", "so_avisa": true }
+  ]
+}

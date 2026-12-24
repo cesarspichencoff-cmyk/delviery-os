@@ -1,7 +1,8 @@
 import { CONFERIR_S } from "../foundation/dispatch-priority";
 import { isOperationalRef, operationalPurpose } from "./operational-stops";
 import { serviceDay } from "./day-orders";
-import { isTestTrip, type DayTrip } from "./trip-reading";
+import { BACK_TOO_LONG, isTestTrip, lastWord, momentText, type DayTrip } from "./trip-reading";
+import { noticesOf, type RiderNotice } from "./rider-notices";
 import type { EndedTrip } from "./central-mapa";
 import { latestPlan } from "./dispatch-routing";
 /**
@@ -65,6 +66,10 @@ export interface PilotSnapshot {
     courier_actor_id: string;
     /** Só em viagem encerrada: como foi encerrada. "manual" é ato administrativo e NÃO confirma entrega. */
     close?: { mode: string; closed_at?: string; reason?: string; actor_id?: string };
+    /** Só em viagem aberta: o que o motoboy dela avisou pelo app. */
+    notices?: RiderNotice[];
+    /** Só em viagem que ficou aberta, sem ninguém na rua por ela: quando foi o último registro do motoboy. "em 23/12, às 19:46" */
+    left_open?: string;
     deliveries: Array<{
       delivery_id: string;
       order_ref: string;
@@ -276,9 +281,11 @@ export class PilotApplicationFacade {
     state: string;
     started_at: string | null;
     closed_at: string | null;
+    capture_until: string | null;
   } | null> {
     const rec = await this.uow.trips.get(trip_id);
     if (!rec) return null;
+    const word = await this.wordOf(rec);
     return {
       trip_id: rec.trip.trip_id,
       unit_id: rec.trip.unit_id,
@@ -286,7 +293,15 @@ export class PilotApplicationFacade {
       state: rec.trip.state,
       started_at: rec.trip.started_at ?? null,
       closed_at: rec.trip.closed_at ?? null,
+      capture_until: word && new Date(word.until).toISOString(),
     };
+  }
+
+  /** O último registro de uma viagem que saiu há mais de uma hora. Antes disso nenhuma ficou esquecida, e o banco nem é consultado. */
+  private async wordOf({ trip, deliveries }: Pick<DayTrip, "trip" | "deliveries">, occurrences?: readonly Occurrence[]): Promise<ReturnType<typeof lastWord>> {
+    const now = Date.now();
+    if (!(now - Date.parse(trip.started_at ?? "") >= BACK_TOO_LONG)) return null;
+    return lastWord({ trip, deliveries, notices: noticesOf(trip, occurrences ?? await this.uow.occurrences.list()), ...await this.tripFacts(trip, deliveries) }, now);
   }
 
   async registerReadyOrder(
@@ -784,11 +799,12 @@ export class PilotApplicationFacade {
 
   /** Viagens montadas entre dois dias de trabalho e tudo o que já está com algum motoboy. Só leitura, para as folhas do dia e do mês. */
   async tripsOf(from: string, to: string): Promise<{ trips: DayTrip[]; held: Set<string>; ended: EndedTrip[]; since: string | null }> {
-    const all = (await this.uow.trips.list()).filter(r => !isTestTrip(r.trip)), yesterday = Date.now() - 24 * 3600_000, trips: DayTrip[] = [];
+    const [every, occurrences] = await Promise.all([this.uow.trips.list(), this.uow.occurrences.list()]);
+    const all = every.filter(r => !isTestTrip(r.trip)), yesterday = Date.now() - 24 * 3600_000, trips: DayTrip[] = [];
     const wanted = all.filter(r => { const day = serviceDay(Date.parse(r.trip.created_at)); return day >= from && day <= to; });
     // Um mês são centenas de viagens: poucas consultas de cada vez, para não segurar o banco de quem está na rua.
     for (let i = 0; i < wanted.length; i += 8) trips.push(...await Promise.all(wanted.slice(i, i + 8)
-      .map(async ({ trip, deliveries }) => ({ trip, deliveries, ...await this.tripFacts(trip, deliveries) }))));
+      .map(async ({ trip, deliveries }) => ({ trip, deliveries, notices: noticesOf(trip, occurrences), ...await this.tripFacts(trip, deliveries) }))));
     return { trips, held: new Set(all.flatMap(r => r.deliveries.filter(d => holdsOrder(r.trip, d)).map(d => d.order_ref))),
       since: all.filter(r => r.trip.started_at).map(r => serviceDay(Date.parse(r.trip.created_at))).sort()[0] ?? null,
       ended: all.filter(r => r.trip.state === "encerrada" && Date.parse(r.trip.closed_at ?? "") > yesterday)
@@ -803,7 +819,7 @@ export class PilotApplicationFacade {
     const missed = await Promise.all(deliveries.filter(d => d.state === "cliente_nao_encontrado").map(async d =>
       [d.delivery_id, (await this.uow.events.listByObject("delivery", d.delivery_id)).find(e => e.event_type === "customer_not_found")?.occurred_at] as const));
     const facts = { plan: latestPlan(events), not_found_at: new Map(missed.flatMap(([id, at]) => at ? [[id, at] as const] : [])),
-      return_notice_at: trip.state === "retornando" ? events.find(e => e.event_type === "trip_return_started")?.occurred_at ?? null : null };
+      return_notice_at: events.find(e => e.event_type === "trip_return_started")?.occurred_at ?? null };
     if (trip.state === "encerrada") {
       if (this.closedFacts.size > 3_000) this.closedFacts.clear();
       this.closedFacts.set(trip.trip_id, facts);
@@ -826,11 +842,18 @@ export class PilotApplicationFacade {
       this.readyOrders.list(),
     ]);
 
+    const leftOpen = new Map<string, string>(), now = Date.now();
+    await Promise.all(tripRecords.filter((rec) => rec.trip.state !== "encerrada").map(async (rec) => {
+      const word = await this.wordOf(rec, occurrenceRecords);
+      if (word && word.until <= now) leftOpen.set(rec.trip.trip_id, momentText(word.at, now));
+    }));
     const trips = tripRecords.map((rec) => ({
       trip_id: rec.trip.trip_id,
       state: rec.trip.state,
       courier_actor_id: String(rec.trip.courier_actor_id),
       ...closeView(rec.trip),
+      ...(rec.trip.state === "encerrada" ? {} : leftOpen.has(rec.trip.trip_id) ? { left_open: leftOpen.get(rec.trip.trip_id) }
+        : { notices: noticesOf(rec.trip, occurrenceRecords) }),
       deliveries: [...rec.deliveries]
         .sort((a, b) => a.planned_stop_order - b.planned_stop_order)
         .map((d) => ({

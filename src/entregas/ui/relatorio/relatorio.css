@@ -36,7 +36,8 @@
 .r-trip { padding-bottom: 1.6rem; break-inside: avoid; }
 .r-trip li { display: grid; grid-template-columns: 3.1rem 0.8rem minmax(0, 1fr) auto; gap: 0 0.75rem; }
 .r-trip li > span { padding-bottom: 0.6rem; }
-.r-pace { text-align: right; white-space: nowrap; }
+.r-pace { text-align: right; max-width: 9.5rem; }
+.r-pace b { white-space: nowrap; }
 .r-pace b { font-family: var(--font-mono); font-weight: 500; font-size: 0.95rem; }
 .r-trip time { font-family: var(--font-mono); font-size: 0.95rem; line-height: 1.5; text-align: right; color: var(--text-muted); }
 .r-trip strong { font-weight: 600; }

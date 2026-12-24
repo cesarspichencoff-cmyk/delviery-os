@@ -133,6 +133,7 @@ const CLOSE_REASON_MIN = 10;
 const CLOSABLE_STATES = ["em_rota", "retornando", "sem_atualizacao"];
 let closeDraft = null; // { tripId, reason, ack }
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 function closeReasonOk(reason) {
   return String(reason ?? "").trim().length >= CLOSE_REASON_MIN;
 }
@@ -234,8 +235,8 @@ async function refresh({ quiet = false } = {}) {
         : cs.mode === "pending_sync"
           ? `${roleLabel} · sincronização pendente (${snap.pending_sync || 0})`
           : `${roleLabel} · online`;
-    // No piloto o papel vem do código de quem entrou: o seletor é da demonstração.
-    if (snap.session_required === true) $("role").hidden = true;
+    // Na loja o papel vem do código de quem entrou, e aviso de verdade aparece na viagem: o resto disto é da demonstração.
+    if (snap.session_required === true) for (const id of ["role", "occPanel", "demoNote"]) $(id).hidden = true;
     // O erro de cada ação é mostrado pela própria ação. Repintar aqui o último
     // erro do snapshot apagava o aviso de queda de rede e, antes de o erro ser
     // por ator, mostrava em todo terminal o DUPLICATE_COMMAND de outro.
@@ -344,6 +345,8 @@ function closeLine(t) {
   </div>`;
 }
 
+/** A última notícia dela é velha: "em rota" e "retornando" seriam mentira. */
+const LEFT_OPEN = `<span class="chip warn">Viagem ficou aberta</span>`;
 function renderTrips() {
   // O que está aberto e o que é de hoje, do mais novo para o mais antigo. O resto está na folha de cada dia.
   const today = day && new Map(day.riders.flatMap((r) => r.trips).map((t) => [t.trip_id, t]));
@@ -365,7 +368,7 @@ function renderTrips() {
         .join("");
       return `<div class="item ${shownTripId === t.trip_id ? "active" : ""} ${pend ? "pend" : ""}" role="listitem" tabindex="0" data-focus="${esc(t.trip_id)}">
         <div style="width:100%;cursor:pointer">
-          <div><strong>${esc(riderName(t.courier_actor_id))}</strong> ${chip(t.state)}</div>
+          <div><strong>${esc(riderName(t.courier_actor_id))}</strong> ${t.left_open ? LEFT_OPEN : chip(t.state)}</div>
           ${dels}
           ${closeLine(t)}
         </div>
@@ -391,7 +394,8 @@ function renderTrips() {
 const dispatchLocation = createDispatchLocation({
   fetchJson: async (url) => {
     const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
-    return r.ok ? r.json() : null;
+    const body = await r.json().catch(() => null); // lido também na recusa: sem isso a conexão fica presa até o limite
+    return r.ok ? body : null;
   },
   onRender: (st) => {
     renderLocationLine($("locLine"), st);
@@ -419,14 +423,18 @@ function renderFocus() {
   const trips = snap?.trips || [];
   // Viagem encerrada não pede ninguém: sem nada na rua, a tela diz isso em vez de abrir a mais antiga da casa.
   const open = trips.filter((t) => t.state !== "encerrada").reverse();
+  // A que ficou aberta espera: não passa na frente de quem está na rua agora.
+  const live = open.filter((t) => !t.left_open);
   const active =
     (focusTripId && trips.find((t) => t.trip_id === focusTripId)) ||
-    open.find((t) => t.deliveries.some((d) => d.active && d.state === "entrega_sem_confirmacao")) ||
-    open.find((t) => t.state === "em_rota") ||
-    open.find((t) => t.state === "retornando") ||
-    open[0];
+    live.find((t) => t.notices?.length) ||
+    live.find((t) => t.deliveries.some((d) => d.active && d.state === "entrega_sem_confirmacao")) ||
+    live.find((t) => t.state === "em_rota") ||
+    live.find((t) => t.state === "retornando") ||
+    live[0] || open[0];
 
   shownTripId = active ? active.trip_id : null;
+  $("locLine").hidden = !!active?.left_open; // não há posição de agora numa viagem que ninguém está fazendo
 
   const panel = $("focusPanel");
   const status = $("focusStatus");
@@ -456,8 +464,21 @@ function renderFocus() {
   );
   const openDels = active.deliveries.filter((d) => d.active);
   const isDispatchOperator = snap.actor?.role === "operador_expedicao";
+  const notice = active.state === "encerrada" ? null : active.notices?.[active.notices.length - 1];
 
-  if (pendDel) {
+  if (active.left_open) {
+    if (panel) panel.classList.add("is-attention");
+    status.innerHTML = `<span class="dot amber"></span> Atenção`;
+    title.textContent = `A viagem de ${riderName(active.courier_actor_id)} ficou aberta.`;
+    sub.textContent = `Último registro ${active.left_open}. O motoboy termina no app${isDispatchOperator ? ", ou a gerência encerra" : "; se não for terminar, encerre aqui"}.`;
+    detail.innerHTML = "";
+  } else if (notice) {
+    if (panel) panel.classList.add("is-attention");
+    status.innerHTML = `<span class="dot amber"></span> Atenção`;
+    title.textContent = `${riderName(active.courier_actor_id)} avisou ${notice.what ? `problema: ${notice.what}` : "um problema"}.`;
+    sub.textContent = `Às ${clock.format(new Date(notice.at))}, pelo app. A viagem continua aberta.`;
+    detail.innerHTML = "";
+  } else if (pendDel) {
     if (panel) panel.classList.add("is-attention");
     status.innerHTML = `<span class="dot amber"></span> Atenção`;
     title.textContent = `Parada ${pendDel.planned_stop_order} ainda não foi confirmada.`;
@@ -660,6 +681,7 @@ function renderRiders() {
   const list = snap.riders || [];
   // Um celular fora de "GPS pronto" deixa a viagem sem posição: precisa ser visto antes da saída.
   const phones = snap.phones || [];
+  const left = new Set((snap.trips || []).filter((t) => t.left_open).map((t) => t.courier_actor_id));
   $("emptyRiders").hidden = list.length > 0 || phones.length > 0;
   $("ridersList").innerHTML = phones.map((p) => {
       const [tone, title, text] = PHONE_STATE[p.state] || PHONE_STATE.waiting;
@@ -671,8 +693,8 @@ function renderRiders() {
     .map(
       (r) => `<div class="item" role="listitem">
       <div>
-        <strong>${riderName(r.rider_id)}</strong> ${chip(r.availability)}
-        <div class="meta">${r.active_trip_id ? "Em viagem" : "Sem viagem ativa"}
+        <strong>${riderName(r.rider_id)}</strong> ${left.has(r.rider_id) ? LEFT_OPEN : chip(r.availability)}
+        <div class="meta">${left.has(r.rider_id) ? "" : r.active_trip_id ? "Em viagem" : "Sem viagem ativa"}
         ${r.occurrence_blocking_availability ? " · ocorrência bloqueia disponibilidade" : ""}</div>
       </div>
       <div class="actions">
@@ -735,7 +757,7 @@ function renderOcc() {
         .map(
           (o) => `<div class="item"><div>
       <strong>Ocorrência</strong> ${chip(o.state)}
-      <div class="meta">${o.report}${o.blocks_availability ? " · bloqueia disponibilidade" : ""}</div>
+      <div class="meta">${esc(o.report)}${o.blocks_availability ? " · bloqueia disponibilidade" : ""}</div>
     </div></div>`,
         )
         .join("")

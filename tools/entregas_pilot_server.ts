@@ -227,13 +227,15 @@ if (TRIP_GRANT_SECRET && !isUsableTripGrantSecret(TRIP_GRANT_SECRET)) {
 }
 const concessaoDeCaptura = (
   identity: { unit_id: string; actor_id: string | null; device_id: string },
-  trip: { trip_id: string; unit_id: string; courier_actor_id: string; started_at?: string | null; closed_at?: string | null } | null,
+  trip: { trip_id: string; unit_id: string; courier_actor_id: string; started_at?: string | null; closed_at?: string | null; capture_until?: string | null } | null,
 ): string | null => {
   // So para a viagem DESTE motoboy, decidida pelo dominio; nunca a partir do pedido.
   if (!TRIP_GRANT_SECRET || !trip || !identity.actor_id || trip.courier_actor_id !== identity.actor_id ||
       trip.unit_id !== identity.unit_id || withdrawals.blocked(identity.unit_id,identity.actor_id)) return null;
   const inicio = trip.started_at ? new Date(trip.started_at) : null;
-  const fim = trip.closed_at ? new Date(trip.closed_at) : null;
+  const encerrada = trip.closed_at ? new Date(trip.closed_at) : null, limite = Date.parse(trip.capture_until ?? "");
+  // Esquecida aberta, a janela fecha quando ela deixou de estar em andamento, mesmo que alguém a encerre no dia seguinte.
+  const fim = limite < (encerrada?.getTime() ?? Date.now()) ? new Date(limite) : encerrada;
   if ((inicio && !Number.isFinite(inicio.getTime())) || (fim && !Number.isFinite(fim.getTime()))) return null;
   try {
     return emitTripCaptureGrant({ unit_id: identity.unit_id, actor_id: identity.actor_id, device_id: identity.device_id,
@@ -276,7 +278,7 @@ try {
 // Plataforma configurada = GPS canônico ativo. Nesse modo nunca caímos de
 // volta silenciosamente para a memória do piloto.
 const CANONICAL_GPS_ACTIVE = PLATFORM_URL.length > 0;
-const phones=new PhoneEnrollment();
+const phones=new PhoneEnrollment(join(dataDir,"celulares.json"));
 const webConsentAuthority=async(actor:{actor_id:string;role:string},device:string)=>{
   if(withdrawals.blocked(cfg.unit_id,actor.actor_id))return "withdrawn" as const;
   if(!CANONICAL_GPS_ACTIVE)return LEGACY_GPS_LAB ? "not_withdrawn" as const : "unknown" as const;
@@ -1107,7 +1109,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
           trip_id: tripId,
           reason: decisaoTrip.reason,
           checked_at: new Date().toISOString(),
-          trip_grant: decisaoTrip.reason === "trip_not_active" ? concessaoDeCaptura(identidade.identity, trip) : null,
+          trip_grant: ["trip_not_active", "trip_left_open"].includes(decisaoTrip.reason) ? concessaoDeCaptura(identidade.identity, trip) : null,
         });
       }
 

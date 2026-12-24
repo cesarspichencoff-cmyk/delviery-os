@@ -158,10 +158,11 @@ function mutacao(o: { id: string; propriedade: string; edicoes: Edicao[]; assina
 const CLIENTE = "src/entregas/ui/shared/client.js";
 const CONSOLE = "src/entregas/ui/console/console.js";
 const RIDER = "src/entregas/ui/rider-mobile/rider.js";
+const ESCOPO = "src/entregas/ui/rider-mobile/rider-trip-scope.js";
 const FACHADA = "src/entregas/pilot/pilot-facade.ts";
 const AUTH = "src/entregas/operational/auth.ts";
 const PILOTO = "tools/entregas_pilot_server.ts";
-const ALVOS = [CLIENTE, CONSOLE, RIDER, FACHADA, AUTH, PILOTO] as const;
+const ALVOS = [CLIENTE, CONSOLE, RIDER, ESCOPO, FACHADA, AUTH, PILOTO] as const;
 const HASH_INICIAL = new Map(ALVOS.map((a) => [a, sha(readFileSync(join(raiz, a), "utf8"))]));
 
 console.log("\n=== Mutações da primeira viagem real pela interface ===\n");
@@ -237,7 +238,7 @@ mutacao({
 mutacao({
   id: "MT8",
   propriedade: "a tela do motoboy pega a primeira viagem que chegar",
-  edicoes: [{ arquivo: RIDER, de: "      (!me || t.courier_actor_id === me),\n", para: "      true,\n" }],
+  edicoes: [{ arquivo: ESCOPO, de: "    t.courier_actor_id === id && ACTIVE_TRIP_STATES.has(t.state)\n", para: "    ACTIVE_TRIP_STATES.has(t.state)\n" }],
   assinatura: /XX {2}R4 /,
 });
 mutacao({

@@ -215,6 +215,22 @@ async function main() {
     assert.deepEqual(m.report().slowest.map(x => [x.day, x.when, x.total, x.detail]), [["2027-02-20", "20/02", "1h42", "1h02 na loja e 40 min na rua"], ["2027-02-21", "21/02", "1h26", "1h01 na loja e 25 min na rua"]]);
   });
 
+  await test("entrega marcada só na volta, ou junto com outra, não entra no tempo de rua nem na conta do previsto", () => {
+    const m = month(); plain(m, 10, 2);
+    // Oito viagens de 45 min em que ele só marcou ao chegar na loja, e oito com as duas entregas marcadas no mesmo minuto.
+    for (let i = 0; i < 8; i++) m.go("a", shiftDay("2027-02-11", i), [{ h: "19:00", road: 45, expected: 20 }], 30, {}, 0.1);
+    m.go("a", "2027-02-20", [{ h: "13:00", road: 400 }], 30, {}, 0.1); // Esquecida aberta: já é dita à parte, não conta duas vezes.
+    const before = m.report();
+    assert.deepEqual([before.pace.month!.road_min, before.pace.month!.expected], [20, null], "45 min é a viagem, não a rua");
+    assert.ok(before.notes.includes("8 entregas marcadas de uma vez, só na volta ou junto com outra, ficaram fora do tempo de rua: a hora certa não é conhecida."), before.notes.join(" "));
+    for (let i = 0; i < 12; i++) m.go("b", shiftDay("2027-02-11", i), [{ h: "13:00", road: 40, expected: 10 }, { h: "13:01", road: 40.5, expected: 10 }], 30);
+    const r = m.report();
+    assert.ok(r.notes.some(n => /^20 entregas marcadas de uma vez/.test(n)), "da dupla, só a segunda tem hora");
+    assert.ok(!r.findings.some(f => /que o previsto/.test(f.title)), "o tempo do lote não vira tempo por parada");
+    assert.deepEqual([r.pace.month!.expected, r.slowest], [null, []]);
+    assert.ok(!month().report().notes.some(n => /de uma vez/.test(n)));
+  });
+
   await test("viagem de teste, viagem que não saiu e serviço avulso não entram nos tempos", () => {
     const m = month(); plain(m, 10, 2); const before = m.report();
     m.go("a", "2027-02-15", [{ h: "19:00", road: 170 }], 200, { manual_close_reason: "TESTE do gerente" }); m.go("a", "2027-02-15", [{ h: "19:00", road: 170 }], 200, { started_at: undefined });

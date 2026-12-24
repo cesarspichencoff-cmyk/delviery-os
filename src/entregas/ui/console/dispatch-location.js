@@ -53,7 +53,7 @@ export function createDispatchLocation(opts = {}) {
       freshness: f,
       severity: SEVERITY[f] ?? 5,
       // Frase sempre presente: a tela nunca fica muda sobre o estado do sinal.
-      label: valid ? location.label : location ? "Posição aguardando atualização" : "Sem posição nesta viagem",
+      label: valid ? location.label : location ? "Posição aguardando atualização" : error ? "Posição não lida" : "Sem posição nesta viagem",
       age_label: ageLabel(location && location.age_s != null ? Math.floor(location.age_s + elapsed) : undefined),
       accuracy_m: location ? location.accuracy_m : undefined,
       point_count: location ? location.point_count : 0,
@@ -111,6 +111,8 @@ export function createDispatchLocation(opts = {}) {
       if (loc?.ok && (!loc.trip_id || loc.trip_id === requestedTrip)) {
         location = loc;
         receivedAt = now().getTime();
+      } else {
+        error = "Não foi possível atualizar agora."; // não ler não é o mesmo que não haver posição
       }
       if (tl?.ok && (!tl.trip_id || tl.trip_id === requestedTrip)) {
         timeline = tl.timeline || [];
@@ -151,6 +153,8 @@ export function renderLocationLine(el, s) {
   el.textContent = parts.join(" · ");
 }
 
+const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+
 /** Renderiza a linha do tempo. Rotula autor e marca observação de sombra. */
 export function renderTimeline(el, s) {
   if (!el) return;
@@ -162,7 +166,7 @@ export function renderTimeline(el, s) {
   el.dataset.count = String(s.timeline.length);
   el.innerHTML = s.timeline
     .map((e) => {
-      const hora = String(e.at).slice(11, 16);
+      const hora = Number.isNaN(Date.parse(e.at)) ? "—" : clock.format(new Date(e.at));
       const autor =
         e.author === "sistema"
           ? "sistema"

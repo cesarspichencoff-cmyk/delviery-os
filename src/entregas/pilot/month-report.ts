@@ -86,8 +86,8 @@ interface Ride {
   wait: number | null;
   /** Quanto dessa espera quem levou passou em outra viagem. */
   away: number;
-  /** Da saída até a porta deste cliente. */
-  road: number | null; late: boolean;
+  /** Da saída até a porta deste cliente. `afterwards`: marcada depois, de uma vez, sem a hora da porta. */
+  road: number | null; late: boolean; afterwards: boolean;
   stop: number; took: number | null; expected: number | null; missed: boolean;
 }
 type Read = { t: DayTrip; r: TripReading; day: string };
@@ -102,8 +102,9 @@ function ridesOf(reads: readonly Read[], known: ReadonlyMap<string, OwnOrder>): 
     const left = Date.parse(trip.started_at!), opened = Date.parse(known.get(d.order_ref)?.opened_at ?? ""), wait = (left - opened) / 1000;
     const away = (busy.get(String(trip.courier_actor_id)) ?? []).reduce((sum, x) => sum + Math.max(0, Math.min(left, x.to) - Math.max(opened, x.from)) / 1000, 0);
     const road = d.state === "entregue_confirmado" ? (Date.parse(d.confirmed_at ?? "") - left) / 1000 : NaN, late = road * 1000 > OUT_TOO_LONG;
+    const afterwards = r.marked(d) !== "then", alone = !late && r.batch(d) === 1;
     return { day, ref: d.order_ref, opened: Number.isFinite(opened) ? opened : null, wait: wait > 0 && wait <= WAIT_TOO_LONG ? wait : null, away: away || 0,
-      road: road > 0 && !late ? road : null, late, stop: r.route.indexOf(d), took: late ? null : r.took(d), expected: r.expected(d), missed: d.state === "cliente_nao_encontrado" };
+      road: road > 0 && !late && !afterwards ? road : null, late, afterwards: afterwards && !late, stop: r.route.indexOf(d), took: alone ? r.took(d) : null, expected: r.expected(d), missed: d.state === "cliente_nao_encontrado" };
   }));
 }
 
@@ -272,7 +273,7 @@ export function buildMonthReport(o: {
     : !pace ? `Só ${many(measured, "entrega tem", "entregas têm")} os horários completos em ${name}: é pouco para dizer quanto o pedido costuma demorar.`
     : `O pedido típico esperou ${pace.wait} para sair e levou ${pace.road} na rua.${Math.abs(pace.wait_min - pace.road_min) >= 5 ? ` A maior parte do tempo foi ${pace.wait_min > pace.road_min ? "dentro da loja" : "no caminho"}.` : ""}`;
 
-  const blind = own.length - seen.length, late = rows.filter(r => r.late).length;
+  const blind = own.length - seen.length, late = rows.filter(r => r.late).length, afterwards = rows.filter(r => r.afterwards).length;
   const missing = [
     ...(rows.length && pairs.length < 2 * FEW ? [`se o previsto acerta (${pairs.length ? many(pairs.length, "entrega", "entregas") + " com rota calculada" : "nenhuma entrega com rota calculada"})`] : []),
     ...(rows.length && waits(rows).length < 40 ? ["qual dia e horário aperta sempre (poucas entregas para comparar)"] : []),
@@ -295,6 +296,7 @@ export function buildMonthReport(o: {
     notes: [
       ...(pace ? ["Típico é o do meio: metade dos pedidos levou menos, metade levou mais."] : []),
       ...(late ? [`${many(late, "entrega confirmada", "entregas confirmadas")} mais de 3 horas depois da saída ${late === 1 ? "ficou" : "ficaram"} fora dos tempos.`] : []),
+      ...(afterwards ? [`${many(afterwards, "entrega marcada", "entregas marcadas")} de uma vez, só na volta ou junto com outra, ${afterwards === 1 ? "ficou" : "ficaram"} fora do tempo de rua: a hora certa não é conhecida.`] : []),
       ...(riders.length && reads.some(x => x.r.ridden?.how === "roads") ? [ROADS_NOTE] : []),
       ...(reads.length && !riders.length ? [NAMELESS_NOTE] : []),
     ],

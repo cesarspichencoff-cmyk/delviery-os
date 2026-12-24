@@ -20,13 +20,16 @@ const query = new URLSearchParams(location.search);
 let monthly = query.has("mes"), chosen = query.get(monthly ? "mes" : "dia") || "";
 let sheet = null, asked = 0;
 
+/** "previsto 26 min" e "comanda 3" não se partem no fim da linha. */
+const whole = (text) => text.replace(/previsto .+|comanda .+/g, (part) => part.replaceAll(" ", "\u00a0"));
+
 /** Em cima, o pedido e o tempo que levou; embaixo, como terminou e o que era previsto. */
 function line(x) {
   const said = el("span", "r-said", x.text);
-  const more = [x.label && said, x.distance, x.detail].filter(Boolean).flatMap((v, i) => i ? [" · ", v] : [v]);
+  const more = [x.label && said, x.distance, x.detail && whole(x.detail)].filter(Boolean).flatMap((v, i) => i ? [" · ", v] : [v]);
   const li = el("li", null, el("time", null, x.at), el("i"),
     el("span", null, x.label ? el("strong", null, x.label) : said, more.length && el("small", null, ...more)),
-    (x.took || x.expected) && el("span", "r-pace", el("b", null, x.took || "\u00a0"), x.expected && el("small", null, x.expected)));
+    (x.took || x.expected) && el("span", "r-pace", el("b", null, x.took || "\u00a0"), x.expected && el("small", null, whole(x.expected))));
   li.dataset.mark = x.mark;
   return li;
 }

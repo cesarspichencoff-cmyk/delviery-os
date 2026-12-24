@@ -287,7 +287,35 @@ async function main() {
     const intrusoFechada = await capture(pilot.base, trip, DEVICE_OTHER_RIDER_BEARER);
     assert.equal(intrusoFechada.body.trip_grant ?? null, null, "viagem encerrada de rid-1 concedida a rid-2");
 
-    console.log("CAPTURE_CONTROL_HTTP: 8/8 PASS + X1 PILOTO 6/6");
+    // Esquecida aberta: saiu há 4 h e não registrou mais nada. O celular para, e o que ele guardou da viagem ainda sobe.
+    const lost = `${trip}-ESQUECIDA`, ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    const did = async (type: string, at: string, more: Record<string, unknown> = {}, token = RIDER) => {
+      const r = await command(pilot.base, token, { type, command_id: `${type}-${lost}`, occurred_at: at, unit_id: PILOT_UNIT, trip_id: lost, ...more });
+      assert.equal((r.body.result as { ok?: boolean })?.ok, true, `${type}: ${JSON.stringify(r.body.result)}`);
+      return (r.body.snapshot as { trips: Array<{ trip_id: string; left_open?: string }> }).trips.find(t => t.trip_id === lost)?.left_open; // o que as telas leem
+    };
+    const window = (b: Record<string, unknown>) => { const g = grantOf(b); assert.ok(g, "viagem dele sem concessão: a fila offline ficaria presa"); return (Date.now() - g.window_end * 1000) / 3600_000; };
+    const near = (value: number, expected: number, what: string) => assert.ok(Math.abs(value - expected) < 0.02, `${what}: ${value}`);
+    await post(pilot.base, OPS, "/api/ready-order", { order_ref: `P-${lost}`, label: "Pedido esquecido" });
+    await did("CreateTrip", ago(4.1), { courier_actor_id: "rid-1", deliveries: [{ delivery_id: `D-${lost}`, order_ref: `P-${lost}` }] }, OPS);
+    assert.match(await did("ConfirmTripDeparture", ago(4)) ?? "", /às \d\d:\d\d$/);
+    const forgotten = await capture(pilot.base, lost);
+    assert.deepEqual([forgotten.status, forgotten.body.capture, forgotten.body.reason], [200, false, "trip_left_open"], "o GPS seguiu ligado numa viagem sem registro há 4 h");
+    near(window(forgotten.body), 1, "a janela tinha de fechar 3 h depois da saída");
+    assert.equal((await capture(pilot.base, lost, DEVICE_OTHER_RIDER_BEARER)).body.trip_grant ?? null, null);
+    // Ele registra: está na rua de novo. Avisa a volta há uma hora e pouco e não registra a chegada: para outra vez.
+    assert.equal(await did("ConfirmDelivery", ago(2), { delivery_id: `D-${lost}` }), undefined, "registrou há 2 h: está na rua, e as telas diziam que ficou aberta");
+    assert.deepEqual(await capture(pilot.base, lost).then(r => [r.body.capture, r.body.reason]), [true, null]);
+    assert.match(await did("StartTripReturn", ago(1.5)) ?? "", /às \d\d:\d\d$/);
+    const back = await capture(pilot.base, lost);
+    assert.deepEqual([back.body.capture, back.body.reason], [false, "trip_left_open"], "avisou a volta e o GPS seguiu até em casa");
+    near(window(back.body), 0.5, "a janela tinha de fechar 1 h depois do aviso de volta");
+    assert.equal(await did("CloseTripManually", new Date().toISOString(), { reason: "Q019 prova HTTP, dia seguinte" }, ADMIN), undefined, "encerrada não está aberta");
+    const after = await capture(pilot.base, lost);
+    assert.equal(after.body.reason, "trip_not_active");
+    near(window(after.body), 0.5, "encerrar depois abriu a janela de novo");
+
+    console.log("CAPTURE_CONTROL_HTTP: 8/8 PASS + X1 PILOTO 6/6 + ESQUECIDA 6/6");
   } finally {
     await stopTestProcess(pilot.proc);
     rmSync(pilot.dir, { recursive: true, force: true });

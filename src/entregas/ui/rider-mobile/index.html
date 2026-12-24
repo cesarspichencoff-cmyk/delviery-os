@@ -76,8 +76,19 @@
       <button type="button" class="big" id="btnSecondary" hidden>Secundária</button>
       <div id="problemRow" class="problem-row" hidden>
         <button type="button" class="ghost" id="btnNotFound" hidden>Cliente não encontrado</button>
-        <button type="button" class="ghost" id="btnProblem">Registrar problema</button>
+        <button type="button" class="ghost" id="btnProblem">Avisar um problema</button>
       </div>
+      <!-- O texto de cada botão é o que a loja lê. -->
+      <div id="problemChoices" class="problem-choices" role="group" aria-labelledby="problemTitle" hidden>
+        <h2 id="problemTitle">O que aconteceu?</h2>
+        <button type="button" class="big" data-problem="endereco">Endereço</button>
+        <button type="button" class="big" data-problem="pagamento">Pagamento</button>
+        <button type="button" class="big wide" data-problem="item">Faltou item ou veio errado</button>
+        <button type="button" class="big" data-problem="moto">Moto ou acidente</button>
+        <button type="button" class="big" data-problem="outro">Outro</button>
+        <button type="button" class="ghost wide" id="btnProblemBack">Voltar</button>
+      </div>
+      <p id="problemNote" class="muted small" role="status" hidden></p>
       <button type="button" class="secondary-link" id="btnSyncNow" hidden>Enviar agora (se a rede voltou)</button>
     </section>
 

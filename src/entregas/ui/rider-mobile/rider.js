@@ -41,6 +41,8 @@ const $ = (id) => document.getElementById(id);
 let snap = null;
 const now = () => new Date().toISOString();
 const cid = (p) => newCommandId(p);
+/** A pergunta "o que aconteceu?" está aberta: os outros botões saem da frente até ele escolher ou voltar. */
+let askingProblem = false;
 // Toque repetido depois de queda de rede reenvia a MESMA ação (shared/client.js).
 const pending = createPendingCommands();
 
@@ -132,6 +134,9 @@ function deviceEvents() {
   }
 }
 
+/** Chave da ação → intenção que ela gravou. A fila diz que houve um aviso, não qual: esse só se reconhece por aqui. */
+const queuedAs = new Map();
+
 /** A mesma chave das ações: toque repetido numa intenção pendente não vira outra. */
 function intentKey(e) {
   const trip = e.trip_id || "sem-viagem";
@@ -144,8 +149,6 @@ function intentKey(e) {
       return `cf:${trip}:${e.delivery_id}`;
     case "RecordCustomerNotFound":
       return `nf:${trip}:${e.delivery_id}`;
-    case "CreateOccurrence":
-      return `oc:${trip}`;
     default:
       return `?:${e.event_id}`;
   }
@@ -167,7 +170,7 @@ function queueOnDevice(key, build) {
     blockQueueActionsImmediately();
     throw new Error(queueHoldMessage(queueHold));
   }
-  if (events.some((e) => OPEN_STATES.has(e.state) && intentKey(e) === key)) {
+  if (events.some((e) => OPEN_STATES.has(e.state) && (intentKey(e) === key || e.event_id === queuedAs.get(key)))) {
     return { result: { ok: true, queued: true, already_queued: true } };
   }
   const command = build();
@@ -190,6 +193,7 @@ function queueOnDevice(key, build) {
   // Releia a fila imediatamente: o motoboy precisa ver "guardada" no mesmo
   // toque, sem aguardar timer/rede. A leitura continua fail-closed e jamais
   // afirma que o servidor recebeu o evento.
+  queuedAs.set(key, event_id);
   lastConfirmedNotice = "";
   manualSyncRequested = false;
   renderDeviceQueue(activeTrip());
@@ -722,7 +726,8 @@ async function refresh() {
 /** Pinta a partir do último snapshot e das intenções guardadas no aparelho. */
 function renderOwnRouteMap(t){
   let panel=$("riderPlanMap");
-  if(!panel){panel=document.createElement("section");panel.id="riderPlanMap";panel.className="card stop-card";$("stageRail").insertAdjacentElement("afterend",panel);}
+  // Depois do endereço e dos dados da entrega, junto da lista de paradas: em cima, ele empurrava o endereço para trás do botão.
+  if(!panel){panel=document.createElement("section");panel.id="riderPlanMap";panel.className="card stop-card";$("stopCard").insertAdjacentElement("afterend",panel);}
   if(!t){panel.hidden=true;panel.dataset.signature="";panel.replaceChildren();return;}
   const m=ownRouteMap?.trip_id===t.trip_id?ownRouteMap:null;
   const sig=JSON.stringify([t.trip_id,m]);panel.hidden=false;if(panel.dataset.signature===sig)return;panel.dataset.signature=sig;panel.replaceChildren();
@@ -732,6 +737,9 @@ function renderOwnRouteMap(t){
   const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
   const points=[m.store,...m.next.map(n=>n.point),...(m.planned_path||[])].filter(valid);
   if(!points.length){caption.textContent="Mapa indisponível.";panel.append(caption);return;}
+  const said=m.planned_path?.length?"Caminho sugerido. Este mapa não mostra onde você está agora.":m.unresolved?(m.unresolved===1?"Uma parada está":m.unresolved+" paradas estão")+" sem endereço no mapa, então o caminho não foi calculado.":"O caminho não foi calculado.";
+  // Sem parada nenhuma no mapa, o desenho seria só a loja num fundo vazio.
+  if(!m.next.some(n=>valid(n.point))){caption.textContent=said;panel.append(caption);return;}
   const minLat=Math.min(...points.map(p=>p[0]))-.002,maxLat=Math.max(...points.map(p=>p[0]))+.002,minLon=Math.min(...points.map(p=>p[1]))-.002,maxLon=Math.max(...points.map(p=>p[1]))+.002;
   const W=360,H=230,scale=Math.min((W-36)/((maxLon-minLon)*.92),(H-36)/(maxLat-minLat));
   const cx=(minLon+maxLon)/2,cy=(minLat+maxLat)/2,xy=p=>[W/2+(p[1]-cx)*.92*scale,H/2-(p[0]-cy)*scale];
@@ -743,7 +751,7 @@ function renderOwnRouteMap(t){
   function marker(p,label,color){if(!valid(p))return;const [x,y]=xy(p);svg.append(el("circle",{cx:x,cy:y,r:11,fill:color,stroke:"#10251b","stroke-width":2}));const text=el("text",{x,y:y+4,"text-anchor":"middle","font-size":11,"font-weight":700,fill:"#10251b"});text.textContent=label;svg.append(text);}
   marker(m.store,"T","#9cd65b");for(const n of m.next)marker(n.point,String(n.order),["entregue_confirmado","cliente_nao_encontrado"].includes(n.state)?"#96a79c":"#f1ead8");
   panel.append(svg);
-  caption.textContent=m.planned_path?.length?"Caminho sugerido. Este mapa não mostra onde você está agora.":m.unresolved?(m.unresolved===1?"Uma parada está":m.unresolved+" paradas estão")+" sem endereço no mapa, então o caminho não foi calculado.":"O caminho não foi calculado.";
+  caption.textContent=said;
   panel.append(caption);if(m.credit){const source=document.createElement("small");source.className="meta";source.textContent=m.credit;panel.append(source);}
 }
 /* ---------------- Editar a viagem já montada ----------------
@@ -858,7 +866,7 @@ const pendingIntents = (t) => (withDeviceIntents(t)?.deliveries ?? []).some((d) 
 
 function riderOverview(t) {
   let panel=$("riderOverview");
-  if(!panel){panel=document.createElement("section");panel.id="riderOverview";panel.className="card stop-card";$("stopCard").insertAdjacentElement("afterend",panel);}
+  if(!panel){panel=document.createElement("section");panel.id="riderOverview";panel.className="card stop-card";$("riderPlanMap").insertAdjacentElement("afterend",panel);}
   if(!t){panel.hidden=true;return;}
   const stops=t.deliveries.filter(d=>d.active).slice().sort((a,b)=>(a.planned_stop_order??99)-(b.planned_stop_order??99));
   const terminal=DONE_STOP;
@@ -975,6 +983,7 @@ function render() {
   const problemRow = $("problemRow");
   const btnProblem = $("btnProblem");
 
+  $("problemChoices").hidden = $("problemNote").hidden = true;
   primary.hidden = true;
   secondary.hidden = true;
   notFound.hidden = true;
@@ -983,6 +992,7 @@ function render() {
   secondary.onclick = null;
 
   if (!t) {
+    askingProblem = false;
     $("stageRail").innerHTML = "";
     $("stopMeta").textContent = "Viagem";
     $("stopTitle").textContent = "Nenhuma viagem ativa";
@@ -1071,10 +1081,12 @@ function render() {
   } else if (phase === "returning") {
     $("stageRail").innerHTML = `<span class="stage done">Rota</span><span class="stage on">Retorno</span>`;
     $("stopMeta").textContent = "Retorno";
-    $("stopTitle").textContent = "Voltando para a casa";
-    $("stopSub").textContent = "Confirme o retorno somente depois de chegar à loja.";
     const resolved=serverTrip?.deliveries?.filter(d=>d.active)||[];
-    if(!deviceQueueOn()&&resolved.length&&resolved.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state))){primary.hidden=false;primary.textContent="Cheguei à loja";primary.onclick=()=>actReportedReturn(t);}
+    const canFinish=!deviceQueueOn()&&resolved.length>0&&resolved.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state));
+    $("stopTitle").textContent = t.left_open ? "Esta viagem ficou aberta" : "Voltando para a casa";
+    $("stopSub").textContent = t.left_open ? `Seu último registro foi ${t.left_open}. ${canFinish ? "Toque em Cheguei à loja para terminar." : "Peça à loja para encerrar."}`
+      : "Confirme o retorno somente depois de chegar à loja.";
+    if(canFinish){primary.hidden=false;primary.textContent="Cheguei à loja";primary.onclick=()=>actReportedReturn(t);}
     $("stopCard").hidden = true;
     $("nextLine").textContent = "";
     problemRow.hidden = false;
@@ -1111,6 +1123,16 @@ function render() {
   secondary.disabled = blocked;
   notFound.disabled = blocked;
   btnProblem.disabled = blocked;
+  // O que o servidor já tem. Que alguém na loja leu, ninguém sabe: por isso o telefone.
+  const told = t.notices?.[t.notices.length - 1];
+  const note = t.left_open ? (phase === "returning" ? "" : `Esta viagem ficou aberta: seu último registro foi ${t.left_open}. Termine por aqui para pegar a próxima.`)
+    : told ? `Você avisou às ${itaimClock.format(new Date(told.at))}${told.what ? `: ${told.what}` : ""}. Se for urgente, ligue para a loja.` : "";
+  $("problemNote").hidden = !note;
+  $("problemNote").textContent = note;
+  if (askingProblem && !problemRow.hidden && !blocked) {
+    $("problemChoices").hidden = false;
+    primary.hidden = secondary.hidden = problemRow.hidden = $("problemNote").hidden = true;
+  }
 }
 
 async function act(fn) {
@@ -1141,7 +1163,8 @@ function commandContext(trip) {
     nativeAvailable: !!native,
     snapshot: snap,
     sessionActor: cap.me,
-    trip,
+    // Saída ainda guardada no aparelho: a tela já andou, o servidor não. Quem identifica a viagem é a dele.
+    trip: trip?._pendingDeparture ? activeTrip() : trip,
   });
 }
 
@@ -1211,20 +1234,34 @@ $("btnNotFound").addEventListener("click", () =>
   }),
 );
 
-$("btnProblem").addEventListener("click", () =>
+function askProblem(open) {
+  askingProblem = open;
+  render();
+  (open ? $("problemChoices").querySelector("button") : $("btnProblem")).focus({ preventScroll: true });
+}
+$("btnProblem").addEventListener("click", () => askProblem(true));
+$("btnProblemBack").addEventListener("click", () => askProblem(false));
+for (const choice of document.querySelectorAll("[data-problem]")) choice.addEventListener("click", () =>
   act(async () => {
     const t = activeTrip();
-    return perform(`oc:${t?.trip_id ?? "sem-viagem"}`, () => ({
-      type: "CreateOccurrence",
-      command_id: cid("oc"),
-      occurred_at: now(),
-      ...commandContext(t),
-      occurrence_id: newCommandId("OCC-M"),
-      occurrence_type: "campo",
-      report: "Problema registrado pelo motoboy (demo)",
-      blocks_availability: false,
-      related_trip_id: t?.trip_id,
-    }));
+    if (!t || !askingProblem) return;
+    askingProblem = false; // toque duplo é um aviso só
+    try {
+      return await perform(`oc:${t.trip_id}:${choice.dataset.problem}`, () => ({
+        type: "CreateOccurrence",
+        command_id: cid("oc"),
+        occurred_at: now(),
+        ...commandContext(t),
+        occurrence_id: newCommandId("OCC-M"),
+        occurrence_type: choice.dataset.problem,
+        report: choice.textContent,
+        blocks_availability: false,
+        related_trip_id: t.trip_id,
+      }));
+    } catch (e) {
+      askProblem(true);
+      throw e;
+    }
   }),
 );
 

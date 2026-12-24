@@ -367,8 +367,8 @@ mutacao({
   edicoes: [
     {
       arquivo: RIDER,
-      de: "  if (d.capture && cap.requestedTrip !== d.trip_id && cap.blockedTrip !== d.trip_id) {\n",
-      para: "  if (d.capture && cap.blockedTrip !== d.trip_id) {\n",
+      de: "  if (d.capture && cap.requestedTrip !== d.trip_id && cap.blockedTrip !== d.trip_id && document.visibilityState !== \"hidden\") {\n",
+      para: "  if (d.capture && cap.blockedTrip !== d.trip_id && document.visibilityState !== \"hidden\") {\n",
     },
   ],
   // Remover o dedupe produz múltiplas chamadas para a mesma viagem.

@@ -62,7 +62,7 @@ async function main() {
     await refuses(["--lista"], /não aponta para o cadastro/, { ENTREGAS_PILOT_CONFIG: join(root, "nao-existe.json") });
     await refuses(["--lista"], /respondeu 401/, { ENTREGAS_PILOT_CONFIG: oldCode });
     await refuses(["--celular", "device-1", "--confirmar=SIM"], /banco desta máquina/, { DELIVERYOS_DATABASE_URL: "postgres://dono@10.0.0.5/x" });
-    await refuses(["--celular", "device-9", "--confirmar=SIM"], /não apareceu nas últimas 24 horas/);
+    await refuses(["--celular", "device-9", "--confirmar=SIM"], /não está na lista de quem abriu o app/);
     phones = undefined;
     await refuses(["--lista"], /versão antiga/);
   });

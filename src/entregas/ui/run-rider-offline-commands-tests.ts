@@ -365,13 +365,22 @@ async function main(): Promise<void> {
 
         await prova("O3 tocar de novo numa ação pendente não cria segunda intenção", async () => {
           const antes = (await filaDoAparelho(page)).length;
-          await page.evaluate(() => document.getElementById("btnProblem")?.click());
-          await page.waitForTimeout(200);
-          await page.evaluate(() => document.getElementById("btnProblem")?.click());
+          await page.evaluate(() => {
+            document.getElementById("btnProblem")!.click();
+            const pagamento = document.querySelector<HTMLButtonElement>('[data-problem="pagamento"]')!;
+            pagamento.click();
+            pagamento.click();
+          });
+          await page.waitForTimeout(300);
+          await page.click("#btnProblem"); // abriu de novo e avisou o mesmo, com o primeiro ainda guardado
+          await page.click('[data-problem="pagamento"]');
           await page.waitForTimeout(300);
           const fila = await filaDoAparelho(page);
           assert.equal(fila.length, antes + 1, `toques repetidos geraram ${fila.length - antes} intenções`);
           assert.equal(fila[fila.length - 1].kind, "CreateOccurrence");
+          assert.equal(fila[fila.length - 1].command.report, "Pagamento");
+          assert.equal(await textoVisivel(page, "#problemChoices"), null, "a pergunta ficou aberta depois da escolha");
+          assert.equal(await textoVisivel(page, "#problemNote"), null, "a tela disse que avisou a loja sem o servidor ter recebido");
         });
 
         await prova("O4 a rede volta: o envio aplica tudo UMA vez, em ordem, e a tela segue o domínio", async () => {

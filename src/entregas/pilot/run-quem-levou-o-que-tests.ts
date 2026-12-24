@@ -18,6 +18,7 @@ import { PgEntregasUnitOfWork } from "../persistence/pg-uow";
 import { createCentralMapa, riddenDistance, STORE, type CentralDeps, type EndedTrip, type GpsPt } from "./central-mapa";
 import { DayOrders, orderName, serviceDay, shiftDay, validDay, withinDays, type OwnOrder, type OwnOrdersRead } from "./day-orders";
 import { buildDayReport } from "./day-report";
+import { noticesOf } from "./rider-notices";
 import { isTestTrip, stopsMade, type DayTrip, type Distances, type TripDistance } from "./trip-reading";
 
 let passed = 0;
@@ -171,6 +172,30 @@ async function main() {
     assert.equal(stop("cliente_nao_encontrado", {}, service), "-- Ninguém no local [attention]");
     assert.equal(stop("em_rota", {}, service), "-- Não registrado [unknown]");
   });
+  await test("aviso do motoboy: só o dele, na viagem dele; toque repetido é um só; o app antigo não dizia qual", () => {
+    const occ = (h: string, report: string, over = {}) => ({ related_trip_id: "T", opened_by: "p", opened_at: at(h), report, ...over }) as never;
+    const his = { trip_id: "T", courier_actor_id: "p" } as never, old = "Problema registrado pelo motoboy (demo)";
+    assert.deepEqual(noticesOf(his, [occ("19:58", "Faltou item ou veio errado"), occ("19:46", "Pagamento"), occ("19:47", "Pagamento"), occ("19:46", "Endereço", { related_trip_id: "OUTRA" }),
+      occ("19:46", "Relato da casa", { opened_by: "gerente" })]), [{ at: at("19:46"), what: "pagamento" }, { at: at("19:58"), what: "faltou item ou veio errado" }]);
+    assert.deepEqual(noticesOf(his, [occ("19:46", old), occ("19:46", old), occ("20:10", old)]).map(n => [n.at, n.what]), [[at("19:46"), null], [at("20:10"), null]], "meia hora depois já é outro aviso");
+    assert.deepEqual(noticesOf(his, [occ("19:46", " ")]), [{ at: at("19:46"), what: null }]);
+  });
+  await test("o aviso entra na folha na altura em que foi dado, e não conta como parada", () => {
+    const whole = (notices: DayTrip["notices"]) => report([{ ...trip("p", { started_at: at("19:07"), ...home("p", "20:05") }, [done(1, "19:30"), [ref(2), "entregue_confirmado"], done(3, "19:50")]), notices }]);
+    const r = whole([{ at: at("19:20"), what: "endereço" }, { at: at("19:31"), what: "pagamento" }, { at: at("19:58"), what: null }]);
+    assert.deepEqual(lines(r).slice(1, -1), ["19:20 Avisou problema: endereço [attention]", "19:30 Entregue [done]", "19:31 Avisou problema: pagamento [attention]", "19:50 Entregue [done]",
+      "-- Entregue, sem horário registrado [unknown]", "19:58 Avisou um problema, sem dizer qual [attention]"]);
+    const { riders: [a] } = r, { riders: [b] } = whole([]);
+    assert.deepEqual([a.total, r.summary], [b.total, "Paulo levou 3 pedidos em 1 viagem."]);
+    assert.deepEqual(lines(whole(undefined)), lines(whole([])));
+    const returning = (h: string, now = "20:10") => lines(report([{ ...trip("p", { state: "retornando", started_at: at("19:07") }, [done(1, "19:45")]), return_notice_at: at("19:46"), notices: [{ at: at(h), what: "moto ou acidente" }] }], { now: Date.parse(at(now)) })).slice(1);
+    assert.deepEqual(returning("20:05"), ["19:45 Entregue [done]", "19:46 Voltando para a loja [open]", "20:05 Avisou problema: moto ou acidente [attention]", null]);
+    assert.deepEqual(returning("19:30"), ["19:30 Avisou problema: moto ou acidente [attention]", "19:45 Entregue [done]", "19:46 Voltando para a loja [open]"]);
+    // Quebrou na volta: enquanto não faz uma hora do aviso, ele ainda está na rua. Depois, ninguém sabe.
+    assert.equal(returning("20:05", "20:50")[1], "19:46 Voltando para a loja [open]");
+    assert.deepEqual(returning("20:05", "21:06").slice(1), ["19:46 Avisou a volta; chegada não registrada [unknown]", "20:05 Avisou problema: moto ou acidente [attention]", null]);
+    assert.equal(returning("19:30", "20:47")[2], "19:46 Avisou a volta; chegada não registrada [unknown]");
+  });
   await test("pedido tirado antes de sair não foi levado; tirado na rua foi, e está dito", () => {
     const t = (removed: string) => report([trip("m", { started_at: at("20:00"), ...home("m", "20:50") }, [[ref(1), "entregue_confirmado", { confirmed_at: at("20:20") }], [ref(2), "removido_da_viagem", { active: false, removed_at: at(removed) }]])]);
     assert.equal(t("19:55").riders[0].trips[0].stops.length, 1);
@@ -227,6 +252,36 @@ async function main() {
     assert.deepEqual(paces(report([{ ...trip("m", ending, [[ref(1), "chegada_detectada", { arrival_reported_at: at("20:15") }], done(2, "20:30")]), plan: route }])), [" |  | ", " | previsto 8 min | ", "50 min | no total | "]);
     assert.deepEqual(paces(report([{ ...trip("m", { started_at: at("22:10"), state: "em_rota" }, [done(1, "22:30"), [ref(2), "em_rota"]]), plan: route }])), ["20 min | previsto 18 min | ", " | previsto 8 min | ", " |  | "]);
     assert.deepEqual(paces(report([trip("m", { started_at: at("20:30"), ...home("m", "20:50") }, [done(1, "20:20")])]))[0], " |  | ", "confirmação antes da saída não vira tempo negativo");
+  });
+  await test("marcou de uma vez: junto com a outra entrega só há o tempo das duas; na volta ou na saída, nenhum", () => {
+    const sec = (h: string, s: number) => new Date(Date.parse(at(h)) + s * 1000).toISOString();
+    const stop = (n: number, h: string, s: number): Stop => [ref(n), "entregue_confirmado", { confirmed_at: sec(h, s) }];
+    const route = plan([[1, 840, 3000], [2, 240, 1000], [3, 1860, 9000]], [600, 3000]), notes = (r: ReturnType<typeof report>) => r.notes.some(n => /^Marcado junto, ou só na volta: .*não é conhecida\.$/.test(n));
+    const pair = report([{ ...trip("m", { started_at: at("21:33"), ...home("m", "22:35") }, [done(1, "21:57"), stop(2, "22:29", 43), stop(3, "22:29", 53)]), plan: route }]);
+    assert.deepEqual(lines(pair).slice(1, 4), ["21:57 Entregue [done]", "22:29 Entregue, marcado junto com o próximo [done]", "22:29 Entregue [done]"]);
+    assert.deepEqual(paces(pair).slice(0, 3), ["24 min | previsto 17 min | ", " |  | ", "33 min | os 2 juntos, previsto 41 min | "]);
+    assert.ok(notes(pair));
+    const added = report([{ ...trip("m", { started_at: at("21:33"), ...home("m", "22:35") }, [done(1, "21:57"), stop(2, "22:29", 43), stop(3, "22:29", 53)]), plan: plan([[1, 840, 3000], [2, 240, 1000]], [600, 3000]) }]);
+    assert.equal(paces(added)[2], "33 min | os 2 juntos | ", "um trecho sem previsto: o das duas não se sabe");
+
+    const back = report([{ ...trip("m", { started_at: at("20:00"), closed_at: sec("20:43", 6), close_mode: "manual", manual_close_actor: "m" }, [done(1, "20:15"), done(2, "20:43")]), plan: plan([[1, 840, 3000], [2, 240, 1000]], [600, 3000]) }]);
+    assert.deepEqual(lines(back), ["20:00 Saiu [done]", "20:15 Entregue [done]", "20:43 Entregue, marcado só na volta [done]", "20:43 Voltou [done]"]);
+    assert.deepEqual(paces(back).map(x => x!.split(" | ").slice(0, 2).join(" | ")), ["15 min | previsto 17 min", " | previsto 7 min", "43 min | no total, previsto 34 min"], "o tempo da viagem não passa por tempo da entrega");
+    assert.ok(notes(back));
+
+    const closed = (over: Partial<Trip>, stops: Stop[]) => report([trip("m", { started_at: at("20:00"), ...over }, stops)]);
+    assert.match(lines(closed(home("m", "20:40"), [stop(1, "20:00", 50)]))[1]!, /Entregue, marcado já na saída/);
+    assert.match(lines(closed(home("m", "20:40"), [[ref(1), "cliente_nao_encontrado"], done(2, "20:20")]))[2]!, /Cliente não encontrado \[attention\]/, "sem hora nenhuma não se diz como foi marcado");
+    // Dois minutos já são dois momentos. E quem encerra é a operação: aí a volta não é registro dele.
+    assert.deepEqual(paces(closed(home("m", "20:40"), [done(1, "20:20"), done(2, "20:22")])).slice(0, 2), ["20 min |  | ", "2 min |  | "]);
+    assert.deepEqual(paces(closed({ ...home("gerente", "20:31") }, [done(1, "20:30")]))[0], "30 min |  | ");
+    assert.ok(!notes(closed(home("m", "20:40"), [done(1, "20:20")])), "sem lote, sem nota");
+  });
+  await test("cliente não encontrado marcado só na volta também não tem tempo", () => {
+    const t = { ...trip("m", { started_at: at("20:00"), ...home("m", "20:41") }, [[ref(1), "cliente_nao_encontrado"]]) } as DayTrip & { not_found_at: Map<string, string> };
+    t.not_found_at = new Map([[t.deliveries[0]!.delivery_id, at("20:40")]]);
+    const r = report([t]);
+    assert.equal(lines(r)[1], "20:40 Cliente não encontrado, marcado só na volta [attention]"); assert.equal(paces(r)[0], " |  | ");
   });
   await test("cliente não encontrado tem hora e tempo quando o motoboy registrou", () => {
     const t = trip("p", { started_at: at("19:58"), ...home("p", "20:44") }, [[ref(1), "cliente_nao_encontrado"], done(2, "20:30")]);
@@ -335,6 +390,22 @@ async function main() {
     x.box.up = true; x.box.minute = 62; await x.settle(); near(x.km()?.meters, 3000, 40);
     const gone = phone(); gone.box.up = false; gone.box.minute = 30 + 24 * 60 + 1;
     await gone.settle(); assert.deepEqual([gone.rows().length, gone.rows()[0].measured_m, gone.km()], [1, null, undefined]);
+  });
+  await test("Central: a viagem esquecida aberta não lê GPS, não prevê nada e vem depois de quem está na rua", async () => {
+    const live = (id: string, over = {}) => ({ trip_id: id, state: "retornando", courier_actor_id: "m", deliveries: [{ delivery_id: "D-" + id, order_ref: ref(1), state: "em_rota", active: true }], ...over });
+    const see = async (over: object) => {
+      const x = phone({ snapshot: async () => ({ trips: [live("ONTEM", over), live("AGORA")] }), canSeeRoute: () => true, audit: () => {}, destinationsFor: () => [], openMap: () => { throw new Error("sem mapa"); },
+        freshnessOf: () => ({ freshness: "live" }), listTripEvents: async () => [{ event_type: "trip_started", occurred_at: iso(0), payload: {} }],
+        routeSummary: () => ({ plan: plan([[1, 840, 3000]], [600, 3000]), route_changed: false }) } as never);
+      const { body } = await x.map.handle(new URL("http://x/api/central/mapa"), { actor_id: "ops-1", role: "operador_expedicao" });
+      const { trips } = body as { trips: Array<{ trip_id: string; position: unknown; in_transit_s: number | null; plan: unknown; return_at: string | null; left_open: string | null; signal: { frase: string }; next: Array<{ planned_at: string | null }> }> };
+      return { reads: x.box.reads, ids: trips.map(t => t.trip_id), old: trips.find(t => t.trip_id === "ONTEM")! };
+    };
+    const { reads, ids, old } = await see({ left_open: "às 20:01" });
+    assert.deepEqual([reads, ids], [1, ["AGORA", "ONTEM"]], "leu a posição de quem já não está em viagem");
+    assert.deepEqual([old.position, old.in_transit_s, old.plan, old.return_at, old.next[0].planned_at, old.signal.frase, old.left_open], [null, null, null, null, null, "Último registro às 20:01.", "às 20:01"]);
+    const both = await see({});
+    assert.deepEqual([both.reads, both.ids, !!both.old.position, !!both.old.plan, both.old.in_transit_s], [2, ["ONTEM", "AGORA"], true, true, 32 * 60], "a de agora continua com tudo");
   });
   await test("sem o termo que avisa, os km do GPS ficam só nas médias, sem nome", async () => {
     const x = phone({ distanceByName: () => false }); x.box.minute = 60; await x.settle();

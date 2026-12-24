@@ -38,6 +38,7 @@ export function captureDecision(ctx) {
   if (!trip) return off("sem_viagem");
   if (trip.courier_actor_id !== actor.actor_id) return off("viagem_de_outro");
   if (!CAPTURE_TRIP_STATES.includes(trip.state)) return off("saida_nao_confirmada");
+  if (trip.left_open) return off("viagem_ficou_aberta"); // esquecida: o servidor também manda o celular parar
   return { capture: true, trip_id: trip.trip_id, reason: null };
 }
 
@@ -58,6 +59,7 @@ export const OFF_REASON_TEXT = {
   sem_permissao: "FALTA A PERMISSÃO DE LOCALIZAÇÃO",
   viagem_de_outro: "VIAGEM DE OUTRO MOTOBOY",
   saida_nao_confirmada: "AGUARDANDO A SAÍDA",
+  viagem_ficou_aberta: "VIAGEM FICOU ABERTA",
   ligando: "LIGANDO NO APARELHO",
   bloqueado_no_aparelho: "BLOQUEADO NO APARELHO",
   sem_viagem: null,

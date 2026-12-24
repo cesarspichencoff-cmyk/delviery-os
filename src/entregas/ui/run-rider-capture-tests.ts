@@ -99,6 +99,7 @@ async function main(): Promise<void> {
       ["saída não confirmada", (c) => ((c.trip as Ctx).state = "preparando_saida"), "saida_nao_confirmada"],
       ["viagem encerrada", (c) => ((c.trip as Ctx).state = "encerrada"), "saida_nao_confirmada"],
       ["viagem cancelada", (c) => ((c.trip as Ctx).state = "cancelada"), "saida_nao_confirmada"],
+      ["viagem esquecida aberta", (c) => ((c.trip as Ctx).left_open = "às 19:46"), "viagem_ficou_aberta"],
     ];
     for (const [nome, quebrar, motivo] of quebras) {
       teste(`R3 ${nome} -> não liga (${motivo})`, () => {

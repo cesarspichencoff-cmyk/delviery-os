@@ -7,6 +7,8 @@
 import type { LocalRoadNetwork } from "../foundation/dispatch-local-roads";
 import { orderName } from "./day-orders";
 import type { PhoneState } from "./phone-enrollment";
+import { noticeText, type RiderNotice } from "./rider-notices";
+import { hhmm } from "./trip-reading";
 
 type LatLon = readonly [number, number];
 /** Por que não há GPS, quando o próprio celular já disse. */
@@ -17,11 +19,9 @@ const noGps: Partial<Record<PhoneState, string>> = {
 };
 type Evt = { event_type: string; occurred_at: string; object_id?: string };
 type Stop = { order_ref: string; delivery_id: string; state: string; done: boolean; label: string | null; point: LatLon | null; predicted_at: string | null; basis: string | null };
-export interface Whereabouts { now: string; heading: string; arrival: string | null; after: string | null; basis: "gps" | "ultimo_ponto" | "registro_do_app" }
+export interface Whereabouts { now: string; heading: string | null; arrival: string | null; after: string | null; notice: string | null; basis: "gps" | "ultimo_ponto" | "registro_do_app" }
 
 const STORE: LatLon = [-23.5826319, -46.6784965];
-const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const hhmm = (iso: string) => clock.format(new Date(iso));
 export const distanceText = (m: number) => m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 
 /** "na Rua…", "no Viaduto…"; "em…" quando o nome não diz que tipo de via é. */
@@ -36,8 +36,12 @@ function meters(a: LatLon, b: LatLon): number {
 export function describeWhereabouts(o: {
   state: string; now: Date; events: readonly Evt[]; stops: readonly Stop[]; net: Pick<LocalRoadNetwork, "streetAt"> | null;
   point: { at: LatLon; occurred_at: string; usable: boolean; age_s: number } | null;
-  next_m: number | null; return_at: string | null; return_basis: string | null; phone: PhoneState | null;
+  next_m: number | null; return_at: string | null; return_basis: string | null; phone: PhoneState | null; notices?: readonly RiderNotice[];
+  /** A viagem ficou aberta: quando foi o último registro dele. */
+  left_open?: string;
 }): Whereabouts {
+  if (o.left_open) return { basis: "registro_do_app", heading: null, arrival: null, after: null, notice: null,
+    now: `Não se sabe. ${o.state === "retornando" ? "Avisou a volta e não registrou a chegada. " : ""}Último registro ${o.left_open}.` };
   const total = o.stops.length, index = o.stops.findIndex(s => !s.done), next = o.stops[index];
   const name = (s: Stop) => s.label ?? (s.order_ref.startsWith("OPS-") ? "serviço avulso" : `${orderName(s.order_ref).replace(/^./, c => c.toLowerCase())}, sem endereço no sistema`);
   const nth = (i: number) => `parada ${i + 1} de ${total}`;
@@ -75,15 +79,17 @@ export function describeWhereabouts(o: {
     basis = "registro_do_app";
   }
 
+  const notice = o.notices?.map(n => `${noticeText(n)}, às ${hhmm(n.at)}.`).join(" ") || null;
+
   if (o.state === "retornando" || (!next && o.state !== "preparando_saida")) {
-    return { now, basis, after: null,
+    return { now, basis, notice, after: null,
       heading: o.state === "retornando" ? "Voltando para a TATÁ." : "Paradas concluídas. A volta ainda não foi registrada no app.",
       arrival: o.return_at ? `Volta prevista às ${hhmm(o.return_at)}${o.return_basis === "gps" ? ", pela posição real" : ", pelo plano da saída"}.` : null };
   }
   const here = next && ["chegada_detectada", "entrega_sem_confirmacao"].includes(next.state);
   const rest = next ? o.stops.slice(index + 1).filter(s => !s.done).map(name) : [];
   return {
-    now, basis,
+    now, basis, notice,
     heading: !next ? "Sem parada pendente." : here ? `Atendendo a ${nth(index)}: ${name(next)}.`
       : `${o.state === "preparando_saida" ? "Primeira parada" : `Indo para a ${nth(index)}`}: ${name(next)}.`,
     arrival: !next || here ? null

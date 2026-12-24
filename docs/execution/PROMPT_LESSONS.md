@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: lessons
   superseded_by: null
-  atualizado_em: "2026-12-09"
+  atualizado_em: "2026-12-24"
   state_basis: 953a3fb
 ---
 
@@ -1209,3 +1209,25 @@ um número por cima.
 **A regra.** "Não achado" vale só para o escopo buscado, e o registro diz qual foi. Para dizer que algo não existe,
 buscar pela implementação (recibos, checkpoints, pacotes) e não só pelo nome. Para comparar planilhas, comparar a
 impressão do conteúdo (fórmulas, entradas, código das macros, estrutura), nunca o hash do arquivo ou do binário.
+
+## L66 — `hidden` no HTML não prova que sumiu da tela
+
+**O que quase passou.** O botão de avisar problema era escondido pelo programa, mas o CSS dava `display: flex` à faixa dele e
+vencia o navegador: aparecia sempre, até sem viagem, sem fazer nada ao toque. O teste lia o atributo e passava. Só a foto da
+tela mostrou (D158).
+
+**A regra.** Prova de tela pergunta o que foi desenhado (`getClientRects`), não o atributo. As telas do motoboy e do console
+agora recusam qualquer peça escondida que apareça. E toda tela mudada se vê em foto antes de pronta.
+
+## L67 — O botão que a prova aperta pode estar fora da tela de quem usa
+
+**O que quase passou.** Todas as provas apertavam os botões do app do motoboy e passavam: o navegador de teste rola a página
+sozinho antes do toque. No celular o botão principal estava a mais de mil pontos do topo, porque `overflow-x: hidden` no
+elemento de fora anula `position: sticky` no de dentro. Ficou assim de 20/07 a 24/12 (D158).
+
+A primeira prova que media a posição também passou com o painel do botão cobrindo o endereço: a viagem dela não tinha mapa,
+e sobrava tela. Quem mostrou foi a foto, com dados parecidos com os da rua.
+
+**A regra.** Ação principal se prova pela posição, na altura real do celular e sem rolar: inteira na tela
+(`getBoundingClientRect`), sem nada por cima (`elementFromPoint`) e sem cobrir o que se lê antes de tocar. Com mapa, endereço
+comprido e os dados que a loja manda. Para cortar o que passa da largura, `overflow-x: clip`.

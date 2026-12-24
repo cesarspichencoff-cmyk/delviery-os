@@ -176,7 +176,7 @@ async function main(): Promise<void> {
   if (wanted === undefined) return interactive(cfg);
   if (!wanted) throw new Error("--celular precisa do ID do aparelho");
   const phone = (await listPhones(cfg)).find(p => p.device_id === wanted);
-  if (!phone) throw new Error("este celular não apareceu nas últimas 24 horas");
+  if (!phone) throw new Error("este celular não está na lista de quem abriu o app");
   const sql = await connect();
   try {
     const p = await prepare(new PgDeviceAdminStore(sql), cfg, phone);

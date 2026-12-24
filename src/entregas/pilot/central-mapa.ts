@@ -22,12 +22,13 @@ import type { LocalRoadNetwork, Point } from "../foundation/dispatch-local-roads
 import type { TripDistance } from "./trip-reading";
 import { placeOf } from "./dispatch-routing";
 import type { PhoneState } from "./phone-enrollment";
+import type { RiderNotice } from "./rider-notices";
 import { describeWhereabouts } from "./whereabouts";
 
 export type LatLon = [number, number];
 type Actor = { actor_id: string; role: string };
 type Delivery = { delivery_id: string; order_ref: string; planned_stop_order?: number; state: string; active: boolean };
-type Trip = { trip_id: string; state: string; courier_actor_id?: string; deliveries: Delivery[] };
+type Trip = { trip_id: string; state: string; courier_actor_id?: string; deliveries: Delivery[]; notices?: RiderNotice[]; left_open?: string };
 /** O que basta de uma viagem para tirar os números dela depois do encerramento. */
 export type EndedTrip = { trip_id: string; state: string; courier_actor_id?: string; deliveries: readonly { order_ref: string; active: boolean }[] };
 type Snapshot = { trips: Trip[]; internal_riders?: { rider_id: string; label: string }[] };
@@ -336,19 +337,20 @@ export function createCentralMapa(deps: CentralDeps) {
     const live = t.deliveries.filter(d => d.active);
     const sum = deps.routeSummary(ev, live.map(d => d.order_ref));
     const startedAt = ev.find(e => e.event_type === "trip_started")?.occurred_at ?? null;
-    const plan = sum?.plan ?? null;
+    // A que ficou aberta não tem previsão nem lugar no mapa de agora: ninguém está na rua por ela.
+    const plan = t.left_open ? null : sum?.plan ?? null;
     const dest = new Map(deps.destinationsFor(t.trip_id).map(d => [d.order_ref, d]));
     const places = new Map(live.map(d => { const to = dest.get(d.order_ref); return [d.order_ref, to && net ? placeOf(net, to) : null]; }));
     const pointOf = (ref: string): LatLon | null => { const place = places.get(ref); return place ? rp(place.point) : null; };
     const stopsAll = [...live].sort((a, b) => (a.planned_stop_order ?? 99) - (b.planned_stop_order ?? 99))
-      .map(d => ({ order_ref: d.order_ref, delivery_id: d.delivery_id, state: d.state, label: dest.get(d.order_ref)?.neemo?.address || dest.get(d.order_ref)?.destination || null, point: pointOf(d.order_ref) }));
+      .map(d => ({ order_ref: d.order_ref, delivery_id: d.delivery_id, state: d.state, label: dest.get(d.order_ref)?.neemo?.address || dest.get(d.order_ref)?.destination || null, point: t.left_open ? null : pointOf(d.order_ref) }));
     const pend = stopsAll.filter(s => !DONE_DELIVERY.has(s.state));
     const reg = regionOf(stopsAll.flatMap(s => (s.point ? [s.point] : [])));
     if (reg) regionCache.set(t.trip_id, reg);
 
     // GPS real
     let trail: ReturnType<typeof readTrail> | null = null, gpsErr: string | null = null;
-    if (deps.gpsActive && t.state !== "preparando_saida") {
+    if (deps.gpsActive && t.state !== "preparando_saida" && !t.left_open) {
       const g = await deps.readGps(actor, t.trip_id).catch(() => ({ ok: false as const, status: 503 }));
       if (g.ok) trail = readTrail(g.points, stopsAll);
       else gpsErr = "Leitura do GPS indisponível agora.";
@@ -360,7 +362,8 @@ export function createCentralMapa(deps: CentralDeps) {
     const age = lastPt ? Math.max(0, Math.round((at.getTime() - ts(lastPt.occurred_at)) / 1000)) : null;
     const usable = !!lastPt && age! <= SIGNAL_LOST_S && lastPt.accuracy_m <= USABLE_ACC_M;
     const offlineTail = !!lastPt && lastPt.captured_offline;
-    const signal = !deps.gpsActive ? { estado: "gps_desligado", frase: "GPS de viagem desligado nesta instalação." }
+    const signal = t.left_open ? { estado: "sem_posicao", frase: `Último registro ${t.left_open}.` }
+      : !deps.gpsActive ? { estado: "gps_desligado", frase: "GPS de viagem desligado nesta instalação." }
       : t.state === "preparando_saida" ? { estado: "aguardando_saida", frase: "Aguardando a saída do motoboy." }
       : !lastPt ? { estado: "sem_posicao", frase: gpsErr ?? "Nenhum ponto de GPS recebido nesta viagem." }
       : age! <= SAMPLE_GAP_S ? { estado: "ao_vivo", frase: offlineTail ? "Ao vivo — último trecho chegou depois, gravado sem internet." : "Ao vivo." }
@@ -436,12 +439,12 @@ export function createCentralMapa(deps: CentralDeps) {
       state: t.state, now: at, events: ev, stops: next.map((n, i) => ({ ...n, delivery_id: stopsAll[i].delivery_id })), net,
       point: lastPt ? { at: ll(lastPt), occurred_at: lastPt.occurred_at, usable, age_s: age! } : null,
       next_m: pend[0] ? pv.gps?.way[pend[0].order_ref] ?? null : null, return_at: returnAt, return_basis: returnBasis,
-      phone: (t.courier_actor_id && deps.phoneState?.(t.courier_actor_id)) || null,
+      phone: (t.courier_actor_id && deps.phoneState?.(t.courier_actor_id)) || null, notices: t.notices, left_open: t.left_open,
     });
     return {
-      trip_id: t.trip_id, state: t.state, whereabouts,
+      trip_id: t.trip_id, state: t.state, whereabouts, left_open: t.left_open ?? null,
       rider: { id: t.courier_actor_id ?? null, label: (t.courier_actor_id && labels.get(t.courier_actor_id)) || "Motoboy da casa" },
-      started_at: startedAt, in_transit_s: startMs !== null ? Math.max(0, Math.round((at.getTime() - startMs) / 1000)) : null,
+      started_at: startedAt, in_transit_s: startMs !== null && !t.left_open ? Math.max(0, Math.round((at.getTime() - startMs) / 1000)) : null,
       signal: { ...signal, freshness: fresh.freshness, age_s: age, accuracy_m: lastPt ? Math.round(lastPt.accuracy_m) : null,
         point_count: trail?.pts.length ?? 0, last_at: lastPt?.occurred_at ?? null },
       position: lastPt ? { at: rp(ll(lastPt)), accuracy_m: Math.round(lastPt.accuracy_m), occurred_at: lastPt.occurred_at, usable } : null,
@@ -470,7 +473,8 @@ export function createCentralMapa(deps: CentralDeps) {
       const refs = references(readIndicators());
       const labels = new Map((snap.internal_riders ?? []).map(r => [r.rider_id, r.label]));
       const trips = [];
-      for (const t of snap.trips.filter(t => ACTIVE.has(t.state))) trips.push(await tripView(actor, t, labels, refs, net));
+      // Quem está na rua agora vem antes da viagem que ficou aberta.
+      for (const t of snap.trips.filter(t => ACTIVE.has(t.state)).sort((a, b) => +!!a.left_open - +!!b.left_open)) trips.push(await tripView(actor, t, labels, refs, net));
       for (const id of [...routeCache.keys()]) if (!trips.some(t => t.trip_id === id)) routeCache.delete(id);
       return { status: 200, body: { ok: true, now: now().toISOString(), gps_active: deps.gpsActive, store: STORE,
         map_date: net?.mapDate ?? null, policy: { live_s: SAMPLE_GAP_S, lost_s: SIGNAL_LOST_S, stop_min_s: STOP_MIN_S }, trips, references: refs } };

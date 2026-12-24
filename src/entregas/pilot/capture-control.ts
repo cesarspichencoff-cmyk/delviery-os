@@ -20,6 +20,8 @@ export interface TripCaptureView {
   started_at?: string | null;
   /** Encerramento, quando houver. Fecha a janela da concessão. */
   closed_at?: string | null;
+  /** Até quando, sem novo registro do motoboy, a viagem segue em andamento. Depois, ficou aberta. */
+  capture_until?: string | null;
 }
 
 export type CaptureControlDecision =
@@ -60,6 +62,7 @@ export function decidirControleDeCaptura(
   identity: DeviceIdentity,
   tripId: string,
   trip: TripCaptureView | null,
+  now = Date.now(),
 ): CaptureControlDecision {
   if (!identity.actor_id) return { decision: "unknown", trip_id: tripId, reason: "device_without_actor" };
   if (!trip) return { decision: "stop", trip_id: tripId, reason: "trip_not_found" };
@@ -68,6 +71,8 @@ export function decidirControleDeCaptura(
     return { decision: "stop", trip_id: tripId, reason: "trip_not_bound_to_device" };
   }
   if ((CAPTURE_ACTIVE_TRIP_STATES as readonly string[]).includes(trip.state)) {
+    // Esquecida aberta não é viagem em andamento: o GPS não acompanha ninguém até em casa.
+    if (Date.parse(trip.capture_until ?? "") <= now) return { decision: "stop", trip_id: tripId, reason: "trip_left_open" };
     return { decision: "continue", trip_id: tripId, reason: null };
   }
   if ((CAPTURE_STOP_TRIP_STATES as readonly string[]).includes(trip.state)) {

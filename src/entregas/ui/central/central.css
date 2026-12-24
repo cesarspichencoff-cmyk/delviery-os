@@ -67,6 +67,8 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .c-close { position: absolute; top: 0.7rem; right: 0.7rem; min-height: 36px; width: 36px; padding: 0; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
 .c-detail h2 { font-size: 1.9rem; margin: 0.2rem 0 0.4rem; }
 .c-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; margin: 1.1rem 0 1.3rem; }
+.c-facts[hidden] { display: none; }
+.c-facts[hidden] + .label-meta { margin-top: 1.3rem; }
 .c-facts div { border-top: 1px solid var(--line-work); padding-top: 0.45rem; }
 .c-facts dt { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tinta-3); }
 .c-facts dd { margin: 0.15rem 0 0; font-family: var(--font-editorial); font-size: 1.35rem; }
@@ -173,3 +175,4 @@ body {
 .c-where { grid-column: 1 / -1; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
 .c-where b { font-weight: 600; opacity: .7; margin-right: .3rem; }
 .c-after { opacity: .75; }
+.c-notice { color: #f4c98c; }

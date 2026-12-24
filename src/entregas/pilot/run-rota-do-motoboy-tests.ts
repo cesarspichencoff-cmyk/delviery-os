@@ -20,6 +20,7 @@ import { readLocationAuthority } from "./location-authority-client";
 import { PhoneEnrollment, sendsTripGrant } from "./phone-enrollment";
 import { buildTripTimeline } from "./trip-timeline";
 import { LocalRoadNetwork } from "../foundation/dispatch-local-roads";
+import { hhmm, lastWord, momentText } from "./trip-reading";
 import { describeWhereabouts } from "./whereabouts";
 
 let passed = 0;
@@ -293,9 +294,36 @@ async function main() {
     assert.equal(w.basis, "registro_do_app");
     assert.equal(w.arrival, "Sem previsão de chegada.");
   });
+  await test("o que o motoboy avisou aparece com a hora, parado ou voltando; sem aviso, nada", () => {
+    const notices = [{ at, what: "pagamento" }, { at: new Date(NOW).toISOString(), what: null }];
+    assert.equal(where({ notices }).notice, "Avisou problema: pagamento, às 20:20. Avisou um problema, sem dizer qual, às 20:30.");
+    assert.equal(where({ state: "retornando", notices: notices.slice(0, 1) }).notice, "Avisou problema: pagamento, às 20:20.");
+    assert.deepEqual([where({}).notice, where({ notices: [] }).notice], [null, null]);
+  });
   await test("voltando e fim das paradas", () => {
     assert.equal(where({ state: "retornando" }).heading, "Voltando para a TATÁ.");
-    assert.match(where({ stops: [stop(1, true)] }).heading, /A volta ainda não foi registrada/);
+    assert.match(where({ stops: [stop(1, true)] }).heading ?? "", /A volta ainda não foi registrada/);
+  });
+
+  await test("viagem em andamento: 3 h desde o último registro dele, 1 h depois de avisar a volta", () => {
+    const t = (iso: string) => `2026-12-23T${iso}:00-03:00`, now = Date.parse(t("23:59")), trip = { started_at: t("19:07"), state: "em_rota" };
+    const word = (over: Record<string, unknown> = {}, deliveries: unknown[] = [], at = now) => {
+      const w = lastWord({ trip, deliveries, ...over } as never, at); return w && [hhmm(w.at), hhmm(new Date(w.until).toISOString())]; };
+    assert.equal(word({ trip: { ...trip, started_at: undefined } }), null, "não saiu: não há o que esquecer");
+    assert.deepEqual(word(), ["19:07", "22:07"]);
+    assert.deepEqual(word({}, [{ confirmed_at: t("19:45") }, { arrival_reported_at: t("20:10") }]), ["20:10", "23:10"], "vale o registro mais novo, de qualquer parada");
+    assert.deepEqual(word({ not_found_at: new Map([["d1", t("20:30")]]) }), ["20:30", "23:30"]);
+    assert.deepEqual(word({ return_notice_at: t("19:46"), trip: { ...trip, state: "retornando" } }, [{ confirmed_at: t("19:45") }]), ["19:46", "20:46"]);
+    assert.deepEqual(word({ return_notice_at: t("19:46"), notices: [{ at: t("20:20"), what: "moto ou acidente" }] }), ["20:20", "21:20"], "avisou que quebrou na volta: continua na rua");
+    assert.deepEqual(word({ return_notice_at: t("19:46"), trip: { ...trip, state: "encerrada" } }), ["19:46", "20:46"], "encerrar no dia seguinte não aumenta a janela");
+    assert.deepEqual(word({}, [{ confirmed_at: "2026-12-25T12:00:00-03:00" }], Date.parse(t("20:00"))), ["20:00", "23:00"], "relógio adiantado no celular não segura a viagem");
+    assert.deepEqual([now, now + 3 * 3600_000, now + 6 * 3600_000].map(n => momentText(t("19:46"), n)), ["às 19:46", "às 19:46", "em 23/12, às 19:46"], "a noite vai até as 4h");
+  });
+  await test("viagem esquecida aberta: diz que não se sabe e quando foi o último registro, sem previsão nem aviso velho", () => {
+    const left = (over = {}) => where({ left_open: "em 23/12, às 19:46", return_at: at, return_basis: "plano", notices: [{ at, what: "pagamento" }],
+      point: { at: [-23.59, -46.675], occurred_at: at, usable: true, age_s: 20 }, ...over });
+    assert.deepEqual(left({ state: "retornando" }), { now: "Não se sabe. Avisou a volta e não registrou a chegada. Último registro em 23/12, às 19:46.", basis: "registro_do_app", notice: null, heading: null, arrival: null, after: null });
+    assert.equal(left().now, "Não se sabe. Último registro em 23/12, às 19:46.");
   });
 
   await test("celular: cada situação aparece, o que precisa de alguém vem primeiro, expira e não cresce sem limite", () => {
@@ -314,7 +342,37 @@ async function main() {
     assert.equal(p.current("rid", t)?.proof, proof);
     for (let i = 0; i < 60; i++) p.note("rid", "d" + i, "waiting", {}, t);
     assert.equal(p.list(t).length, 40);
-    assert.equal(p.list(new Date(NOW + 25 * 3600_000)).length, 0);
+    p.note("rid", "ligado", "accepted", {}, t);
+    assert.deepEqual([p.list(new Date(NOW + 25 * 3600_000)).length, p.list(new Date(NOW + 8 * 86400_000)).length], [39, 0], "quem espera autorização fica uma semana; o ligado, um dia");
+  });
+  await test("religar o sistema não apaga quem espera autorização; arquivo estragado não derruba nada", () => {
+    const dir = mkdtempSync(join(tmpdir(), "celulares-")), file = join(dir, "celulares.json"), t = new Date(NOW), later = new Date(NOW + 10 * 3600_000), proof = "b".repeat(64);
+    try {
+      const before = new PhoneEnrollment(file);
+      before.note("rid", "dev-1", "waiting", { proof, app_version: "1.0.0-20261219-r54-pilot" }, t);
+      const after = new PhoneEnrollment(file);
+      assert.deepEqual(after.list(later), before.list(later));
+      assert.equal(after.list(later)[0].proof, proof, "sem o código do aparelho não dá para autorizar");
+      after.note("rid", "dev-1", "accepted", {}, later);
+      assert.equal(new PhoneEnrollment(file).current("rid", later)?.state, "accepted", "a situação nova não foi ao disco");
+      const seen = () => (JSON.parse(readFileSync(file, "utf8")) as { last_seen: string }[])[0].last_seen, min = (n: number) => new Date(later.getTime() + n * 60_000);
+      after.note("rid", "dev-1", "accepted", {}, min(1));
+      assert.equal(seen(), later.toISOString(), "gravou de novo sem nada mudar");
+      after.note("rid", "dev-1", "accepted", {}, min(10));
+      assert.equal(seen(), min(10).toISOString());
+      after.note("rid", "dev-1", "declined", {}, min(11));
+      assert.equal(seen(), min(11).toISOString(), "mudou de situação: vai ao disco na hora");
+      const [good] = before.list(t);
+      for (const [text, n] of [["{cortado", 0], ["{}", 0], [JSON.stringify([null, 7, { ...good, device_id: "<script>" }, { ...good, state: "liberado" }, { ...good, last_seen: "ontem" }, { ...good, device_id: "dev-9", proof: "x", app_version: "<b>" }]), 1]] as const) {
+        writeFileSync(file, text);
+        const read = new PhoneEnrollment(file).list(t);
+        assert.equal(read.length, n, text.slice(0, 20));
+        if (n) assert.deepEqual([read[0].device_id, read[0].proof, read[0].app_version], ["dev-9", null, null]);
+      }
+      const noDisk = new PhoneEnrollment(join(dir, "nao-existe", "x.json"));
+      noDisk.note("rid", "dev-1", "waiting", { proof }, t);
+      assert.equal(noDisk.list(t).length, 1, "sem disco, a lista em memória vale");
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   await test("sem GPS, a frase diz o que falta no celular; app antigo é reconhecido", () => {
     for (const [phone, expected] of [["waiting", /ainda não foi autorizado/], ["authorized", /falta aceitar o termo/], ["declined", /não foi aceito/], ["accepted", /Sem GPS nesta viagem/], [null, /Sem GPS nesta viagem/]] as const)

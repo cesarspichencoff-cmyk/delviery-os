@@ -29,6 +29,16 @@ async function main() {
     });
   }
 
+  await test("viagem esquecida aberta para; em andamento, sem limite ou com limite ilegível, continua", () => {
+    const now = Date.parse("2026-12-23T23:00:00Z");
+    const until = (capture_until: string | null, state = "retornando") => decidirControleDeCaptura(identity, "T-1", { ...trip(state), capture_until }, now);
+    for (const state of ["em_rota", "retornando", "sem_atualizacao"]) for (const at of ["2026-12-23T22:46:00Z", "2026-12-23T23:00:00Z"])
+      assert.deepEqual(until(at, state), { decision: "stop", trip_id: "T-1", reason: "trip_left_open" }, `${state} ${at}`);
+    for (const at of ["2026-12-23T23:00:01Z", null, "ontem"]) assert.equal(until(at).decision, "continue", String(at));
+    assert.equal(until("2026-12-23T22:46:00Z", "encerrada").reason, "trip_not_active", "encerrada diz que terminou, não que foi esquecida");
+    assert.equal(decidirControleDeCaptura(identity, "T-1", { ...trip("em_rota", "rid-2"), capture_until: "2026-12-23T22:46:00Z" }, now).reason, "trip_not_bound_to_device");
+  });
+
   await test("estado futuro/desconhecido é UNKNOWN, nunca stop", () => {
     const r = decidirControleDeCaptura(identity, "T-1", trip("novo_estado_futuro"));
     assert.equal(r.decision, "unknown");
@@ -132,7 +142,7 @@ async function main() {
     if (!r.ok) assert.equal(r.kind, "unavailable");
   });
 
-  console.log(`CAPTURE_CONTROL: ${passed}/17 PASS`);
+  console.log(`CAPTURE_CONTROL: ${passed}/18 PASS`);
 }
 
 void main().catch((e) => {

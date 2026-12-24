@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: decisions
   superseded_by: null
-  atualizado_em: "2026-12-23"
+  atualizado_em: "2026-12-24"
   state_basis: 6b00de5
 ---
 
@@ -5231,3 +5231,56 @@ enviar o código e o mapa novo para o repositório do Delivery OS no GitHub?". R
 
 Registro completo no computador da loja, em `itaim-dispatch-service-20261204/publicacoes/entregas-20261223/estado.json`. A
 liberação de horário foi apagada de lá: a próxima publicação volta a exigir a loja fechada.
+
+### D158 — O que a primeira noite mostrou, e os consertos (24/12/2026)
+
+**O que a noite de 23/12 mostrou** (só leitura no banco e nos registros da loja):
+- **Entregas marcadas de uma vez.** De 09 a 23/12, em 10 das 28 viagens o motoboy registrou tudo em segundos, na volta ou na
+  última porta. A folha publicada dava "1 min" a uma entrega e a viagem inteira a outra.
+- **"Registrar problema" não dizia qual.** Um motoboy tocou três vezes, a loja recebeu "(demo)" e ele não recebeu resposta.
+- **O caixa não entra no Entregas.** Oito tentativas com código errado, no próprio computador da loja: o código tem 43
+  letras. A última entrada pelo Atendimento foi em 09/12, então as folhas não estão sendo vistas.
+- **A lista de celulares sumiu.** Vivia na memória, e o computador da loja foi desligado às 0h12. O celular que esperava
+  autorização desde as 19h precisa se apresentar de novo.
+- **O console tinha peça de demonstração no ar:** um botão que gravava ocorrência inventada no banco real, um rodapé que
+  dizia "sem GPS de produção" e a linha do tempo três horas adiantada.
+- **O botão principal do app ficava fora da tela.** Num celular de 360 × 740 com três paradas, "Confirmar saída" estava a 2.105
+  pontos do topo e "Cheguei à loja" a 1.308: só rolando. Desde 20/07 uma regra de estilo anulava o painel preso no pé da tela.
+  Medido na cópia exata do que está na loja. **Hipótese:** é por isso que ele marca tudo de uma vez, ou não marca.
+- **Viagem esquecida aberta não desligava o GPS.** Um motoboy foi embora sem tocar em "Cheguei à loja". O celular pergunta de
+  tempo em tempo se deve parar, e a loja respondia "continue" até alguém encerrar, também com ele em casa. Nessa noite nada
+  foi captado, porque o celular dele ainda não estava autorizado. Reproduzido com o banco, o crítico e o portão da loja.
+- Três pedidos ficaram sem motoboy registrado.
+- A conferência que eu tinha marcado para as 18h10 rodou 6h27 depois. Trabalho com hora não pode depender de um só aviso.
+
+**Decidido:**
+- **Tempo só quando existe.** Dois registros a menos de 2 minutos são um momento só: a folha diz "marcado junto" ou "marcado só
+  na volta", dá o tempo do conjunto, e o mês tira essas entregas do tempo de rua. Nas 34 entregas medidas, os registros
+  juntos tinham de 5 a 46 segundos entre eles, e todos os outros mais de 7 minutos.
+- **O motoboy diz qual é o problema:** endereço, pagamento, item, moto ou acidente, outro. O celular confirma o que o servidor
+  recebeu e manda ligar se for urgente. Que alguém leu, o sistema não sabe e não diz. A folha, o console e a central leem do
+  mesmo lugar (`rider-notices.ts`). As cinco opções são **hipótese**: as conversas estudadas só trazem item faltando.
+- **O botão da vez fica preso no pé da tela** em todas as fases, com o endereço, o cliente e o pagamento à vista. O mapa desceu
+  para junto da lista de paradas: em cima, empurrava o endereço para trás do botão.
+- **Viagem em andamento tem prazo:** 3 horas desde o último registro do motoboy, ou 1 hora depois de avisar a volta, os
+  números que a folha do dia já usava. Passou disso, ela *ficou aberta*. O celular recebe ordem de parar; o que ele guardou
+  durante a viagem ainda sobe, e o de depois não entra, nem se alguém encerrar no dia seguinte. As telas dizem o último
+  registro em vez de "voltando". Um registro novo a reabre, e quem encerra continua sendo gente. A regra mora num lugar só
+  (`lastWord`, em `trip-reading.ts`).
+- **Quem abriu o app fica na lista por 7 dias**, em disco (`console-data/celulares.json`), até uma pessoa autorizar.
+- Demonstração não aparece na loja. Hora do console em São Paulo. "Não consegui ler a posição" deixou de ser "sem posição".
+- Sem internet (modo ainda desligado na loja), o "Cheguei" depois da saída guardada volta a funcionar, e o mesmo aviso
+  tocado de novo não vira dois.
+
+**Recusado:** um programa vigiando a loja para autorizar os dois celulares sozinho. O modo automático barrou, e com a lista em
+disco ele deixou de ser preciso: autorizar continua sendo um ato, um celular por vez.
+
+**Provado:** 87 estragos feitos de propósito, um por vez, todos acusados. Telas do motoboy e do console 19/19, sem internet
+10/10 (eram 8), ponte com o app 37/37, folha do dia 34/34, mês 19/19, rota 36/36, linha do tempo 33 (estava vermelha), ordem de
+parar o GPS 18/18 na regra e 20/20 pelo servidor. A viagem esquecida também com PostgreSQL, crítico e portão, na versão nova e
+na da loja. Três provas de estrago antigas já não achavam o trecho no código e foram religadas. Restam cinco programas de prova
+vermelhos, os mesmos de antes desta mudança.
+
+**Falta:** publicar na loja (precisa de autorização nova), ver a folha de dezembro com os dados reais e saber se as cinco opções
+servem para a rua. A hipótese do botão se prova contando: eram 10 de 28 viagens marcadas de uma vez; se não cair, a causa é
+outra.

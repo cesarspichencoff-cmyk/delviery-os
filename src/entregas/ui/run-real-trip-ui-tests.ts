@@ -36,6 +36,7 @@ const TOKEN = {
   rid1: "tok-motoboy-1-sintetico",
   rid2: "tok-motoboy-2-sintetico",
   rid3: "tok-motoboy-3-sintetico",
+  rid5: "tok-motoboy-5-sintetico",
   gerente: "tok-gerente-sintetico",
 };
 
@@ -94,6 +95,7 @@ async function subirPiloto(): Promise<Piloto> {
         { actor_id: "rid-2", role: "motoboy_interno", label: "Motoboy Dois", token: TOKEN.rid2 },
         { actor_id: "rid-3", role: "motoboy_interno", label: "Motoboy Três", token: TOKEN.rid3 },
         { actor_id: "rid-4", role: "motoboy_interno", label: "Motoboy Quatro", token: "tok-motoboy-4-sintetico" },
+        { actor_id: "rid-5", role: "motoboy_interno", label: "Motoboy Cinco", token: TOKEN.rid5 },
         { actor_id: "ger-1", role: "gerente", label: "Gerente", token: TOKEN.gerente },
       ],
       features: {
@@ -228,6 +230,11 @@ async function textoVisivel(page: Page, sel: string): Promise<string | null> {
   return (await page.isVisible(sel)) ? ((await page.textContent(sel)) ?? "").trim() : null;
 }
 
+/** `hidden` no HTML e desenhado mesmo assim: o CSS deu `display` à peça e venceu o navegador. */
+async function escondidosQueAparecem(page: Page): Promise<string[]> {
+  return page.evaluate(() => [...document.querySelectorAll("[hidden]")].filter((e) => e.getClientRects().length > 0).map((e) => e.id || e.className));
+}
+
 /** Monta uma viagem pelo console REAL: marca o pedido, escolhe o motoboy, clica. */
 async function montarPeloConsole(page: Page, pedido: string, motoboy: string): Promise<void> {
   await page.waitForSelector(`#readyList input[data-order="${pedido}"]`, { timeout: 5000 });
@@ -355,6 +362,7 @@ async function main(): Promise<void> {
       await forjada.waitForTimeout(400);
       const naTelaForjada = await forjada.evaluate(() => document.body.innerText);
       assert.ok(!naTelaForjada.includes("P-FORJADO"), "com snapshot largo, a tela mostrou a viagem de outro motoboy");
+      assert.ok(naTelaForjada.includes(deDois.deliveries[0].order_ref), "com snapshot largo, o motoboy perdeu a própria viagem");
       await forjada.context().close();
     });
 
@@ -420,8 +428,15 @@ async function main(): Promise<void> {
       });
       await m1.waitForSelector("#btnProblem:visible", { timeout: 5000 });
       await m1.click("#btnProblem");
-      await m1.waitForTimeout(400);
+      for (const id of ["#btnPrimary", "#btnSecondary", "#btnProblem"]) assert.equal(await textoVisivel(m1, id), null, `${id} ao lado da pergunta`);
+      const [pergunta, voltar] = [await m1.locator("#problemTitle").boundingBox(), await m1.locator("#btnProblemBack").boundingBox()];
+      assert.ok(pergunta && voltar && pergunta.y >= 0 && voltar.y + voltar.height <= 844, "alguma opção ficou fora da tela");
+      await m1.click("#btnProblemBack");
+      assert.equal(await textoVisivel(m1, "#problemChoices"), null, "Voltar não fechou a pergunta");
       await m1.click("#btnProblem");
+      await m1.click('[data-problem="pagamento"]');
+      await m1.waitForTimeout(400);
+      await m1.click('[data-problem="pagamento"]');
       await m1.waitForTimeout(600);
       assert.equal(enviados.length, 2, `tentativas: ${enviados.length}`);
       assert.equal(enviados[1].command_id, enviados[0].command_id, "reenvio trocou o command_id");
@@ -433,7 +448,16 @@ async function main(): Promise<void> {
       assert.equal(doMotoboy.length, 1, `ocorrências do toque: ${doMotoboy.length}`);
       const erro = await textoVisivel(m1, "#errorBox");
       assert.equal(erro, null, `o reenvio apareceu como erro: ${erro}`);
+      assert.match((await textoVisivel(m1, "#problemNote")) ?? "", /^Você avisou às \d\d:\d\d: pagamento\. Se for urgente, ligue para a loja\.$/);
+      assert.equal(await textoVisivel(m1, "#problemChoices"), null, "a pergunta continuou aberta");
+      assert.deepEqual(await escondidosQueAparecem(m1), [], "peça escondida aparecendo no celular");
       await m1.context().close();
+      await caixa.reload();
+      await caixa.waitForFunction(() => /avisou problema/.test(document.getElementById("focus-title")?.textContent ?? ""), null, { timeout: 8000 });
+      assert.equal(await textoVisivel(caixa, "#focus-title"), "Motoboy Um avisou problema: pagamento.");
+      assert.match((await textoVisivel(caixa, "#tripsList")) ?? "", /Avisou problema: pagamento/);
+      for (const id of ["#occPanel", "#demoNote"]) assert.equal(await textoVisivel(caixa, id), null, `${id} é da demonstração e apareceu na loja`);
+      assert.deepEqual(await escondidosQueAparecem(caixa), [], "peça escondida aparecendo no console");
     });
 
     await prova("R8 reabrir o app não transforma a saída da viagem seguinte em ação duplicada", async () => {
@@ -519,7 +543,10 @@ async function main(): Promise<void> {
       assert.match(antes, /Pedido P-202/, "o pedido da viagem não aparece com o número");
       assert.doesNotMatch(antes, /Rua de Teste/, "endereço no histórico do dia");
       const dia = await api(p, "/api/day-report", TOKEN.gerente);
-      const paradas = (dia.json.riders as Array<{ trips: Array<{ stops: unknown[] }> }>).flatMap((r) => r.trips.flatMap((t) => t.stops));
+      const linhas = (dia.json.riders as Array<{ trips: Array<{ stops: Array<{ label?: string; text: string }> }> }>).flatMap((r) => r.trips.flatMap((t) => t.stops));
+      const paradas = linhas.filter((x) => x.label);
+      assert.deepEqual(linhas.filter((x) => !x.label).map((x) => x.text), ["Avisou problema: pagamento"], "o aviso do motoboy não está na folha");
+      assert.match(antes, /Avisou problema: pagamento/);
       assert.equal(await gerente.locator(".r-trip li strong").count(), paradas.length, "a folha mostra outra quantidade de paradas");
       assert.equal(await gerente.locator("#sair, #accessLogout").count() > 0, true, "sem como sair");
       const motoboy = await paginaLogada(browser!, p, "/relatorio/", TOKEN.rid2, { width: 390, height: 844 });
@@ -540,7 +567,9 @@ async function main(): Promise<void> {
       const page = await paginaLogada(browser!, p, "/relatorio/", TOKEN.gerente, { width: 1366, height: 900 });
       await page.route("**/api/day-report*", (r) => r.fulfill({ json: folha }));
       await page.reload(); await page.waitForSelector(".r-block h2");
-      const linhas = await page.$$eval(".r-trip li", (lis) => lis.map((li) => (li as HTMLElement).innerText.split("\n").map((x) => x.trim()).filter(Boolean)));
+      const cruas = await page.$$eval(".r-trip li", (lis) => lis.map((li) => (li as HTMLElement).innerText.split("\n").map((x) => x.trim()).filter(Boolean)));
+      assert.deepEqual([cruas[1][2], cruas[1][4]], ["Entregue · comanda\u00a045101", "previsto\u00a017\u00a0min"], "o número se solta do nome no fim da linha");
+      const linhas = cruas.map((l) => l.map((x) => x.replaceAll("\u00a0", " ")));
       assert.equal(linhas.length, 20);
       assert.deepEqual(linhas.slice(0, 5), [["19:12", "Saiu"], ["19:31", "Pedido 101 · App", "Entregue · comanda 45101", "19 min", "previsto 17 min"], ["19:31", "Pedido 201 · App", "Entregue · comanda 45201", "1h05"],
         ["Pedido 301 · App", "Levando agora · comanda 45301", "previsto 9 min"], ["19:50", "Voltou", "≈ 11 km pelas ruas", "38 min", "no total, previsto 32 min"]]);
@@ -601,6 +630,120 @@ async function main(): Promise<void> {
       assert.equal((saiu.json.result as { ok?: boolean })?.ok, true, JSON.stringify(saiu.json));
       await page.waitForFunction(() => /Saiu/.test(document.querySelector('[data-focus="T-SEED-2"]')?.textContent ?? ""), null, { timeout: 25_000 });
       await page.context().close();
+    });
+
+    await prova("R18 viagem esquecida aberta: nenhuma tela diz que ele está voltando, a do motoboy pede para terminar", async () => {
+      const antes = (h: number) => new Date(Date.now() - h * 3600_000).toISOString(), ESQUECIDA = "T-ESQUECIDA";
+      const fez = async (token: string, type: string, h: number, mais: Record<string, unknown> = {}) => {
+        const r = await api(p, "/api/command", token, { type, command_id: `r18-${type}`, occurred_at: antes(h), unit_id: "ITAIM", trip_id: ESQUECIDA, ...mais });
+        assert.equal((r.json.result as { ok?: boolean })?.ok, true, `${type}: ${JSON.stringify(r.json)}`);
+      };
+      await api(p, "/api/ready-order", TOKEN.caixa, { order_ref: "P-105", label: "Pedido 105 · Rua de Teste G, 7", channel: "proprio" });
+      await fez(TOKEN.caixa, "CreateTrip", 4.1, { courier_actor_id: "rid-5", deliveries: [{ delivery_id: "D-P-105", order_ref: "P-105" }] });
+      await fez(TOKEN.rid5, "ConfirmTripDeparture", 4);
+      const celular = await paginaLogada(browser!, p, "/rider-mobile/", TOKEN.rid5, { width: 390, height: 844 });
+      await celular.waitForSelector("#btnSecondary:visible", { timeout: 8000 });
+      const saiu = (await viagens(p)).find((t) => t.trip_id === ESQUECIDA) as ViagemSnap & { left_open?: string };
+      assert.equal(await textoVisivel(celular, "#problemNote"), `Esta viagem ficou aberta: seu último registro foi ${saiu.left_open}. Termine por aqui para pegar a próxima.`, "parou no meio: a entrega ainda se registra");
+      await fez(TOKEN.rid5, "ConfirmDelivery", 3.5, { delivery_id: "D-P-105" });
+      await fez(TOKEN.rid5, "StartTripReturn", 3.4);
+      const dela = (await viagens(p)).find((t) => t.trip_id === ESQUECIDA) as ViagemSnap & { left_open?: string; notices?: unknown };
+      assert.match(dela.left_open ?? "", /^(em \d\d\/\d\d, )?às \d\d:\d\d$/);
+      assert.equal(dela.notices, undefined, "aviso velho numa viagem que ninguém faz mais");
+      assert.ok((await viagens(p)).filter((t) => t.trip_id !== ESQUECIDA).every((t) => !("left_open" in t)), "viagem de agora chamada de esquecida");
+
+      const casa = await paginaLogada(browser!, p, "/console/", TOKEN.gerente, { width: 1366, height: 900 });
+      const cartao = casa.locator(`#tripsList [data-focus="${ESQUECIDA}"]`);
+      await cartao.waitFor({ timeout: 5000 });
+      assert.match(await cartao.innerText(), /Motoboy Cinco\s+Viagem ficou aberta/i);
+      const daCasa = await casa.locator("#ridersList .item", { hasText: "Motoboy Cinco" }).innerText();
+      assert.match(daCasa, /Viagem ficou aberta/i);
+      assert.doesNotMatch(daCasa, /Retornando|Em viagem/i, "a lista de motoboys ainda diz que ele está voltando");
+      assert.equal(await casa.isVisible("#locLine"), true);
+      // Só ela, parada antes de avisar a volta e por isso ainda "em rota", e uma que nem saiu: o foco é da que nem saiu.
+      await casa.route("**/api/snapshot*", async (rota) => {
+        const resposta = await rota.fetch(), corpo = await resposta.json() as { trips: ViagemSnap[] };
+        const velha = { ...corpo.trips.find((t) => t.trip_id === ESQUECIDA)!, state: "em_rota" };
+        await rota.fulfill({ response: resposta, json: { ...corpo, trips: [{ ...velha, trip_id: "T-NEM-SAIU", courier_actor_id: "rid-1", state: "preparando_saida", left_open: undefined }, velha] } });
+      });
+      await casa.reload();
+      await cartao.waitFor({ timeout: 5000 });
+      assert.doesNotMatch(await casa.innerText("#focus-title"), /Cinco/, "a esquecida passou na frente de quem está na rua");
+      await casa.unroute("**/api/snapshot*");
+      await casa.reload();
+      await cartao.click();
+      assert.equal(await casa.innerText("#focus-title"), "A viagem de Motoboy Cinco ficou aberta.");
+      assert.equal(await casa.innerText("#focusSub"), `Último registro ${dela.left_open}. O motoboy termina no app; se não for terminar, encerre aqui.`);
+      assert.equal(await casa.isVisible("#locLine"), false, "posição de agora numa viagem que ninguém está fazendo");
+      await casa.goto(`${p.base}/central/`);
+      const celula = casa.locator(`#cTrips [data-trip="${ESQUECIDA}"]`);
+      await celula.waitFor({ timeout: 8000 });
+      const dito = await celula.innerText();
+      assert.ok(dito.includes("Viagem ficou aberta") && dito.includes(`Não se sabe. Avisou a volta e não registrou a chegada. Último registro ${dela.left_open}.`), dito);
+      assert.doesNotMatch(dito, /Voltando|na rua|atraso|sinal|sem posição|Destino/);
+      assert.equal(await casa.locator("#cTrips [data-trip]").last().getAttribute("data-trip"), ESQUECIDA, "a esquecida vem antes de quem está na rua");
+      await celula.click();
+      assert.match(await casa.innerText("#cDetail"), /VIAGEM FICOU ABERTA/i);
+      assert.deepEqual([await casa.isVisible("#cFacts"), await casa.isVisible("#cBasis")], [false, false], "tempos e km de agora numa viagem que não é de agora");
+      await casa.context().close();
+
+      await celular.reload();
+      await celular.locator("#btnPrimary", { hasText: "Cheguei à loja" }).waitFor({ timeout: 8000 });
+      assert.deepEqual([await celular.innerText("#stopTitle"), await celular.innerText("#stopSub"), await textoVisivel(celular, "#problemNote")],
+        ["Esta viagem ficou aberta", `Seu último registro foi ${dela.left_open}. Toque em Cheguei à loja para terminar.`, null]);
+      await celular.click("#btnPrimary");
+      await celular.waitForFunction(() => !document.body.innerText.includes("ficou aberta"), null, { timeout: 8000 });
+      assert.equal((await viagens(p)).find((t) => t.trip_id === ESQUECIDA)?.state, "encerrada");
+      await celular.context().close();
+    });
+
+    await prova("R19 da saída à volta, o botão da vez está na tela do celular sem ninguém precisar rolar", async () => {
+      // O `click` da prova rola a página sozinho; a pessoa não. Por isso aqui se mede onde o botão está.
+      const pedidos = ["P-106", "P-107", "P-108"], VIAGEM = "T-BOTAO", ENDERECO = "Rua Professor de Teste com Nome Comprido, 1234, apto 56";
+      for (const ref of pedidos) await api(p, "/api/ready-order", TOKEN.caixa, { order_ref: ref, label: `Pedido ${ref} · Rua de Teste H, 8`, channel: "proprio" });
+      let n = 0;
+      const faz = async (token: string, type: string, mais: Record<string, unknown> = {}) => {
+        const r = await api(p, "/api/command", token, { type, command_id: `r19-${++n}`, occurred_at: new Date().toISOString(), unit_id: "ITAIM", trip_id: VIAGEM, ...mais });
+        assert.equal((r.json.result as { ok?: boolean })?.ok, true, `${type}: ${JSON.stringify(r.json)}`);
+      };
+      const celular = await paginaLogada(browser!, p, "/rider-mobile/", TOKEN.rid5, { width: 360, height: 640 });
+      // Como na loja: mapa desenhado, endereço comprido e dados da entrega. Sem eles sobra tela e a medida não vale.
+      const ponto = (i: number) => [-23.585 + i * 0.004, -46.675 + i * 0.003];
+      await celular.route("**/api/trip/timeline*", (r) => r.fulfill({ json: { trip_id: VIAGEM, route_map: { trip_id: VIAGEM, store: ponto(0), lines: [], planned_path: [0, 1, 2, 3].map(ponto), next: pedidos.map((_, i) => ({ order: i + 1, point: ponto(i + 1), state: "em_rota" })) } } }));
+      await celular.route("**/api/trip/delivery-brief*", (r) => r.fulfill({ json: { trip_id: VIAGEM, stops: pedidos.map((order_ref) => ({ order_ref, destino: ENDERECO, label: ENDERECO, cliente: "Cliente de Teste" })) } }));
+      const aVista = async (botao: string, titulo: RegExp) => {
+        await celular.reload();
+        await celular.locator("#riderPlanMap svg").waitFor({ timeout: 8000 });
+        await celular.locator(".actions-stack button", { hasText: botao }).first().waitFor({ timeout: 8000 });
+        const r = await celular.evaluate((nome) => {
+          const b = [...document.querySelectorAll<HTMLElement>(".actions-stack button")].find((x) => x.innerText.trim() === nome)!, q = b.getBoundingClientRect(), t = document.querySelector<HTMLElement>("#stopTitle")!;
+          const fim = Math.max(t.getBoundingClientRect().bottom, document.querySelector("#stopSub")!.getBoundingClientRect().bottom);
+          return { rolou: scrollY, baixo: Math.round(q.bottom), tela: innerHeight, naFrente: document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2) === b, titulo: t.innerText, fimDoTexto: Math.round(fim), painel: Math.round(document.querySelector(".actions-stack")!.getBoundingClientRect().top), largura: document.documentElement.scrollWidth };
+        }, botao);
+        assert.ok(r.rolou === 0 && r.baixo <= r.tela && r.naFrente, `"${botao}" fora da tela: ${JSON.stringify(r)}`);
+        assert.match(r.titulo, titulo);
+        assert.ok(r.fimDoTexto <= r.painel, `o botão cobriu o endereço ou o que fazer: ${JSON.stringify(r)}`);
+        assert.equal(r.largura, 360, "a tela ganhou rolagem para o lado");
+      };
+      await faz(TOKEN.caixa, "CreateTrip", { courier_actor_id: "rid-5", deliveries: pedidos.map((order_ref) => ({ delivery_id: `D-${order_ref}`, order_ref })) });
+      await aVista("Confirmar saída", /Confirme a saída/);
+      await faz(TOKEN.rid5, "ConfirmTripDeparture");
+      await aVista("Abrir rota", /Nome Comprido, 1234, apto 56/);
+      await aVista("Cheguei", /Nome Comprido, 1234, apto 56/);
+      await faz(TOKEN.rid5, "RecordArrivalReported", { delivery_id: "D-P-106" });
+      await aVista("Confirmar entrega", /Nome Comprido, 1234, apto 56/);
+      await celular.click("#btnProblem");
+      assert.equal(await celular.evaluate(() => scrollY === 0 && [...document.querySelectorAll("#problemChoices h2, #problemChoices button")].map((e) => e.getBoundingClientRect()).every((q) => q.top >= 0 && q.bottom <= innerHeight)), true, "a pergunta do problema não cabe na tela");
+      await celular.setViewportSize({ width: 360, height: 400 });
+      assert.equal(await celular.evaluate(() => !document.elementFromPoint(180, innerHeight - 10)?.closest(".actions-stack")), true, "com o teclado aberto, o painel do botão cobre a tela");
+      await celular.setViewportSize({ width: 360, height: 640 });
+      for (const ref of pedidos) await faz(TOKEN.rid5, "ConfirmDelivery", { delivery_id: `D-${ref}` });
+      await aVista("Iniciar retorno", /Entrega confirmada/);
+      await faz(TOKEN.rid5, "StartTripReturn");
+      await aVista("Cheguei à loja", /Voltando para a casa/);
+      await celular.click("#btnPrimary");
+      await celular.waitForFunction(() => !document.body.innerText.includes("Voltando para a casa"), null, { timeout: 8000 });
+      await celular.context().close();
     });
 
     await prova("R12 tela do motoboy sem código pede o código; depois mostra a viagem dele; Sair volta a pedir", async () => {

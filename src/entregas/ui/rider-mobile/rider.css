@@ -57,7 +57,7 @@ body.mobile {
   background: var(--surface-work);
   min-width: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip; /* `hidden` criaria outra área de rolagem, e o botão principal deixaria de ficar preso no pé da tela */
 }
 
 /* Fila do aparelho (C5): guardado é neutro tracejado; recusado é âmbar. */
@@ -167,6 +167,11 @@ body.mobile {
   padding-left: 0;
   text-align: left;
 }
+.problem-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+.problem-row[hidden], .problem-choices[hidden] { display: none; }
+.problem-choices h2, .problem-choices .wide { grid-column: 1 / -1; }
+.problem-choices h2 { margin: 0; font-size: 1.35rem; }
+#problemNote { margin: 0; text-align: center; }
 
 .trip-foot {
   font-size: 0.78rem;
@@ -287,7 +292,7 @@ body.mobile .stage { background: transparent; border: 1px solid #1f3e2e; color: 
 body.mobile .stage.on { background: #8cc63f; border-color: #8cc63f; color: #0b1a11; font-weight: 700; }
 body.mobile .stage.done { opacity: 1; background: #12211a; border-color: #12211a; color: #b4e8c4; }
 
-/* Mapa da viagem: o mapa no alto, borda a borda dentro do cartão. */
+/* Mapa da viagem: borda a borda dentro do cartão. */
 body.mobile #riderPlanMap { padding: .9rem .9rem .8rem; }
 body.mobile #riderPlanMap > strong { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
 body.mobile #riderPlanMap svg { border-radius: 14px !important; margin: .6rem 0 .5rem !important; }
@@ -331,10 +336,12 @@ body.mobile #nextLine { font-size: .95rem; color: #bfcbb2; }
 
 /* Ação: um botão verde soberano, fixo ao alcance do polegar; o resto é discreto. */
 body.mobile .actions-stack { position: sticky; bottom: 0; z-index: 5; margin: auto -1rem 0; padding: 1.4rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(8, 19, 13, 0), #08130d 1.1rem); gap: .5rem; }
+@media (max-height: 480px) { body.mobile .actions-stack { position: static; } } /* teclado aberto ou celular deitado: preso, cobriria o que a pessoa escreve */
 body.mobile .actions-stack .btn-sovereign, body.mobile .actions-stack button.primary { min-height: 58px; border-radius: 16px; background: #8cc63f; border-color: #8cc63f; color: #0b1a11; font-size: 1.12rem; font-weight: 700; box-shadow: none; }
 body.mobile .actions-stack button.primary:hover:not(:disabled) { background: #9fd552; }
 body.mobile .actions-stack .big:not(.primary) { min-height: 54px; border-radius: 16px; background: transparent; border: 1px solid #2c5940; color: #f2ebd9; font-weight: 600; }
 body.mobile .problem-row { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .2rem 1.2rem; }
+body.mobile .problem-row .ghost { padding-inline: 0; font-size: .92rem; }
 body.mobile button.ghost { color: #a8bca0; }
 body.mobile button.secondary-link { color: #a8bca0; }
 body.mobile button:disabled { opacity: .45; }

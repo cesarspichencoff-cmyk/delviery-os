@@ -11,6 +11,7 @@ const mins = (s) => (s == null ? "—" : s < 60 ? `${s}s` : `${Math.round(s / 60
 const km = (m) => (m == null ? "—" : m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const STATE = { preparando_saida: "Preparando saída", em_rota: "Em rota", retornando: "Voltando à TATÁ" };
+const stateOf = (t) => t.left_open ? "Viagem ficou aberta" : STATE[t.state] || t.state;
 
 const map = L.map("cMap", { zoomControl: true, preferCanvas: true, attributionControl: true, minZoom: 12, maxZoom: 19 });
 map.attributionControl.setPrefix(false);
@@ -150,17 +151,18 @@ function renderRail(d) {
   $("cCalm").hidden = d.trips.length > 0;
   const html = d.trips.map((t) => {
     const nxt = t.next.find((n) => !n.done);
-    const late = t.next.some((n) => n.delay_s);
-    const eta = t.state === "retornando" || !nxt ? { at: t.return_at, lbl: t.return_basis === "plano_vencido" ? "volta · passou" : "volta" }
+    const late = !t.left_open && t.next.some((n) => n.delay_s);
+    const eta = t.left_open ? { at: null, lbl: "" } : t.state === "retornando" || !nxt ? { at: t.return_at, lbl: t.return_basis === "plano_vencido" ? "volta · passou" : "volta" }
       : { at: nxt.predicted_at, lbl: nxt.basis === "plano_vencido" ? "passou do previsto" : "próxima" };
     const sinal = t.signal.estado === "ao_vivo" ? "ao vivo" : t.signal.estado === "atrasado" ? "sinal atrasado" : t.signal.estado === "perdido" ? "sinal perdido" : t.signal.estado === "aguardando_saida" ? "aguardando saída" : "sem posição";
     return `<li class="c-trip" role="button" tabindex="0" data-trip="${esc(t.trip_id)}" aria-current="${view.selected === t.trip_id}">
       <span class="c-avatar" data-signal="${t.signal.estado}">${esc(initials(t.rider.label))}</span>
       <span class="c-trip-name">${esc(t.rider.label)}</span>
       <span class="c-trip-eta">${hhmm(eta.at)}<small>${eta.lbl}</small></span>
-      <span class="c-trip-line">${STATE[t.state] || t.state} · ${sinal}${t.in_transit_s != null ? " · " + mins(t.in_transit_s) + " na rua" : ""}${late ? ' · <span class="c-late">atraso</span>' : ""}</span>
+      <span class="c-trip-line">${stateOf(t)}${t.left_open ? "" : ` · ${sinal}`}${t.in_transit_s != null ? " · " + mins(t.in_transit_s) + " na rua" : ""}${late ? ' · <span class="c-late">atraso</span>' : ""}</span>
+      ${t.whereabouts?.notice ? `<span class="c-where c-notice"><b>Aviso</b> ${esc(t.whereabouts.notice)}</span>` : ""}
       ${t.whereabouts ? `<span class="c-where"><b>Onde</b> ${esc(t.whereabouts.now)}</span>
-      <span class="c-where"><b>Destino</b> ${esc(t.whereabouts.heading)}${t.whereabouts.arrival ? " " + esc(t.whereabouts.arrival) : ""}</span>
+      ${t.whereabouts.heading ? `<span class="c-where"><b>Destino</b> ${esc(t.whereabouts.heading)}${t.whereabouts.arrival ? " " + esc(t.whereabouts.arrival) : ""}</span>` : ""}
       ${t.whereabouts.after ? `<span class="c-where c-after">${esc(t.whereabouts.after)}</span>` : ""}` : ""}
     </li>`;
   }).join("");
@@ -196,7 +198,7 @@ function renderDetail(d) {
   const box = $("cDetail");
   if (!t) { box.hidden = true; if (view.selected) { view.selected = null; $("cSurface").dataset.focus = "none"; } return; }
   box.hidden = false;
-  $("cDetailState").textContent = (STATE[t.state] || t.state) + " · viagem " + t.trip_id.slice(-6);
+  $("cDetailState").textContent = stateOf(t) + " · viagem " + t.trip_id.slice(-6);
   $("cDetailName").textContent = t.rider.label;
   $("cDetailSignal").textContent = t.signal.frase;
   const facts = [
@@ -207,6 +209,7 @@ function renderDetail(d) {
     ["Última atualização", t.signal.last_at ? hhmm(t.signal.last_at) : "—", t.signal.age_s != null ? "há " + mins(t.signal.age_s) + (t.signal.accuracy_m != null ? " · ~" + t.signal.accuracy_m + " m" : "") : ""],
     ["Planejado", t.plan ? mins(t.plan.total_s) : "—", t.plan ? km(t.plan.total_m) + " no plano" : "viagem sem plano"],
   ];
+  $("cFacts").hidden = $("cBasis").hidden = !!t.left_open;
   $("cFacts").innerHTML = facts.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`).join("");
   $("cStops").innerHTML = t.next.map((n, i) => {
     const done = n.done === true;

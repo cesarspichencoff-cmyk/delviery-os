@@ -476,6 +476,7 @@ async function screenTests(): Promise<void> {
       assert.equal(s.state().usable, false);
       assert.equal(s.state().last_point, undefined);
       assert.ok(s.state().error);
+      assert.equal(s.state().label, "Posição não lida", "não ler virou não haver posição");
     }
   });
 
@@ -498,6 +499,7 @@ async function screenTests(): Promise<void> {
     const html = String(el.innerHTML);
     assert.match(html, /data-author="motoboy"/);
     assert.match(html, /Cheguei/);
+    assert.match(html, /"tl-time">09:05</, "12:05 em UTC é 09:05 na loja");
     assert.equal(/-?\d{1,3}\.\d{4,}/.test(html), false);
     assert.equal((el.dataset as Record<string, string>).count, "2");
   });

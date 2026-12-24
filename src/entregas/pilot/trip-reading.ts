@@ -3,13 +3,16 @@
  * nunca darem números diferentes da mesma viagem.
  *
  * Tempo de uma entrega é da saída, ou da última parada registrada, até a confirmação; faltando um dos dois horários,
- * não há tempo. O previsto é o plano que ficou gravado na viagem, e só vale para o trecho que ele planejou. Km medido
+ * não há tempo. Quem registra tudo de uma vez, na volta ou na última porta, diz que entregou, não a que horas: ali só há
+ * o tempo do conjunto. De 09 a 23/12/2026 foi assim em 10 das 28 viagens, e o "43 min" de uma entrega era o da viagem.
+ * O previsto é o plano que ficou gravado na viagem, e só vale para o trecho que ele planejou. Km medido
  * pelo celular e km calculado pelas ruas nunca se confundem: o calculado leva "≈", diz que é cálculo e conta a parada
  * que ficou fora por falta de endereço.
  */
 import type { DispatchRoutePlan } from "../foundation/dispatch-route-plan";
 import type { Delivery, Trip } from "../foundation/types";
 import { serviceDay } from "./day-orders";
+import type { RiderNotice } from "./rider-notices";
 
 export interface DayTrip {
   trip: Trip; deliveries: readonly Delivery[]; return_notice_at?: string | null;
@@ -17,6 +20,7 @@ export interface DayTrip {
   plan?: DispatchRoutePlan | null;
   /** Quando o motoboy registrou que ninguém atendeu, por entrega. */
   not_found_at?: ReadonlyMap<string, string>;
+  notices?: readonly RiderNotice[];
 }
 /** Km que o celular mediu numa viagem encerrada. `partial`: o sinal falhou em parte do caminho. */
 export interface TripDistance { meters: number; partial: boolean }
@@ -27,6 +31,9 @@ export interface Distances { measured?: ReadonlyMap<string, TripDistance>; roads
 /** Km de uma viagem e de onde eles vêm. `open`: ainda não terminou; `none`: sem GPS e sem endereço. */
 export interface Ridden { how: "gps" | "partial" | "roads" | "none" | "open"; meters: number; unplaced?: number }
 
+/** Registrada na hora, ou de uma vez só: junto com a parada seguinte, com a volta ou com a saída. */
+export type Marked = "then" | "with_next" | "on_return" | "on_leaving";
+
 export interface TripReading {
   closed: boolean;
   /** Ele mesmo registrou a volta, ou o celular registrou. Encerrada pela operação não diz a que horas ele voltou. */
@@ -36,7 +43,10 @@ export interface TripReading {
   /** Só o que seguiu na viagem até o fim. */
   route: Delivery[];
   ended: (d: Delivery) => string | undefined;
-  /** Segundos desta parada, e os que estavam previstos para este mesmo trecho. */
+  marked: (d: Delivery) => Marked;
+  /** Quantas paradas ele registrou de uma vez com esta, contando com ela. */
+  batch: (d: Delivery) => number;
+  /** Segundos desta parada, e os que estavam previstos para este mesmo trecho. De um lote, os do lote inteiro, na última dele. */
   took: (d: Delivery) => number | null;
   expected: (d: Delivery) => number | null;
   /** O plano, quando o caminho previsto foi o feito: as mesmas paradas, na mesma ordem, todas com registro. */
@@ -49,6 +59,13 @@ export interface TripReading {
 export const HOUR = 3600_000;
 /** Depois disso sem novidade, "está na rua" vira "ninguém registrou a volta". */
 export const OUT_TOO_LONG = 3 * HOUR;
+/** Avisou que voltava: depois disso sem "cheguei à loja", a chegada não foi registrada. */
+export const BACK_TOO_LONG = HOUR;
+/**
+ * Dois registros mais próximos que isto são um momento só: ele marcou os dois ali, não quando cada um aconteceu.
+ * Nas 34 entregas medidas, os registros juntos tinham de 5 a 46 segundos entre eles; todos os outros, mais de 7 minutos.
+ */
+const ONE_MOMENT = 2 * 60_000;
 export const many = (n: number, one: string, more: string): string => `${n} ${n === 1 ? one : more}`;
 export const list = (xs: readonly string[]): string => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
 /** "27 min", "1h05". */
@@ -62,6 +79,25 @@ export const span = (from?: string | null, to?: string | null): number | null =>
   return s > 0 ? s : null;
 };
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+export const hhmm = (iso: string): string => clock.format(new Date(iso));
+export const ddmm = (iso: string): string => date.format(new Date(iso));
+/** "às 19:46"; de outro dia de trabalho, "em 23/12, às 19:46". */
+export const momentText = (iso: string, now: number): string => `${serviceDay(Date.parse(iso)) === serviceDay(now) ? "" : `em ${ddmm(iso)}, `}às ${hhmm(iso)}`;
+
+/**
+ * O último registro do motoboy nesta viagem e até quando, sem outro, ela segue em andamento. Passou disso, ficou aberta:
+ * ninguém mais está na rua por ela. As telas dizem isso em vez de "voltando", e o GPS do celular dele para.
+ */
+export function lastWord({ trip, deliveries, return_notice_at, not_found_at, notices }: DayTrip, now: number): { at: string; until: number } | null {
+  if (!trip.started_at) return null;
+  const told = [trip.started_at, return_notice_at, ...not_found_at?.values() ?? [], ...deliveries.flatMap(d => [d.arrival_reported_at, d.confirmed_at]), ...(notices ?? []).map(n => n.at)];
+  // Relógio adiantado no celular não segura a viagem aberta.
+  const at = Math.max(...told.map(x => Math.min(Date.parse(x ?? "") || 0, now)));
+  return { at: new Date(at).toISOString(), until: at + (return_notice_at ? BACK_TOO_LONG : OUT_TOO_LONG) };
+}
 
 /** Encerramento administrativo de teste (motivo começa com TESTE) não é viagem de ninguém. */
 export const isTestTrip = (t: Trip): boolean => t.close_mode === "manual" && /^TESTE\b/.test((t.manual_close_reason ?? "").trim());
@@ -80,14 +116,31 @@ export function readTrip({ trip, deliveries, plan, not_found_at }: DayTrip, { me
   const order = deliveries.filter(d => leftWith(trip, d) || (!trip.started_at && d.active)).sort((a, b) => at(a) - at(b) || a.planned_stop_order - b.planned_stop_order);
   const route = order.filter(d => d.active);
   const asPlanned = plan?.stops.length === route.length && plan.stops.every((s, i) => s.order_ref === route[i]!.order_ref && ended(route[i]!)) ? plan : null;
+  const once = (a?: string | null, b?: string | null) => Math.abs(Date.parse(b ?? "") - Date.parse(a ?? "")) < ONE_MOMENT;
+  const lot = (d: Delivery): Delivery[] => {
+    let from = route.indexOf(d), to = from;
+    if (from < 0) return [d];
+    while (from > 0 && once(ended(route[from - 1]!), ended(route[from]!))) from--;
+    while (to < route.length - 1 && once(ended(route[to]!), ended(route[to + 1]!))) to++;
+    return route.slice(from, to + 1);
+  };
+  const marked = (d: Delivery): Marked => {
+    const all = lot(d), last = all[all.length - 1]!;
+    return returned && once(ended(last), trip.closed_at) ? "on_return" : once(trip.started_at, ended(all[0]!)) ? "on_leaving" : d === last ? "then" : "with_next";
+  };
   const took = (d: Delivery) => {
-    const i = route.indexOf(d), before = route[i - 1];
-    return i < 0 ? null : span(before ? ended(before) : trip.started_at, same(ended(d)));
+    if (!route.includes(d) || marked(d) !== "then") return null;
+    const before = route[route.indexOf(lot(d)[0]!) - 1];
+    return span(before ? ended(before) : trip.started_at, same(ended(d)));
+  };
+  const leg = (d: Delivery) => {
+    const i = route.indexOf(d), at = plan?.stops.findIndex(s => s.order_ref === d.order_ref) ?? -1, planned = plan?.stops[at];
+    return i >= 0 && planned && plan!.stops[at - 1]?.order_ref === route[i - 1]?.order_ref
+      ? planned.travel_seconds + (planned.handling_seconds ?? plan!.handling_seconds) : null;
   };
   const expected = (d: Delivery) => {
-    const i = route.indexOf(d), leg = plan?.stops.findIndex(s => s.order_ref === d.order_ref) ?? -1, planned = plan?.stops[leg];
-    return i >= 0 && planned && plan!.stops[leg - 1]?.order_ref === route[i - 1]?.order_ref
-      ? planned.travel_seconds + (planned.handling_seconds ?? plan!.handling_seconds) : null;
+    const how = marked(d), legs = (how === "then" ? lot(d) : [d]).map(leg);
+    return how === "with_next" || legs.includes(null) ? null : legs.reduce<number>((sum, s) => sum + s!, 0);
   };
   /** Encerrada pela operação: ninguém sabe a que horas ele voltou, e o celular pode ter seguido ligado. O GPS não vale. */
   const gps = returned ? measured?.get(trip.trip_id) : undefined;
@@ -95,7 +148,7 @@ export function readTrip({ trip, deliveries, plan, not_found_at }: DayTrip, { me
   const ridden: Ridden | null = !trip.started_at ? null : !closed ? { how: "open", meters: 0 }
     : gps ? { how: gps.partial ? "partial" : "gps", meters: gps.meters }
     : road ? { how: "roads", ...road } : { how: "none", meters: 0 };
-  return { closed, returned, order, route, ended, took, expected, asPlanned, ridden, total: returned ? span(trip.started_at, same(trip.closed_at)) : null };
+  return { closed, returned, order, route, ended, marked, batch: d => lot(d).length, took, expected, asPlanned, ridden, total: returned ? span(trip.started_at, same(trip.closed_at)) : null };
 }
 
 /** As paradas feitas, na ordem do registro. Só de viagem que saiu, terminou e tem registro de todas. */

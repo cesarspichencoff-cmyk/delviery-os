@@ -183,7 +183,7 @@ mutacao({
   propriedade: "toque repetido numa intenção pendente vira segunda intenção",
   edicoes: [{
     arquivo: RIDER,
-    de: "  if (deviceEvents().some((e) => OPEN_STATES.has(e.state) && intentKey(e) === key)) {\n",
+    de: "  if (events.some((e) => OPEN_STATES.has(e.state) && (intentKey(e) === key || e.event_id === queuedAs.get(key)))) {\n",
     para: "  if (false) {\n",
   }],
   assinatura: /XX {2}O3 /,

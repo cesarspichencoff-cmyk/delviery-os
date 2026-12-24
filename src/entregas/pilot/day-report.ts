@@ -9,7 +9,8 @@
 import type { Delivery } from "../foundation/types";
 import { comandaOf, orderName, serviceDay, type OwnOrder, type OwnOrdersRead } from "./day-orders";
 import { isOperationalRef, operationalLabel } from "./operational-stops";
-import { distanceOf, HOUR, howText, isTestTrip, kmText, list, many, minutes, NAMELESS_NOTE, OUT_TOO_LONG, readTrip, ROADS_NOTE, type DayTrip, type Distances, type Ridden } from "./trip-reading";
+import { noticeText, type RiderNotice } from "./rider-notices";
+import { ddmm, distanceOf, hhmm, HOUR, howText, isTestTrip, kmText, lastWord, list, many, minutes, NAMELESS_NOTE, readTrip, ROADS_NOTE, type DayTrip, type Distances, type Marked, type Ridden } from "./trip-reading";
 
 /** done = registrado; open = acontecendo; attention = terminou sem entregar; unknown = ninguém registrou. */
 export type Mark = "done" | "open" | "attention" | "unknown";
@@ -17,13 +18,15 @@ export interface ReportLine {
   at: string | null; text: string; mark: Mark; detail?: string;
   /** "27 min". Na volta, o tempo da viagem inteira. */
   took?: string;
-  /** "previsto 19 min". Na volta, "no total, previsto 34 min". */
+  /** "previsto 19 min". Na volta, "no total, previsto 34 min"; em entregas marcadas de uma vez, "os 2 juntos, previsto 41 min". */
   expected?: string;
   /** Só no fim da viagem: "12,4 km pelo GPS" ou "≈ 14 km pelas ruas". */
   distance?: string;
 }
 export interface ReportStop extends ReportLine { order_ref: string; label: string }
-export interface ReportTrip { trip_id: string; left: ReportLine; stops: ReportStop[]; back: ReportLine | null }
+/** Aviso do motoboy no meio da viagem, na altura em que ele avisou. */
+export interface ReportNotice extends ReportLine { order_ref?: undefined; label?: undefined }
+export interface ReportTrip { trip_id: string; left: ReportLine; stops: Array<ReportStop | ReportNotice>; back: ReportLine | null }
 export interface DayReport {
   day: string; today: boolean; summary: string;
   riders: Array<{ label: string; total: string; distance: { text: string; note: string } | null; trips: ReportTrip[] }>;
@@ -32,12 +35,10 @@ export interface DayReport {
   /** Pedidos próprios do dia que não estão em viagem nenhuma. */
   loose: { title: string; note: string | null; mark: Mark; orders: Array<{ label: string; detail: string }> };
 }
-const BACK_TOO_LONG = HOUR;
+/** O registro diz que entregou; a hora é a de quando ele marcou. */
+const AFTERWARDS: Record<Marked, string> = { then: "", with_next: ", marcado junto com o próximo", on_return: ", marcado só na volta", on_leaving: ", marcado já na saída" };
 /** Antes disso o pedido sem motoboy ainda pode estar na loja: não é assunto. */
 const JUST_OPENED = 1.5 * HOUR;
-const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-const hhmm = (iso: string) => clock.format(new Date(iso));
 
 export function buildDayReport(o: {
   day: string; now: number; trips: readonly DayTrip[]; held: ReadonlySet<string>;
@@ -50,20 +51,21 @@ export function buildDayReport(o: {
   const when = (iso: string | undefined, text: string, late: string, mark: Mark): ReportLine =>
     !iso ? { at: null, text: `${text}, sem horário registrado`, mark: "unknown" }
       : serviceDay(Date.parse(iso)) === o.day ? { at: hhmm(iso), text, mark }
-      : { at: null, text: `${late} só em ${date.format(new Date(iso))}, ${hhmm(iso)}`, mark: "unknown" };
+      : { at: null, text: `${late} só em ${ddmm(iso)}, ${hhmm(iso)}`, mark: "unknown" };
 
   const notLeft: ReportLine = { at: null, ...(today ? { text: "Ainda não saiu", mark: "open" } : { text: "Saída não registrada", mark: "unknown" }) };
 
-  let timed = false, unplanned = false, computed = false;
+  let timed = false, unplanned = false, computed = false, afterwards = false;
   const tripOf = (whole: DayTrip): { report: ReportTrip; ridden: Ridden | null } => {
     const { trip, return_notice_at, not_found_at } = whole, read = readTrip(whole, o), { closed, returned, asPlanned, ridden } = read;
-    const since = (iso?: string | null) => iso ? o.now - Date.parse(iso) : Infinity, out = !closed && since(trip.started_at) < OUT_TOO_LONG;
+    const word = closed ? null : lastWord(whole, o.now), out = !!word && o.now < word.until;
     const left: ReportLine = trip.started_at ? when(trip.started_at, "Saiu", "Saída registrada", "done") : notLeft;
     const pace = (d: Delivery, line: ReportLine): Pick<ReportLine, "took" | "expected"> => {
-      const took = read.took(d), expected = read.expected(d);
+      const took = read.took(d), expected = read.expected(d), n = read.batch(d);
       if (line.mark === "unknown") return {};
       if (took) { timed = true; unplanned ||= !expected; }
-      return { ...(took ? { took: minutes(took) } : {}), ...(expected ? { expected: `previsto ${minutes(expected)}` } : {}) };
+      const aside = [...(took && n > 1 ? [`os ${n} juntos`] : []), ...(expected ? [`previsto ${minutes(expected)}`] : [])].join(", ");
+      return { ...(took ? { took: minutes(took) } : {}), ...(aside ? { expected: aside } : {}) };
     };
     const back = (): ReportLine | null => {
       if (!ridden) return null;
@@ -73,16 +75,18 @@ export function buildDayReport(o: {
         return { ...line, ...distance, ...(read.total ? { took: minutes(read.total), expected: `no total${asPlanned ? `, previsto ${minutes(asPlanned.total_seconds)}` : ""}` } : {}) };
       }
       if (closed) return { ...when(trip.closed_at, "Encerrada pela operação", "Encerrada pela operação", "unknown"), ...distance, ...(trip.manual_close_reason ? { detail: trip.manual_close_reason } : {}) };
-      if (return_notice_at) return since(return_notice_at) < BACK_TOO_LONG ? { at: hhmm(return_notice_at), text: "Voltando para a loja", mark: "open" }
+      if (return_notice_at) return out ? { at: hhmm(return_notice_at), text: "Voltando para a loja", mark: "open" }
         : { ...when(return_notice_at, "Avisou a volta; chegada não registrada", "Aviso de volta", "unknown"), mark: "unknown" };
       return out ? { at: null, text: "Na rua", mark: "open" } : { at: null, text: "Volta não registrada", mark: "unknown" };
     };
     const stop = (d: Delivery): ReportStop => {
       const known = o.known.get(d.order_ref), service = isOperationalRef(d.order_ref), comanda = known?.comanda ?? (d.order_ref.startsWith("teknisa:") ? comandaOf(d.order_ref) : "");
+      const how = read.ended(d) ? AFTERWARDS[read.marked(d)] : "";
+      afterwards ||= !!how;
       const label = service ? operationalLabel(d.order_ref) : known?.label ?? (comanda ? "Pedido" : orderName(d.order_ref));
       const line: ReportLine = !d.active ? when(d.removed_at, "Retirado da viagem", "Retirado da viagem", "attention")
-        : d.state === "entregue_confirmado" ? when(d.confirmed_at, service ? "Feito" : "Entregue", service ? "Registrado" : "Entrega registrada", "done")
-        : d.state === "cliente_nao_encontrado" ? missed(d, service ? "Ninguém no local" : "Cliente não encontrado")
+        : d.state === "entregue_confirmado" ? when(d.confirmed_at, (service ? "Feito" : "Entregue") + how, service ? "Registrado" : "Entrega registrada", "done")
+        : d.state === "cliente_nao_encontrado" ? missed(d, (service ? "Ninguém no local" : "Cliente não encontrado") + how)
         : d.state === "retorno_solicitado" ? { at: null, text: "Loja pediu a volta do pedido", mark: "attention" }
         : d.state === "cancelada" ? { at: null, text: "Cancelado", mark: "attention" }
         : !trip.started_at ? { at: null, text: "Separado para esta viagem", mark: "open" }
@@ -96,7 +100,20 @@ export function buildDayReport(o: {
       const seen = not_found_at?.get(d.delivery_id);
       return seen ? { ...when(seen, text, text, "attention"), mark: "attention" } : { at: null, text, mark: "attention" };
     };
-    return { report: { trip_id: trip.trip_id, left, back: back(), stops: read.order.map(stop) }, ridden };
+    const stops: ReportTrip["stops"] = [];
+    let waiting = [...whole.notices ?? []];
+    const noticesBefore = (until: number) => {
+      const due = (n: RiderNotice) => Date.parse(n.at) < until;
+      stops.push(...waiting.filter(due).map(n => when(n.at, noticeText(n), noticeText(n), "attention")));
+      waiting = waiting.filter(n => !due(n));
+    };
+    for (const d of read.order) { noticesBefore(Date.parse(read.ended(d) ?? "")); stops.push(stop(d)); }
+    const last = back(), returning = closed ? NaN : Date.parse(return_notice_at ?? "");
+    noticesBefore(returning || Infinity);
+    // Avisou depois de dizer que voltava: o aviso é a última notícia, e a linha da volta fica acima dele.
+    const news = last && waiting.length > 0;
+    if (news) { stops.push(last); noticesBefore(Infinity); }
+    return { report: { trip_id: trip.trip_id, left, back: news ? null : last, stops }, ridden };
   };
 
   // Viagem encerrada sem sair não levou nada: os pedidos dela voltam para a lista e aparecem em "sem motoboy".
@@ -122,6 +139,7 @@ export function buildDayReport(o: {
 
   const notes = [
     ...(timed ? ["O tempo de cada entrega conta da saída, ou da última parada registrada, até a confirmação."] : []),
+    ...(afterwards ? ["Marcado junto, ou só na volta: foi registrado de uma vez, e a hora de cada entrega não é conhecida."] : []),
     ...(timed && unplanned ? ["Sem previsto: aquele trecho não tinha rota calculada."] : []),
     ...(computed ? [ROADS_NOTE] : []),
     ...(named || !shown.length ? [] : [NAMELESS_NOTE]),
