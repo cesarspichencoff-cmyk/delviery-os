@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: decisions
   superseded_by: null
-  atualizado_em: "2026-12-24"
+  atualizado_em: "2026-12-25"
   state_basis: 6b00de5
 ---
 
@@ -5281,6 +5281,10 @@ parar o GPS 18/18 na regra e 20/20 pelo servidor. A viagem esquecida também com
 na da loja. Três provas de estrago antigas já não achavam o trecho no código e foram religadas. Restam cinco programas de prova
 vermelhos, os mesmos de antes desta mudança.
 
-**Falta:** publicar na loja (precisa de autorização nova), ver a folha de dezembro com os dados reais e saber se as cinco opções
+**Publicado em 24/12, às 9h40,** com o sim do César e a loja fechada: 35 arquivos, 26 provas verdes, nenhum aviso. O app ficou
+parado 12,4 s, contra 0,9 s no ensaio: a cópia da loja não serve para prever esse tempo. Às 23h06 piloto, portão e crítico
+respondiam 200, e nenhum celular tinha aberto o app: Marcelo e Paulo seguem sem autorização.
+
+**Falta:** ver a folha de dezembro com os dados reais e saber se as cinco opções
 servem para a rua. A hipótese do botão se prova contando: eram 10 de 28 viagens marcadas de uma vez; se não cair, a causa é
 outra.
