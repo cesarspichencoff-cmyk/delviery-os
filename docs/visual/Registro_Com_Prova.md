@@ -1,6 +1,6 @@
 # Registro com prova — veredito sobre a proposta "Refinamento" e a direção única
 
-> 23/12/2026. Responde a três pedidos de César: avaliar a proposta de sete frentes de inteligência visual,
+> 23/12/2026, atualizado em 24/12 com a primeira conferência de rotina. Responde a três pedidos de César: avaliar a proposta de sete frentes de inteligência visual,
 > trazer uma ideia melhor, e "sincronizar as câmeras do salão com os descontos e cortesias lançados".
 > Classes de verdade: **[FATO]** medido nesta operação · **[HIPÓTESE]** não testado · **[UNKNOWN]** não observado.
 > Nenhuma imagem de pessoa, nome, telefone ou código de pedido neste arquivo.
@@ -26,25 +26,29 @@ bem à única pergunta necessária: *havia gente naquela mesa naquela hora?*
 | O vídeo sai direto do gravador, pela hora real, sem tela nem SIM Next | 75 s em 1080p = 19,5 MB em 2,1 s (`clipe_dvr.js`) |
 | O corte acerta o momento de uma saída de pedido | noite de 22/12, portão: 10 pedidos com saída registrada; sacola vista com clareza em **8**, provável em 1, não vista em 1. Um 11º registro era repetido, e **foi o vídeo que mostrou** (a sacola daquele pedido já tinha saído 11 min antes) |
 | O cruzamento explica atraso | num pedido 35 min atrasado, o tempo se perdeu **antes** do portão, não na saída |
-| **Os descontos e cortesias batem com a câmera** | todas as **27** linhas em mesa de verdade, de 18 a 23/12 (R$ 3.143,03): em **25** havia gente na mesa enquanto a conta estava aberta; **2** foram só lançamento, sem ninguém (R$ 58,98). Tabela no §2.1 |
+| **Os descontos e cortesias batem com a câmera** | todas as **34** linhas em mesa de verdade, de 18/12 até o fim de 23/12 (R$ 3.540,33): em **32** havia gente na mesa enquanto a conta estava aberta; **2** foram só lançamento, sem ninguém (R$ 58,98). Tabela no §2.1 |
 | O número da mesa aponta para o lugar certo | mapa refeito em 23/12 com a hora de abertura e de pagamento de 435 contas, em 14 horários e 6 câmeras. Prova cruzada: mesa 24 de 22/12, 4 pessoas na conta e 4 na imagem |
 | De um registro (hora + mesa) sai uma tira pronta | 4 momentos da mesa + o caixa na hora, em 9 a 28 s por registro (`prova_mesa.ps1`) |
-| A lista não precisa ser digitada nem fotografada | hora, mesa, item, valor e motivo do desconto já estão no banco do caixa; uma leitura leva de 39 a 160 ms e não grava nada lá. `ler_descontos_caixa.ps1` devolveu as mesmas 27 linhas em 81 ms, com o motivo só por categoria, sem nome |
+| A lista não precisa ser digitada nem fotografada | hora, mesa, item, valor e motivo do desconto já estão no banco do caixa; uma leitura leva de 39 a 160 ms e não grava nada lá. `ler_descontos_caixa.ps1` devolveu as mesmas 27 linhas da primeira consulta em 81 ms, com o motivo só por categoria, sem nome |
 | O gravador do salão guarda pouco | ~9 dias medidos em 22/12. Reclamação que chega depois não tem mais vídeo |
 | A máquina inteira já roda sozinha em um caso | porta da peixaria: o próprio sistema percebe, corta o vídeo e monta a página. 208 usos no almoço de 22/12; 24 sorteados, 24 verdadeiros (dossiê §3.6) |
 
 O corte que acerta, o atraso que se explica e a mesa que bate são o motivo de a direção ser esta: **o sistema acerta o trecho, e quem erra é a leitura
 apressada.**
 
-### 2.1 As 27 linhas, conferidas uma a uma [FATO]
+### 2.1 As 34 linhas, conferidas uma a uma [FATO]
 
 | como foi paga | linhas | gente na mesa | o que a câmera mostrou |
 |---|---|---|---|
-| maquininha, na mesa | 18 | **17** | no segundo do pagamento o garçom está ao lado da mesa; em duas o cliente tinha acabado de sair (20/12, mesas 6 e 10) |
-| caixa fixo (consumo da casa, permuta, uma cortesia) | 9 | **8** | o lançamento vem **depois**: a mesa já está vazia ou com outro cliente. A prova está entre a abertura e o fechamento |
+| maquininha, na mesa | 21 | **20** | no segundo do pagamento o garçom está ao lado da mesa; em duas o cliente tinha acabado de sair (20/12, mesas 6 e 10) |
+| caixa fixo (consumo da casa, permuta, cortesia, aniversariante) | 13 | **12** | o lançamento vem **depois**: a mesa já está vazia ou com outro cliente. A prova está entre a abertura e o fechamento |
 
 As 2 sem ninguém: balcão 44 em 21/12 (conta de 3 min, 2 itens, consumo da casa) e mesa 2 em 22/12 (conta de 1 min, 1 item de R$ 10, funcionário 50%).
 As duas têm cara de **uso da mesa só para registrar** [HIPÓTESE]: quem lançou sabe dizer. Não indicam nada além disso.
+
+**Primeira conferência de rotina, 24/12 às 08:45** (leitura de 71 ms no caixa, loja fechada): 7 linhas novas, da noite de 23/12, R$ 397,30, e **as 7 com cliente na mesa**.
+Mesas 24, 13, 22 e 8 (cortesia, R$ 221,95) · 4 e 60 (aniversariante, R$ 59,98) · 1 (promoção do cartão, R$ 115,37). A da mesa 8 ficou aberta só 7 min, às 23:47, com um grupo
+sentado. Nada para perguntar a ninguém: a rotina rendeu uma linha, que é o que se espera dela num dia normal.
 
 **O que sobra como pergunta, e não como divergência:** em duas contas de grupo (mesa 17 em 21/12, R$ 42; mesa 11 em 23/12, R$ 139 sobre R$ 278)
 o motivo é "funcionário 50%". A câmera mostra um grupo sentado como cliente; não diz, nem deve dizer, quem ali é da equipe.
@@ -98,7 +102,7 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 
 ## 5. Hipóteses [HIPÓTESE]
 
-- ~~Descontos sem ninguém na mesa são raros, então a lista para olhar será curta.~~ **Medido: 2 em 27.**
+- ~~Descontos sem ninguém na mesa são raros, então a lista para olhar será curta.~~ **Medido: 2 em 34.**
 - Conferir um caso pela tira leva menos de 1 min; procurar à mão leva vários. **O tempo à mão nunca foi cronometrado**:
   sem isso, qualquer "economiza 70%" é chute.
 - A conversa do cliente ("faltou item") pode puxar o próprio vídeo pela mesma via, já que o pedido tem hora de saída.
@@ -126,10 +130,11 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
   nada enquanto está desligado.
 - **Virar vigilância.** Se alguém pedir "quantos descontos deu cada pessoa", a resposta é não: é outra coisa, e quebra a Lei 4.
 
-## 8. Próxima ação mais segura
+## 8. A rotina, aprovada por César em 24/12
 
 **Conferência duas vezes por semana, segunda e quinta de manhã, antes de abrir** (o caixa guarda ~6 dias; uma vez por semana não alcança). Uma leitura curta no
-caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. **Depende do ok dele para virar rotina.**
+caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. Último dia conferido: **23/12**. Para parar: desligar a
+tarefa agendada "Conferência dos descontos"; nada fica instalado no caixa.
 
 Depois de um mês, a conta que decide se vale continuar: quantas linhas, quantas não fecharam, quantas tinham explicação.
 

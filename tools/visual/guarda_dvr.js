@@ -9,7 +9,10 @@ const DV={A:{ip:X.G_A_IP||'192.168.0.52',u:X.G_A_U,p:X.G_A_P},B:{ip:X.G_B_IP||'1
 const FORA=new Set(['B11','B8','B3']); // grade, patio e salao da frente veem rua ou vidro
 const ACENTO={salao:'salão',balcao:'balcão',patio:'pátio',armarios:'armários'};
 const md5=s=>crypto.createHash('md5').update(s).digest('hex'),g=(w,k)=>(w.match(new RegExp(k+'="?([^",]*)'))||[])[1],iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19);
-const al=t=>{const l=`${iso(new Date())} ${t}`;fs.appendFileSync(E+'guarda_alertas.txt',l+'\r\n');console.log(l)};
+// Arquivo aberto por outro programa (leitura do PowerShell, planilha) recusa a gravacao: em 24/12 09:07 isso derrubou o vigia por 8 min. Agora a linha espera na memoria e entra depois, sem perder.
+const fila={};function grava(f,l){fila[f]=(fila[f]||'')+l;try{fs.appendFileSync(f,fila[f]);delete fila[f]}catch(e){if(fila[f].length>4e6)fila[f]=fila[f].slice(-3e6)}}
+const al=t=>{const l=`${iso(new Date())} ${t}`;grava(E+'guarda_alertas.txt',l+'\r\n');console.log(l)};
+process.on('uncaughtException',e=>{al(`vigia caiu por erro: ${e.message}`);process.exit(4)}); // a tarefa do Windows religa em ate 10 min; aqui fica o motivo
 function aviso(texto,titulo='Pessoa com a loja vazia',n=0,fim=()=>{}){if(!X.G_AVISO){al('aviso NAO enviado: sem codigo do celular');return fim(false)}
   const corpo=JSON.stringify({topic:X.G_AVISO,title:titulo,message:texto.replace(/salao|balcao|patio|armarios/g,m=>ACENTO[m]),priority:4,tags:['eyes']}),u=new URL(X.G_AVISO_URL||'https://ntfy.sh/');let ja=false;
   const res=(ok,m)=>{if(ja)return;ja=true;if(ok){al(`aviso enviado ao celular${n?` (tentativa ${n+1})`:''}`);return fim(true)}if(n<5){setTimeout(()=>aviso(texto,titulo,n+1,fim),[5,15,30,60,120][n]*1e3)}else{al(`aviso NAO enviado depois de 6 tentativas (${m})`);fim(false)}};
@@ -17,11 +20,11 @@ function aviso(texto,titulo='Pessoa com a loja vazia',n=0,fim=()=>{}){if(!X.G_AV
 if(process.argv[2]==='--aviso')return aviso(process.argv[3]||'Teste. Se você leu isto, o aviso funciona.','Teste do aviso',0,ok=>process.exit(ok?0:1));
 const vistos={},R=require('./regra_vazia.js')({nome:(d,c)=>N[d][c],fora:FORA,log:al,aviso,agora:T0});
 function ev(d,cod,ac,c,dados){const t=new Date(),nome=N[d][c],pos=[...(dados||'').matchAll(/"Rect"\s*:\s*\[([^\]]*)\]/g)].map(m=>m[1].replace(/[\s,]+/g,' ').trim()).join('|');
-  fs.appendFileSync(`${E}guarda_${iso(t).slice(0,10).replace(/-/g,'')}.csv`,`${iso(t)},${d},${c},${cod},${ac},${pos}\r\n`);
+  grava(`${E}guarda_${iso(t).slice(0,10).replace(/-/g,'')}.csv`,`${iso(t)},${d},${c},${cod},${ac},${pos}\r\n`);
   if(/VideoBlind|StorageFailure|StorageNotExist/.test(cod)&&ac==='Start')return al(`${cod==='VideoBlind'?'camera tampada ou escura':'problema no HD'}: DVR-${d} canal ${c} ${nome||''}`);
   if(cod==='VideoLoss'&&ac==='Start'&&nome&&Date.now()-T0>6e4)return al(`camera sem sinal: DVR-${d} canal ${c} ${nome}`); // canais sem camera e o estado inicial nao contam
   R.ev(t.getTime(),d,c,cod,ac)}
-setInterval(()=>{if(ATE&&new Date()>ATE){al('guarda encerrado no prazo');process.exit(0)}R.tique(Date.now(),vistos.B===true)},3e4);
+setInterval(()=>{for(const f in fila)grava(f,'');if(ATE&&new Date()>ATE){al('guarda encerrado no prazo');process.exit(0)}R.tique(Date.now(),vistos.B===true)},3e4);
 // Le "Code=...;action=...;index=...;data={ ... }" mesmo quando chega em pedacos; devolve o que sobrou no buffer
 function ler(b,d){for(;;){const i=b.indexOf('Code=');if(i<0)return b.slice(-20);const nl=b.indexOf('\n',i);if(nl<0)return b.slice(i);const lin=b.slice(i,nl).trim();let fim=nl+1,dados='';
   if(/;data=\{$/.test(lin)){const z=b.indexOf('\n}',nl-1);if(z<0&&b.length-i<8000)return b.slice(i);if(z>=0){dados=b.slice(nl,z);fim=z+2}}

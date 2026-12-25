@@ -1,5 +1,7 @@
 # Teste da porta da peixaria — roteiro (1 pessoa, ~15 min)
 
+> **Superado em 24/12.** A leitura pela gravação já mostra a porta e separa quem está de japona (dossiê §3.6). Fica só como histórico.
+
 **Para que serve:** descobrir se a câmera B16 deixa algum rastro quando alguém entra na peixaria **sem**
 pegar a japona. Hoje o sistema só sabe medir "japona saiu do lugar" (1 rótulo por estado). Sem este teste,
 qualquer marca de "entrou sem japona" seria invenção.

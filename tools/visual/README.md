@@ -176,7 +176,9 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 
 | script | faz | escreve |
 |---|---|---|
-| `clipe_dvr.js` / `.ps1` | baixa um trecho pela **hora real**: mede o relógio do DVR na hora e corrige; para em 1 login recusado. 75 s em 1080p = 19,5 MB em 2,1 s | o `.dav` pedido |
+| `clipe_dvr.js` / `.ps1` | baixa um trecho pela **hora real**: mede o relógio do DVR na hora e corrige; para em 1 login recusado. 75 s em 1080p = 19,5 MB em 2,1 s. Sem imagem boa naquela hora, traz a menor e avisa (`menor` ou `principal` no fim escolhe) | o `.dav` pedido |
+| `gravacoes_dvr.js` | quantos minutos e GB cada câmera gravou entre duas horas, na imagem boa e na menor. Rodar **antes e depois** de qualquer mudança em gravador | console |
+| `quem_entrou.ps1` / `.js` | folha do dia da peixaria: um recorte por entrada, com japona, sem japona e não lidas. Precisa da pasta `C:\TATA_Visual\ia` (modelo de pessoa, fora do Git) | `clipes\peixaria\QUEM_ENTROU_*.jpg` (7 dias), `evidencias\peixaria_japona.csv` |
 | `relogio_dvr.json` | até que hora real cada DVR gravou com o relógio errado (acerto em 23/12 02:42:17). O `clipe_dvr.js` escolhe sozinho | — |
 | `folha_dav.ps1` | tira de conferência de um ou mais `.dav`, com a hora real escrita. Sozinho usa os quadros-chave (1 a cada 2 s); com `-Em '6,7,8.5'` pega o quadro no segundo exato | `.jpg` pedido |
 | `quadros_dav.ps1` | o mesmo com quadros maiores; `-Ini`/`-Fim` no relógio do DVR | `.jpg` |
@@ -187,7 +189,7 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | `fixar_endereco_dvr.js` | **altera**: tira o DVR do endereço automático e fixa o número; guarda o estado de antes, para se o endereço já tiver dono, relê no fim | `backup_inicial\rede_*.json` |
 | `porta_dav.ps1` | mede a porta da peixaria em cada quadro-chave (só números) e decide a letra: `E` fresta escura (empurrou para dentro) · `F` folha toda aberta no corredor · `S` folha um pouco para fora · `M` mexeu · `L` luz trocando, não decide | console |
 | `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia, 5 momentos por passagem. `-Medidas x.txt -Dia d -SoLista` testa a regra em medidas já feitas, sem baixar nada | `clipes\peixaria\` (7 dias), `evidencias\peixaria_aberturas.csv` |
-| `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
+| `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; à noite só avisa com sinal de 15 s ou confirmação em 3 min; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
 | `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
 | `teste_regra_porta.js` | cópia da regra da porta para testar em segundos: compara com a lista de referência e simula os blocos de 2 min ao vivo. Amostras (só números) em `provas\amostras_porta`: manhã, almoço e noite de 22/12, dia 23/12 | console |
 | `registro_dvr.js` | lê o registro interno do DVR (reinícios, energia, disco, perda de sinal por câmera: `Event Perda`) entre duas horas, só leitura, por `DVR_U`/`DVR_P`; precisa de administrador e não imprime usuário, endereço nem senha | console |

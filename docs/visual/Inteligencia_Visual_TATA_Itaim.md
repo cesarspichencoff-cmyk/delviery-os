@@ -14,8 +14,8 @@
 1. **O sistema visual já trabalha sozinho, sem tela e sem ninguém olhando.** Ele lê os dois gravadores direto, por usuário comum que só vê. Continua
    funcionando com o monitor desligado e com o SIM Next fechado.
 2. **O que está pronto e medido:** aviso no celular de pessoa com a loja vazia (zero alarme falso na noite inteira de 22 para 23/12, das 00:57 às 06:55; ainda
-   sem nenhum caso real, §4) · registro em vídeo de quem usa a porta da peixaria (§3.6) · vídeo de qualquer hora e lugar em segundos (§7.1) ·
-   descontos e cortesias conferidos com a imagem: em 25 de 27 havia gente na mesa ([`Registro_Com_Prova.md`](Registro_Com_Prova.md)).
+   sem nenhum caso real; em 24/12 01:51 tocou uma vez à toa, por um inseto na lente, e a regra foi corrigida, §4) · registro em vídeo de quem usa a porta da peixaria (§3.6) · vídeo de qualquer hora e lugar em segundos (§7.1) ·
+   descontos e cortesias conferidos com a imagem: em 32 de 34 havia gente na mesa ([`Registro_Com_Prova.md`](Registro_Com_Prova.md)).
 3. **As câmeras pararam de cair:** foram 9 quedas do DVR-B só em 20/12 e **nenhuma** desde as 21:04 daquele dia (65 h medidas, até 23/12 14:16). O que mudou foi fixar o
    mosaico na imagem leve; a causa provável, não provada, era o pedido da imagem pesada ao ampliar (§3.5.1).
    **Outro problema, achado e corrigido em 24/12:** o roteador trocou o endereço do DVR-A e as 6 câmeras dele ficaram quase 4 h fora do mosaico e do vigia (§9.1.9).
@@ -24,7 +24,8 @@
 5. **Os relógios estão certos** desde 23/12 02:42. O do DVR-B andava 3 min 28 s adiantado: qualquer busca pela hora errava o momento.
 6. **A direção que vale construir é uma só: registro com prova** ([`Registro_Com_Prova.md`](Registro_Com_Prova.md)). Desconto, cortesia, saída de pedido
    e reclamação chamam os seus ~20 segundos de vídeo antes de o gravador apagar. Ninguém assiste; só abre o que não fecha.
-7. **O que falta não é tecnologia.** Para os descontos já não falta nada além do ok para virar rotina. Para o conteúdo da sacola, falta uma câmera de cima da
+   **Terceiro problema, causado por mim e corrigido em 24/12 09:35:** a detecção de pessoa tirou gravação do DVR-B por ~36 h (§9.1.4).
+7. **O que falta não é tecnologia.** A conferência dos descontos já é rotina (segunda e quinta, aprovada por César em 24/12). Para o conteúdo da sacola, falta uma câmera de cima da
    bancada. Para movimento estranho no sushi, falta uma câmera de **frente** para a linha: testei a de hoje e ela não serve (§9.1.7).
 8. **Duas coisas físicas para resolver:** a câmera 6 (Salão 2) está perdendo a imagem, provável mau contato (§10.2), e a porta da peixaria, sala refrigerada, ficou
    ~31 min aberta em 23/12 (§3.6).
@@ -391,14 +392,14 @@ nada se mexe nos 3 quadros seguintes, reaprende como é a porta fechada naquela 
   antes da correção da luz; com ela, 220 de 228 (96%).
 
 **Limites, para ninguém ler demais**
-- Não diz **quem** é nem se está de japona. Quem olha a tira e decide é uma pessoa.
+- Não diz **quem** é. Com ou sem japona, a folha do dia separa pela cor (abaixo); quem olha e decide é uma pessoa.
 - Entrada ou saída é palpite pelo movimento da folha. Quem puxa a porta para fora para entrar aparece como "saiu?" (visto em 23/12 07:57:10). A tira mostra a verdade.
 - Quem está **dentro** e puxa a porta faz o mesmo movimento de quem entra. Em 23/12 às 14:18 a porta ficou entreaberta 46 s, ninguém passou e a legenda disse "entrou".
 - Uma saída com a folha um pouco menos clara que o limite pode sair como "entrou?" (23/12 14:20: a folha estava 1% abaixo). O registro e a tira existem; só a legenda erra.
 - **Porta segurada aberta** vira um registro só, com o tempo ("porta aberta por 7 min", 23/12 08:11). Quem passa por ela enquanto está aberta não ganha registro próprio;
   o vídeo guardado vai até 4 min. Acima de 10 min aberta, a regra passa a achar que aquilo é o normal e volta a acertar uns minutos depois de ela fechar.
 - Duas pessoas que passam juntas contam uma vez. Passagem de menos de 2 s entre dois quadros pode escapar.
-- De madrugada e à tarde a câmera só grava com movimento: sem gravação = ninguém passou.
+- Até 22/12 21:30, sem gravação fora do horário contínuo = nenhum movimento. De 22/12 21:30 a 24/12 09:34 = nenhuma pessoa **reconhecida**: pode faltar entrada. Desde 24/12 09:34 a câmera 16 grava 24 h.
 - Gente parada bem na frente da porta ainda pode virar registro; quase sempre com a legenda "perto da porta, sem certeza".
 - 208 passagens em um almoço não é lista para ler. Serve para **responder**: "quem entrou às 15h?", "entrou alguém com a loja fechando?".
 
@@ -421,15 +422,29 @@ Quase tudo é passagem curta: fora o episódio da tarde, só 10 passaram de 1 mi
 | **16:08:39** | **~31 min** | até ~16:19 alguém mexe no freezer; depois a folha fica aberta **sozinha**, sem ninguém segurando |
 
 - **Como sei dos 31 min:** nas 28 imagens que olhei entre 16:08:50 e 16:38:30 a folha está aberta em **todas**; às 16:40:20 já está fechada. O vigia anotou 16 pedaços, porque à tarde o gravador só
-  grava com movimento. Nos buracos (8 min no total) nada se mexeu, e fechar a porta é movimento: ela não fechou no meio [INFERÊNCIA].
+  grava com movimento. Nos buracos (8 min no total) não há imagem. **[CORREÇÃO, 24/12]** Eu tinha concluído que "nada se mexeu"; nesse dia o gravador só gravava pessoa reconhecida (§9.1.4), então nos buracos a porta pode ter mexido.
 - Em 22/12, nas 208 passagens do almoço medidas para teste, a mais longa durou 48 s. O problema é a hora do abastecimento, não o uso normal.
 - **[HIPÓTESE]** Porta vaivém costuma ter mola que **trava aberta em 90°**. Se esta for assim, basta empurrar até o fim para ela ficar aberta sozinha. Confere-se com a mão em 10 segundos.
 
 **Conserto, em ordem:** (1) ver se a mola trava em 90° e tirar a trava; (2) **cortina de PVC em tiras** para câmara fria, que segura o frio com a porta aberta no abastecimento (um fabricante fala em
 [~30% de economia](https://www.aecweb.com.br/produto/cortina-pvc-polar-dracma/42228): alegação dele, não medida aqui); (3) **aviso no celular** quando passar de 3 min aberta. Em 23/12 teria tocado **2 vezes**
-(08:11 e 16:08): ele chega com 4 a 6 min de porta aberta, e a de 15:20 já teria fechado. **Falta o ok de César**, e falta o vigia aprender que "folha aberta e nenhuma gravação nova" ainda é porta aberta.
+(08:11 e 16:08): ele chega com 4 a 6 min de porta aberta, e a de 15:20 já teria fechado. **Largado em 24/12:** César disse que o objetivo é quem entra sem japona ou sem autorização, não o tempo de porta.
 A vigilância de São Paulo pede pescado até +2 °C e porta de câmara vedada nos seus [roteiros de inspeção](https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/chamadas/roteiro_acougue_peixaria_v02_1365535117.pdf)
 (li o resumo da busca, não o documento: **[A CONFERIR]**). A câmera não mede temperatura; um termômetro com registro responde o que ela não responde.
+
+**Quem entra com e sem japona (24/12).** Pedido de César: "monitorar quem entra sem japona ou sem autorização". `quem_entrou.ps1` lê as passagens que o vigia já guardou, acha a pessoa na
+porta e olha a cor do tronco. Sai uma folha por dia com um recorte e a hora de cada entrada: página 1 com japona e outras roupas, 2 camiseta preta, 3 as que o programa não leu.
+
+| 23/12, rodado na nuvem desta sessão [FATO] | entradas |
+|---|---|
+| com japona | **8**, as 8 conferidas no olho |
+| sem japona, camiseta preta | 232 |
+| sem japona, outra roupa (clara 33, azul viva listrada 25, vermelha 5, outra 1) | 64 |
+| o programa não leu | 80; muitas são saídas com a legenda trocada, algumas são entrada de verdade |
+
+- **O que isso vale:** 8 de ~304 lidas. Quase ninguém usa a japona, então o problema é a regra, não uma pessoa. A regra de cor foi **ajustada neste mesmo dia**: falta confirmar em outro dia aberto.
+- **Autorização [HIPÓTESE]:** a imagem não sabe quem pode. "Outra roupa" é o primeiro filtro; a lista de quem pode entrar tem de vir de César.
+- **[FALTA CONFERIR]** O programa rodava no Lucas-PC em 24/12 09:39, na primeira leitura. O computador saiu do ar à tarde e não vi o fim. A página 3 e a tarefa noturna **ainda não estão instaladas lá**.
 
 **O que foi tentado e abandonado (para ninguém repetir)**
 | tentativa | por que caiu |
@@ -748,7 +763,7 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 | Vigia `guarda_dvr.js` (A e B, com `visualiza`): registra pessoa, câmera tampada/sem sinal, falha de HD, fechou/abriu | **rodando**; desde 22/12 22:01 avisa no celular só um caso, pessoa com a loja vazia, em texto (§4). O resto fica só no registro |
 | Qualidade, nomes das câmeras e relógio (`pacote_madrugada.ps1`) | **aplicado** em 23/12, 02:39–02:57, loja vazia: ver §9.1.5 |
 
-- **[FATO]** No B, `SmartMotionHuman` chegou de 8 câmeras em ~5 min (4, 6, 10, 11, 12, 13, 14, 16); o movimento comum **continua** com a detecção ligada (canais 2, 11, 13, 14, 16).
+- **[FATO]** No B, `SmartMotionHuman` chegou de 8 câmeras em ~5 min (4, 6, 10, 11, 12, 13, 14, 16); o **aviso** de movimento comum continua chegando com a detecção ligada (canais 2, 11, 13, 14, 16). A **gravação** não: ver logo abaixo.
 - **[CORREÇÃO]** Registrei antes que o A não apontava pessoas e supus reinício ou firmware. **Errado:** às 21:37 ele apontou pessoa em A1 e A4; antes, o
   intervalo escutado era curto. `visualiza` e a conta de administrador receberam eventos idênticos na mesma janela de 45 s.
 - **[FATO]** No B o `visualiza` ainda tem `AuthManuCtr` (Controlar DVR): o DVR respondeu OK à retirada, mas a releitura mostra que não saiu.
@@ -756,6 +771,23 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 - **[FATO]** Nos 6 canais consultados (A1, A4, A7, B3, B10, B11) o DVR só declara `SmartMotion`: sem linha nem cerca virtual. As chaves de `SmartMotionDetect`
   não têm horário. Logo, o aviso só de madrugada tem de sair do vigia, não do aplicativo Guardian.
 - **[UNKNOWN]** Se o Guardian permite escolher canal ou horário: o manual não pôde ser lido e a busca não mostrou essa opção.
+- **[ERRO MEU, 22/12 ~21:30 → 24/12 09:35] A detecção de pessoa tirou gravação do DVR-B.** Fora do horário contínuo, o B passou a gravar só quando **reconhece** pessoa. Escrevi que o movimento comum
+  continuava, sem conferir a gravação. No DVR-A nada mudou. A imagem perdida nessas ~36 h não volta.
+
+  | minutos gravados das 06:00 às 10:00 (de 240) | 22/12, antes | 23/12, depois |
+  |---|---|---|
+  | B12 balcão · B14 sacolas · B8 varanda · B4 salão | 113 · 181 · 178 · 126 | **3 · 13 · 11 · 14** |
+  | B3 · B5 · B6 · B9 | 218 · 193 · 108 · 119 | 90 · 108 · 33 · 44 |
+  | B10 caixa · B11 motoboys · B13 cozinha · B16 peixaria | 64 · 66 · 215 · 159 | 36 · 28 · 88 · 123 |
+
+  Parte da diferença pode ser do dia. A prova mais forte é a madrugada, com a loja vazia: B8 fazia 230 a 340 gravações por noite e passou a zero.
+- **E o gravador não reconhece todo mundo [FATO]:** em 42 imagens de 23/12 (18:01–23:00) com movimento e nenhuma pessoa apontada por ele, vi gente em **pelo menos 18** (bar, caixa, portão, salão).
+- **Conserto (24/12 09:28–09:35), sem desligar a detecção, que o aviso de loja vazia usa:** B3, 4, 5, 6, 8, 9, 11, 12, 13 e 14 gravam também a **imagem menor** (704×480, 7 quadros/s, ~193 kbps) 24 h; **B10 caixa** e
+  **B16 peixaria** gravam a imagem boa 24 h. Conferido em gravação nova: 7 de 7 minutos nas 12 câmeras, e o vídeo menor baixa e abre.
+- **Espaço [ESTIMATIVA]:** ~178 GB por dia no B, contra 205 a 211 GB em 18 e 20/12: guarda ~11 dias, em vez de 9,5. Medir por volta de 06/01.
+- **Volta:** `volta_60_20261224T122809`, `T123055`, `T123131`, `T123450` e `T123553.json`. Desligar a imagem menor de novo foi testado na B16. O DVR ignora a segunda tabela do mesmo pedido, então `ajustar_dvr.js` agora manda uma por vez.
+- **Para ver essas horas no SIM Next ou no aplicativo:** escolher o stream **extra** na reprodução [A CONFERIR na tela]. O `clipe_dvr.js` já troca sozinho e avisa. `gravacoes_dvr.js` mostra quantos minutos cada câmera gravou.
+- **[FATO, 24/12]** O vigia geral caiu das 09:07 às 09:15, com a loja fechada, porque eu li o arquivo dele travando a escrita. Agora a linha espera na memória; testado com o arquivo travado por 21 s, nada se perdeu.
 - **[FATO]** Testados e **desfeitos** no canal 2: taxa variável (1867 → 2053 kbps) e compressão inteligente (2034 kbps): nenhum ganho nessa cena.
 - **[FATO]** Canais sem câmera ligada: A 5, 8–16; B 1, 15 (sinal UNKNOWN). Não é defeito.
 - **[FATO]** A7 (cozinha quente) é câmera 1080p gravando em 720p.
@@ -795,9 +827,9 @@ Cada valor foi relido depois de gravado e tem arquivo de volta em `backup_inicia
   | gravação por movimento | antes | depois |
   |---|---|---|
   | A4 estoque | 1.162 kbps (00:53:48) | **1.758 kbps**, 15 quadros/s (00:54:28) |
-  | A2, A3 | 30 quadros/s em só 573 kbps (00:10) | ajustadas para 15 quadros/s e 768 kbps; ninguém passou ali depois da troca para provar |
+  | A2, A3 | 30 quadros/s em só 573 kbps (00:10) | ajustadas para 15 quadros/s e 768 kbps. A3 provada em 24/12 05:28 e 05:31 (886 e 911 kbps); A2 ainda sem movimento para provar |
   | B2 planta | 15 quadros/s, 2.114 kbps (00:52:48) | **7 quadros/s, 518 kbps** (00:54:48) |
-  | B16 peixaria | 15 quadros/s, 2.252 kbps (00:24:28) | ajustada para 12 quadros/s e 1.536 kbps; falta uma passagem para provar |
+  | B16 peixaria | 15 quadros/s, 2.252 kbps (00:24:28) | 12 quadros/s, 1.581 kbps (24/12 09:36), já gravando 24 h |
 
   Gravação contínua conferida em 23/12 12:30: B9, B14 e B16 a 12 quadros/s e ~1.640 kbps. SIM Next igual (7 e 16 conexões, 37%).
 
@@ -879,6 +911,25 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
   roteador por um de outra faixa, é preciso voltar para automático antes.
 - **Proposta:** segundo tipo de aviso no celular, "câmeras paradas há mais de 10 min". Este caso teria chegado às 20:58. **Falta o ok de César.**
 
+#### 9.1.10 Pequenos furtos e gente comendo escondido (pedido de César, 24/12)
+**Onde a câmera serve para ver mão e boca [FATO, por imagem]:** A4 estoque, A6 bancada das sacolas (de lado) e B16 corredor da peixaria. A7 em parte; B9 vê pessoas e bebidas. Não servem: A2, A3, B12 e B14 (vistas de cima), B5 e B13.
+
+| teste | resultado |
+|---|---|
+| B16, 23/12 inteiro: mão repetida perto da boca | 21 momentos, **nenhum** era alguém comendo escondido; em um, às 18:08, a pessoa bebia algo, à vista |
+| A6, 23/12 15:00–18:00 e 22:00–00:20 | rodando quando o computador saiu do ar; **sem resultado** |
+| Estoque, 23/12 até 20:47 | 203 visitas, 39 acima de 3 min; nada que sustente suspeita |
+
+- **Limite:** não tenho nenhum caso verdadeiro para medir. "Zero achados" não prova que não acontece, nem que o programa pegaria. Falta um **teste combinado**: uma pessoa come de propósito 5 vezes diante de A4, A6 e B16.
+- **Minhas suspeitas rápidas erraram todas** (capacete, mochila com roupa, gesto no balcão). Por isso nada vira aviso sem uma pessoa olhar.
+- **Processo:** havia mochila guardada na prateleira do estoque. Bolsa só no armário tira a dúvida sem câmera.
+- **O caminho forte é da conta para a câmera [HIPÓTESE até a primeira contagem]:** contar 5 itens de unidade com a loja fechada, duas vezes por semana. O que tinha + o que chegou − o que vendeu = o que devia ter. Só quando faltar, contar todo
+  dia para apertar o período e abrir a câmera daquele intervalo. Vendas por dia, 19 a 23/12: Coca Zero lata 63 a 89 · água com gás 38 a 56 · Heineken 0 a 31 · Tatá Chocolate 5 a 13 · sakê 300 ml 0 a 4. Conferir antes os combos com bebida e todos os
+  lugares de guarda; quem conta não deve ser do bar. Peixe, por peso, depois.
+- **Itens cancelados desde 19/12 [FATO, caixa, só leitura]:** 48 linhas, R$ 2.344. 11 foram nos 10 min antes de pagar (R$ 342), 5 delas sem supervisor, de R$ 10 a R$ 42.
+- **A perguntar:** em duas contas que parecem internas, cervejas foram retiradas antes do pagamento: conta 103 em 22/12 (6, R$ 114) e conta 100 de 22 para 23/12 (8, R$ 150). Quase uma de cada marca: pode ser teste ou engano.
+  É observação, não acusação.
+
 ## 10. Experimentos
 
 ### 10.1 Tabela
@@ -890,7 +941,7 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 | Decodificação pela placa de vídeo no SIM Next | sem ganho de processamento; desfeita em 22/12 | encerrado |
 | Quanto a imagem do mosaico pesa no Lucas-PC | 38,5% → 52% com 10 quadros/s e 384 kbps; 45% com 160 kbps; **37,6%** com 7 e 192 kbps | provado; ficou a última |
 | Ler a tela para detectar gente (rodadas 4 a 9) | medida errada quando alguém troca a ordem das câmeras | **reprovado e aposentado** |
-| Detecção de pessoa do próprio DVR | 13 de 14 passagens na B16; zero falso alarme em 2 h 14 min com a loja vazia | provado por amostra (§4) |
+| Detecção de pessoa do próprio DVR | 13 de 14 passagens na B16; 1 falso alarme, por inseto, em 24/12 01:51. Perde gente no salão, no bar e no caixa: em 42 imagens sem aviso, havia gente em pelo menos 18 | serve para a loja vazia; **não serve** para decidir o que gravar (§9.1.4) |
 | "Câmera tampada" do DVR como alarme | 41 disparos na noite com a luz apagada | **reprovado**; só registro |
 | Vídeo pela hora e pelo lugar, sem tela | 75 s em 2,1 s; o momento certo em 8 de 10 saídas, provável em 1 | provado (§7.1) |
 | Mesa aberta no sistema × gente na imagem | as "9 de 9" de 22/12 **não provavam nada**: casa cheia, e o mapa da câmera 6 estava trocado. Refeito em 23/12 com a hora de abertura e pagamento de 435 contas | provado (`Registro_Com_Prova.md` §2.2) |
@@ -900,9 +951,11 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 | Saber se quem abre a porta para fora está saindo ou puxando para entrar | medida da imagem 1 s antes não separa os dois casos | **reprovado**; o rótulo leva interrogação |
 | Medir todas as saídas de um jantar depois do fechamento | impossível: a hora de saída some quando o pedido fecha (0 de 200 em 22/12) | encerrado; precisa ler durante o jantar |
 | Taxa variável e compressão inteligente na gravação | nenhum ganho nessas cenas | desfeito |
-| Desconto e cortesia × câmera | 27 linhas em mesa física, 18 a 23/12, R$ 3.143,03: gente na mesa em **25**; 2 foram só lançamento (R$ 58,98) | provado (`Registro_Com_Prova.md` §2.1) |
+| Desconto e cortesia × câmera | 34 linhas em mesa física, 18 a 23/12, R$ 3.540,33: gente na mesa em **32**; 2 foram só lançamento (R$ 58,98) | provado (`Registro_Com_Prova.md` §2.1) |
 | Item do leitor do salão × vendido | 525 contas, 3.567 itens, **zero** sumidos; não vê o que nunca foi digitado | provado |
 | Gesto de comer na área do sushi | 22 alertas da regra média e 5 da dura em 4,6 min, **nenhum** era comida; os 2 gestos reais de cliente escaparam delas | **reprovado** com a câmera de hoje (§9.1.7) |
+| Com ou sem japona, pela cor | 8 de 8 com japona certas em 23/12; 80 de 384 não lidas | provado em **um** dia, o mesmo do ajuste (§3.6) |
+| Mão na boca no corredor da peixaria | 21 momentos, nenhum confirmado | sem caso real para medir (§9.1.10) |
 | Tempo de porta aberta da peixaria | 672 usos em 23/12, 3 acima de 3 min, um de ~31 min | provado (§3.6) |
 
 ### 10.2 Câmera 6 (Salão 2) perdendo a imagem
@@ -925,6 +978,8 @@ A **B3** aparece no registro como "sem sinal" de 15/12 04:33 a 22/12, mas é fal
 16, 19 e 21/12 e vieram 60 quadros inteiros em cada um.
 
 ### 10.3 Erros meus, registrados para não repetir
+- **Detecção de pessoa ligada sem conferir a gravação:** o DVR-B ficou ~36 h sem gravar movimento de quem ele não reconhecia (§9.1.4). Daqui em diante, mudança em gravador só fecha depois de comparar **minutos gravados** antes e depois.
+- **Derrubei o vigia geral por 8 min** ao ler o arquivo dele (24/12 09:07). E o aviso de 01:51 foi um inseto: um sinal isolado não basta.
 - **Mapa da câmera 6 trocado:** 8 a 11 no lugar de 20 a 24. O exemplo mandado a César em 23/12 cedo mostrava as mesas 11 e 10, não a 24. Só apareceu com a casa vazia, comparando com a hora do pagamento.
 - **"Pode ser de verdade" dito cedo demais** sobre um gesto no sushi (22/12 23:02). Quadro a quadro, era a mão do colega. Corrigido na mesma conversa.
 - **"O vigia cobre os dois gravadores" sem conferir se ele estava ouvindo os dois:** o DVR-A ficou quase 4 h mudo e eu só vi ao ler o registro no fim (§9.1.9).
@@ -949,10 +1004,13 @@ A **B3** aparece no registro como "sem sinal" de 15/12 04:33 a 22/12, mas é fal
 |---|---|---|---|---|
 | 1 | ~~Lista de descontos de um dia~~ **feito em 23/12:** lida direto do caixa, só leitura, 6 dias | — | — | — |
 | 2 | ~~Conferir com a câmera~~ **feito:** 25 de 27 com gente na mesa | — | — | — |
-| 2a | Conferência **duas vezes por semana** (segunda e quinta de manhã), César recebe só o que não fecha | Claude | minutos | ok de César |
+| 2a | Conferência dos descontos **segunda e quinta** de manhã, César recebe só o que não fecha: **aprovada e em uso desde 24/12** | Claude | minutos | — |
 | 2b | **Porta da peixaria:** conferir se a mola trava aberta em 90°; cortina de PVC em tiras | equipe · César | 1 min · compra | — |
-| 2c | Aviso no celular: porta da peixaria aberta há mais de 3 min, e câmeras paradas há mais de 10 min | Claude | 1 dia | ok de César |
-| 2d | **Pesar 2 ou 3 peixes** na abertura e no fechamento por 7 dias e comparar com o vendido | cozinha | 5 min por dia | gramas por peça |
+| 2c | Aviso no celular: câmeras paradas há mais de 10 min | Claude | 1 dia | ok de César |
+| 2d | **Contar 5 itens de unidade** com a loja fechada, 2 vezes por semana, e comparar com o vendido (§9.1.10) | alguém fora do bar | 10 min por vez | nada |
+| 2h | **Teste combinado:** comer de propósito diante de A4, A6 e B16, para medir se o programa pega | equipe avisada | 10 min | — |
+| 2i | Dizer **quais funções podem entrar na peixaria** e combinar a regra da japona com todos | César | 5 min | — |
+| 2j | Depois: **pesar 2 ou 3 peixes** na abertura e no fechamento por 7 dias e comparar com o vendido | cozinha | 5 min por dia | gramas por peça |
 | 2e | Refazer o conector da **câmera 6** (Salão 2); dizer se a B1 era para sair (apagou em 09/12) | técnico · César | visita | — |
 | 2f | **Reservar .52 e .60 no roteador** para os dois gravadores | quem tem a senha do roteador | 5 min | — |
 | 2g | Câmera A1 (armários): alguém troca de roupa ali? Se sim, virar para a porta | César | hoje | — |
@@ -994,8 +1052,11 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 **Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
 
 **A conferir na primeira oportunidade**
-1. Qualidade da gravação **por movimento**: aplicada em 24/12 00:54 e provada em A4 e B2 (§9.1.5). Falta ver uma passagem nova em A2, A3 e B16.
-2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: os vigias precisam se reconectar sozinhos, e os endereços fixos precisam continuar .52 e .60.
+0. **O Lucas-PC saiu do ar em 24/12 por volta das 16h** (visto às 23:06; causa não conhecida). Sem ele não há aviso de loja vazia nem registro da porta. Os gravadores não dependem dele, mas também não consigo conferi-los.
+   Quando voltar: ver se os vigias religaram; o fim de `quem_entrou.ps1 -Dia 2026-12-23` e de `tmp\boca\saida_A6.csv`; copiar a versão nova de `quem_entrou.ps1`, testar a página 3 e criar a tarefa 'TATA quem entrou' (~03:00);
+   conferir com `gravacoes_dvr.js` que as 12 câmeras do B gravaram sem buraco; apagar os testes de `tmp\`.
+1. Qualidade da gravação **por movimento**: provada em A3, A4, B2 e B16 (§9.1.5). Falta A2.
+2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: **conferido**, reconectados às 02:02:00 e 02:02:08 nos mesmos endereços.
 3. Dias guardados em cada DVR, por volta de 06/01.
 4. O Windows ainda abre o SIM Plus antigo ao ligar; o SIM Next precisa de uma pessoa para abrir e entrar. Depois de uma queda de luz o mosaico não volta sozinho (os vigias voltam).
 5. `visualiza` ainda tem "Controlar DVR" no .60: o DVR aceitou a retirada e não aplicou. Tirar pelo menu, com o administrador.
@@ -1034,7 +1095,7 @@ do PC; nenhum reinício e nenhuma perda de sinal nos dois gravadores; mosaico co
 - **Recebimento de mercadoria, desperdício e retrabalho:** citados no pedido, nunca testados. Pelo mapa, nenhuma câmera aponta para o lixo, a pesagem ou a conferência da entrega [INFERÊNCIA].
 - **Treino com exemplos:** não feito. Precisa de trechos escolhidos por uma pessoa e da autorização de quem aparece.
 - **Abertura e fechamento:** o vigia já anota sozinho (23/12: última pessoa às 00:27, abriu às 06:55:50), mas ninguém recebe isso ainda.
-- **Aviso de loja vazia:** nunca tocou por um caso real, só no teste de texto de 22/12. Zero alarme falso em **uma** noite não é prova de que pega um ladrão.
+- **Aviso de loja vazia:** nunca tocou por um caso real. Tocou uma vez à toa (24/12 01:51, inseto); agora exige confirmação de 15 s ou de um segundo sinal em 3 min (17 de 17 testes sintéticos). Falta provar com uma pessoa andando na loja fechada.
 - **Pergunte ao vídeo** ("mostre quando..."): a busca é por hora e lugar. Por conteúdo, só com um computador dedicado (§7).
 
 **Alternativas melhores do que a câmera (recomendação, não testadas)**
