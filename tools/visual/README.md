@@ -177,6 +177,7 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | script | faz | escreve |
 |---|---|---|
 | `clipe_dvr.js` / `.ps1` | baixa um trecho pela **hora real**: mede o relógio do DVR na hora e corrige; para em 1 login recusado. 75 s em 1080p = 19,5 MB em 2,1 s. Sem imagem boa naquela hora, traz a menor e avisa (`menor` ou `principal` no fim escolhe) | o `.dav` pedido |
+| `ocorrencias.ps1` / `.js` | toda noite, sozinho: pasta do mês com as fotos e um resumo de uma linha por ocorrência. `-Instala` cria a tarefa do Windows. Testado só com dados **sintéticos**; ainda não instalado (24/12) | `ocorrencias\AAAA-MM\` (3 meses fechados + o atual) |
 | `gravacoes_dvr.js` | quantos minutos e GB cada câmera gravou entre duas horas, na imagem boa e na menor. Rodar **antes e depois** de qualquer mudança em gravador | console |
 | `quem_entrou.ps1` / `.js` | folha do dia da peixaria: um recorte por entrada, com japona, sem japona e não lidas. Precisa da pasta `C:\TATA_Visual\ia` (modelo de pessoa, fora do Git) | `clipes\peixaria\QUEM_ENTROU_*.jpg` (7 dias), `evidencias\peixaria_japona.csv` |
 | `relogio_dvr.json` | até que hora real cada DVR gravou com o relógio errado (acerto em 23/12 02:42:17). O `clipe_dvr.js` escolhe sozinho | — |

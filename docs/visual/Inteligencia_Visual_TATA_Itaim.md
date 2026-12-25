@@ -930,6 +930,14 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 - **A perguntar:** em duas contas que parecem internas, cervejas foram retiradas antes do pagamento: conta 103 em 22/12 (6, R$ 114) e conta 100 de 22 para 23/12 (8, R$ 150). Quase uma de cada marca: pode ser teste ou engano.
   É observação, não acusação.
 
+#### 9.1.11 Pasta de ocorrências do mês (pedido de César, 24/12)
+Pedido: fotos de qualquer ocorrência guardadas sozinhas. Ofereci uma página privada na internet; César preferiu **mais simples: por mês, no próprio computador**.
+- **Onde:** `C:\TATA_Visual\ocorrencias\2026-12\`, com as fotos e `RESUMO_2026-12.txt`. Nada sai da loja. Guarda 3 meses fechados mais o atual.
+- **Entra:** pessoa com a loja vazia (6 momentos da gravação), folha de quem entrou na peixaria, câmera sem sinal, HD, gravador fora por 10 min, vigia parado por 30 min, e o desconto que não fechou, posto na conferência de segunda e quinta.
+- **Não entra:** comer escondido e furto (§9.1.10).
+- **Estado:** `ocorrencias.js` testado com dados sintéticos: não duplica, recupera até 6 dias perdidos, apaga só mês vencido. **Falta instalar** (`ocorrencias.ps1 -Instala`): o Lucas-PC está fora do ar.
+- **Risco:** a cópia fica em um computador só. Se o disco quebrar ou levarem a máquina, as fotos vão junto.
+
 ## 10. Experimentos
 
 ### 10.1 Tabela
@@ -1053,7 +1061,7 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 
 **A conferir na primeira oportunidade**
 0. **O Lucas-PC saiu do ar em 24/12 por volta das 16h** (visto às 23:06; causa não conhecida). Sem ele não há aviso de loja vazia nem registro da porta. Os gravadores não dependem dele, mas também não consigo conferi-los.
-   Quando voltar: ver se os vigias religaram; o fim de `quem_entrou.ps1 -Dia 2026-12-23` e de `tmp\boca\saida_A6.csv`; copiar a versão nova de `quem_entrou.ps1`, testar a página 3 e criar a tarefa 'TATA quem entrou' (~03:00);
+   Quando voltar: ver se os vigias religaram; o fim de `quem_entrou.ps1 -Dia 2026-12-23` e de `tmp\boca\saida_A6.csv`; copiar a versão nova de `quem_entrou.ps1`, testar a página 3; instalar `ocorrencias.*` e criar a tarefa 'TATA ocorrencias' (03:10), que também faz a folha da peixaria;
    conferir com `gravacoes_dvr.js` que as 12 câmeras do B gravaram sem buraco; apagar os testes de `tmp\`.
 1. Qualidade da gravação **por movimento**: provada em A3, A4, B2 e B16 (§9.1.5). Falta A2.
 2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: **conferido**, reconectados às 02:02:00 e 02:02:08 nos mesmos endereços.

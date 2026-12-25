@@ -1,7 +1,7 @@
 # Folha do dia da peixaria: um recorte por entrada, com a hora, separado em COM japona, SEM japona com outra roupa e SEM japona de camiseta preta. Quem olha e decide e uma pessoa.
 # Uso: quem_entrou.ps1 [-Dia 2026-12-23] (sem -Dia = ontem). Le so o que o vigia da porta ja guardou (tiras e videos de 7 dias): nao fala com o DVR, nao usa a internet, nao mexe em nada mais.
 # Sai em C:\TATA_Visual\clipes\peixaria: QUEM_ENTROU_AAAA-MM-DD_1.jpg (com japona e outras roupas), _2.jpg (camiseta preta) e _3.jpg (as que o programa nao leu, com a sequencia para olhar); apagadas com o resto depois de 7 dias. Os numeros do dia ficam em evidencias\peixaria_japona.csv.
-# Leva mais de 1 h para um dia cheio (384 entradas) em prioridade baixa: rodar com a loja fechada. Desfazer: apagar quem_entrou.* de scripts, a pasta C:\TATA_Visual\ia e a tarefa 'TATA quem entrou' (ainda nao criada em 24/12).
+# Leva mais de 1 h para um dia cheio (384 entradas) em prioridade baixa: rodar com a loja fechada. Desfazer: apagar quem_entrou.* de scripts, a pasta C:\TATA_Visual\ia e a tarefa 'TATA ocorrencias', que chama este programa toda noite.
 param([string]$Dia=(Get-Date).AddDays(-1).ToString('yyyy-MM-dd'),[string]$Pasta='C:\TATA_Visual\clipes\peixaria',[string]$Saida='',[int]$Max=0,[switch]$SoDesenha)
 [Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'; $base='C:\TATA_Visual'; $sc="$base\scripts"; $t="$base\tmp\quem_$($Dia.Replace('-',''))"; if(-not $Saida){ $Saida=$Pasta }; $d=$Dia.Replace('-',''); $t0=Get-Date
 # cada passagem conta uma vez: se a hora se repete no registro (dia recontado), vale a ultima linha
