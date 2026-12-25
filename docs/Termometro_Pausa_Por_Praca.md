@@ -2,8 +2,8 @@
 
 > 23/12/2026 · Pedido do César: o termômetro dentro do DeliveryOS, e que ele também sugira por praça, no tom
 > "a praça X já ficou assim no histórico, confira se precisa pausar".
-> **Estado: no ar no DeliveryOS do Itaim desde 23/12/2026, 15h08, com o "pode publicar" do César. O
-> primeiro jantar foi conferido e deixou uma correção pronta, que ainda não foi publicada. Nunca pausa nada sozinho.**
+> **Estado: no ar no DeliveryOS do Itaim desde 23/12/2026, 15h08. O primeiro jantar foi conferido e a correção que ele
+> pediu entrou em 24/12, 23h09. As duas publicações foram autorizadas pelo César. Nunca pausa nada sozinho.**
 > Datas e tempos de cada praça não estão neste arquivo porque o repositório é público. Eles saem de
 > `node tools/termometro-pausa/pracas.js --noites`. O termômetro da loja está em `docs/Termometro_Pausa_V1.md`.
 
@@ -35,7 +35,7 @@ estava no ar. Ninguém da loja confirmou ainda o que viu na tela.
 - **Defeito encontrado:** seis minutos depois do "Pode reabrir", o cartão passou a dizer "A cozinha saiu do ritmo, olhe
   a cozinha antes de reabrir". Numa pausa longa só sobram pedidos velhos, mesmo com a cozinha esvaziando depressa.
 
-**Correção, pronta em 24/12 e ainda não publicada.** "Saiu do ritmo" agora exige também que os pedidos não estejam
+**Correção, no ar desde 24/12, 23h09.** "Saiu do ritmo" agora exige também que os pedidos não estejam
 saindo: menos saídas em 15 min do que os que restam. A frase só fala em reabrir se a loja está parada, e essa mensagem
 não ocupa mais o foco. No histórico, os 15 avisos de pausa saem nos mesmos minutos (13 certos), "pode reabrir" segue
 certo em 13 de 14 e vem 3, 10 e 17 min mais cedo em três noites.
@@ -106,8 +106,8 @@ Praça cheia sozinha não quer dizer nada. Por isso o aviso só sai quando a coz
 
 ## 5. Próxima ação mais segura
 
-Publicar a correção com a loja fechada, se o César autorizar, e recarregar as telas abertas. Depois de algumas noites,
-incluindo sexta e domingo, comparar os avisos com o que aconteceu. A noite nova não entra no treino: ela só confere.
+Recarregar as telas abertas e conferir o próximo jantar, o primeiro com a correção. Depois de algumas noites, incluindo
+sexta e domingo, comparar os avisos com o que aconteceu. A noite nova não entra no treino: ela só confere.
 
 ## 6. O que não fazer agora
 
@@ -164,7 +164,12 @@ da cozinha.
 cinco que já estavam no ar, as 13 ligações, a configuração do site e a de execução saíram iguais na comparação. Nos 20
 minutos seguintes, 554 chamadas e nenhum erro, e o caixa continuou gravando.
 
-O registro de publicações do projeto (`publicacao_linhagem`) está parado em 13/12: as versões de 17 a 23/12 não
+**Publicação de 24/12/2026, 23h09, sem pedidos na cozinha:** versão 150. A volta é a 149 em 100%. Só mudou o módulo do
+termômetro; os outros cinco, as 13 ligações, a configuração do site e a de execução saíram iguais. Nos 5 minutos
+seguintes, 119 chamadas e nenhum erro, e o caixa continuou gravando. Falta vê-la com movimento: até ali nenhuma tela
+tinha recarregado a página.
+
+O registro de publicações do projeto (`publicacao_linhagem`) está parado em 13/12: as versões de 17 a 24/12 não
 foram anotadas, e os commits que ele cita de 10 a 13/12 não estão neste repositório. Acertar isso antes de usar o
 publicador antigo de novo, que confere a base por ali.
 
