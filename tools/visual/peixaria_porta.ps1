@@ -57,6 +57,7 @@ while($ini -lt $fim){
     Decide (Quadros $linhas $ini.Date $ini.TimeOfDay.TotalSeconds) }
   elseif($r -match 'resposta 400|sem video'){ $falhas=0; if($vivo -and -not $semgrav){ $semgrav=$ini; & $dizer "sem gravacao da camera 16 a partir das $($ini.ToString('HH:mm:ss'))" } } # ela grava 24 h desde 24/12 09:34: falta de gravacao agora e defeito e fica escrita. Antes, fora do horario continuo, era falta de movimento (ate 22/12 21:30) ou movimento sem pessoa reconhecida (depois)
   elseif($r -match '401'){ & $dizer 'login recusado: espero 40 min'; Start-Sleep 2400; continue }
+  elseif($vivo -and -not $r){ $falhas++; if($falhas -lt 3){ Start-Sleep 15; continue }; & $dizer "nao ouco mais o programa de video (o arquivo chega, a resposta vem vazia): reinicio, sem pular o bloco das $($ini.ToString('HH:mm:ss'))"; break } # 30/12 16:13: o vigia ficou 2 h 30 assim, pulando blocos, com o DVR respondendo em 1 s a outro programa. A tarefa do Windows religa em ate 10 min e retoma daqui
   else { $falhas++; if($falhas -eq 1){ & $dizer "DVR nao respondeu: $r" }; if($falhas -lt 20){ Start-Sleep 30; continue }; & $dizer "pulei $($ini.ToString('s'))"; $falhas=0 }
   if($script:g -and ($ini.AddSeconds($seg)-$script:g.fim).TotalSeconds -gt 8){ Fecha }
   $ini=$ini.AddSeconds($seg); if(-not $vivo){ continue }

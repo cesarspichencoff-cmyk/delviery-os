@@ -16,11 +16,13 @@ function foto(dvr,canal,quando,saida){if(fs.existsSync(saida))return'';const t=n
     const r=ps([BASE+'scripts/clipe_dvr.ps1','-Dvr',dvr,'-Canal',String(canal),'-Quando',q,'-Seg','20','-Saida',dav]);if(!/"levou_s"/.test(r))return'o gravador nao tem imagem dessa hora';
     ps([BASE+'scripts/folha_dav.ps1','-Dav',dav,'-Saida',saida,'-Em','1,4,7,10,13,16','-L','640','-Col','3','-Desvio',String(+((r.match(/relogio_do_dvr":"([+-]?\d+)/)||[])[1]||0))]);return fs.existsSync(saida)?'':'nao saiu imagem'
   }catch(e){return'falhou, tento de novo amanha'}finally{try{fs.unlinkSync(dav)}catch(e){}}}
-function doDia(d){const r=[],P=pasta(d),A=linhas(EV+'guarda_alertas.txt')||[],hoje=A.filter(l=>l.startsWith(d)),poe=(h,t,f)=>r.push(`${rot(d,h)}  ${t}${f?`  foto: ${f}`:''}`);
+function doDia(d){const r=[],S={},P=pasta(d),A=linhas(EV+'guarda_alertas.txt')||[],hoje=A.filter(l=>l.startsWith(d)),poe=(h,t,f)=>r.push(`${rot(d,h)}  ${t}${f?`  foto: ${f}`:''}`);
   for(const l of hoje){const h=l.slice(11,16),hs=l.slice(11,19).replace(/:/g,'h').replace(/h(\d\d)$/,'m$1'),t=l.slice(20);let m;
     if(m=t.match(/^ALERTA (?:pessoa com a loja vazia|continua): DVR-(\w) canal (\d+) (.*)/)){const f=`${d}_${hs}_loja_vazia_${m[1]}${m[2]}.jpg`,x=foto(m[1],m[2],l.slice(0,19),P+f);poe(h,`Pessoa com a loja vazia: ${m[3]} (camera ${m[1]}${m[2]})${x?`  sem foto: ${x}`:''}`,x?'':f)}
-    else if(m=t.match(/^camera sem sinal: DVR-(\w) canal (\d+) (.*)/))poe(h,`Camera sem sinal: ${m[3]} (camera ${m[1]}${m[2]})`);
+    else if(m=t.match(/^camera sem sinal: DVR-(\w) canal (\d+) (.*)/)){const k=m[1]+m[2],q=S[k]=S[k]||{n:0,de:h,nome:m[3]};q.n++;q.ate=h}
     else if(m=t.match(/^problema no HD: DVR-(\w)/))poe(h,`Problema no HD do gravador ${m[1]}`)}
+  // camera que cai e volta a tarde toda vira UMA linha
+  for(const k in S){const q=S[k];poe(q.de,`Camera sem sinal: ${q.nome} (camera ${k})${q.n>1?`, ${q.n} vezes, a ultima as ${q.ate}`:''}`)}
   // gravador fora: do "desconectado" ate o proximo "conectado" do mesmo DVR, mesmo que volte em outro dia
   A.forEach((l,i)=>{const m=l.startsWith(d)&&l.match(/DVR-(\w) desconectado/);if(!m)return;const v=A.slice(i+1).find(x=>x.includes(`DVR-${m[1]} conectado`)),s=((v?new Date(v.slice(0,19)):AGORA)-new Date(l.slice(0,19)))/1e3;if(s>=600)poe(l.slice(11,16),`Gravador ${m[1]} fora por ${dura(s)}${v?'':' e ainda nao voltou'}`)});
   // vigia parado: sempre ha movimento na rua; 30 min sem nenhum evento dos dois gravadores = computador desligado ou vigia parado
@@ -28,7 +30,8 @@ function doDia(d){const r=[],P=pasta(d),A=linhas(EV+'guarda_alertas.txt')||[],ho
   const j=(linhas(EV+'peixaria_japona.csv')||[]).find(l=>l.startsWith(d+','));if(j){const[,n,com,preta,outra,nao]=j.split(',').map(Number),fs2=[];for(const k of[1,2,3]){const o=`${BASE}clipes/peixaria/QUEM_ENTROU_${d}_${k}.jpg`,f=`${d}_peixaria_${k}.jpg`;if(fs.existsSync(o))fs.copyFileSync(o,P+f);if(fs.existsSync(P+f))fs2.push(f)}
     poe('--:--',`Peixaria: ${n} entradas, ${com} com japona, ${preta+outra} sem (${outra} com outra roupa), ${nao} nao deu para ver`,fs2.join(', '))}
   return r}
-function escreve(mes,troca){const f=`${pasta(mes+'-01')}RESUMO_${mes}.txt`,ant=(linhas(f)||[]).filter(l=>/^\d\d\/\d\d /.test(l)&&!troca(l));return novas=>{const L=[...new Set([...ant,...novas])].sort();fs.writeFileSync(f,[`OCORRENCIAS DE ${mes.slice(5)}/${mes.slice(0,4)}: ${L.length} linhas. O que a camera viu, para uma pessoa olhar.`,'',...L,''].join('\r\n'),'latin1');return L.length}}
+// linha que uma pessoa ja conferiu vale mais que a automatica da mesma foto
+function escreve(mes,troca){const f=`${pasta(mes+'-01')}RESUMO_${mes}.txt`,ant=(linhas(f)||[]).filter(l=>/^\d\d\/\d\d /.test(l)&&!troca(l));const arq=l=>l.split('foto: ')[1],visto=new Set(ant.filter(l=>l.includes(MARCA)).map(arq).filter(Boolean));return novas=>{const L=[...new Set([...ant,...novas.filter(l=>l.includes(MARCA)||!visto.has(arq(l)))])].sort();fs.writeFileSync(f,[`OCORRENCIAS DE ${mes.slice(5)}/${mes.slice(0,4)}: ${L.length} linhas. O que a camera viu, para uma pessoa olhar.`,'',...L,''].join('\r\n'),'latin1');return L.length}}
 function limpa(){const lim=new Date(AGORA.getFullYear(),AGORA.getMonth()-MESES,1);for(const n of fs.existsSync(OC)?fs.readdirSync(OC):[])if(/^\d{4}-\d\d$/.test(n)&&new Date(n+'-01T00:00:00')<lim){for(const a of fs.readdirSync(OC+n))fs.unlinkSync(`${OC}${n}/${a}`);fs.rmdirSync(OC+n);console.log('passou do prazo, apagado:',n)}}
 if(process.argv[2]==='juntar'){const[,,,q,arq,txt]=process.argv;if(!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(q||'')||!fs.existsSync(arq||'')||!txt){console.log('uso: juntar "AAAA-MM-DD hh:mm" foto.jpg "texto"');process.exit(1)}
   const d=q.slice(0,10),f=`${d}_${q.slice(11).replace(':','h')}_conferido_${path.basename(arq)}`;fs.copyFileSync(arq,pasta(d)+f);escreve(d.slice(0,7),()=>false)([`${rot(d,q.slice(11))}  ${txt} ${MARCA}  foto: ${f}`]);console.log('guardado',f)}

@@ -444,7 +444,7 @@ porta e olha a cor do tronco. Sai uma folha por dia com um recorte e a hora de c
 
 - **O que isso vale:** 8 de ~304 lidas. Quase ninguém usa a japona, então o problema é a regra, não uma pessoa. A regra de cor foi **ajustada neste mesmo dia**: falta confirmar em outro dia aberto.
 - **Autorização [HIPÓTESE]:** a imagem não sabe quem pode. "Outra roupa" é o primeiro filtro; a lista de quem pode entrar tem de vir de César.
-- **[FALTA CONFERIR]** O programa rodava no Lucas-PC em 24/12 09:39, na primeira leitura. O computador saiu do ar à tarde e não vi o fim. A página 3 e a tarefa noturna **ainda não estão instaladas lá**.
+- **No Lucas-PC [FATO]:** terminou em 24/12 10:06. Achou 383 entradas: 7 com japona, 326 sem (69 com outra roupa), 50 não lidas. Perdeu uma japona das 8 (20:54:33), e pelo menos 2 das 69 são só a japona pendurada (10:18:36 e 18:17:17). A página 3 e a rotina da noite foram instaladas em 30/12; a primeira folha automática sai na madrugada de 31/12.
 
 **O que foi tentado e abandonado (para ninguém repetir)**
 | tentativa | por que caiu |
@@ -784,7 +784,7 @@ Pedido: "deixe as configurações da melhor forma possível, inclusive das câme
 - **E o gravador não reconhece todo mundo [FATO]:** em 42 imagens de 23/12 (18:01–23:00) com movimento e nenhuma pessoa apontada por ele, vi gente em **pelo menos 18** (bar, caixa, portão, salão).
 - **Conserto (24/12 09:28–09:35), sem desligar a detecção, que o aviso de loja vazia usa:** B3, 4, 5, 6, 8, 9, 11, 12, 13 e 14 gravam também a **imagem menor** (704×480, 7 quadros/s, ~193 kbps) 24 h; **B10 caixa** e
   **B16 peixaria** gravam a imagem boa 24 h. Conferido em gravação nova: 7 de 7 minutos nas 12 câmeras, e o vídeo menor baixa e abre.
-- **Espaço [ESTIMATIVA]:** ~178 GB por dia no B, contra 205 a 211 GB em 18 e 20/12: guarda ~11 dias, em vez de 9,5. Medir por volta de 06/01.
+- **Espaço [ESTIMATIVA]:** ~178 GB por dia no B, contra 205 a 211 GB em 18 e 20/12: guarda ~11 dias, em vez de 9,5. Medir por volta de 06/01. **30/12, 00:00–06:00: 360 de 360 min nas 12 câmeras** [FATO].
 - **Volta:** `volta_60_20261224T122809`, `T123055`, `T123131`, `T123450` e `T123553.json`. Desligar a imagem menor de novo foi testado na B16. O DVR ignora a segunda tabela do mesmo pedido, então `ajustar_dvr.js` agora manda uma por vez.
 - **Para ver essas horas no SIM Next ou no aplicativo:** escolher o stream **extra** na reprodução [A CONFERIR na tela]. O `clipe_dvr.js` já troca sozinho e avisa. `gravacoes_dvr.js` mostra quantos minutos cada câmera gravou.
 - **[FATO, 24/12]** O vigia geral caiu das 09:07 às 09:15, com a loja fechada, porque eu li o arquivo dele travando a escrita. Agora a linha espera na memória; testado com o arquivo travado por 21 s, nada se perdeu.
@@ -917,7 +917,7 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 | teste | resultado |
 |---|---|
 | B16, 23/12 inteiro: mão repetida perto da boca | 21 momentos, **nenhum** era alguém comendo escondido; em um, às 18:08, a pessoa bebia algo, à vista |
-| A6, 23/12 15:00–18:00 e 22:00–00:20 | rodando quando o computador saiu do ar; **sem resultado** |
+| A6, 23/12 15:00–18:00 e 22:00–00:20 | 3.776 leituras de mão e rosto, 36 momentos repetidos, todos olhados: trabalho, mão no rosto e gente bebendo à vista. **Nenhum** era alguém comendo escondido. O mais longo (15:21, 1 min) era uma pessoa esperando com a mão no queixo |
 | Estoque, 23/12 até 20:47 | 203 visitas, 39 acima de 3 min; nada que sustente suspeita |
 
 - **Limite:** não tenho nenhum caso verdadeiro para medir. "Zero achados" não prova que não acontece, nem que o programa pegaria. Falta um **teste combinado**: uma pessoa come de propósito 5 vezes diante de A4, A6 e B16.
@@ -935,7 +935,7 @@ Pedido: fotos de qualquer ocorrência guardadas sozinhas. Ofereci uma página pr
 - **Onde:** `C:\TATA_Visual\ocorrencias\2026-12\`, com as fotos e `RESUMO_2026-12.txt`. Nada sai da loja. Guarda 3 meses fechados mais o atual.
 - **Entra:** pessoa com a loja vazia (6 momentos da gravação), folha de quem entrou na peixaria, câmera sem sinal, HD, gravador fora por 10 min, vigia parado por 30 min, e o desconto que não fechou, posto na conferência de segunda e quinta.
 - **Não entra:** comer escondido e furto (§9.1.10).
-- **Estado:** `ocorrencias.js` testado com dados sintéticos: não duplica, recupera até 6 dias perdidos, apaga só mês vencido. **Falta instalar** (`ocorrencias.ps1 -Instala`): o Lucas-PC está fora do ar.
+- **Estado:** instalada em 30/12 (tarefa 'TATA ocorrencias', todo dia 03:10; roda ao ligar se o computador estava desligado). Provada com imagem real: a foto de 24/12 01:51 saiu da gravação e mostra o inseto. Câmera que cai várias vezes vira uma linha só, e linha corrigida por pessoa não é desfeita.
 - **Risco:** a cópia fica em um computador só. Se o disco quebrar ou levarem a máquina, as fotos vão junto.
 
 ## 10. Experimentos
@@ -963,7 +963,7 @@ Pedido: fotos de qualquer ocorrência guardadas sozinhas. Ofereci uma página pr
 | Item do leitor do salão × vendido | 525 contas, 3.567 itens, **zero** sumidos; não vê o que nunca foi digitado | provado |
 | Gesto de comer na área do sushi | 22 alertas da regra média e 5 da dura em 4,6 min, **nenhum** era comida; os 2 gestos reais de cliente escaparam delas | **reprovado** com a câmera de hoje (§9.1.7) |
 | Com ou sem japona, pela cor | 8 de 8 com japona certas em 23/12; 80 de 384 não lidas | provado em **um** dia, o mesmo do ajuste (§3.6) |
-| Mão na boca no corredor da peixaria | 21 momentos, nenhum confirmado | sem caso real para medir (§9.1.10) |
+| Mão na boca no corredor da peixaria e na bancada das sacolas | 21 e 36 momentos, nenhum confirmado | sem caso real para medir (§9.1.10) |
 | Tempo de porta aberta da peixaria | 672 usos em 23/12, 3 acima de 3 min, um de ~31 min | provado (§3.6) |
 
 ### 10.2 Câmera 6 (Salão 2) perdendo a imagem
@@ -986,6 +986,7 @@ A **B3** aparece no registro como "sem sinal" de 15/12 04:33 a 22/12, mas é fal
 16, 19 e 21/12 e vieram 60 quadros inteiros em cada um.
 
 ### 10.3 Erros meus, registrados para não repetir
+- **PowerShell não separa maiúscula de minúscula:** `$T` apagava `$t` em `quem_entrou.ps1` (e `$S`/`$s` em um teste de 30/12). Nome de variável novo tem de ser diferente também em minúscula.
 - **Detecção de pessoa ligada sem conferir a gravação:** o DVR-B ficou ~36 h sem gravar movimento de quem ele não reconhecia (§9.1.4). Daqui em diante, mudança em gravador só fecha depois de comparar **minutos gravados** antes e depois.
 - **Derrubei o vigia geral por 8 min** ao ler o arquivo dele (24/12 09:07). E o aviso de 01:51 foi um inseto: um sinal isolado não basta.
 - **Mapa da câmera 6 trocado:** 8 a 11 no lugar de 20 a 24. O exemplo mandado a César em 23/12 cedo mostrava as mesas 11 e 10, não a 24. Só apareceu com a casa vazia, comparando com a hora do pagamento.
@@ -1060,9 +1061,11 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 **Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
 
 **A conferir na primeira oportunidade**
-0. **O Lucas-PC saiu do ar em 24/12 por volta das 16h** (visto às 23:06; causa não conhecida). Sem ele não há aviso de loja vazia nem registro da porta. Os gravadores não dependem dele, mas também não consigo conferi-los.
-   Quando voltar: ver se os vigias religaram; o fim de `quem_entrou.ps1 -Dia 2026-12-23` e de `tmp\boca\saida_A6.csv`; copiar a versão nova de `quem_entrou.ps1`, testar a página 3; instalar `ocorrencias.*` e criar a tarefa 'TATA ocorrencias' (03:10), que também faz a folha da peixaria;
-   conferir com `gravacoes_dvr.js` que as 12 câmeras do B gravaram sem buraco; apagar os testes de `tmp\`.
+0. **Lucas-PC parado de 24/12 15:52 a 29/12 20:53 [FATO, registro do Windows: desligamento sem aviso].** Os gravadores B10, B16, A4 e A7 gravaram todos esses dias sem buraco: a energia faltou **só no computador**, não na loja [INFERÊNCIA:
+   tomada, fonte ou botão]. Os vigias voltaram sozinhos às 21:07 de 29/12. Nesses 5 dias não houve aviso de loja vazia. Reforça a BIOS (4a) e o nobreak (§9.1.6).
+   **Falta:** ver a primeira noite da tarefa 'TATA ocorrencias' e a página 3; apagar os testes de `tmp\`; caixa fora do alcance desde 25/12 (descontos de 26/12 em diante ainda não conferidos).
+   **Câmera A4 (estoque):** ficou sem sinal parte de 29/12 e 10 vezes em 30/12, a mais longa das 13:36 às 13:58, enquanto mexiam na prateleira e na mesa. Sem queda desde 15:16; às 18:40 a imagem estava boa, com enquadramento novo [HIPÓTESE: cabo ou conector tocado, depois arrumado].
+   **Vigia da porta:** de 16:13 a 18:49 de 30/12 pulou blocos: o vídeo chegava, a resposta do programa vinha vazia [causa não conhecida]. Agora ele reinicia sem pular; o período foi relido.
 1. Qualidade da gravação **por movimento**: provada em A3, A4, B2 e B16 (§9.1.5). Falta A2.
 2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: **conferido**, reconectados às 02:02:00 e 02:02:08 nos mesmos endereços.
 3. Dias guardados em cada DVR, por volta de 06/01.
