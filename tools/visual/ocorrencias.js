@@ -1,4 +1,4 @@
-// Pasta de ocorrencias por mes, no proprio computador: C:\TATA_Visual\ocorrencias\2026-12\ com as fotos e um RESUMO_2026-12.txt (uma linha por ocorrencia). Nada sai da loja.
+// Pasta de ocorrencias por mes, no proprio computador: C:\TATA_Visual\ocorrencias\2026-12\ com as fotos e um RESUMO_2026-12.txt (uma linha por ocorrencia). A copia para o Drive do dono e feita por fora, este programa nao envia nada.
 // Uso: node ocorrencias.js                                          refaz os ultimos 6 dias completos; pode rodar quantas vezes quiser, nao duplica. Ligado toda noite pelo ocorrencias.ps1.
 //      node ocorrencias.js juntar "2026-12-24 21:30" foto.jpg "Desconto sem cliente na mesa 8"      poe na pasta algo que uma pessoa ja conferiu
 // Entra: pessoa com a loja vazia (foto tirada da gravacao na hora do aviso), quem entrou na peixaria (paginas do quem_entrou.ps1), camera sem sinal, problema no HD, gravador fora por 10 min, vigia parado por 30 min.

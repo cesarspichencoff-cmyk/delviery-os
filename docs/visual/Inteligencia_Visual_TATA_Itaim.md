@@ -932,11 +932,14 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 
 #### 9.1.11 Pasta de ocorrências do mês (pedido de César, 24/12)
 Pedido: fotos de qualquer ocorrência guardadas sozinhas. Ofereci uma página privada na internet; César preferiu **mais simples: por mês, no próprio computador**.
-- **Onde:** `C:\TATA_Visual\ocorrencias\2026-12\`, com as fotos e `RESUMO_2026-12.txt`. Nada sai da loja. Guarda 3 meses fechados mais o atual.
+- **Onde:** `C:\TATA_Visual\ocorrencias\2026-12\`, com as fotos e `RESUMO_2026-12.txt`. Guarda 3 meses fechados mais o atual.
 - **Entra:** pessoa com a loja vazia (6 momentos da gravação), folha de quem entrou na peixaria, câmera sem sinal, HD, gravador fora por 10 min, vigia parado por 30 min, e o desconto que não fechou, posto na conferência de segunda e quinta.
 - **Não entra:** comer escondido e furto (§9.1.10).
 - **Estado:** instalada em 30/12 (tarefa 'TATA ocorrencias', todo dia 03:10; roda ao ligar se o computador estava desligado). Provada com imagem real: a foto de 24/12 01:51 saiu da gravação e mostra o inseto. Câmera que cai várias vezes vira uma linha só, e linha corrigida por pessoa não é desfeita.
-- **Risco:** a cópia fica em um computador só. Se o disco quebrar ou levarem a máquina, as fotos vão junto.
+- **Cópia no Google Drive (pedido de César, 30/12: ver sem depender do computador):** pasta privada `TATÁ Câmeras - ocorrências (não compartilhar)`, uma subpasta por mês, só o dono tem acesso [FATO, permissões lidas]. Tarefa agendada "Copiar ocorrências para o Drive", todo dia 08:13: leva o que for novo e confere cada foto por hash na vinda e por tamanho no Drive.
+  Nada foi instalado na loja e a conta de César **não** fica aberta lá. Para parar: desligar a tarefa agendada.
+- **Limite:** o que já está no Drive abre com a loja desligada. Foto nova só sobe com o Lucas-PC ligado e o Desktop Commander aberto; se falhar um dia, sobe no seguinte.
+- **Prazo no Drive:** não há apagamento automático. São fotos de equipe e de cliente: César decide por quanto tempo guardar.
 
 ## 10. Experimentos
 
@@ -1055,7 +1058,7 @@ Volta de cada item em `C:\TATA_Visual\backup_inicial\volta_*.json`; a configura�
 **Mudado no Windows:** fonte de hora (20/12). **No SIM Next:** modo de compatibilidade no DVR-B, abrir a última visualização, imagem leve fixa no DVR-B.
 
 **Nada foi alterado em:** CAIXA_MOOCA e sistema do caixa (só consultas de leitura, nenhum arquivo deixado lá), leitor do DeliveryOS, gravações existentes, senhas, firmware, roteador.
-**Os vigias não mandam nada para fora da loja**, a não ser o texto do aviso "pessoa com a loja vazia" (sem imagem e sem nome). Durante a montagem, tiras de conferência passaram pela
+**Os vigias não mandam nada para fora da loja**, a não ser o texto do aviso "pessoa com a loja vazia" (sem imagem e sem nome). Desde 30/12, por pedido de César, a pasta de ocorrências é copiada para o Google Drive dele (§9.1.11). Durante a montagem, tiras de conferência passaram pela
 conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a César na conversa.
 
 **Segredos:** usuário `visualiza` e código do aviso só no cofre cifrado do Windows (`segredo\`). Senhas de administrador nunca foram gravadas em arquivo.
@@ -1063,9 +1066,9 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 **A conferir na primeira oportunidade**
 0. **Lucas-PC parado de 24/12 15:52 a 29/12 20:53 [FATO, registro do Windows: desligamento sem aviso].** Os gravadores B10, B16, A4 e A7 gravaram todos esses dias sem buraco: a energia faltou **só no computador**, não na loja [INFERÊNCIA:
    tomada, fonte ou botão]. Os vigias voltaram sozinhos às 21:07 de 29/12. Nesses 5 dias não houve aviso de loja vazia. Reforça a BIOS (4a) e o nobreak (§9.1.6).
-   **Falta:** ver a primeira noite da tarefa 'TATA ocorrencias' e a página 3; apagar os testes de `tmp\`; caixa fora do alcance desde 25/12 (descontos de 26/12 em diante ainda não conferidos).
+   **Falta:** ver a primeira noite da tarefa 'TATA ocorrencias' e a página 3. O caixa voltou ao alcance em 30/12 e nenhum desconto se perdeu (`Registro_Com_Prova.md` §2.1).
    **Câmera A4 (estoque):** ficou sem sinal parte de 29/12 e 10 vezes em 30/12, a mais longa das 13:36 às 13:58, enquanto mexiam na prateleira e na mesa. Sem queda desde 15:16; às 18:40 a imagem estava boa, com enquadramento novo [HIPÓTESE: cabo ou conector tocado, depois arrumado].
-   **Vigia da porta:** de 16:13 a 18:49 de 30/12 pulou blocos: o vídeo chegava, a resposta do programa vinha vazia [causa não conhecida]. Agora ele reinicia sem pular. Religado às 18:51, está relendo desde 16:11 [FALTA CONFERIR se alcançou a hora certa].
+   **Vigia da porta:** de 16:13 a 18:49 de 30/12 pulou blocos: o vídeo chegava, a resposta do programa vinha vazia [causa não conhecida]. Agora ele reinicia sem pular. Religado às 18:51, releu desde 16:11 e alcançou a hora certa antes das 20:46.
 1. Qualidade da gravação **por movimento**: provada em A3, A4, B2 e B16 (§9.1.5). Falta A2.
 2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: **conferido**, reconectados às 02:02:00 e 02:02:08 nos mesmos endereços.
 3. Dias guardados em cada DVR, por volta de 06/01.

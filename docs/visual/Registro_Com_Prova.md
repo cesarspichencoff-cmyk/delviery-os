@@ -50,6 +50,11 @@ As duas têm cara de **uso da mesa só para registrar** [HIPÓTESE]: quem lanço
 Mesas 24, 13, 22 e 8 (cortesia, R$ 221,95) · 4 e 60 (aniversariante, R$ 59,98) · 1 (promoção do cartão, R$ 115,37). A da mesa 8 ficou aberta só 7 min, às 23:47, com um grupo
 sentado. Nada para perguntar a ninguém: a rotina rendeu uma linha, que é o que se espera dela num dia normal.
 
+**Segunda conferência, 30/12 às 20:46** (uma leitura de 80 ms no caixa, que esteve fora do alcance de 25 a 30/12; nenhuma linha se perdeu, a loja reabriu em 26/12): 24 linhas novas, de 26/12 até 15h32 de 30/12, R$ 1.713,45, e **as 24 com
+cliente na mesa**. Total desde 18/12: 58 linhas, 56 com gente. A mesa 12 de 27/12 (cortesia, R$ 33,99) saiu vazia nos 4 momentos; olhando a conta inteira, havia duas pessoas até ~21:46 e a conta só foi fechada às 22:38.
+**Regra que fica:** tira vazia nos 4 momentos pede olhar os primeiros 20 minutos da conta antes de virar pergunta. Nas contas 100+ (sem mesa), 1 lançamento ficou sem motivo escrito (R$ 110).
+À noite a câmera 4 aparece em preto e branco e escura: dá para ver se há gente, não detalhe [A VER com a loja vazia].
+
 **O que sobra como pergunta, e não como divergência:** em duas contas de grupo (mesa 17 em 21/12, R$ 42; mesa 11 em 23/12, R$ 139 sobre R$ 278)
 o motivo é "funcionário 50%". A câmera mostra um grupo sentado como cliente; não diz, nem deve dizer, quem ali é da equipe.
 
@@ -133,7 +138,7 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 ## 8. A rotina, aprovada por César em 24/12
 
 **Conferência duas vezes por semana, segunda e quinta de manhã, antes de abrir** (o caixa guarda ~6 dias; uma vez por semana não alcança). Uma leitura curta no
-caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. Último dia conferido: **23/12**. Para parar: desligar a
+caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. Último dia conferido: **30/12, até 15h32**. Para parar: desligar a
 tarefa agendada "Conferência dos descontos"; nada fica instalado no caixa.
 
 Depois de um mês, a conta que decide se vale continuar: quantas linhas, quantas não fecharam, quantas tinham explicação.
