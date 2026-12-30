@@ -1065,7 +1065,7 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
    tomada, fonte ou botão]. Os vigias voltaram sozinhos às 21:07 de 29/12. Nesses 5 dias não houve aviso de loja vazia. Reforça a BIOS (4a) e o nobreak (§9.1.6).
    **Falta:** ver a primeira noite da tarefa 'TATA ocorrencias' e a página 3; apagar os testes de `tmp\`; caixa fora do alcance desde 25/12 (descontos de 26/12 em diante ainda não conferidos).
    **Câmera A4 (estoque):** ficou sem sinal parte de 29/12 e 10 vezes em 30/12, a mais longa das 13:36 às 13:58, enquanto mexiam na prateleira e na mesa. Sem queda desde 15:16; às 18:40 a imagem estava boa, com enquadramento novo [HIPÓTESE: cabo ou conector tocado, depois arrumado].
-   **Vigia da porta:** de 16:13 a 18:49 de 30/12 pulou blocos: o vídeo chegava, a resposta do programa vinha vazia [causa não conhecida]. Agora ele reinicia sem pular; o período foi relido.
+   **Vigia da porta:** de 16:13 a 18:49 de 30/12 pulou blocos: o vídeo chegava, a resposta do programa vinha vazia [causa não conhecida]. Agora ele reinicia sem pular. Religado às 18:51, está relendo desde 16:11 [FALTA CONFERIR se alcançou a hora certa].
 1. Qualidade da gravação **por movimento**: provada em A3, A4, B2 e B16 (§9.1.5). Falta A2.
 2. O reinício semanal dos **dois** DVRs, quinta 24/12 às 02:00: **conferido**, reconectados às 02:02:00 e 02:02:08 nos mesmos endereços.
 3. Dias guardados em cada DVR, por volta de 06/01.
