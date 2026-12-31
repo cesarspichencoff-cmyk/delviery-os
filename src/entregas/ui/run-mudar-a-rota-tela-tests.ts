@@ -343,6 +343,9 @@ async function main() {
       assert.deepEqual([await p.page.locator("#editQueue label", { hasText: "Pedido P6" }).locator("input").isDisabled(), (await p.foot()).note], [true, "No máximo 5 paradas por viagem."]);
       await p.save();
       assert.deepEqual(await p.shop.refs(), ["P1", "P2", "P3", "P4", "P5"]);
+      said(await p.shop.run({ type: "RemoveDeliveryFromTrip", delivery_id: "d-P2", reason: "cliente cancelou" }, LEAD));
+      await p.page.reload(); await p.page.locator("#stopTitle").waitFor(); await p.settle();
+      assert.deepEqual([await text(p.page, "#stopMeta"), await text(p.page, "#stopTitle")], ["PARADA 2 DE 4", "Rua Inventada, 300 · Ap 7"], "parada que saiu não deixa buraco na contagem");
     });
   });
 

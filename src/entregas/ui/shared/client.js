@@ -146,6 +146,9 @@ export function renewWhenPublished(version, busy = false) {
   location.reload();
 }
 
+/** "1 pedido", "3 pedidos". */
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
 export async function command(body) {
   return api("/api/command", { method: "POST", body: JSON.stringify(body) });
 }

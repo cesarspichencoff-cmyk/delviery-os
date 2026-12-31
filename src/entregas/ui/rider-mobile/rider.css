@@ -301,7 +301,7 @@ body.mobile #riderOverview li small { grid-column: 2; color: #a8bca0; font-size:
 body.mobile #riderOverview li.now > span { font-weight: 700; }
 body.mobile #riderOverview li.done { color: #8fa588; }
 body.mobile #riderOverview li.done::before { content: "✓"; }
-.brief-links { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+.brief-links { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
 body.mobile .brief-links .ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: #8cc63f; font-size: .95rem; font-weight: 600; text-decoration: none; }
 body.mobile #riderDeliveryBrief { padding-block: .8rem .55rem; }
 body.mobile #riderDeliveryBrief p { margin: .35rem 0; color: #f2ebd9; line-height: 1.4; }

@@ -147,7 +147,7 @@ export function renderLocationLine(el, s) {
     if (s.accuracy_m != null) parts.push(`precisão ~${s.accuracy_m} m`);
   }
   if (s.pending_confirmation > 0) {
-    parts.push(`${s.pending_confirmation} parada(s) sem confirmação`);
+    parts.push(`${s.pending_confirmation} ${s.pending_confirmation === 1 ? "parada" : "paradas"} sem confirmação`);
   }
   if (s.error) parts.push(s.error);
   el.textContent = parts.join(" · ");

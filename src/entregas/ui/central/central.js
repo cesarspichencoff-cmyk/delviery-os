@@ -171,7 +171,7 @@ function renderRail(d) {
   if (ol.dataset.sig !== html) { ol.innerHTML = html; ol.dataset.sig = html; }
   const r = d.references;
   $("cLearn").textContent = !r.total ? "Nenhuma viagem encerrada registrada ainda. As referências por região, horário e número de entregas aparecem a partir de " + r.min_n + " viagens reais em cada recorte."
-    : r.geral.ratio == null ? `${r.total} viagem(ns) registrada(s). Ainda sem número: são necessárias ${r.min_n} por recorte. Até lá, as previsões usam só o motor de rotas.`
+    : r.geral.ratio == null ? `${r.total === 1 ? "1 viagem registrada" : r.total + " viagens registradas"}. Ainda sem número: são necessárias ${r.min_n} por recorte. Até lá, as previsões usam só o motor de rotas.`
     : `${r.total} viagens registradas. Na prática, as viagens levam ${Math.round(r.geral.ratio * 100)}% do tempo planejado (mediana de ${r.geral.n}).`;
 }
 $("cTrips").addEventListener("click", (e) => { const li = e.target.closest("[data-trip]"); if (li) select(li.dataset.trip, true); });

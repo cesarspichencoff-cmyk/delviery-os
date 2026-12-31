@@ -9,6 +9,7 @@ import {
   escapeHtml,
   orderName,
   renewWhenPublished,
+  plural,
 } from "../shared/client.js";
 import {
   createConsentScreen,
@@ -635,7 +636,7 @@ function renderSelfDispatch() {
       const picked = chosenOrders.includes(o.order_ref);
       return `<input type="checkbox" data-pick="${i}" ${picked ? "checked" : ""} ${locked || (!picked && (chosenOrders.length >= limit || o.stale)) ? "disabled" : ""} />`;
     })}
-    ${selfUnreadable ? `<p class="meta">${selfUnreadable} pedido(s) não puderam ser lidos no sistema e podem faltar aqui. Confira com o caixa.</p>` : ""}
+    ${selfUnreadable ? `<p class="meta">${plural(selfUnreadable, "pedido não pôde ser lido no sistema e pode faltar aqui", "pedidos não puderam ser lidos no sistema e podem faltar aqui")}. Confira com o caixa.</p>` : ""}
     ${selfReady && selfAppReady && !queue.length ? "<p>Aguardando pedidos para entrega.</p>" : ""}
     ${chosenOrders.length ? `<p class="label-meta">Ordem das paradas</p><ol>${chosenOrders.map((ref, i) => {
       const label = queue.find(o => o.order_ref === ref)?.label ?? ref;
@@ -778,7 +779,6 @@ function describeStop(ref) {
   const tag = b ? orderTag(ref) : order?.label ?? orderTag(ref);
   return { address, no_address: !!b && !address, name: address || tag, detail: b ? [address ? tag : "Sem endereço no sistema", b.cliente].filter(Boolean).join(" · ") : order ? orderDetail(order) : "" };
 }
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** Uma linha só, com o que a fonte disse. On-line nunca vira "pago": quem confirma é a casa. */
 function paymentText(b) {
   const how = { online: "On-line, segundo o pedido", pix: "Pix, conferir", levar_maquina: "Levar a máquina", dinheiro: "Dinheiro, conferir valor e troco" }[b.acao_pagamento]
@@ -951,7 +951,8 @@ function render() {
   }
 
   const total = t.deliveries.filter((d) => d.active).length;
-  const order = s?.planned_stop_order;
+  // A posição de agora: parada que saiu da viagem não deixa buraco na contagem.
+  const order = tripStops(t).findIndex((d) => d.delivery_id === s?.delivery_id) + 1;
 
   if (phase === "depart") {
     $("stageRail").innerHTML = `<span class="stage on">Saída</span><span class="stage">A caminho</span><span class="stage">Entregar</span>`;

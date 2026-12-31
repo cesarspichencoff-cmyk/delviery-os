@@ -244,11 +244,11 @@ async function main(): Promise<void> {
   const p = await subirPiloto();
   let browser: Browser | null = null;
   try {
-    for (const [ref, rotulo] of [["P-301", "Pedido 301 · Rua de Teste G, 7"], ["P-302", "Pedido 302 · Rua de Teste H, 8"], ["P-303", "Pedido 303 · Rua de Teste I, 9"], ["P-304", "Pedido 304 · Rua de Teste J, 10"], ["P-305", "Pedido 305 · Rua de Teste K, 11"]]) {
+    for (const [ref, rotulo] of [["P-301", "Pedido 301 · Rua de Teste G, 7"], ["P-302", "Pedido 302 · Rua de Teste H, 8"], ["P-303", "Pedido 303 · Rua de Teste I, 9"], ["P-304", "Pedido 304 · Rua de Teste J, 10"], ["P-305", "Pedido 305 · Rua de Teste K, 11"], ["P-306", "Pedido 306 · Rua de Teste L, 12"]]) {
       const r = await api(p, "/api/ready-order", TOKEN.caixa, { order_ref: ref, label: rotulo, channel: "proprio" });
       assert.equal(r.status, 200);
     }
-    for (const [trip, rider, ...pedidos] of [["T-CLOSE-1", "rid-1", "P-301"], ["T-CLOSE-2", "rid-2", "P-302"], ["T-CLOSE-3", "rid-3", "P-303", "P-304"], ["T-CLOSE-4", "rid-4", "P-305"]]) {
+    for (const [trip, rider, ...pedidos] of [["T-CLOSE-1", "rid-1", "P-301"], ["T-CLOSE-2", "rid-2", "P-302"], ["T-CLOSE-3", "rid-3", "P-303", "P-304", "P-306"], ["T-CLOSE-4", "rid-4", "P-305"]]) {
       const r = await api(p, "/api/command", TOKEN.caixa, {
         type: "CreateTrip", command_id: `ct-${trip}`, occurred_at: new Date().toISOString(), unit_id: "ITAIM",
         trip_id: trip, courier_actor_id: rider, deliveries: pedidos.map((pedido) => ({ delivery_id: `D-${pedido}`, order_ref: pedido })),
@@ -338,11 +338,14 @@ async function main(): Promise<void> {
     await prova("E5b tirar diz qual pedido sai; o que já foi entregue não tem botão", async () => {
       const ativos = async () => (await viagem("T-CLOSE-3"))?.deliveries.filter((d) => d.active).map((d) => d.order_ref);
       await focar(gerente, "T-CLOSE-3");
-      assert.deepEqual(await gerente.locator('#addressSeq button[data-act="remove"]').evaluateAll((todos) => todos.map((b) => b.getAttribute("aria-label"))), ["Tirar Pedido P-304"]);
+      assert.deepEqual(await gerente.locator('#addressSeq button[data-act="remove"]').evaluateAll((todos) => todos.map((b) => b.getAttribute("aria-label"))), ["Tirar Pedido P-304", "Tirar Pedido P-306"]);
       assert.equal(await gerente.locator('#focusActions button[data-act="undo"]').count(), 0, "desfazer viagem que já saiu");
-      assert.deepEqual([await responder(false, '#addressSeq button[data-act="remove"]'), await ativos()], ["Tirar desta viagem: Pedido P-304?", ["P-303", "P-304"]]);
+      assert.deepEqual([await responder(false, '#addressSeq button[data-act="remove"]'), await ativos()], ["Tirar desta viagem: Pedido P-304?", ["P-303", "P-304", "P-306"]]);
       await responder(true, '#addressSeq button[data-act="remove"]');
-      assert.deepEqual(await ativos(), ["P-303"]);
+      assert.deepEqual(await ativos(), ["P-303", "P-306"]);
+      assert.deepEqual(await gerente.locator("#addressSeq .n").allInnerTexts(), ["01 · CONFIRMADA", "02 · NA SEQUÊNCIA"], "a que saiu não deixa buraco na contagem");
+      const lados = await gerente.locator("#addressSeq .addr").evaluateAll((todos) => todos.map((x) => Math.round(x.getBoundingClientRect().left)));
+      assert.equal(new Set(lados).size, 1, `com e sem botão, o texto começa no mesmo lugar: ${lados}`);
     });
 
     await prova("E6 operador não encerra: o servidor recusa e a viagem segue em rota", async () => {
@@ -390,7 +393,7 @@ async function main(): Promise<void> {
       const txt = ((await item.textContent()) ?? "").replace(/\s+/g, " ");
       assert.match(txt, /Encerramento administrativo/);
       assert.match(txt, /não confirma entrega/);
-      assert.match(txt, /1 pedido\(s\) sem confirmação/);
+      assert.match(txt, /1 pedido sem confirmação/);
       assert.match(txt, /por ger-1/);
       assert.equal(await gerente.locator('[data-focus="T-CLOSE-1"] .close-admin b').count(), 0, "motivo virou HTML");
     });

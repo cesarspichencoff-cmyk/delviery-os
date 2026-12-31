@@ -7,6 +7,7 @@ import {
   newCommandId,
   createPendingCommands,
   orderName,
+  plural,
   renewWhenPublished,
 } from "../shared/client.js";
 import { ensureAccess } from "../shared/access-gate.js";
@@ -345,7 +346,7 @@ function closeLine(t) {
   if (t.close.actor_id === t.courier_actor_id) return "";
   const semConf = t.deliveries.filter((d) => d.active && d.state !== "entregue_confirmado").length;
   return `<div class="meta close-admin" data-close="manual">
-    <strong>Encerramento administrativo</strong> · não confirma entrega${semConf ? ` · ${semConf} pedido(s) sem confirmação` : ""}
+    <strong>Encerramento administrativo</strong> · não confirma entrega${semConf ? ` · ${plural(semConf, "pedido", "pedidos")} sem confirmação` : ""}
     <br>Motivo: ${esc(t.close.reason)}${t.close.actor_id ? ` · por ${esc(t.close.actor_id)}` : ""}
   </div>`;
 }
@@ -467,7 +468,7 @@ function renderFocus() {
   const pendDel = active.deliveries.find(
     (d) => d.active && d.state === "entrega_sem_confirmacao",
   );
-  const openDels = active.deliveries.filter((d) => d.active);
+  const openDels = active.deliveries.filter((d) => d.active).sort((a, b) => a.planned_stop_order - b.planned_stop_order);
   const isDispatchOperator = snap.actor?.role === "operador_expedicao";
   const notice = active.state === "encerrada" ? null : active.notices?.[active.notices.length - 1];
 
@@ -486,7 +487,7 @@ function renderFocus() {
   } else if (pendDel) {
     if (panel) panel.classList.add("is-attention");
     status.innerHTML = `<span class="dot amber"></span> Atenção`;
-    title.textContent = `Parada ${pendDel.planned_stop_order} ainda não foi confirmada.`;
+    title.textContent = `Parada ${openDels.indexOf(pendDel) + 1} ainda não foi confirmada.`;
     sub.textContent = `${riderName(active.courier_actor_id)} está com a viagem. Sabemos o endereço e o estado — não a posição agora.`;
     detail.innerHTML = `<div class="card edge-amber">
       <strong>${esc(placeAndOrder(pendDel.order_ref))}</strong>
@@ -494,7 +495,7 @@ function renderFocus() {
     </div>`;
   } else if (active.state === "preparando_saida") {
     status.innerHTML = `<span class="dot green"></span> Montagem`;
-    title.textContent = `${openDels.length} pedido(s) com ${riderName(active.courier_actor_id)}.`;
+    title.textContent = `${plural(openDels.length, "parada", "paradas")} com ${riderName(active.courier_actor_id)}.`;
     sub.textContent = isDispatchOperator
       ? "A saída é confirmada pelo motoboy."
       : "Confirme a saída quando a equipe estiver pronta.";
@@ -523,7 +524,7 @@ function renderFocus() {
   // Sequência de endereços (nunca pins em mapa inventado)
   seqBox.hidden = false;
   seqBox.innerHTML = openDels
-    .map((d) => {
+    .map((d, i) => {
       const st =
         d.state === "entregue_confirmado"
           ? "CONFIRMADA"
@@ -536,7 +537,7 @@ function renderFocus() {
                 : d.state.replace(/_/g, " ").toUpperCase();
       const pend = d.state === "entrega_sem_confirmacao";
       return `<div class="addr-chip ${pend ? "pend" : ""}">
-        <div class="n">${String(d.planned_stop_order).padStart(2, "0")} · ${st}</div>
+        <div class="n">${String(i + 1).padStart(2, "0")} · ${st}</div>
         <div class="addr">${esc(placeAndOrder(d.order_ref))}</div>
         ${canRemove(active, d) ? `<button type="button" class="ghost" data-act="remove" data-trip="${esc(active.trip_id)}" data-delivery="${esc(d.delivery_id)}" aria-label="Tirar ${esc(orderLabel(d.order_ref))}">Tirar</button>` : ""}
       </div>`;
@@ -579,7 +580,7 @@ function closePanelHtml(trip) {
   return `<section class="close-panel" id="closePanel" role="dialog" aria-labelledby="closePanelTitle">
     <h3 id="closePanelTitle">Encerramento administrativo</h3>
     <p>Encerra a viagem no sistema. <strong>Não confirma entrega.</strong>
-      ${abertas.length ? `${abertas.length} pedido(s) ficam como estão: ${abertas.map((d) => esc(orderLabel(d.order_ref))).join(", ")}.` : "Nenhum pedido aberto."}</p>
+      ${abertas.length ? `${plural(abertas.length, "pedido fica como está", "pedidos ficam como estão")}: ${abertas.map((d) => esc(orderLabel(d.order_ref))).join(", ")}.` : "Nenhum pedido aberto."}</p>
     <p class="meta">Responsável registrado: <strong id="closeWho">${who}</strong></p>
     <label for="closeReason">Motivo (obrigatório, mínimo ${CLOSE_REASON_MIN} caracteres)</label>
     <textarea id="closeReason" maxlength="280" rows="2" placeholder="Ex.: motoboy voltou e a viagem ficou aberta no aparelho">${esc(closeDraft.reason)}</textarea>
