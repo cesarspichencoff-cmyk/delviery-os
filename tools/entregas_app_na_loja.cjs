@@ -21,11 +21,14 @@ const LOJA = {
   ...(process.env.ENTREGAS_LOJA ? JSON.parse(fs.readFileSync(process.env.ENTREGAS_LOJA, "utf8")) : {}),
 };
 const PASTA = path.join(LOJA.dados, "app"), FICHA = path.join(PASTA, "versao.json"), ANTES = path.join(PASTA, "versao.anterior.json");
-const { parseAppRelease, offeredRelease, readAppRelease, APP_RELEASE_PATH, MAX_APK_BYTES } =
-  require(path.join(LOJA.app, "dist", "src", "entregas", "pilot", "app-release.js")); // as regras do próprio servidor da loja
 
 const sha = b => createHash("sha256").update(b).digest("hex");
 const dizer = o => console.log(JSON.stringify(o, null, 1));
+const recusar = motivo => { console.error(JSON.stringify({ resultado: "NAO_FEITO", motivo })); process.exit(1); };
+
+const REGRAS = path.join(LOJA.app, "dist", "src", "entregas", "pilot", "app-release.js"); // as do próprio servidor da loja
+if (!fs.existsSync(REGRAS)) recusar("O servidor desta loja ainda não sabe oferecer o aplicativo. Publique antes a versão nova dele.");
+const { parseAppRelease, offeredRelease, readAppRelease, APP_RELEASE_PATH, MAX_APK_BYTES } = require(REGRAS);
 
 async function trazer(pasta, nome) {
   if (!/^https:\/\//.test(pasta)) return fs.readFileSync(path.join(pasta, nome));
@@ -79,4 +82,4 @@ async function main() {
   dizer({ resultado: "PUBLICADO", de: atual?.version_name ?? null, para: nova.version_name, sha256: nova.sha256 });
 }
 
-main().catch(e => { console.error(JSON.stringify({ resultado: "NAO_FEITO", motivo: e instanceof Error ? e.message : String(e) })); process.exit(1); });
+main().catch(e => recusar(e instanceof Error ? e.message : String(e)));

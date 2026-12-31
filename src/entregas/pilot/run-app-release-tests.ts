@@ -205,6 +205,9 @@ async function main() {
       await recusa(/não é de uma versão do aplicativo/, preparar({ ...boa, package: "br.com.outro" }));
       await recusa(/não é o que o versao\.json descreve/, preparar(boa), () => writeFileSync(join(entrega, boa.apk), randomBytes(apk.length)));
       await recusa(/Uso:/, "curto");
+      writeFileSync(loja, JSON.stringify({ app: dir, dados, portao: `http://127.0.0.1:${port}` }));
+      await recusa(/ainda não sabe oferecer o aplicativo/, preparar(boa)); // servidor de antes desta versão
+      writeFileSync(loja, JSON.stringify({ app: RAIZ, dados, portao: `http://127.0.0.1:${port}` }));
     });
     await test("na loja: sem versão de antes, voltar deixa de oferecer", async () => {
       rmSync(join(dados, "app"), { recursive: true });
