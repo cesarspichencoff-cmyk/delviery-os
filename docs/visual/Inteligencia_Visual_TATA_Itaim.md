@@ -968,7 +968,8 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 
 - **[FATO]** São as únicas contas de mesa do banco com item e sem venda. Contas 100 para cima não têm mesa física. A conta 100 não foi cobrada em outra: nenhuma venda depois das 19:45 de 28/12 tem esses itens nessa quantidade; a mais parecida, mesa 60 (R$ 1.110), tem outros pratos e outros horários.
 - **[NÃO SEI]** Se a comida saiu. No caixa, às 20:11, havia uma pessoa da equipe com papéis no balcão; a imagem não mostra o que foi digitado. Na bancada das sacolas (20:30 a 20:34) há muitos pedidos juntos e não dá para dizer qual é qual.
-- **[HIPÓTESES, sem ordem]** comida da equipe sem baixa · pedido cobrado por fora do sistema · pedido desistido e não cancelado · teste. **Só quem opera responde.** Não é prova de furto.
+- **[RESPOSTA DE CÉSAR, 31/12]** Conta 100: **encomenda**, aberta porque falta lançar a bebida. Contas 102 e 200: **funcionário**. Nenhuma suspeita. Falta só fechar as três no caixa; enquanto abertas, continuam na lista.
+- **Lição:** conta aberta sem cobrança tem explicação normal (encomenda, funcionário). A lista serve para não esquecer de cobrar, não para apontar culpado.
 - **Virou regra:** `ler_cancelados_caixa.ps1` agora lista como `SEM COBRAR` toda conta de mesa com item, aberta há mais de 3 h e sem venda (consulta testada no caixa: 183 ms, as 3 contas acima). Entra na conferência de segunda e quinta.
 
 **Item levado à mesa sem lançar.** Testei comparar o que está na mesa com a conta em 4 contas do balcão do sushi, 29/12: nas 2 mais perto da câmera (51 e 52) as bebidas bateram com a conta; nas outras 2 (mesa 55, no fundo) **não dá para contar copo**.
