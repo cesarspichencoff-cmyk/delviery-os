@@ -5329,8 +5329,8 @@ app dos celulares.
 
 **Provado:** 124 estragos feitos de propósito, um por vez, todos acusados. Rota pelo servidor 14/14 e pela tela 24/24 em tamanho
 de celular; ponte com o app 44/44 em tamanho de celular; Console 14/14; viagem real 19/19; sem internet 10/10; folha do dia 38/38;
-mês 19/19; rota 37/37; aceite 45 cenários. O termo e a rota também com PostgreSQL, crítico e portão. A altura da tela da viagem
-montada com três paradas caiu de 1.951 para 1.230 pontos, e a de mudar a rota de 2.602 para 1.148. Seguem vermelhos quatro
+mês 19/19; rota 37/37; aceite 45 cenários. O termo e a rota também com PostgreSQL, crítico e portão. Com uma parada, a tela de
+mudar a rota caiu de 2.602 para 1.158 pontos de altura, e a de mudar na rua de 2.327 para 1.096. Seguem vermelhos quatro dos 37
 programas de prova da cadeia do Entregas, os mesmos e com as mesmas contagens de antes.
 
 **Falta:** publicar na loja; cada motoboy aceitar o termo no próprio celular; ver a primeira rota mudada na rua. A hipótese do termo
