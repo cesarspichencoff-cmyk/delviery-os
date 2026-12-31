@@ -1540,9 +1540,9 @@ document.addEventListener("visibilitychange", () => {
   if (native && document.visibilityState === "visible") {
     // Volta do mapa/ajustes tambem relê pontos retidos sem aguardar API.
     renderGpsReview();
+    refresh().catch(() => {});
     // Quem acabou de ser autorizado reabre o app para ver: tenta na hora, em vez de esperar o próximo minuto.
     if (!cap.ready && !cap.initializing) { clearTimeout(cap.retryTimer); void initCapture(); }
-    refresh().catch(() => {});
   }
 });
 

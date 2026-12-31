@@ -313,6 +313,26 @@ async function main() {
     assert.deepEqual([(await p.shop.trip()).trip.state, await p.page.locator("#stopCard .pick-name").allInnerTexts()], ["encerrada", ["Pedido A", "Pedido B"]]);
   }));
 
+  await test("nome e endereço de pedido são texto em todas as telas, nunca código", () => {
+    const forged = (n: number): Order => ({ ref: `X${n}"></textarea><img src=x onerror="window.__attack=${n}">`, route: `Rua '"><img src=x onerror="window.__attack=1${n}">, ${n}`, minutes: 10 * n });
+    const [one, two, three] = [forged(1), forged(2), forged(3)];
+    return withPhone([one, two, three], async () => {}, async p => {
+      const clean = async (where: string) => assert.deepEqual(await p.page.evaluate(() => [(window as never as Record<string, unknown>).__attack ?? null, document.querySelectorAll("img[src=x]").length]), [null, 0], where);
+      const shown = async (what: string, where: string) => { assert.ok((await p.page.locator("main").textContent())!.includes(what), where + " sem o texto"); await clean(where); };
+      await shown(one.ref, "lista de pedidos");
+      for (const i of [0, 1]) await p.page.locator("#stopCard .pick-row input").nth(i).click();
+      await shown(two.ref, "ordem das paradas");
+      await p.shop.make(one.ref, two.ref); await p.page.reload(); await p.page.locator("#btnEditTrip").waitFor(); await p.settle();
+      await shown(two.route!, "viagem montada");
+      await p.edit(); await p.tick(three.ref); await p.tap(/^Trocar endereço$/, "#editStops li:nth-child(1)");
+      await p.page.locator("#editStops textarea").fill(`Rua "><img src=x onerror="window.__attack=9">`);
+      await p.page.locator("#editStops [data-edit=remove]").nth(1).click();
+      await shown("Sai desta viagem", "mudar a rota");
+      await p.tap("Salvar rota"); await p.page.getByText("Confira as paradas desta viagem.").waitFor();
+      await clean("recusa do servidor"); assert.deepEqual(await p.shop.refs(), [one.ref, two.ref], "referência fora do formato não entra na viagem");
+    });
+  });
+
   await test("a numeração conta as já entregues, e a sexta parada não entra", () => {
     const six = [1, 2, 3, 4, 5, 6].map((n): Order => ({ ref: "P" + n, route: "Rua Inventada, " + n * 100, minutes: 10 }));
     return withPhone(six, async s => { await s.make("P1", "P2", "P3", "P4"); await s.leave(); await s.deliver("P1"); }, async p => {

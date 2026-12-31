@@ -360,9 +360,11 @@ test("untrusted order references are text, never executable HTML", () => {
   const escaped = client.escapeHtml(forged);
   assert.equal(escaped, 'P-&lt;img src=x onerror=&quot;window.__attack=1&quot;&gt;&amp;&#39;');
   assert.doesNotMatch(escaped, /<img|<script|onerror="/i);
-  assert.match(ui, /escapeHtml\(d\.order_ref\)/);
-  assert.match(ui, /escapeHtml\(s\.order_ref\)/);
-  assert.match(ui, /escapeHtml\(d\.planned_stop_order\)/);
+  // O que veio do pedido e entra em HTML, na lista, na viagem e na mudança de rota. Com navegador e pedido forjado:
+  // run-mudar-a-rota-tela-tests.ts.
+  for (const name of ["order.label", "detail", "label", "r.name", "r.detail"]) assert.ok(ui.includes(`escapeHtml(${name})`), name);
+  const edit = readFileSync(new URL("trip-edit.js", dir), "utf8");
+  for (const name of ["o.name", "ref"]) assert.ok(edit.includes(`escapeHtml(${name})`), name);
 });
 test("unknown server status is escaped inside shared HTML chip", () => {
   const markup = client.chip('<svg onload="window.__attack=1">');
@@ -404,7 +406,10 @@ test("actual native guard accepts only assigned authenticated Itaim rider", () =
   });
   assert.match(ui, /import \{ riderCommandContext \} from "\.\/rider-command-context\.js"/);
   assert.match(ui, /function commandContext\(trip\) \{\s*return riderCommandContext\(/);
-  assert.equal((ui.match(/\.\.\.commandContext\(t\)/g) || []).length, 5);
+  // Todo comando que a tela monta leva a identidade conferida, seja quantos forem.
+  const built = (ui.match(/\bcommand_id:\s*cid\(/g) || []).length;
+  assert.ok(built >= 5, `comandos na tela: ${built}`);
+  assert.equal((ui.match(/\.\.\.commandContext\(t\)/g) || []).length, built);
 });
 test("native identity guard rejects every other unit", () => {
   for (const unit_id of ["MOOCA", "PINHEIROS", "demo-unit", "", null]) {

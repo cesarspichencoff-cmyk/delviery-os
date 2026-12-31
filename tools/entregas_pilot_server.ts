@@ -584,11 +584,16 @@ const routeAuditFile = join(dataDir, "route-access.jsonl");
 /** Inicio deste processo: identifica a origem de uma observacao entre reinicios. */
 const PROCESS_STARTED_AT = new Date().toISOString();
 const ROOT = join(process.cwd(), "src", "entregas", "ui");
-/** Muda quando uma publicação troca qualquer arquivo de tela: a tela que já estava aberta compara e se renova (shared/client.js). */
+/**
+ * Muda quando uma publicação troca qualquer arquivo de tela: a tela que já estava aberta compara e se renova (shared/client.js).
+ * Sem conseguir ler as telas não há versão, e ninguém se renova. Nunca é motivo para o servidor não subir.
+ */
 const UI_VERSION = (() => {
-  const hash = createHash("sha256");
-  for (const name of (readdirSync(ROOT, { recursive: true }) as string[]).filter(f => /\.(js|css|html)$/.test(f)).sort()) hash.update(name).update(readFileSync(join(ROOT, name)));
-  return hash.digest("hex").slice(0, 12);
+  try {
+    const hash = createHash("sha256");
+    for (const name of (readdirSync(ROOT, { recursive: true }) as string[]).filter(f => /\.(js|css|html)$/.test(f)).sort()) hash.update(name).update(readFileSync(join(ROOT, name)));
+    return hash.digest("hex").slice(0, 12);
+  } catch { return null; }
 })();
 const banner = resolveBanner(cfg);
 
