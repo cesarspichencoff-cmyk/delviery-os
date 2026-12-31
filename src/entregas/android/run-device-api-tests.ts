@@ -132,6 +132,8 @@ async function startServer(opts: {
         ENTREGAS_UNIT_CONFIG: "config/entregas-unit-itaim.json",
         ENTREGAS_TERM_CONFIG: "config/entregas-term.json",
         ENTREGAS_HTTPS: "",
+        // Sem a plataforma ao lado, o GPS e o aceite só existem no laboratório.
+        ENTREGAS_LABORATORIO: "1",
       },
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -1056,11 +1058,15 @@ async function suiteRiderMobile(): Promise<void> {
     });
 
   await test("Q018 o SERVIDOR monta o registro: motoboy da sessão, hash vigente, id determinístico", async () => {
-    // O corpo tenta trocar o dono e o hash — o servidor ignora os dois.
+    // Trocar o dono é recusado; trocar o hash não muda o que se grava.
+    const antes = linhas();
+    const intruso = await responder(RIDER_TOKEN, { status: "accepted", device_id: DEVICE_ID, rider_id: "rid-intruso" });
+    assert.equal(intruso.status, 403);
+    assert.equal(intruso.json.code, "authority_identity_mismatch");
+    assert.equal(linhas(), antes);
     const r = await responder(RIDER_TOKEN, {
       status: "accepted",
       device_id: DEVICE_ID,
-      rider_id: "rid-intruso",
       term_hash: "hash-de-outro-texto",
       acknowledgement_id: "",
     });
@@ -1140,7 +1146,7 @@ async function suiteRiderMobile(): Promise<void> {
     const antes = linhas();
     const r = await responder(RIDER_TOKEN, legado("rid-2", "dev-plantado-2"));
     assert.equal(r.status, 403);
-    assert.equal(r.json.code, "not_rider");
+    assert.equal(r.json.code, "authority_identity_mismatch");
     assert.equal(linhas(), antes);
   });
 

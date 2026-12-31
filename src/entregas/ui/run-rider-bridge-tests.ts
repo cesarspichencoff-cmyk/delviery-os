@@ -299,7 +299,15 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
       }
       if (estado.permissao !== "granted") b.push(estado.permissao === "denied" ? "permission_denied" : "permission_missing");
       if (!estado.localizacao) b.push("location_services_off");
+      if (estado.encerrada) b.push("trip_ended_on_device");
       return b;
+    }
+    function ligar(tripId) {
+      const b = bloqueios().filter((x) => x !== "no_active_trip");
+      if (b.length) { postar({ type: "error", error: b[0].startsWith("permission") ? "permission_denied" : "not_supported", detail: "bloqueado: " + b[0], block: b[0] }); return; }
+      estado.viagem = tripId;
+      postar({ type: "service_state", foreground_service_running: true, notification_visible: true, bound_trip_id: tripId });
+      setTimeout(() => postar({ type: "location", latitude: -23.58, longitude: -46.67, accuracy_m: 8, time_ms: Date.now(), provider: "fused" }), 40);
     }
     // O que acontece no aparelho sem a página pedir: o serviço para e avisa, como TripLocationService.stopBecause.
     window.__aparelho = {
@@ -309,6 +317,8 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
       localizacao: (ligada) => { estado.localizacao = ligada;
         if (!ligada && estado.viagem) window.__aparelho.parar("location_services_off", "A localização do aparelho está desligada."); },
       aproximada: (sim) => { estado.aproximada = sim; },
+      encerrar: () => { estado.encerrada = estado.viagem;
+        window.__aparelho.parar("trip_ended_on_device", "Localização encerrada neste aparelho para esta viagem."); },
     };
     window.EntregasNative = {
       version: () => "android-bridge@1.0.0",
@@ -335,12 +345,8 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
             permission_state: estado.permissao === "granted" ? "granted_precise" : "denied", location_services_enabled: true }); }, 30); },
       openAppSettings: () => chamar("openAppSettings"),
       requestConsentWithdrawal: () => chamar("requestConsentWithdrawal"),
-      startTripCapture: (tripId) => { chamar("startTripCapture", tripId);
-        const b = bloqueios().filter((x) => x !== "no_active_trip");
-        if (b.length) { postar({ type: "error", error: b[0].startsWith("permission") ? "permission_denied" : "not_supported", detail: "bloqueado: " + b[0], block: b[0] }); return; }
-        estado.viagem = tripId;
-        postar({ type: "service_state", foreground_service_running: true, notification_visible: true, bound_trip_id: tripId });
-        setTimeout(() => postar({ type: "location", latitude: -23.58, longitude: -46.67, accuracy_m: 8, time_ms: Date.now(), provider: "fused" }), 40); },
+      startTripCapture: (tripId) => { chamar("startTripCapture", tripId); ligar(tripId); },
+      resumeTripCapture: (tripId) => { chamar("resumeTripCapture", tripId); estado.encerrada = null; ligar(tripId); },
       stopTripCapture: () => { chamar("stopTripCapture"); estado.viagem = null;
         postar({ type: "service_state", foreground_service_running: false, notification_visible: false, bound_trip_id: null, stop_reason: "trip_ended" }); },
       syncNow: () => chamar("syncNow"),
@@ -491,6 +497,11 @@ async function main(): Promise<void> {
     if (roda("B")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
+        await teste("B0 o servidor usa o termo e a chave do GPS dos caminhos absolutos que recebeu", async () => {
+          const ler = async (rota: string) => JSON.stringify(await (await fetch(p.base + rota, { headers: { Authorization: `Bearer ${TOKEN_MOTOBOY}` } })).json());
+          assert.match(await ler("/api/term"), /"publishable":true/);
+          assert.match(await ler("/api/policies"), /"gps_capture_enabled":true/);
+        });
         await montarViagem(p, "T-PONTE-1");
         await respostaNoServidor(p, "accepted");
         const { ctx, page, erros } = await abrir(browser, p, { portaoAberto: true, permissao: "concedida", concedeAoPedir: true });
@@ -907,7 +918,17 @@ async function main(): Promise<void> {
           await gpsAtivo();
           assert.equal(await pedidos(), antes + 1);
         });
-        await teste("F4 parada decidida pelo servidor não é refeita pela página", async () => {
+        await teste("F4 “Encerrar localização” na notificação: a página não insiste, e o motoboy liga de novo com um toque", async () => {
+          const antes = await pedidos();
+          await noAparelho("__aparelho.encerrar()");
+          await page.waitForSelector("#btnResumeLocation:not([hidden])", { timeout: 5000 });
+          await pausa(16500);
+          assert.deepEqual([await pedidos(), await noAlto(page)], [antes, false], "insistiu com quem desligou");
+          await page.click("#btnResumeLocation");
+          await gpsAtivo();
+          assert.deepEqual([await chamadasDe(page, "resumeTripCapture"), await pedidos(), await page.isHidden("#btnResumeLocation")], [["T-PRIMEIRO-ACEITE"], antes, true]);
+        });
+        await teste("F5 parada decidida pelo servidor não é refeita pela página", async () => {
           const antes = await pedidos();
           await noAparelho('__aparelho.parar("viagem_encerrada_remotamente")');
           await pausa(17000);

@@ -117,6 +117,7 @@ async function start(containerDir: string, dataDir: string): Promise<void> {
       ENTREGAS_DATA_DIR: dataDir,
       ENTREGAS_HTTPS: "",
       ENTREGAS_ENV: "local",
+      ENTREGAS_LABORATORIO: "1",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

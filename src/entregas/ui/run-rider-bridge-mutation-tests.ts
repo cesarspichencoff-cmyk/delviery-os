@@ -13,7 +13,7 @@
  *
  * Gates:
  *   regra     — test:entregas:rider-capture (regra pura, adaptador, nomes da ponte)
- *   navegador — test:entregas:rider-bridge  (piloto real + Chromium + ponte falsa)
+ *   navegador — test:entregas:rider-bridge  (piloto real, compilado + Chromium + ponte falsa)
  *   servidor  — test:entregas:device-api    (servidor real, compilado)
  *   android   — test:entregas:android       (estrutural: sem compilador aqui)
  *
@@ -57,18 +57,20 @@ function teste(nome: string, fn: () => void): void {
   }
 }
 
+/** O piloto que os gates sobem: o compilado DESTA cópia. O caminho inteiro evita derrubar o piloto de outra pasta. */
+const PILOTO_COMPILADO = join(raiz, "dist", "tools", "entregas_pilot_server.js");
+
 /** Piloto que sobrou de um gate interrompido não pode contaminar o próximo. */
 function limparPilotos(): void {
   try {
     if (process.platform === "win32") {
-      // Mata somente Node cujo command line contém o servidor de piloto deste
-      // harness. Nunca usa taskkill por nome, que poderia derrubar outro Node.
+      // Nunca usa taskkill por nome, que poderia derrubar outro Node.
       execFileSync(
         "powershell.exe",
         [
           "-NoProfile",
           "-Command",
-          "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -like '*tools/entregas_pilot_server.ts*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+          `$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and $_.CommandLine.Contains('${PILOTO_COMPILADO.replace(/'/g, "''")}') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`,
         ],
         { stdio: "ignore" },
       );
@@ -78,7 +80,7 @@ function limparPilotos(): void {
     const linhas = execSync("ps -eo pgid,args", { encoding: "utf8" }).split("\n");
     const grupos = new Set(
       linhas
-        .filter((l) => l.includes("tools/entregas_pilot_server.ts") && !l.includes("run-rider-bridge-mutation"))
+        .filter((l) => l.includes(PILOTO_COMPILADO))
         .map((l) => Number(l.trim().split(/\s+/)[0]))
         .filter((g) => Number.isInteger(g) && g > 1 && g !== process.pid),
     );
@@ -109,8 +111,9 @@ function rodar(gate: Gate): { ok: boolean; saida: string } {
     servidor: ["node", ["dist/src/entregas/android/run-device-api-tests.js"]],
     android: comandoNpx(["tsx", "src/entregas/android/run-android-project-tests.ts"]),
   };
-  if (gate === "servidor") {
-    // O gate sobe o servidor COMPILADO: sem rebuild, a mutação ficaria cega.
+  if (gate === "servidor" || gate === "navegador") {
+    // Os dois sobem o servidor COMPILADO: sem rebuild, a mutação ficaria cega,
+    // e a anterior continuaria valendo na seguinte.
     try {
       const [bin, args] = comandoNpx(["tsc"]);
       execFileSync(bin, args, { cwd: raiz, encoding: "utf8", timeout: 600_000 });
@@ -224,6 +227,9 @@ const REGRA = "src/entregas/ui/rider-mobile/capture-rule.js";
 const RIDER = "src/entregas/ui/rider-mobile/rider.js";
 const API = "src/entregas/pilot/device-api.ts";
 const PILOTO = "tools/entregas_pilot_server.ts";
+/** A rota do aceite confere quem está na sessão antes de qualquer regra: para medir as regras, ela sai junto. */
+const ROTA_SO_MOTOBOY = { arquivo: PILOTO, de: '      if(actor.role!=="motoboy_interno")return reply(403,{ok:false,code:"not_rider"});\n', para: "" };
+const ROTA_MESMA_PESSOA = { arquivo: PILOTO, de: '      if((body.rider_id!==undefined&&body.rider_id!==actor.actor_id)||(body.unit_id!==undefined&&body.unit_id!==cfg.unit_id))return reply(403,{ok:false,code:"authority_identity_mismatch"});\n', para: "" };
 const MAIN = "android/app/src/main/java/br/com/tata/entregas/ui/MainActivity.kt";
 const PONTE = "android/app/src/main/java/br/com/tata/entregas/bridge/EntregasBridge.kt";
 const ALVOS_MUTAVEIS = [REGRA, RIDER, API, PILOTO, MAIN, PONTE] as const;
@@ -395,6 +401,8 @@ mutacao({
   propriedade: "caminho legado grava aceite em nome de outro (operador)",
   gate: "servidor",
   edicoes: [
+    ROTA_SO_MOTOBOY,
+    ROTA_MESMA_PESSOA,
     {
       arquivo: API,
       de: '  if (\n    !args.actor ||\n    args.actor.role !== "motoboy_interno" ||\n    args.input.rider_id !== args.actor.actor_id\n  ) {\n    return bad(403, "Só o próprio motoboy registra o aceite do termo.", "not_rider");\n  }\n\n  const expected',
@@ -407,7 +415,10 @@ mutacao({
   id: "MS2",
   propriedade: "o servidor aceita o motoboy vindo do CORPO",
   gate: "servidor",
-  edicoes: [{ arquivo: API, de: "      rider_id: args.actor.actor_id,\n", para: "      rider_id: String(args.input.rider_id ?? args.actor.actor_id),\n" }],
+  edicoes: [
+    ROTA_MESMA_PESSOA,
+    { arquivo: API, de: "      rider_id: args.actor.actor_id,\n", para: "      rider_id: String(args.input.rider_id ?? args.actor.actor_id),\n" },
+  ],
   assinatura: /Q018 o SERVIDOR monta o registro/,
 });
 mutacao({
@@ -434,17 +445,20 @@ mutacao({
       para: "  const p = join(process.cwd(), file);\n",
     },
   ],
-  assinatura: /term_not_publishable/,
+  assinatura: /XX {2}B0 /,
 });
 mutacao({
   id: "MS5",
   propriedade: "a sessão entra DEPOIS do primeiro fetch da página",
   gate: "navegador",
   edicoes: [
-    { arquivo: PILOTO, de: "    const boot = `<script>\n", para: '    const boot = `<script type="module">\n' },
-    { arquivo: PILOTO, de: '    out = out.replace("<head>", "<head>\\n" + boot);\n', para: '    out = out.replace("</body>", boot + "\\n</body>");\n' },
+    {
+      arquivo: PILOTO,
+      de: `      '<script src="/rider-mobile/pilot-session-boot.js"></script>\\n  ' + marker);\n`,
+      para: `      marker);\n    out = out.replace("</body>", '<script type="module" src="/rider-mobile/pilot-session-boot.js"></script>\\n</body>');\n`,
+    },
   ],
-  assinatura: /stopTitle|waitForFunction|Timeout/,
+  assinatura: /XX {2}A0 /,
 });
 
 console.log("\n4. O LADO NATIVO — estrutural (sem compilador aqui)");
