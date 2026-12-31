@@ -40,12 +40,21 @@
 
     <!-- Termo de localização (Q-018): só no aplicativo Android, antes de
          qualquer pedido de permissão. Textos vêm de consent-screen.js. -->
-    <section id="consent" class="card consent" aria-label="Termo de localização" hidden>
+    <section id="consent" class="consent" aria-labelledby="consentTitle" hidden>
+      <h1 class="title-sov" id="consentTitle" tabindex="-1"></h1>
       <div id="consentText" class="consent-text"></div>
       <button type="button" class="secondary-link" id="btnConsentFull"></button>
-      <label class="consent-check"><input type="checkbox" id="consentCheck" /> <span id="consentCheckLabel"></span></label>
-      <button type="button" class="primary big" id="btnConsentAccept" disabled></button>
-      <button type="button" class="big" id="btnConsentDecline"></button>
+      <label class="pick-row consent-check" id="consentCheckRow"><input type="checkbox" id="consentCheck" /> <span id="consentCheckLabel"></span></label>
+      <p id="consentHint" class="consent-hint" role="status"></p>
+      <div id="consentAnswer" class="consent-answer">
+        <button type="button" class="primary big" id="btnConsentAccept" aria-describedby="consentHint" disabled></button>
+        <button type="button" class="big" id="btnConsentDecline"></button>
+      </div>
+      <!-- "Voltar" não é recusar: a recusa fica gravada e vale para este celular. -->
+      <div id="consentLeave" class="consent-answer" hidden>
+        <button type="button" class="big" id="btnConsentLater">VER DEPOIS</button>
+        <button type="button" class="big" id="btnConsentRefuse">NÃO CONCORDO</button>
+      </div>
     </section>
 
     <div id="stageRail" class="stage-rail" aria-label="Etapa da parada"></div>
@@ -60,16 +69,24 @@
       <section id="riderOverview" class="card stop-card" aria-label="Minha viagem" hidden></section>
       <section id="riderPlanMap" class="card stop-card" aria-label="Mapa da viagem" hidden></section>
       <p class="muted small" id="nextLine"></p>
+    </section>
+
+    <!-- GPS: embaixo e quieto. Sobe para o alto só quando falta algo que se resolve com este celular na mão. -->
+    <section id="gpsBox" class="gps-box" aria-label="GPS">
       <p class="gps-status" id="gpsStatus" role="status" data-running="false" data-freshness="unknown">GPS DESLIGADO — SEM VIAGEM ATIVA</p>
       <!-- Estado agregado do Room: nao mostra localizacao nem oferece reenvio. -->
       <p id="gpsReviewLine" class="queue-line queue-refused" role="alert" hidden></p>
       <p class="muted small loc" id="locLine">O GPS depende deste aplicativo aberto durante a viagem.</p>
-      <div class="device-enrollment" id="deviceEnrollment" hidden>
+      <button type="button" class="gps-act" id="btnTerm" hidden>Ler e aceitar o termo</button>
+      <button type="button" class="gps-act" id="btnAllowLocation" hidden>Permitir a localização</button>
+      <button type="button" class="gps-act" id="btnLocationSettings" hidden>Abrir configurações do aparelho</button>
+      <!-- A gerência reconhece o celular pelo final. O resto só interessa a quem cadastra à mão. -->
+      <details class="device-enrollment" id="deviceEnrollment" hidden>
+        <summary>Celular final <b id="deviceTail"></b></summary>
         <p class="device-id-line"><span>ID deste aparelho</span> <code id="deviceIdValue"></code></p>
         <p class="device-id-line"><span>Código de vínculo</span> <code id="deviceProofValue"></code></p>
-      </div>
+      </details>
       <button type="button" class="secondary-link" id="btnWithdrawConsent" hidden>Retirar autorização de localização</button>
-      <button type="button" class="secondary-link" id="btnLocationSettings" hidden>Abrir configurações do aparelho</button>
     </section>
 
     <!-- Mudar a rota toma o lugar da parada até salvar ou voltar. Quem desenha é trip-edit.js. -->

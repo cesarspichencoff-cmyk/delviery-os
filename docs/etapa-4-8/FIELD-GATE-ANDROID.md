@@ -65,7 +65,8 @@ Isso é smoke test de emulador, não fecha nenhum item da seção 3.
    autoridade sobre o frescor —, mas um gate de campo com relógio errado mede a coisa errada.
 4. **Descobrir o `device_id` e o código de vínculo.** O app gera o pseudônimo do aparelho e
    um segredo local de 128 bits cifrado no Android Keystore. A rider-mobile mostra, inclusive
-   **antes do login humano do piloto**, apenas:
+   **antes do login humano do piloto**, apenas (desde 31/12/2026, dentro de “Celular final XXXX”, que abre com
+   um toque):
    - **“ID deste aparelho · dev-…”**;
    - **“Código de vínculo”** = SHA-256 do segredo local.
    O segredo bruto, token, IMEI, telefone e coordenadas nunca entram nessa superfície. O código

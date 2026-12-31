@@ -28,7 +28,7 @@ import {
   gateReady,
   stoppedByPhone,
 } from "./native-bridge.js";
-import { captureDecision, OFF_REASON_TEXT } from "./capture-rule.js";
+import { captureDecision, CAPTURE_TRIP_STATES, OFF_REASON_TEXT } from "./capture-rule.js";
 import {
   inspectOperationalEvents, queueHoldMessage, verifiedNativeQueueReceipt,
   queuedOperationalActionsMessage, rejectedOperationalActionMessage,
@@ -65,6 +65,7 @@ const cap = {
   ready: false,
   initializing: false,
   initError: null,
+  unreleased: false, // a gerência ainda não liberou este celular
   retryAt: 0,
   retryTimer: null,
   me: null,
@@ -74,6 +75,7 @@ const cap = {
   policies: null,
   ack: null,
   consent: null,
+  termOffered: false, // o termo toma a tela sozinho uma vez; depois, só quando chamado
   permission: "unknown",
   permissionAsked: false,
   requestedTrip: null, // pedida ao nativo nesta página
@@ -1263,13 +1265,16 @@ function syncCapture(t) {
     $("locLine").textContent = nativeFound.present
       ? "Atualize o aplicativo para a localização funcionar."
       : "A localização é capturada só pelo aplicativo Android, durante a viagem.";
+    placeGpsBox(nativeFound.present);
     return;
   }
   if (!cap.ready) {
     // Falha espera antes de tentar de novo. Sem a pausa, cada desenho da tela pedia o termo outra vez.
     if (!cap.initializing && Date.now() >= cap.retryAt) void initCapture();
+    renderNotReady(t);
     return;
   }
+  offerTerm(t);
   const d = captureDecision({
     native: true,
     actor: cap.me,
@@ -1323,8 +1328,28 @@ function renderGpsReview() {
   line.hidden = !notice.message;
 }
 
+/** Sobe para o alto da tela só quando falta algo que se resolve com o celular na mão. No resto, fica quieto embaixo. */
+function placeGpsBox(ask) {
+  const box = $("gpsBox"), top = $("stageRail");
+  box.toggleAttribute("data-ask", ask);
+  if (ask !== (box.nextElementSibling === top)) (ask ? top.before(box) : document.querySelector(".m-focus").after(box));
+}
+const onTheRoad = (t) => !!t && CAPTURE_TRIP_STATES.includes(t.state);
+
+/** Sem conseguir preparar: só vira pedido no alto quando é a gerência que falta, e antes de sair. */
+function renderNotReady(t) {
+  if (!cap.initError) return;
+  if (cap.unreleased) gps.setOffReason(OFF_REASON_TEXT.celular_nao_liberado);
+  $("locLine").textContent = cap.initError;
+  for (const id of ["btnTerm", "btnAllowLocation", "btnLocationSettings"]) $(id).hidden = true;
+  placeGpsBox(cap.unreleased && !onTheRoad(t));
+}
+
 function renderCapture(t, d) {
   renderGpsReview();
+  const phone = native.status(), noTerm = d.reason === "sem_aceite" || d.reason === "termo_desatualizado", noPermission = d.reason === "sem_permissao";
+  const allowed = d.capture || d.reason === "sem_viagem" || d.reason === "saida_nao_confirmada"; // do celular, não falta mais nada além de:
+  const switchedOff = allowed && String(phone?.blocks || "").includes("location_services_off"), rough = allowed && phone?.approximate_only === true;
   if (cap.runningTrip && d.capture && cap.runningTrip === d.trip_id) {
     gps.start(d.trip_id); // idempotente para a mesma viagem
     gps.setOffReason(null);
@@ -1332,21 +1357,26 @@ function renderCapture(t, d) {
     if (gps.isRunning()) gps.stop();
     let reason = d.reason;
     if (d.capture) reason = cap.blockedTrip === d.trip_id ? "bloqueado_no_aparelho" : "ligando";
-    gps.setOffReason(t ? OFF_REASON_TEXT[reason] : null);
+    gps.setOffReason(t || noTerm || noPermission ? OFF_REASON_TEXT[reason] : null);
   }
   // A linha de apoio usa as frases que já existem (portão nativo, termo).
   let line = "";
-  if (cap.initError) line = cap.initError;
-  else if (cap.nativeDetail && !cap.runningTrip) line = cap.nativeDetail;
+  if (cap.nativeDetail && !cap.runningTrip) line = cap.nativeDetail;
   else if (d.reason === "termo_recusado") line = DECLINE_CONSEQUENCE;
-  else if (d.reason === "sem_permissao" && cap.permission === "denied")
+  else if (noPermission && cap.permission === "denied")
     line = "A permissão de localização está negada nas configurações do aparelho.";
+  else if (noPermission) line = "Falta permitir a localização neste celular.";
   else if (d.reason === "gps_desligado") line = "A localização está desligada na configuração do sistema.";
   else if (d.reason === "termo_indisponivel") line = "O termo de localização ainda não foi liberado pelo responsável.";
-  else if (d.reason === "sem_aceite" || d.reason === "termo_desatualizado")
-    line = "Você precisa ler e aceitar o termo de localização.";
+  else if (noTerm) line = "Você precisa ler e aceitar o termo de localização.";
+  else if (switchedOff) line = "A localização deste celular está desligada. Puxe a barra do alto da tela e ligue a Localização.";
+  else if (rough) line = "Este celular está mandando só a posição aproximada. Nas configurações, em Localização, ligue “Usar localização precisa”.";
+  else if (!d.capture && allowed && gateReady(phone)) line = "Tudo certo: o GPS liga sozinho na saída.";
   $("locLine").textContent = line;
-  $("btnLocationSettings").hidden = !(d.reason === "sem_permissao" && cap.permission === "denied");
+  $("btnTerm").hidden = !noTerm;
+  $("btnAllowLocation").hidden = !noPermission || cap.permission === "denied";
+  $("btnLocationSettings").hidden = !((noPermission && cap.permission === "denied") || rough);
+  placeGpsBox(noTerm || noPermission || switchedOff || rough);
 }
 
 /** Enquanto houver captura pedida ou rodando, relê a viagem: é assim que o fim chega. */
@@ -1392,6 +1422,7 @@ function onNativeMessage(m) {
 
 function renderDeviceIdentity() {
   const box = $("deviceEnrollment");
+  $("deviceTail").textContent = (cap.deviceId || "").slice(-4);
   const idValue = $("deviceIdValue");
   const proofValue = $("deviceProofValue");
   if (!box || !idValue || !proofValue) return;
@@ -1448,14 +1479,17 @@ async function initCapture() {
       }
     }
     cap.initError = null;
+    cap.unreleased = false;
     cap.ready = true;
   } catch (e) {
     cap.initError = e && e.message ? e.message : "Não foi possível preparar a localização.";
+    // Queda de rede não muda o que já se sabia do celular.
+    if (!e?.transport) cap.unreleased = e?.payload?.code === "device_not_authorized";
     // Tenta sozinho de minuto em minuto: autorizado o celular, o GPS liga sem ninguém reabrir o app.
     cap.retryAt = Date.now() + CAPTURE_RETRY_MS;
     clearTimeout(cap.retryTimer);
     cap.retryTimer = setTimeout(() => { if (!cap.ready && !cap.initializing) void initCapture(); }, CAPTURE_RETRY_MS + 50);
-    $("locLine").textContent = cap.initError;
+    renderNotReady(activeTrip());
   } finally {
     cap.initializing = false;
   }
@@ -1469,7 +1503,7 @@ function adoptAck(record) {
   const r = native.recordTermAcknowledgement(record);
   if (!r || r.ok !== true) throw new Error("O aparelho não aceitou o registro do termo.");
   cap.ack = record;
-  $("consent").hidden = true;
+  closeTerm();
   // Permissão só DEPOIS do termo registrado (ordem do primeiro acesso).
   if (record.status === "accepted" && cap.permission !== "granted" && !cap.permissionAsked) {
     cap.permissionAsked = true;
@@ -1485,12 +1519,38 @@ function showConsent(term) {
     onDecline: () => answerTerm("declined"),
     onRender: renderConsent,
   });
-  $("consent").hidden = false;
-  renderConsent(cap.consent.state());
 }
 
+/** O termo toma a tela: uma pergunta por vez. */
+function openTerm() {
+  leavingTerm = false;
+  $("consent").hidden = false;
+  document.body.toggleAttribute("data-term", true);
+  cap.consent.setChecked(false); // cada vez que o termo abre, a caixa começa desmarcada
+  scrollTo(0, 0);
+  $("consentTitle").focus();
+}
+function closeTerm() {
+  $("consent").hidden = true;
+  document.body.removeAttribute("data-term");
+}
+/** Sozinho, só uma vez por abertura do app, e nunca na rua nem por cima do que a pessoa está fazendo: aí ele espera no aviso. */
+function offerTerm(t) {
+  if (!cap.consent || cap.ack || cap.termOffered || !snap) return;
+  cap.termOffered = true;
+  if (!onTheRoad(t) && !tripEdit.active() && !document.activeElement?.matches("input, select, textarea")) openTerm();
+}
+/** Tocou em "não concordar / voltar": falta dizer qual dos dois. */
+let leavingTerm = false;
+
 function renderConsent(st) {
-  renderConsentScreen($("consentText"), st);
+  renderConsentScreen($("consentText"), st, $("consentTitle"));
+  $("consentAnswer").hidden = $("consentCheckRow").hidden = leavingTerm;
+  $("consentLeave").hidden = !leavingTerm;
+  $("btnConsentRefuse").disabled = !st.can_decline;
+  $("consentHint").textContent = st.error ? st.error
+    : leavingTerm ? "Sem aceitar, o GPS não liga e você trabalha normalmente. “Não concordo” fica registrado para este celular: para mudar depois, fale com a gerência."
+    : st.submitting ? "Registrando…" : st.checked ? "" : "Marque o quadrado para poder concordar.";
   $("btnConsentFull").textContent = CONSENT_LABELS.read_full;
   $("consentCheckLabel").textContent = CONSENT_LABELS.checkbox;
   $("consentCheck").checked = st.checked;
@@ -1526,8 +1586,16 @@ $("btnConsentAccept").addEventListener("click", () => {
   if (cap.consent) void cap.consent.accept({});
 });
 $("btnConsentDecline").addEventListener("click", () => {
-  if (cap.consent) cap.consent.decline({}).catch((e) => renderError($("errorBox"), e.message));
+  if (!cap.consent) return;
+  leavingTerm = true;
+  renderConsent(cap.consent.state());
 });
+$("btnConsentLater").addEventListener("click", closeTerm);
+$("btnConsentRefuse").addEventListener("click", () => {
+  if (cap.consent) cap.consent.decline({}).catch((e) => { $("consentHint").textContent = e.message; });
+});
+$("btnTerm").addEventListener("click", () => { if (cap.consent) openTerm(); });
+$("btnAllowLocation").addEventListener("click", () => native.requestLocationPermission());
 const withdrawButton=$("btnWithdrawConsent");
 if (withdrawButton && native?.requestConsentWithdrawal) {
   withdrawButton.hidden=false;

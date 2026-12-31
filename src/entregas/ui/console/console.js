@@ -689,9 +689,9 @@ async function onTripAct(act, tripId, deliveryId) {
 
 const PHONE_STATE = {
   waiting: ["warn", "Celular sem autorização", "O GPS não liga até ser autorizado no computador da loja."],
-  authorized: ["warn", "Falta aceitar o termo", "Ele aceita uma vez no próprio app. Depois o GPS liga sozinho na saída."],
+  authorized: ["warn", "Falta aceitar o termo", "Autorizado. Falta abrir o app neste celular, aceitar o termo e permitir a localização, uma vez só."],
   declined: ["warn", "Termo não aceito", "O GPS não liga neste celular."],
-  accepted: ["", "GPS pronto", "Liga sozinho quando ele confirma a saída."],
+  accepted: ["", "GPS pronto", "Liga sozinho na saída."],
 };
 function renderRiders() {
   const list = snap.riders || [];

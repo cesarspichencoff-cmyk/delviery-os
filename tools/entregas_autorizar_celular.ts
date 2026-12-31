@@ -153,13 +153,14 @@ async function interactive(cfg: Config): Promise<void> {
       try {
         sql ??= await connect();
         const p = await prepare(new PgDeviceAdminStore(sql), cfg, phone);
-        console.log(`\nConfira no celular do ${phone.label}: "ID deste aparelho" termina em ${tail(phone.device_id)}.`);
+        if (p.plan.no_op && !p.others.length) { console.log(`\nO celular do ${phone.label} já está autorizado. Falta abrir o app nele, aceitar o termo e permitir a localização.\n`); done.add(phone.device_id); shown = ""; continue; }
+        console.log(`\nConfira no celular do ${phone.label}: o app mostra "Celular final ${tail(phone.device_id)}".`);
         if (!/^s(im)?$/i.test(await ask(`Autorizar este celular para o ${phone.label}? Digite S:`))) { console.log("Nada foi alterado.\n"); shown = ""; continue; }
         const revoke = p.others.length > 0 && /^s(im)?$/i.test(await ask(
           `O ${phone.label} já tem outro celular autorizado (${p.others.map(o => `final ${tail(o.device_id)}, ${o.last_session_at ? "usado " + when(o.last_session_at) : "nunca usado"}`).join("; ")}). Desativar o antigo? S ou N:`));
         await authorize(sql, p, revoke, flag("por") || "loja");
         done.add(phone.device_id);
-        console.log(`\nPRONTO: celular do ${phone.label} autorizado.\nEm até 1 minuto o app mostra o termo de localização. Ele toca em aceitar e permite a localização, uma vez só.\nDepois disso o GPS liga sozinho em toda saída.\n`);
+        console.log(`\nPRONTO: celular do ${phone.label} autorizado.\nEm até 1 minuto o app mostra o termo. No celular: marcar o quadrado, concordar e permitir a localização, uma vez só.\nDepois disso o GPS liga sozinho em toda saída.\n`);
       } catch (e) { console.log(`\nNÃO autorizado: ${(e as Error).message}.\n`); }
       shown = "";
     }

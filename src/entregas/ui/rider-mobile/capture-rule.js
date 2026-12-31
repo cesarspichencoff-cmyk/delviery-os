@@ -50,6 +50,7 @@ export function captureDecision(ctx) {
 export const OFF_REASON_TEXT = {
   sem_ponte: "SÓ PELO APLICATIVO",
   ponte_incompativel: "APLICATIVO DESATUALIZADO",
+  celular_nao_liberado: "CELULAR AINDA NÃO LIBERADO",
   sem_motoboy: "ACESSO NÃO É DE MOTOBOY",
   gps_desligado: "DESLIGADO NA CONFIGURAÇÃO",
   termo_indisponivel: "TERMO AINDA NÃO LIBERADO",

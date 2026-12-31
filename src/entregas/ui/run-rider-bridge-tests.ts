@@ -53,7 +53,7 @@ async function teste(nome: string, corpo: () => Promise<void>): Promise<void> {
     passou += 1;
     console.log(`  ok  ${nome}`);
   } catch (e) {
-    const m = e instanceof Error ? e.message.split("\n")[0] : String(e);
+    const m = e instanceof Error ? e.message.replace(/\s+/g, " ").slice(0, 400) : String(e);
     falhas.push(`${nome}: ${m}`);
     console.log(`  XX  ${nome}: ${m}`);
     if (FAIL_FAST) throw e;
@@ -259,10 +259,13 @@ interface ConfigDaPonte {
   viagemNativa?: string;
   /** Primeiro aceite: o aparelho só reconhece o motoboy depois de sincronizar (KEY_RIDER_ID no Kotlin). */
   reconheceDepoisMs?: number;
+  /** A pergunta do Android que a pessoa fecha sem responder, tantas vezes. */
+  fechaSemResponder?: number;
 }
 
 function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
   const espiaoGeo = `
+    globalThis.__name = (f) => f; // o compilador da prova dá nome às funções enviadas à página
     window.__geoWatch = 0;
     if (navigator.geolocation) {
       const orig = navigator.geolocation.watchPosition.bind(navigator.geolocation);
@@ -277,7 +280,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
     const estado = {
       permissao: cfg.permissao === "concedida" ? "granted" : "missing",
       acks: [], politicas: null, viagem: cfg.viagemNativa || null, deviceId: ${JSON.stringify(DEVICE_FALSO)},
-      localizacao: true, aceitoEm: 0,
+      localizacao: true, aceitoEm: 0, aproximada: false, fechadas: 0,
     };
     const chamar = (nome, arg) => chamadas.push([nome, arg === undefined ? null : arg]);
     const postar = (m) => setTimeout(() => window.__entregasNativeMessage && window.__entregasNativeMessage(JSON.stringify(m)), 0);
@@ -304,6 +307,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
         postar({ type: "service_state", foreground_service_running: false, notification_visible: false, bound_trip_id: null, stop_reason: motivo }); },
       localizacao: (ligada) => { estado.localizacao = ligada;
         if (!ligada && estado.viagem) window.__aparelho.parar("location_services_off", "A localização do aparelho está desligada."); },
+      aproximada: (sim) => { estado.aproximada = sim; },
     };
     window.EntregasNative = {
       version: () => "android-bridge@1.0.0",
@@ -313,7 +317,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
       status: () => {
         const b = bloqueios();
         return JSON.stringify({ active_trip_id: estado.viagem, allowed: b.length === 0, message: b.length ? "bloqueado: " + b[0] : "",
-          blocks: b.join(","), approximate_only: false, term_ok: !b.some((x) => x.startsWith("term_")), pending_points: 0, pending_events: 0 });
+          blocks: b.join(","), approximate_only: estado.aproximada, term_ok: !b.some((x) => x.startsWith("term_")), pending_points: 0, pending_events: 0 });
       },
       applyServerPolicies: (json) => { chamar("applyServerPolicies", JSON.parse(json)); estado.politicas = JSON.parse(json); return JSON.stringify({ ok: true }); },
       recordTermAcknowledgement: (json) => {
@@ -324,6 +328,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
       receipt: (id) => { chamar("receipt", id); const a = estado.acks.find((x) => x.acknowledgement_id === id);
         return JSON.stringify(a ? { ok: true, recibo: id, versao_do_termo: a.term_version, impressao_do_texto: a.term_hash, aceito_em: a.accepted_at, situacao: a.status === "accepted" ? "aceito" : "recusado" } : { ok: false }); },
       requestLocationPermission: () => { chamar("requestLocationPermission");
+        if (estado.fechadas < (cfg.fechaSemResponder || 0)) { estado.fechadas += 1; return; }
         setTimeout(() => { estado.permissao = cfg.concedeAoPedir ? "granted" : "denied";
           postar({ type: "service_state", foreground_service_running: false, notification_visible: false, bound_trip_id: estado.viagem,
             permission_state: estado.permissao === "granted" ? "granted_precise" : "denied", location_services_enabled: true }); }, 30); },
@@ -375,6 +380,18 @@ async function esperarChamada(page: Page, nome: string, ms = 8000): Promise<void
   );
 }
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** O aviso do GPS está no alto da tela, pedindo algo a quem está com o celular? */
+const noAlto = (page: Page) => page.evaluate(() => { const b = document.getElementById("gpsBox")!; return b.hasAttribute("data-ask") && b.nextElementSibling?.id === "stageRail"; });
+/** Contraste do texto com o fundo que está mesmo atrás dele (WCAG). */
+const contraste = (page: Page, alvo: string) => page.evaluate((sel) => {
+  const rgba = (t: string) => (t.match(/[\d.]+/g) || []).map(Number), el = document.querySelector(sel)!;
+  const camadas: number[][] = [];
+  for (let x: Element | null = el; x; x = x.parentElement) { const c = rgba(getComputedStyle(x).backgroundColor); if (c.length === 3 || c[3] > 0) camadas.push(c); if (c.length === 3 || c[3] === 1) break; }
+  const fundo = camadas.reverse().reduce((f, c) => { const a = c[3] ?? 1; return f.map((v, i) => v * (1 - a) + c[i] * a); }, [255, 255, 255]);
+  const luz = (c: number[]) => { const [r, g, b] = c.slice(0, 3).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const [a, b] = [luz(rgba(getComputedStyle(el).color)), luz(fundo)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}, alvo);
 
 async function confirmarSaida(page: Page): Promise<void> {
   await page.waitForFunction(() => {
@@ -382,6 +399,13 @@ async function confirmarSaida(page: Page): Promise<void> {
     return !!b && !b.hidden && (b.textContent || "").includes("Confirmar saída");
   }, null, { timeout: 10000 });
   await page.click("#btnPrimary");
+}
+
+/** "NÃO CONCORDAR / VOLTAR" pergunta qual dos dois; aqui, só voltar. */
+async function verDepois(page: Page): Promise<void> {
+  await page.waitForSelector("#consent:not([hidden])", { timeout: 10000 });
+  await page.click("#btnConsentDecline");
+  await page.click("#btnConsentLater");
 }
 
 async function aceitarTermo(page: Page): Promise<void> {
@@ -657,6 +681,7 @@ async function main(): Promise<void> {
         await teste("D2 termo RECUSADO -> recusa registrada, nenhuma permissão pedida, nenhuma captura", async () => {
           await page.waitForSelector("#consent:not([hidden])", { timeout: 10000 });
           await page.click("#btnConsentDecline");
+          await page.click("#btnConsentRefuse");
           await esperarChamada(page, "recordTermAcknowledgement");
           const ack = (await chamadasDe(page, "recordTermAcknowledgement"))[0] as Record<string, string>;
           assert.equal(ack.status, "declined");
@@ -720,7 +745,7 @@ async function main(): Promise<void> {
         await respostaNoServidor(p, "accepted", "dev-outro-aparelho");
         const { ctx, page } = await abrir(browser, p, { permissao: "concedida", concedeAoPedir: true });
         await teste("E1 aceite de OUTRO aparelho não vale para este: o termo aparece e nada liga", async () => {
-          await page.waitForSelector("#consent:not([hidden])", { timeout: 10000 });
+          await verDepois(page);
           await confirmarSaida(page);
           await pausa(1500);
           assert.deepEqual(await chamadasDe(page, "recordTermAcknowledgement"), []);
@@ -827,6 +852,7 @@ async function main(): Promise<void> {
           assert.deepEqual(await chamadasDe(page, "requestLocationPermission"), []);
           assert.deepEqual(await chamadasDe(page, "startTripCapture"), []);
           await page.waitForFunction(() => (document.getElementById("gpsStatus")?.textContent || "").includes("TERMO NÃO ACEITO"), null, { timeout: 5000 });
+          assert.equal(await noAlto(page), false, "insistiu com quem recusou");
           assert.deepEqual(erros, []);
         });
         await ctx.close();
@@ -861,9 +887,11 @@ async function main(): Promise<void> {
         const pedidos = async () => (await chamadasDe(page, "startTripCapture")).length;
         const noAparelho = (codigo: string) => page.evaluate(codigo);
         await teste("F1 aceite com a viagem já em rota: o aparelho recusa até sincronizar, e o GPS liga sem outro toque", async () => {
+          await verDepois(page);
           await confirmarSaida(page);
           for (let i = 0; i < 40 && (await estadoDaViagem(p, "T-PRIMEIRO-ACEITE")) !== "em_rota"; i++) await pausa(100);
           assert.equal(await pedidos(), 0, "sem aceite nada liga");
+          await page.click("#btnTerm");
           await aceitarTermo(page);
           await page.waitForFunction(() => (document.getElementById("locLine")?.textContent || "").includes("O GPS liga sozinho em instantes"), null, { timeout: 5000 });
           await gpsAtivo();
@@ -896,6 +924,103 @@ async function main(): Promise<void> {
           assert.deepEqual(erros, []);
         });
         await ctx.close();
+      } finally {
+        await derrubar(p);
+      }
+    }
+    /* ------------------------------------------------------------ */
+    if (roda("G")) console.log("\nG. O QUE FALTA APARECE NO ALTO, E DÁ PARA RESOLVER ALI");
+    if (roda("G")) {
+      const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
+      const respostas = () => existsSync(join(p.dir, "dados", "term-acks.jsonl")) ? readFileSync(join(p.dir, "dados", "term-acks.jsonl"), "utf8").split("\n").filter(Boolean).length : 0;
+      const linha = (page: Page) => page.textContent("#locLine");
+      const reler = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+      const naTela = (page: Page) => page.evaluate(() => [...document.querySelectorAll("#main > section, #main > div")].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.id || x.className));
+      try {
+        await teste("G1 o termo toma a tela, e a frase da caixa se lê", async () => {
+          const { ctx, page } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: true });
+          await page.waitForSelector("#consent:not([hidden])", { timeout: 10000 });
+          assert.deepEqual(await naTela(page), ["consent"], "algo disputa a tela com o termo");
+          for (const alvo of ["#consentTitle", "#consentText", "#btnConsentFull", "#consentCheckLabel", "#consentHint", "#btnConsentDecline"]) {
+            const c = await contraste(page, alvo);
+            assert.ok(c >= 4.5, `${alvo} tem contraste ${c.toFixed(1)}: não dá para ler`);
+          }
+          assert.equal(await page.textContent("#consentHint"), "Marque o quadrado para poder concordar.");
+          await page.click("#consentCheckLabel");
+          assert.deepEqual([await page.isChecked("#consentCheck"), await page.isDisabled("#btnConsentAccept"), await page.textContent("#consentHint")], [true, false, ""], "tocar na frase marca o quadrado");
+          await ctx.close();
+        });
+        await teste("G2 voltar não é recusar: nada fica gravado, e o termo espera no aviso do alto", async () => {
+          const { ctx, page } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: true });
+          await page.waitForSelector("#consent:not([hidden])", { timeout: 10000 });
+          await page.check("#consentCheck");
+          await page.click("#btnConsentDecline");
+          assert.match(await page.textContent("#consentHint") ?? "", /fica registrado para este celular/);
+          assert.equal(await page.isVisible("#btnConsentAccept"), false);
+          await page.click("#btnConsentLater");
+          assert.deepEqual([await page.isHidden("#consent"), respostas(), await chamadasDe(page, "recordTermAcknowledgement"), await noAlto(page)], [true, 0, [], true]);
+          assert.equal(await page.textContent("#gpsStatus"), "GPS DESLIGADO — FALTA ACEITAR O TERMO");
+          await reler(page); await pausa(500);
+          assert.equal(await page.isHidden("#consent"), true, "o termo voltou sozinho por cima");
+          await page.click("#btnTerm");
+          assert.deepEqual([await page.isVisible("#btnConsentAccept"), await page.isChecked("#consentCheck"), await page.isDisabled("#btnConsentAccept")], [true, false, true], "reaberto, começa desmarcado");
+          await ctx.close();
+        });
+        await teste("G3 pergunta do Android fechada sem resposta: o botão pede de novo, e tudo certo desce para o pé", async () => {
+          const { ctx, page, erros } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: true, fechaSemResponder: 1 });
+          await aceitarTermo(page);
+          await esperarChamada(page, "requestLocationPermission");
+          await page.waitForSelector("#btnAllowLocation:not([hidden])", { timeout: 5000 });
+          assert.deepEqual([await linha(page), await noAlto(page), await page.isHidden("#btnTerm")], ["Falta permitir a localização neste celular.", true, true]);
+          await page.click("#btnAllowLocation");
+          await page.waitForFunction(() => document.getElementById("locLine")?.textContent === "Tudo certo: o GPS liga sozinho na saída.", null, { timeout: 5000 });
+          assert.deepEqual([(await chamadasDe(page, "requestLocationPermission")).length, await noAlto(page), await page.isHidden("#btnAllowLocation")], [2, false, true]);
+          assert.deepEqual(erros, []);
+          await ctx.close();
+        });
+        await teste("G4 localização do celular desligada ou só aproximada: avisa antes da saída, e some quando arrumam", async () => {
+          const { ctx, page, erros } = await abrir(browser, p, { permissao: "concedida", concedeAoPedir: true });
+          const diz = (frase: string) => page.waitForFunction((f) => (document.getElementById("locLine")?.textContent || "").includes(f), frase, { timeout: 5000 });
+          await diz("Tudo certo");
+          await page.evaluate("__aparelho.localizacao(false)"); await reler(page); await diz("Puxe a barra do alto da tela");
+          assert.equal(await noAlto(page), true);
+          await page.evaluate("__aparelho.localizacao(true); __aparelho.aproximada(true)"); await reler(page); await diz("Usar localização precisa");
+          assert.deepEqual([await noAlto(page), await page.isVisible("#btnLocationSettings")], [true, true]);
+          await page.evaluate("__aparelho.aproximada(false)"); await reler(page); await diz("Tudo certo");
+          assert.deepEqual([await noAlto(page), await page.isHidden("#btnLocationSettings")], [false, true]);
+          await page.evaluate("EntregasNative.status = () => { throw new Error('sem leitura') }"); await reler(page);
+          await page.waitForFunction(() => document.getElementById("locLine")?.textContent === "", null, { timeout: 5000 });
+          assert.deepEqual([await page.textContent("#stopTitle"), erros], ["Nenhuma viagem ativa", []], "sem conseguir ler o celular, a tela segue e não diz que está tudo certo");
+          await ctx.close();
+        });
+        await montarViagem(p, "T-ALTO");
+        await teste("G5 celular não liberado: o pedido fica no alto com o final do celular; na rua, desce", async () => {
+          const { ctx, page } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: true });
+          await ctx.route("**/api/term?*", (r) => r.fulfill({ status: 503, json: { ok: false, code: "device_not_authorized", human: "Este celular ainda não foi autorizado." } }));
+          await page.reload();
+          await page.waitForFunction(() => document.getElementById("gpsStatus")?.textContent === "GPS DESLIGADO — CELULAR AINDA NÃO LIBERADO", null, { timeout: 5000 });
+          assert.deepEqual([await noAlto(page), (await page.innerText("#deviceEnrollment summary")).replace(/\s+/g, " ")], [true, "Celular final a-01"]);
+          assert.equal(await page.isVisible("#deviceProofValue"), false, "código comprido à vista");
+          await confirmarSaida(page);
+          await page.waitForFunction(() => !document.getElementById("gpsBox")?.hasAttribute("data-ask"), null, { timeout: 5000 });
+          assert.equal(await noAlto(page), false);
+          await ctx.close();
+        });
+        await teste("G6 na rua, o termo não cai por cima da entrega: espera no aviso", async () => {
+          // O aceite de G3 vale para este celular; outro celular, mesma viagem na rua.
+          assert.equal(await estadoDaViagem(p, "T-ALTO"), "em_rota");
+          const ctx = await browser.newContext();
+          await ctx.addInitScript({ content: scriptDaPonte({ permissao: "ausente", concedeAoPedir: true }).replaceAll(DEVICE_FALSO, "dev-ponte-falsa-02") });
+          const page = await ctx.newPage();
+          await page.goto(`${p.base}/rider-mobile/`, { waitUntil: "domcontentloaded" });
+          await page.waitForSelector("#btnTerm:not([hidden])", { timeout: 10000 });
+          await page.waitForSelector("#btnSecondary:not([hidden])", { timeout: 10000 });
+          await pausa(500);
+          assert.deepEqual([await page.isHidden("#consent"), await noAlto(page), await page.textContent("#btnSecondary")], [true, true, "Cheguei"]);
+          await page.click("#btnTerm");
+          assert.deepEqual(await naTela(page), ["consent"]);
+          await ctx.close();
+        });
       } finally {
         await derrubar(p);
       }

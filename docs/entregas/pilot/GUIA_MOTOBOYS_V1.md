@@ -10,7 +10,7 @@ equipe acompanhar a entrega e ajudar se algo der errado.
 
 ## Quando o GPS liga e quando desliga
 
-- **Liga** só depois que a loja confirma a sua saída para a entrega.
+- **Liga** sozinho quando você confirma a saída no aplicativo.
 - **Desliga** quando a viagem termina.
 - **Fora de uma entrega, não liga.** Nem na pausa, nem fora do horário.
 - Enquanto está ligado, aparece no celular o aviso **"TATÁ Entregas — localização ativa durante
@@ -20,12 +20,21 @@ equipe acompanhar a entrega e ajudar se algo der errado.
 
 1. Instale o aplicativo que a loja indicar. `[convite QR: em construção]`
 2. Entre com o seu acesso. Nunca use o acesso de outro motoboy.
-3. O aplicativo mostra um **código do aparelho**. Mostre para o responsável. É assim que a loja
-   autoriza o seu celular.
-4. Leia o termo. A caixa vem **desmarcada**. Só marque se concordar.
-5. Toque em **CONCORDAR E CONTINUAR** ou **NÃO CONCORDAR / VOLTAR**. As duas opções valem.
-6. Se concordar, o celular pede permissão de localização. Escolha **localização precisa**.
+3. O aplicativo mostra **"Celular final"** e quatro letras ou números. Mostre para a gerência, que
+   autoriza o seu celular no computador da loja. Deixe o aplicativo aberto.
+4. Em até um minuto aparece o termo. Leia. O quadrado vem **desmarcado**. Só marque se concordar.
+5. Toque em **CONCORDAR E CONTINUAR** ou **NÃO CONCORDAR / VOLTAR**. As duas opções valem. Se quiser
+   ler com calma, escolha **VER DEPOIS**: nada fica registrado.
+6. Se concordar, o celular pede permissão de localização. Escolha **precisa** e **durante o uso do
+   app**.
 7. Você recebe um **recibo** do que aceitou. Pode consultá-lo depois.
+
+## Montar e mudar a viagem
+
+- Marque os pedidos que vai levar e toque em **Montar minha viagem**.
+- **Mudar a rota** fica na tela da viagem, antes e depois da saída: troque a ordem, tire um pedido
+  que ainda não entregou, inclua outro que ficou pronto ou uma parada fora do sistema.
+- O que você já entregou não sai da viagem.
 
 ## Se você não concordar
 
@@ -52,8 +61,8 @@ você.
 
 - Não confirma sozinho que a entrega foi feita.
 - Não funciona com aplicativo de localização falsa: essa posição é recusada.
-- A loja vê **há quanto tempo** chegou a sua última posição. Não vê mapa e não faz previsão de
-  chegada.
+- Durante a viagem, a gerência e a expedição veem no mapa a sua última posição e **há quanto tempo**
+  ela chegou. A tela da TV dos motoboys não mostra mapa nem endereço.
 
 ## Dúvidas
 

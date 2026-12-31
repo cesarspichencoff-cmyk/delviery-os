@@ -352,6 +352,12 @@ async function main() {
     assert.deepEqual(p.list(t).map(x => x.state), ["waiting", "authorized", "accepted"]);
     assert.equal(p.current("rid", t)?.state, "accepted", "vale o celular usado por último, não o antigo parado");
     assert.equal(p.current("rid", t)?.proof, proof);
+    const fresh = new PhoneEnrollment(); fresh.note("rid", "a", "authorized", {}, t); fresh.note("rid", "b", "accepted", {}, t);
+    assert.deepEqual(fresh.list(new Date(NOW + 25 * 3600_000)).map(x => x.device_id), ["a"], "quem ainda não aceitou continua à vista no dia seguinte");
+    p.released("rid", "dev-2", at(200)); p.released("outro", "dev-3", at(200)); p.released("rid", "dev-1", at(200)); p.released("rid", "nunca-visto", at(200));
+    const late = p.list(t).find(x => x.device_id === "dev-2")!;
+    assert.deepEqual([late.state, late.first_seen, late.last_seen], ["authorized", at(200).toISOString(), at(30).toISOString()], "autorizado sem reabrir o app: muda a situação, nunca a hora em que foi visto");
+    assert.deepEqual([p.list(t).length, p.current("rid", t)?.state, p.list(t).find(x => x.device_id === "dev-3")!.first_seen], [3, "accepted", at(90).toISOString()], "só muda quem esperava");
     for (let i = 0; i < 60; i++) p.note("rid", "d" + i, "waiting", {}, t);
     assert.equal(p.list(t).length, 40);
     p.note("rid", "ligado", "accepted", {}, t);
@@ -372,6 +378,9 @@ async function main() {
       assert.equal(seen(), later.toISOString(), "gravou de novo sem nada mudar");
       after.note("rid", "dev-1", "accepted", {}, min(10));
       assert.equal(seen(), min(10).toISOString());
+      const other = new PhoneEnrollment(join(dir, "outra.json"));
+      other.note("rid", "dev-1", "waiting", {}, t); other.released("rid", "dev-1", min(1));
+      assert.equal(new PhoneEnrollment(join(dir, "outra.json")).current("rid", min(2))?.state, "authorized", "religou e voltou a dizer sem autorização");
       after.note("rid", "dev-1", "declined", {}, min(11));
       assert.equal(seen(), min(11).toISOString(), "mudou de situação: vai ao disco na hora");
       const [good] = before.list(t);

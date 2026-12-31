@@ -66,7 +66,7 @@ export function detectNativeBridge(win = globalThis) {
     present: true,
     bridge: {
       capabilities: () => parse(n.capabilities()),
-      status: () => parse(n.status()),
+      status: () => { try { return parse(n.status()); } catch { return null; } }, // sem leitura, a tela segue e nada é dado como pronto
       /** Repassa o corpo de `/api/policies` como o servidor deu. */
       applyServerPolicies: (text) => parse(n.applyServerPolicies(String(text))),
       /** O registro montado pelo SERVIDOR; o Kotlin confere o aparelho. */

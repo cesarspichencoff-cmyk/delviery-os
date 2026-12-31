@@ -287,6 +287,15 @@ const webConsentAuthority=async(actor:{actor_id:string;role:string},device:strin
   }catch{return "unknown" as const}
 };
 
+/** Quem já foi autorizado e não reabriu o app parava em "sem autorização" na tela da gerência. Pergunta à plataforma, no máximo uma vez por minuto. */
+let releasedCheckedAt=0;
+async function noticeReleasedPhones():Promise<void>{
+  if(Date.now()-releasedCheckedAt<60_000)return;
+  releasedCheckedAt=Date.now();
+  for(const p of phones.list().filter(x=>x.state==="waiting"))
+    if(await webConsentAuthority({actor_id:p.rider_id,role:"motoboy_interno"},p.device_id)==="not_withdrawn")phones.released(p.rider_id,p.device_id);
+}
+
 /*
  * TLS e bind. Falha fechada: pedir HTTPS e não ter certificado derruba o
  * boot em vez de cair para HTTP em silêncio — cair calado faria o GPS falhar
@@ -452,6 +461,7 @@ const central = () => centralMapa ??= createCentralMapa({
 async function snapshotFor(actor: ActorContext | null): Promise<Record<string, unknown>> {
   const snap = { ...await facade.snapshot(), rider_self_dispatch: riderSelfDispatch(), ui_version: UI_VERSION };
   if (!actor || actor.role === "motoboy_interno") return snap;
+  if (["gerente", "lider_delivery"].includes(actor.role)) void noticeReleasedPhones(); // aparece na próxima leitura; a tela não espera por isso
   const names = new Map(internalRiderRoster().map(r => [r.rider_id, r.label]));
   return { ...snap, internal_riders: internalRiderRoster(),
     ...(["gerente", "lider_delivery"].includes(actor.role) ? { phones: phones.list().map(p => ({ ...p, label: names.get(p.rider_id) ?? "Motoboy", sends_gps: sendsTripGrant(p.app_version) })) } : {}) };

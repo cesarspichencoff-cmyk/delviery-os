@@ -16,8 +16,8 @@ export interface Phone {
 }
 
 const DAY_MS = 24 * 60 * 60_000, MAX = 40;
-/** Quem espera autorização espera por uma pessoa, que pode levar dias. Dos outros, só interessa o turno. */
-const kept = (p: Phone) => p.state === "waiting" ? 7 * DAY_MS : DAY_MS;
+/** Quem espera autorização, ou ainda não aceitou, espera por uma pessoa, que pode levar dias. Dos outros, só interessa o turno. */
+const kept = (p: Phone) => p.state === "waiting" || p.state === "authorized" ? 7 * DAY_MS : DAY_MS;
 /** O app aberto pergunta de minuto em minuto: a hora do último contato não precisa ir ao disco toda vez. */
 const SAVE_EVERY_MS = 10 * 60_000;
 const ORDER: readonly PhoneState[] = ["waiting", "authorized", "declined", "accepted"];
@@ -69,6 +69,14 @@ export class PhoneEnrollment {
     while (this.phones.size > MAX) this.phones.delete(this.phones.keys().next().value!);
     const news = !old || old.state !== state || old.proof !== phone.proof || old.app_version !== phone.app_version;
     if (news || now.getTime() - this.savedAt >= SAVE_EVERY_MS) this.save(now.getTime());
+  }
+
+  /** A gerência autorizou e o app ainda não voltou a perguntar. O último contato continua sendo o que foi visto. */
+  released(rider_id: string, device_id: string, now = new Date()): void {
+    const p = this.phones.get(rider_id + "\u0000" + device_id);
+    if (p?.state !== "waiting") return;
+    p.state = "authorized"; p.first_seen = now.toISOString();
+    this.save(now.getTime());
   }
 
   /** O que precisa de alguém vem primeiro; dentro da mesma situação, quem espera há mais tempo. */

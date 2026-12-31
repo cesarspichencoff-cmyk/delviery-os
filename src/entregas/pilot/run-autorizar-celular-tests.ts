@@ -137,10 +137,16 @@ async function main() {
         assert.match(no.out, /Esperando autorização:\n {2}1\) Filho \| celular final ce-4 \| app r53 \(ANTIGO: atualize.*Já autorizados:\n {5}Marcelo .*GPS pronto.*Número fora da lista.*Nada foi alterado/s);
       });
       const yes = await run([], {}, "1\nS\n\n");
-      assert.match(yes.out, /PRONTO: celular do Filho autorizado/);
+      assert.match(yes.out, /o app mostra "Celular final ce-4".*PRONTO: celular do Filho autorizado/s);
       assert.ok(!/1\) Filho/.test(yes.out.split("PRONTO")[1]), "continuou na lista de espera");
       assert.deepEqual(await device(4), { actor_id: FILHO, secret_hash: proof(4), active: true });
       quiet(yes.out);
+      // O app dele ainda não reabriu e segue na lista de espera: a ferramenta diz o que falta, sem perguntar nem gravar.
+      await keeps(async () => {
+        const again = await run([], {}, "1\n\n");
+        assert.match(again.out, /1\) Filho.*O celular do Filho já está autorizado\. Falta abrir o app nele, aceitar o termo e permitir a localização\./s);
+        assert.ok(!/Digite S|PRONTO/.test(again.out), again.out);
+      });
     });
 
     await test("na tela: pergunta do aparelho antigo e só desativa com S", async () => {

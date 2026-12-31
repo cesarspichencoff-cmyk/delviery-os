@@ -372,7 +372,8 @@ async function main() {
     /** Passa o tempo e a tela relê a fila de pedidos: quantas vezes ela já se renovou? */
     const renewed = async (seconds: number) => {
       await p.page.clock.fastForward(seconds * 1000);
-      await p.page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+      // A própria passagem do tempo já pode estar trocando a página: aí não há o que avisar.
+      await p.page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }).catch((e: Error) => { if (!/context was destroyed|navigation/i.test(e.message)) throw e; });
       await p.settle(); await p.page.waitForTimeout(250); await opened();
       return p.net.loads;
     };

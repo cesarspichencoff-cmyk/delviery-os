@@ -39,6 +39,9 @@ function freePort(): Promise<number> {
   });
 }
 
+/** Autorizado na loja sem reabrir o app, ainda não autorizado, e quantas vezes a plataforma foi perguntada por cada um. */
+const LATE = "dev-q019-tarde", UNBOUND = "dev-q019-espera", bound = new Set(["dev-q019", "dev-q019-outro"]), asked = new Map<string, number>();
+
 async function startIdentity(): Promise<{ base: string; server: Server; cert:string;dir:string }> {
   const dir=mkdtempSync(join(tmpdir(),"capture-identity-tls-"));
   const key=join(dir,"key.pem"),cert=join(dir,"cert.pem");
@@ -49,7 +52,9 @@ async function startIdentity(): Promise<{ base: string; server: Server; cert:str
     if(req.url==="/api/device/location-authority"&&req.method==="GET"){
       if(req.headers["x-entregas-purpose"]==="web_consent") {
         const c=verifyWebConsentRead(String(req.headers.authorization??"").replace(/^Bearer\s+/,""),new Map([[PILOT_UNIT,WEB_READ_SECRET]]),new Date());
-        if(!c||c.actor_id!=="rid-1"||c.unit_id!==PILOT_UNIT||!["dev-q019","dev-q019-outro"].includes(c.device_id)){res.writeHead(403);return res.end("{}");}
+        if(!c||c.actor_id!=="rid-1"||c.unit_id!==PILOT_UNIT){res.writeHead(403);return res.end("{}");}
+        asked.set(c.device_id,(asked.get(c.device_id)??0)+1);
+        if(!bound.has(c.device_id)){res.writeHead(403);return res.end(JSON.stringify({ok:false,code:"web_consent_device_not_bound"}));}
         res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,authority_version:"location-authority@1",state:"not_withdrawn",unit_id:c.unit_id,rider_id:c.actor_id,device_id:c.device_id}));
       }
       const other=req.headers.authorization==="Bearer "+DEVICE_OTHER_RIDER_BEARER;
@@ -189,6 +194,24 @@ async function main() {
   const trip = "Q019-HTTP-1";
   const now = new Date().toISOString();
   try {
+    // A gerência vê quem já foi autorizado, mesmo com o app fechado desde antes.
+    const read = async (path: string, token: string) => { const r = await fetch(pilot.base + path, { headers: { authorization: `Bearer ${token}` } }); return { status: r.status, body: await r.json() as Record<string, unknown> }; };
+    const listed = async () => ((await read("/api/snapshot", ADMIN)).body.phones as Array<{ device_id: string; state: string; last_seen: string }>).sort((a, b) => a.device_id < b.device_id ? -1 : 1);
+    for (const device of [LATE, UNBOUND]) {
+      const r = await read(`/api/term?device_id=${device}&device_proof=${"a".repeat(64)}`, RIDER);
+      assert.deepEqual([r.status, r.body.code], [503, "device_not_authorized"]);
+    }
+    for (const token of [RIDER, OPS]) assert.equal((await read("/api/snapshot", token)).body.phones, undefined, "a lista de celulares é da gerência");
+    bound.add(LATE);
+    assert.equal(asked.get(LATE), 1, "só o próprio celular perguntou até aqui");
+    const first = await listed();
+    assert.deepEqual(first.map(p => [p.device_id, p.state]), [[UNBOUND, "waiting"], [LATE, "waiting"]], "a tela não espera a plataforma responder");
+    let noticed = first;
+    for (let i = 0; i < 50 && noticed[1].state === "waiting"; i++) { await new Promise(r => setTimeout(r, 50)); noticed = await listed(); }
+    assert.deepEqual(noticed.map(p => [p.device_id, p.state, p.last_seen]), [[UNBOUND, "waiting", first[0].last_seen], [LATE, "authorized", first[1].last_seen]], "ninguém viu esse celular de novo: a hora do último contato não muda");
+    for (let i = 0; i < 5; i++) await listed();
+    assert.deepEqual([asked.get(LATE), asked.get(UNBOUND)], [2, 2], "perguntou à plataforma a cada leitura da tela");
+
     const ready = await post(pilot.base, OPS, "/api/ready-order", {
       order_ref: `P-${trip}`, label: "Pedido Q019",
     });
@@ -315,7 +338,7 @@ async function main() {
     assert.equal(after.body.reason, "trip_not_active");
     near(window(after.body), 0.5, "encerrar depois abriu a janela de novo");
 
-    console.log("CAPTURE_CONTROL_HTTP: 8/8 PASS + X1 PILOTO 6/6 + ESQUECIDA 6/6");
+    console.log("CAPTURE_CONTROL_HTTP: 8/8 PASS + X1 PILOTO 6/6 + ESQUECIDA 6/6 + CELULAR JÁ AUTORIZADO 1/1");
   } finally {
     await stopTestProcess(pilot.proc);
     rmSync(pilot.dir, { recursive: true, force: true });

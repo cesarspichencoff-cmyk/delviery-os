@@ -2,13 +2,16 @@
 
 > Descreve **o que o código faz hoje**, conferido em `src/entregas/consent/term.ts`,
 > `src/entregas/consent/acknowledgement.ts`, `src/entregas/pilot/device-api.ts`,
-> `src/entregas/ui/rider-mobile/consent-screen.js` e `capture-rule.js`. Nenhum código foi alterado.
-> O termo **ainda não está publicável**: a minuta (`termo-localizacao-minuta.json`) tem
-> `approved: false`. Enquanto isso, a tela mostra "o termo de localização ainda não foi liberado
-> pelo responsável" e o GPS não liga. O termo sintético de laboratório ("SEM VALOR LEGAL") só
-> serve para a bancada e **não pode ser mostrado a motoboy de verdade**.
+> `src/entregas/ui/rider-mobile/consent-screen.js`, `rider.js` e `capture-rule.js`.
+> O termo em vigor na loja é o `itaim-2026-12-08-v3`, publicado em 09/12/2026. O termo sintético
+> de laboratório ("SEM VALOR LEGAL") só serve para a bancada e **não pode ser mostrado a motoboy
+> de verdade**.
 
 ## 1. Como o motoboy lê e aceita
+
+O termo toma a tela inteira, uma vez por abertura do app, quando a gerência já autorizou aquele
+celular. Nunca aparece por cima de uma viagem na rua, da rota sendo mudada ou de algo sendo
+digitado: nesses casos espera no aviso "Ler e aceitar o termo", no alto da tela.
 
 Ordem da tela (`consent-screen.js`; runbook `PILOT_DEVICE_RUNBOOK_ANDROID.md` §2):
 
@@ -16,12 +19,19 @@ Ordem da tela (`consent-screen.js`; runbook `PILOT_DEVICE_RUNBOOK_ANDROID.md` §
 2. `LER TERMO COMPLETO`, com o texto inteiro;
 3. caixa "Li e compreendi como a localização será usada durante as viagens". Ela **começa
    desmarcada**, e só o dedo do motoboy marca;
-4. `CONCORDAR E CONTINUAR` fica apagado até a caixa ser marcada. `NÃO CONCORDAR / VOLTAR` tem o
-   mesmo peso visual;
-5. `BAIXAR OU RECEBER UMA CÓPIA`.
+4. `CONCORDAR E CONTINUAR` fica apagado até a caixa ser marcada, e a tela diz isso: "Marque o
+   quadrado para poder concordar." `NÃO CONCORDAR / VOLTAR` tem o mesmo tamanho;
+5. `NÃO CONCORDAR / VOLTAR` pergunta qual dos dois: `VER DEPOIS` não grava nada e deixa o termo no
+   aviso do alto; `NÃO CONCORDO` grava a recusa.
 
-**Só depois** o Android pede a permissão de localização. Recusar não impede a viagem: a saída
-confirma normalmente, o GPS não liga e o indicador mostra "TERMO NÃO ACEITO".
+**Só depois do aceite** o Android pede a permissão de localização. Se a pergunta for fechada sem
+resposta, o aviso do alto oferece "Permitir a localização". Recusar o termo não impede a viagem: a
+saída confirma normalmente, o GPS não liga, o indicador mostra "TERMO NÃO ACEITO" e o app não
+insiste.
+
+**Até 30/12/2026** a frase da caixa saía escura sobre fundo escuro, o botão apagado não explicava
+por quê, e tocar em `NÃO CONCORDAR / VOLTAR` só para voltar já gravava a recusa. Em 30/12 um
+celular autorizado recebeu o termo e nenhuma resposta chegou (`DECISIONS.md` D159).
 
 ## 2. Como o aceite é provado
 
@@ -60,14 +70,17 @@ recibo e comparar o `term_hash` com o hash que `/api/policies` mostra para o ter
 
 1. **Antes:** confirmar que o termo publicado é o aprovado pelo César. A tela do motoboy não pode
    mostrar `[[PENDENTE]]` nem "SEM VALOR LEGAL".
-2. **Entregar o aparelho ao motoboy, não aceitar por ele.** O sistema recusa aceite feito por
+2. **Autorizar o celular** no computador da loja, com o app aberto nele: atalho "Autorizar celular
+   do motoboy", conferindo o "Celular final" que o app mostra. A tela da gerência diz em que ponto
+   está cada celular: sem autorização, falta aceitar o termo, termo não aceito ou GPS pronto.
+3. **Entregar o aparelho ao motoboy, não aceitar por ele.** O sistema recusa aceite feito por
    outra sessão (403), e o gerente também não deve tentar.
-3. **Explicar em linguagem simples** (`GUIA_LIDERES_V1.md`): quando liga, quando desliga, quem
+4. **Explicar em linguagem simples** (`GUIA_LIDERES_V1.md`): quando liga, quando desliga, quem
    vê, como parar.
-4. **Se o motoboy recusar:** respeitar. A viagem segue sem GPS. Não insistir pelo app; é
+5. **Se o motoboy recusar:** respeitar. A viagem segue sem GPS. Não insistir pelo app; é
    conversa de gente.
-5. **Se o motoboy pedir para sair ou retirar o aceite:** seguir o §4 e registrar o pedido.
-6. **Nunca** fotografar a tela do termo com dados do motoboy, nem anotar telefone ou documento
+6. **Se o motoboy pedir para sair ou retirar o aceite:** seguir o §4 e registrar o pedido.
+7. **Nunca** fotografar a tela do termo com dados do motoboy, nem anotar telefone ou documento
    em planilha de teste.
 
 ## 4. Como retirar o aceite: o que existe e o que falta
@@ -78,7 +91,7 @@ recibo e comparar o `term_hash` com o hash que `/api/policies` mostra para o ter
 | pedir ao responsável que **revogue o aparelho** (`npm run admin:entregas:device -- revoke …`) | **sim** | o servidor passa a recusar o aparelho (`dispositivo_revogado`). O histórico fica preservado |
 | botão "retirar meu aceite" no aplicativo | **não** | — |
 | registro da retirada no `term-acks.jsonl` | **não** | o arquivo só conhece `accepted`/`declined`, e a primeira resposta vence |
-| refazer uma recusa (motoboy que recusou e mudou de ideia) | **não pelo app** | só com versão material nova do termo, ou com procedimento a definir |
+| refazer uma recusa (motoboy que recusou e mudou de ideia) | **não pelo app** | só com versão material nova do termo, ou com procedimento a definir (`Q-065`) |
 | apagar os dados já coletados quando ele pede | **não** | `platform.event_log` é append-only (`TERMO_GPS_RECOMENDACOES.md` §2) |
 
 **Enquanto a lacuna existir:** o pedido de retirada fica registrado fora do sistema pelo canal

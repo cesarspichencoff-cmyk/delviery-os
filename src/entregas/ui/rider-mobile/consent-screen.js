@@ -130,9 +130,12 @@ export const DECLINE_CONSEQUENCE =
   "rápido se acontecer algum problema no caminho. Se você não quiser " +
   "autorizar, procure o responsável pela operação para combinar como seguir.";
 
-/** Renderiza no DOM. Nunca escreve coordenada — o termo não tem nenhuma. */
-export function renderConsentScreen(el, s) {
+const days = (n) => `${n} ${n === 1 ? "dia" : "dias"}`;
+
+/** Renderiza no DOM. Nunca escreve coordenada — o termo não tem nenhuma. Com `titleEl`, o título e o erro têm lugar próprio na página. */
+export function renderConsentScreen(el, s, titleEl = null) {
   if (!el) return;
+  if (titleEl) titleEl.textContent = s.title;
   el.dataset.available = String(s.available);
   el.dataset.checked = String(s.checked);
   el.dataset.canAccept = String(s.can_accept);
@@ -141,16 +144,16 @@ export function renderConsentScreen(el, s) {
     el.textContent = s.unavailable_reason;
     return;
   }
-  const parts = [s.title, s.summary];
+  const parts = [titleEl ? "" : s.title, s.summary];
   if (s.expanded) parts.push(s.body);
   if (s.retention) {
     parts.push(
-      `Guardamos o registro da viagem por ${s.retention.evento_operacional_dias} dias e ` +
-        `os pontos detalhados por ${s.retention.ponto_detalhado_dias} dias; depois disso, ` +
+      `Guardamos o registro da viagem por ${days(s.retention.evento_operacional_dias)} e ` +
+        `os pontos detalhados por ${days(s.retention.ponto_detalhado_dias)}; depois disso, ` +
         `${s.retention.apos_o_prazo}.`,
     );
   }
   if (s.contact) parts.push(`Dúvidas e problemas: ${s.contact}`);
-  if (s.error) parts.push(s.error);
+  if (s.error && !titleEl) parts.push(s.error);
   el.textContent = parts.filter(Boolean).join("\n\n");
 }
