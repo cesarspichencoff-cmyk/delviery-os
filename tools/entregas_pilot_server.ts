@@ -1,8 +1,9 @@
+import { APP_RELEASE_PATH, offeredRelease, readAppRelease } from "../src/entregas/pilot/app-release";
 import { prepareOperationalSelection, isOperationalRef, operationalPurpose, operationalLabel } from "../src/entregas/pilot/operational-stops";
 import { loadAppDispatchOrders, loadDispatchIntake, loadGestorDeliveryBrief, loadNeemoDeliveryBrief } from "../src/entregas/pilot/dispatch-intake";
 import { DispatchRouting, tripRouteSummary } from "../src/entregas/pilot/dispatch-routing";
 import { byWait, createRiderTripChange, stopFacts, type TripChange } from "../src/entregas/pilot/rider-trip-change";
-import { PhoneEnrollment, sendsTripGrant } from "../src/entregas/pilot/phone-enrollment";
+import { PhoneEnrollment, updatesItself } from "../src/entregas/pilot/phone-enrollment";
 import { createCentralMapa } from "../src/entregas/pilot/central-mapa"; /* central-mapa D120 */
 import { DayOrders, serviceDay, shiftDay, validDay, withinDays, type OwnOrder, type OwnOrdersRead } from "../src/entregas/pilot/day-orders";
 import { buildDayReport } from "../src/entregas/pilot/day-report";
@@ -463,8 +464,9 @@ async function snapshotFor(actor: ActorContext | null): Promise<Record<string, u
   if (!actor || actor.role === "motoboy_interno") return snap;
   if (["gerente", "lider_delivery"].includes(actor.role)) void noticeReleasedPhones(); // aparece na próxima leitura; a tela não espera por isso
   const names = new Map(internalRiderRoster().map(r => [r.rider_id, r.label]));
+  const install = (version: string | null) => updatesItself(version) === false && offeredRelease(dataDir) !== null;
   return { ...snap, internal_riders: internalRiderRoster(),
-    ...(["gerente", "lider_delivery"].includes(actor.role) ? { phones: phones.list().map(p => ({ ...p, label: names.get(p.rider_id) ?? "Motoboy", sends_gps: sendsTripGrant(p.app_version) })) } : {}) };
+    ...(["gerente", "lider_delivery"].includes(actor.role) ? { phones: phones.list().map(p => ({ ...p, label: names.get(p.rider_id) ?? "Motoboy", needs_install: install(p.app_version) })) } : {}) };
 }
 
 /** Viagens encerradas: guarda quantos km o caminho de cada uma tem pelas ruas e apaga o destino. Se a conta falhar, o destino some do mesmo jeito. */
@@ -1842,6 +1844,16 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
         return res.end("Mapa experimental desabilitado no piloto.");
       }
+    }
+    if (`${path}/` === APP_RELEASE_PATH) path = APP_RELEASE_PATH;
+    if (path.startsWith(APP_RELEASE_PATH)) {
+      const offered = req.method === "GET" || req.method === "HEAD" ? readAppRelease(dataDir, path.slice(APP_RELEASE_PATH.length)) : null;
+      if (!offered) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+        return res.end("Não há versão do aplicativo para baixar aqui.");
+      }
+      res.writeHead(200, { ...offered.headers, "Content-Length": offered.body.length, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      return res.end(offered.body);
     }
     let rel = path.replace(/^\//, "");
     let file = join(ROOT, rel);

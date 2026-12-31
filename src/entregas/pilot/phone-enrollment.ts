@@ -31,10 +31,10 @@ function readPhone(raw: unknown): Phone | null {
     proof: ok(PROOF, p.proof) ? p.proof : null, app_version: ok(VERSION, p.app_version) ? p.app_version : null };
 }
 
-/** Antes do r54 o app não manda a concessão da viagem junto, e a plataforma recusa o ponto. */
-export function sendsTripGrant(appVersion: string | null): boolean | null {
+/** Do r55 em diante o aplicativo se atualiza sozinho; nos de antes alguém instala por cima, no próprio celular. */
+export function updatesItself(appVersion: string | null): boolean | null {
   const m = /-r(\d{1,4})(?:-|$)/.exec(appVersion ?? "");
-  return m ? Number(m[1]) >= 54 : null;
+  return m ? Number(m[1]) >= 55 : null;
 }
 
 export class PhoneEnrollment {

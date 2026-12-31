@@ -20,6 +20,7 @@ export const NATIVE_METHODS = [
   "version",
   "startTripCapture",
   "stopTripCapture",
+  "resumeTripCapture",
   "capabilities",
   "status",
   "requestLocationPermission",
@@ -76,6 +77,8 @@ export function detectNativeBridge(win = globalThis) {
       openAppSettings: () => (typeof n.openAppSettings === "function" ? n.openAppSettings() : undefined),
       startTripCapture: (tripId) => n.startTripCapture(String(tripId)),
       stopTripCapture: () => n.stopTripCapture(),
+      /** Desfaz o "Encerrar localização" da notificação. Aplicativo anterior não tem. */
+      resumeTripCapture: typeof n.resumeTripCapture === "function" ? (tripId) => n.resumeTripCapture(String(tripId)) : null,
       // Agendamento nativo: chamada sem recibo de servidor e sem retorno de
       // sucesso. A UI relê a outbox Room antes de mostrar qualquer confirmação.
       syncNow: typeof n.syncNow === "function" ? () => n.syncNow() : null,
@@ -126,6 +129,11 @@ export function permissionFromStatus(status) {
 export function gateReady(status) {
   if (!status || typeof status.blocks !== "string") return false;
   return status.blocks.split(",").map((b) => b.trim()).filter(Boolean).every((b) => b === "no_active_trip");
+}
+
+/** O motoboy tocou em "Encerrar localização" na notificação desta viagem. */
+export function endedByRider(status) {
+  return String(status?.blocks || "").includes("trip_ended_on_device");
 }
 
 /** Paradas por obstáculo do aparelho (GPS desligado, permissão): a viagem segue e vale tentar de novo. */

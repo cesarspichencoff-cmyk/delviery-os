@@ -23,9 +23,9 @@ async function test(name: string, run: () => Promise<void>) {
   try { await run(); passed++; console.log("  ok   " + name); } catch (e) { failures.push(name); console.log("  XX   " + name + "\n" + (e as Error).stack); }
 }
 
-let phones: (Phone & { label: string; sends_gps: boolean | null })[] | undefined = [];
+let phones: (Phone & { label: string; needs_install: boolean })[] | undefined = [];
 const phone = (rider_id: string, n: number, over: Partial<Phone> = {}) => ({ rider_id, device_id: `device-${n}`, proof: proof(n), app_version: "0.9.0-itaim-r54", state: "waiting" as const,
-  first_seen: "2026-12-23T20:00:00Z", last_seen: "2026-12-23T20:01:00Z", label: rider_id === MARCELO ? "Marcelo" : "Filho", sends_gps: true, ...over });
+  first_seen: "2026-12-23T20:00:00Z", last_seen: "2026-12-23T20:01:00Z", label: rider_id === MARCELO ? "Marcelo" : "Filho", needs_install: false, ...over });
 
 async function main() {
   const pilot = createServer((q, r) => {
@@ -130,11 +130,11 @@ async function main() {
 
     await test("na tela: número errado e N não mudam nada, S autoriza", async () => {
       phones = [phone(FILHO, 4, { app_version: "0.9.0-itaim-r53" }), phone(MARCELO, 3, { state: "accepted" })];
-      phones[0].sends_gps = false;
+      phones[0].needs_install = true;
       await keeps(async () => {
         const no = await run([], {}, "7\n1\nN\n\n");
         assert.equal(no.code, 0, no.out);
-        assert.match(no.out, /Esperando autorização:\n {2}1\) Filho \| celular final ce-4 \| app r53 \(ANTIGO: atualize.*Já autorizados:\n {5}Marcelo .*GPS pronto.*Número fora da lista.*Nada foi alterado/s);
+        assert.match(no.out, /Esperando autorização:\n {2}1\) Filho \| celular final ce-4 \| app r53 \(ANTIGO: falta instalar a versão nova.*Já autorizados:\n {5}Marcelo .*GPS pronto.*Número fora da lista.*Nada foi alterado/s);
       });
       const yes = await run([], {}, "1\nS\n\n");
       assert.match(yes.out, /o app mostra "Celular final ce-4".*PRONTO: celular do Filho autorizado/s);

@@ -17,7 +17,7 @@ import { phoneStreets } from "./central-mapa";
 import { projectAppDispatch, projectDispatchIntake } from "./dispatch-intake";
 import { DispatchRouting, latestPlan } from "./dispatch-routing";
 import { readLocationAuthority } from "./location-authority-client";
-import { PhoneEnrollment, sendsTripGrant } from "./phone-enrollment";
+import { PhoneEnrollment, updatesItself } from "./phone-enrollment";
 import { buildTripTimeline } from "./trip-timeline";
 import { LocalRoadNetwork } from "../foundation/dispatch-local-roads";
 import { hhmm, lastWord, momentText } from "./trip-reading";
@@ -398,7 +398,7 @@ async function main() {
   await test("sem GPS, a frase diz o que falta no celular; app antigo é reconhecido", () => {
     for (const [phone, expected] of [["waiting", /ainda não foi autorizado/], ["authorized", /falta aceitar o termo/], ["declined", /não foi aceito/], ["accepted", /Sem GPS nesta viagem/], [null, /Sem GPS nesta viagem/]] as const)
       assert.match(where({ phone }).now, expected, String(phone));
-    assert.deepEqual(["1.0.0-20261219-r54-pilot", "1.0.0-20261217-r53-pilot", "1.0.0-debug", null].map(sendsTripGrant), [true, false, null, null]);
+    assert.deepEqual(["1.0.0-20261231-r55-pilot", "1.0.0-20261219-r54-pilot", "1.0.0-debug", null].map(updatesItself), [true, false, null, null]);
   });
   await test("só o 403 de aparelho sem vínculo vira 'não autorizado'; o resto segue desconhecido", async () => {
     let answer: [number, unknown] = [403, { code: "web_consent_device_not_bound" }];

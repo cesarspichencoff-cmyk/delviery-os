@@ -27,6 +27,7 @@ import {
   permissionFromStatus,
   gateReady,
   stoppedByPhone,
+  endedByRider,
 } from "./native-bridge.js";
 import { captureDecision, CAPTURE_TRIP_STATES, OFF_REASON_TEXT } from "./capture-rule.js";
 import {
@@ -1341,7 +1342,7 @@ function renderNotReady(t) {
   if (!cap.initError) return;
   if (cap.unreleased) gps.setOffReason(OFF_REASON_TEXT.celular_nao_liberado);
   $("locLine").textContent = cap.initError;
-  for (const id of ["btnTerm", "btnAllowLocation", "btnLocationSettings"]) $(id).hidden = true;
+  for (const id of ["btnTerm", "btnAllowLocation", "btnResumeLocation", "btnLocationSettings"]) $(id).hidden = true;
   placeGpsBox(cap.unreleased && !onTheRoad(t));
 }
 
@@ -1375,6 +1376,7 @@ function renderCapture(t, d) {
   $("locLine").textContent = line;
   $("btnTerm").hidden = !noTerm;
   $("btnAllowLocation").hidden = !noPermission || cap.permission === "denied";
+  $("btnResumeLocation").hidden = !(d.capture && native.resumeTripCapture && endedByRider(phone));
   $("btnLocationSettings").hidden = !((noPermission && cap.permission === "denied") || rough);
   placeGpsBox(noTerm || noPermission || switchedOff || rough);
 }
@@ -1596,6 +1598,14 @@ $("btnConsentRefuse").addEventListener("click", () => {
 });
 $("btnTerm").addEventListener("click", () => { if (cap.consent) openTerm(); });
 $("btnAllowLocation").addEventListener("click", () => native.requestLocationPermission());
+$("btnResumeLocation").addEventListener("click", () => {
+  const trip = activeTrip();
+  if (!trip) return;
+  cap.requestedTrip = trip.trip_id;
+  cap.blockedTrip = cap.nativeDetail = null;
+  native.resumeTripCapture(trip.trip_id);
+  syncCapture(trip);
+});
 const withdrawButton=$("btnWithdrawConsent");
 if (withdrawButton && native?.requestConsentWithdrawal) {
   withdrawButton.hidden=false;

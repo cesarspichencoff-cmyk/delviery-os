@@ -704,7 +704,7 @@ function renderRiders() {
       return `<div class="item" role="listitem" data-phone="${esc(p.state)}">
       <div><strong>${esc(p.label)}</strong> <span class="chip ${tone}">${title}</span>
         <div class="meta">${text} Celular final ${esc(p.device_id.slice(-4))}.</div>
-        ${p.sends_gps === false ? `<div class="meta">App antigo neste celular: atualize, senão a posição não chega.</div>` : ""}</div>
+        ${p.needs_install ? `<div class="meta">App antigo neste celular: falta instalar a versão nova, por cima.</div>` : ""}</div>
     </div>`; }).join("") + list
     .map(
       (r) => `<div class="item" role="listitem">

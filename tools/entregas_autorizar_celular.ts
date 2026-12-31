@@ -27,7 +27,7 @@ import {
 } from "../src/platform/admin/device-admin";
 import { createPgClient, isLocalUrl } from "../src/platform/persistence/sql-client";
 
-type ListedPhone = Phone & { label: string; sends_gps: boolean | null };
+type ListedPhone = Phone & { label: string; needs_install: boolean };
 interface Config { unit_id: string; users: { actor_id: string; role: string; label?: string; token: string }[] }
 
 const flag = (name: string): string | undefined => {
@@ -112,7 +112,7 @@ async function authorize(sql: Db, p: Prepared, revokeOthers: boolean, by: string
 }
 
 const STATE: Record<string, string> = { authorized: "autorizado, falta ele aceitar o termo no app", accepted: "GPS pronto, liga sozinho na saída", declined: "não aceitou o termo de localização" };
-const app = (p: ListedPhone) => `${/-r\d+/.exec(p.app_version ?? "")?.[0].slice(1) ?? "versão não informada"}${p.sends_gps === false ? " (ANTIGO: atualize, senão a posição não chega)" : ""}`;
+const app = (p: ListedPhone) => `${/-r\d+/.exec(p.app_version ?? "")?.[0].slice(1) ?? "versão não informada"}${p.needs_install ? " (ANTIGO: falta instalar a versão nova, por cima)" : ""}`;
 
 /** `done`: autorizados agora há pouco, cujo app ainda não voltou a perguntar (ele pergunta de minuto em minuto). */
 function render(phones: ListedPhone[], done: ReadonlySet<string>): { text: string; waiting: ListedPhone[] } {
@@ -120,7 +120,7 @@ function render(phones: ListedPhone[], done: ReadonlySet<string>): { text: strin
   return { waiting, text: [
     waiting.length ? "Esperando autorização:" : "Nenhum celular esperando autorização.",
     ...waiting.map((p, i) => `  ${i + 1}) ${p.label} | celular final ${tail(p.device_id)} | app ${app(p)} | esperando desde ${when(p.first_seen)}`),
-    ...(rest.length ? ["", "Já autorizados:", ...rest.map(p => `     ${p.label} | celular final ${tail(p.device_id)} | ${STATE[p.state] ?? "autorizado agora, esperando o app dele confirmar"}${p.sends_gps === false ? " | app ANTIGO: atualize" : ""}`)] : []),
+    ...(rest.length ? ["", "Já autorizados:", ...rest.map(p => `     ${p.label} | celular final ${tail(p.device_id)} | ${STATE[p.state] ?? "autorizado agora, esperando o app dele confirmar"}${p.needs_install ? " | app ANTIGO: falta instalar a versão nova" : ""}`)] : []),
   ].join("\n") };
 }
 
