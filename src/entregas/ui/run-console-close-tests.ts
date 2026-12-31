@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type Page, type Request } from "playwright";
 
+import { naoSeLe } from "./leitura-da-tela";
+
 const RAIZ = process.cwd();
 const TOKEN = {
   tablet: "tok-tablet-sintetico",
@@ -413,7 +415,17 @@ async function main(): Promise<void> {
       assert.notEqual((r.json.result as { ok?: boolean })?.ok, true, "motivo vazio aceito");
     });
 
-    await prova("E12 nenhum erro de script nas páginas", async () => {
+    await prova("E12 dá para ler e tocar em tudo: Console, folha do dia, folha do mês e mapa, no computador e no celular", async () => {
+      for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+        for (const caminho of ["/console/", "/relatorio/", "/relatorio/?mes=" + new Date().toISOString().slice(0, 7), "/central/"]) {
+          const page = await paginaLogada(browser!, p, caminho, TOKEN.gerente, viewport);
+          assert.deepEqual([caminho, viewport.width, await naoSeLe(page)], [caminho, viewport.width, []]);
+          await page.context().close();
+        }
+      }
+    });
+
+    await prova("E13 nenhum erro de script nas páginas", async () => {
       assert.deepEqual(errosDeScript, []);
     });
   } finally {

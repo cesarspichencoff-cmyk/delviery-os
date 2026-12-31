@@ -13,6 +13,7 @@ import { chromium, type Browser, type Page } from "playwright";
 import { RIDER_UNDO_REASON } from "../foundation/trip-machine";
 import { LEAD, OTHER, RIDER, withShop, type Order, type Shop } from "../pilot/mudar-a-rota-bancada";
 import { isOperationalRef, operationalPurpose } from "../pilot/operational-stops";
+import { naoSeLe } from "./leitura-da-tela";
 
 const UI = join(process.cwd(), "src/entregas/ui"), TYPES: Record<string, string> = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
 let browser: Browser, passed = 0;
@@ -99,7 +100,7 @@ const withPhone = (orders: Order[], before: (shop: Shop) => Promise<void>, work:
     stop: i => page.locator("#editStops ol > li").nth(i),
     names: () => page.locator("#editStops ol > li .edit-name").evaluateAll(all => all.map(x => x.firstChild!.textContent!)),
     foot: async () => ({ primary: await page.locator("#btnPrimary").innerText(), off: await page.locator("#btnPrimary").isDisabled(), note: await page.locator("#problemNote").isVisible() ? await page.locator("#problemNote").innerText() : "" }),
-    edit: async () => { await phone.tap("Mudar a rota"); await page.locator("#tripEdit").waitFor(); await phone.settle(); return page.locator("#editQueue .pick-name").allInnerTexts(); },
+    edit: async () => { await phone.tap("Mudar a rota"); await page.locator("#tripEdit").waitFor(); await phone.settle(); assert.deepEqual(await naoSeLe(page), []); return page.locator("#editQueue .pick-name").allInnerTexts(); },
     tick: label => page.locator("#editQueue label", { hasText: label }).locator("input").click(),
     save: async () => { await phone.tap("Salvar rota"); await page.locator("#tripEdit").waitFor({ state: "hidden" }); await phone.settle(); },
   };
@@ -109,7 +110,8 @@ const withPhone = (orders: Order[], before: (shop: Shop) => Promise<void>, work:
     await page.locator("#btnPrimary, #stopCard .pick-row").first().waitFor();
     await phone.settle();
     await work(phone);
-    assert.deepEqual(broken, [], "erro na página");
+    await page.waitForTimeout(200); // o botão que acabou de reativar ainda está clareando
+    assert.deepEqual([broken, await naoSeLe(page)], [[], []]);
   } finally { await context.close(); server.closeAllConnections(); server.close(); }
 });
 const said = (r: { ok: boolean; error?: string }) => assert.ok(r.ok, r.error);

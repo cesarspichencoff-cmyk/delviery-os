@@ -216,12 +216,12 @@ body.mobile {
   background: #08130d; color: #f2ebd9; font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
 }
 @media (min-width: 600px) { body.mobile { border-color: #1f3e2e; box-shadow: none; } }
-body.mobile .demo-banner { background: #08130d; color: #8fa588; border-bottom: 0; padding: .5rem 1rem 0; text-align: left; font-size: .62rem; letter-spacing: .14em; }
+body.mobile .demo-banner { background: #08130d; color: #8fa588; border-bottom: 0; padding: .5rem 1rem 0; text-align: left; font-size: .72rem; letter-spacing: .14em; }
 body.mobile .m-header { background: #08130d; border-bottom: 1px solid #1f3e2e; align-items: center; padding: .7rem 1rem .8rem; }
 body.mobile .shell-brand { font-family: var(--font-editorial); font-weight: 500; font-size: 1.25rem; letter-spacing: .01em; color: #f2ebd9; }
-body.mobile .conn { color: #8fa588; }
+body.mobile .conn { color: #a8bca0; font-size: .75rem; }
 body.mobile .conn[data-mode="offline"] { color: #e0a25a; }
-body.mobile .m-header button { min-height: 40px; padding: .35rem 1rem; border-radius: 999px; background: transparent; border: 1px solid #2c5940; color: #f2ebd9; font-weight: 600; box-shadow: none; }
+body.mobile .m-header button { min-height: 44px; padding: .35rem 1rem; border-radius: 999px; background: transparent; border: 1px solid #2c5940; color: #f2ebd9; font-weight: 600; box-shadow: none; }
 body.mobile .m-main { background: #08130d; padding: 1rem 1rem 0; gap: .85rem; }
 body.mobile #compatibilityHold { margin: 1rem; }
 
@@ -229,7 +229,7 @@ body.mobile #compatibilityHold { margin: 1rem; }
 body.mobile .card { background: #0c1811; border: 1px solid #1f3e2e; border-radius: 18px; color: #f2ebd9; box-shadow: none; }
 body.mobile .card.edge-green { border-color: #4d7a2a; box-shadow: inset 3px 0 0 #8cc63f; }
 body.mobile .card.edge-amber { border-color: #8a6232; }
-body.mobile .label-meta { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; margin: 0; }
+body.mobile .label-meta { font-family: var(--font-ui); font-weight: 600; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; margin: 0; }
 body.mobile .m-focus .title-sov { font-family: var(--font-editorial); font-weight: 500; font-size: 2rem; line-height: 1.1; color: #f2ebd9; margin: .3rem 0 .35rem; }
 body.mobile .sub-human { color: #bfcbb2; font-style: normal; font-size: 1rem; line-height: 1.45; margin: 0; }
 body.mobile .meta, body.mobile .muted { color: #a8bca0; }
@@ -238,13 +238,13 @@ body.mobile strong { color: #f2ebd9; }
 
 /* Etapas: três passos discretos; o atual em verde. */
 body.mobile .stage-rail { gap: .4rem; }
-body.mobile .stage { background: transparent; border: 1px solid #1f3e2e; color: #8fa588; font-size: .62rem; padding: .35rem .65rem; }
+body.mobile .stage { background: transparent; border: 1px solid #1f3e2e; color: #a8bca0; font-size: .75rem; letter-spacing: .04em; padding: .35rem .65rem; }
 body.mobile .stage.on { background: #8cc63f; border-color: #8cc63f; color: #0b1a11; font-weight: 700; }
 body.mobile .stage.done { opacity: 1; background: #12211a; border-color: #12211a; color: #b4e8c4; }
 
 /* Mapa da viagem: borda a borda dentro do cartão. */
 body.mobile #riderPlanMap { padding: .9rem .9rem .8rem; }
-body.mobile #riderPlanMap > strong { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
+body.mobile #riderPlanMap > strong { font-family: var(--font-ui); font-weight: 600; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
 body.mobile #riderPlanMap svg { border-radius: 14px !important; margin: .6rem 0 .5rem !important; }
 body.mobile #riderPlanMap small { display: block; font-size: .7rem; color: #6f8669; margin-top: .2rem; }
 
@@ -274,7 +274,7 @@ body.mobile details.card :is(input, select, textarea) { display: block; width: 1
 body.mobile details.card button { margin-top: .8rem; width: 100%; background: transparent; border: 1px solid #4d7a2a; color: #d8f5c4; border-radius: 14px; font-weight: 600; text-decoration: none; }
 
 /* Minha viagem: a lista de paradas com número e estado. */
-body.mobile #riderOverview > strong { font-family: var(--font-ui); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
+body.mobile #riderOverview > strong { font-family: var(--font-ui); font-weight: 600; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: #8fa588; }
 body.mobile #riderOverview ol { list-style: none; counter-reset: parada; margin: .5rem 0 0; padding: 0; }
 body.mobile #riderOverview li { counter-increment: parada; display: grid; grid-template-columns: 1.9rem 1fr; padding: .55rem 0; border-top: 1px solid rgba(255, 255, 255, .08); line-height: 1.35; }
 body.mobile #riderOverview li::before { content: counter(parada); font: 700 .95rem/1.42 var(--font-mono); color: #8cc63f; }
@@ -283,7 +283,7 @@ body.mobile #riderOverview li.now > span { font-weight: 700; }
 body.mobile #riderOverview li.done { color: #8fa588; }
 body.mobile #riderOverview li.done::before { content: "✓"; }
 .brief-links { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
-body.mobile .brief-links .ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: #8cc63f; font-size: .95rem; font-weight: 600; text-decoration: none; }
+body.mobile .brief-links .ghost { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0; color: #8cc63f; font-size: .95rem; font-weight: 600; text-decoration: none; }
 body.mobile #riderDeliveryBrief { padding-block: .8rem .55rem; }
 body.mobile #riderDeliveryBrief p { margin: .35rem 0; color: #f2ebd9; line-height: 1.4; }
 body.mobile #riderDeliveryBrief p strong { color: #8fa588; font-weight: 600; }
@@ -369,7 +369,7 @@ body.mobile .edit-move .ghost { width: 46px; min-height: 46px; padding: 0; borde
 .edit-more { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
 .typing > .edit-more { grid-column: 2 / -1; }
 body.mobile #editStops .ghost:not(.edit-move > *) { min-height: 46px; padding: 0; color: #8cc63f; font-weight: 600; text-decoration: none; }
-body.mobile #editStops [data-edit="remove"].ghost { color: #bfcbb2; }
+body.mobile #editStops [data-edit="remove"].ghost { min-width: 48px; text-align: left; color: #bfcbb2; }
 .edit-address { grid-column: 1 / -1; margin-top: .5rem; color: #bfcbb2; font-size: .9rem; }
 .edit-address textarea { display: block; width: 100%; margin-top: .35rem; padding: .6rem .75rem; border: 1px solid #2c5940; border-radius: 12px; background: #08130d; color: #f2ebd9; font: inherit; font-size: 1rem; line-height: 1.35; resize: none; }
 #editStops > .label-meta { margin-top: .9rem; }

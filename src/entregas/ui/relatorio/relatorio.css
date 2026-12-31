@@ -1,8 +1,11 @@
 /* Quem levou o quê: folha de leitura, não painel. À esquerda, quem; à direita, o quê.
    A linha da viagem é cheia no que alguém registrou e interrompida no que ninguém registrou. */
+:root { --tinta-3: #6b6256; }
+.label-meta, .demo-banner { font-size: 0.72rem; }
 .r-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 2rem; }
 .r-top nav { display: flex; align-items: center; gap: 1.1rem; }
-.r-top a { font-size: 0.95rem; }
+.r-top a { font-size: 0.95rem; padding: 0.7rem 0.15rem; }
+.r-top button { min-height: 44px; }
 .r-sheet { max-width: 1180px; margin: 0 auto; padding: 2.2rem 2rem 3rem; }
 
 .r-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.2rem 2rem; }
@@ -95,8 +98,8 @@
 .m-slow { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem 1.6rem; }
 .m-slow li { display: flex; gap: 0.9rem; }
 .m-slow b { min-width: 3.4rem; font-family: var(--font-editorial); font-weight: 500; font-size: 1.35rem; line-height: 1.15; }
-.m-days { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin: 0 0 0.9rem; font-family: var(--font-mono); }
-.m-days a { color: var(--text-muted); text-decoration-color: var(--line-work); text-underline-offset: 4px; }
+.m-days { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0 0 0.6rem; font-family: var(--font-mono); }
+.m-days a { display: inline-block; padding-block: 0.6rem; color: var(--text-muted); text-decoration-color: var(--line-work); text-underline-offset: 4px; }
 .m-days b { font-weight: 500; color: #795514; }
 
 @media (max-width: 820px) {

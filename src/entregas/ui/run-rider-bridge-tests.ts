@@ -28,6 +28,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { modeloDoApp } from "../android/webview-dialog-model";
+import { naoSeLe } from "./leitura-da-tela";
 
 /** O diálogo como o WebView do app o trata: aceitar todo confirm() mediria o Chromium, não o aparelho. */
 const DIALOGO = modeloDoApp();
@@ -351,7 +352,7 @@ function scriptDaPonte(cfg: ConfigDaPonte | null, comSessao = true): string {
 }
 
 async function abrir(browser: Browser, p: Piloto, cfg: ConfigDaPonte | null): Promise<{ ctx: BrowserContext; page: Page; erros: string[] }> {
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript({ content: scriptDaPonte(cfg) });
   const page = await ctx.newPage();
   const erros: string[] = [];
@@ -382,16 +383,6 @@ async function esperarChamada(page: Page, nome: string, ms = 8000): Promise<void
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** O aviso do GPS está no alto da tela, pedindo algo a quem está com o celular? */
 const noAlto = (page: Page) => page.evaluate(() => { const b = document.getElementById("gpsBox")!; return b.hasAttribute("data-ask") && b.nextElementSibling?.id === "stageRail"; });
-/** Contraste do texto com o fundo que está mesmo atrás dele (WCAG). */
-const contraste = (page: Page, alvo: string) => page.evaluate((sel) => {
-  const rgba = (t: string) => (t.match(/[\d.]+/g) || []).map(Number), el = document.querySelector(sel)!;
-  const camadas: number[][] = [];
-  for (let x: Element | null = el; x; x = x.parentElement) { const c = rgba(getComputedStyle(x).backgroundColor); if (c.length === 3 || c[3] > 0) camadas.push(c); if (c.length === 3 || c[3] === 1) break; }
-  const fundo = camadas.reverse().reduce((f, c) => { const a = c[3] ?? 1; return f.map((v, i) => v * (1 - a) + c[i] * a); }, [255, 255, 255]);
-  const luz = (c: number[]) => { const [r, g, b] = c.slice(0, 3).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const [a, b] = [luz(rgba(getComputedStyle(el).color)), luz(fundo)].sort((x, y) => y - x);
-  return (a + 0.05) / (b + 0.05);
-}, alvo);
 
 async function confirmarSaida(page: Page): Promise<void> {
   await page.waitForFunction(() => {
@@ -941,10 +932,7 @@ async function main(): Promise<void> {
           const { ctx, page } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: true });
           await page.waitForSelector("#consent:not([hidden])", { timeout: 10000 });
           assert.deepEqual(await naTela(page), ["consent"], "algo disputa a tela com o termo");
-          for (const alvo of ["#consentTitle", "#consentText", "#btnConsentFull", "#consentCheckLabel", "#consentHint", "#btnConsentDecline"]) {
-            const c = await contraste(page, alvo);
-            assert.ok(c >= 4.5, `${alvo} tem contraste ${c.toFixed(1)}: não dá para ler`);
-          }
+          assert.deepEqual(await naoSeLe(page), []);
           assert.equal(await page.textContent("#consentHint"), "Marque o quadrado para poder concordar.");
           await page.click("#consentCheckLabel");
           assert.deepEqual([await page.isChecked("#consentCheck"), await page.isDisabled("#btnConsentAccept"), await page.textContent("#consentHint")], [true, false, ""], "tocar na frase marca o quadrado");
