@@ -446,6 +446,13 @@ porta e olha a cor do tronco. Sai uma folha por dia com um recorte e a hora de c
 - **Autorização [HIPÓTESE]:** a imagem não sabe quem pode. "Outra roupa" é o primeiro filtro; a lista de quem pode entrar tem de vir de César.
 - **No Lucas-PC [FATO]:** terminou em 24/12 10:06. Achou 383 entradas: 7 com japona, 326 sem (69 com outra roupa), 50 não lidas. Perdeu uma japona das 8 (20:54:33), e pelo menos 2 das 69 são só a japona pendurada (10:18:36 e 18:17:17). A página 3 e a rotina da noite foram instaladas em 30/12; a primeira folha automática sai na madrugada de 31/12.
 
+**Só quem ENTROU, e sem japona (30/12).** César: "só preciso saber quem entrou sem japona e ter certeza que a pessoa entrou, vi foto das pessoas paradas". O erro era meu: a folha provava que a **porta** mexeu, não que a **pessoa** passou por ela.
+Regra nova em `quem_entrou.js`: a pessoa é seguida quadro a quadro (um a cada 0,5 s), vem do corredor para a esquerda, chega à porta e **some por ela**. Quem para, passa, lava a mão ou sai não conta. Cada linha da folha mostra 3 momentos da mesma pessoa: antes, na porta, já fora da vista.
+- **Só sai "sem japona"** quando nenhum quadro do caminho parece japona e pelo menos 2 foram lidos. Na dúvida, fica fora e vai para a contagem "não confirmada". Autorização saiu do escopo.
+- **Prova até aqui [FATO]:** 14 trechos conferidos no olho: 7 entradas de 7, nenhuma falsa, roupa certa nas 7. É pouco e inclui os trechos do ajuste; a conferência de cada manhã é que vai dar o número real.
+- **O preço da certeza:** entrada escondida por outra pessoa, ou com a porta já aberta, pode ficar de fora. A folha diz quem com certeza entrou, não o total.
+- **Vigia da porta corrigido em 30/12:** ficou cego desde 19:58 (porta encostada entreaberta e a lâmpada zerando a referência). Agora guarda uma referência por luz. Refeito em 29/12 17:00–20:59: 66 passagens antes, as mesmas 66 depois.
+
 **O que foi tentado e abandonado (para ninguém repetir)**
 | tentativa | por que caiu |
 |---|---|
@@ -930,12 +937,30 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 - **A perguntar:** em duas contas que parecem internas, cervejas foram retiradas antes do pagamento: conta 103 em 22/12 (6, R$ 114) e conta 100 de 22 para 23/12 (8, R$ 150). Quase uma de cada marca: pode ser teste ou engano.
   É observação, não acusação.
 
+**Cancelados e tirados da conta, a fundo (pedido de César, 30/12: "investigar a fundo os cancelamentos e descontos").** [`ler_cancelados_caixa.ps1`](../../tools/visual/ler_cancelados_caixa.ps1) lê no caixa, só leitura (282 ms), e mostra só o que vale olhar, com o porquê. Período: 26 a 30/12.
+
+| o que | quantos | leitura |
+|---|---|---|
+| item **cancelado** (tem hora e motivo) | 22, R$ 936 | 13 marcados: 10 até 10 min antes de pagar, 8 sem supervisor. O maior sem supervisor é de R$ 144; os dos últimos 10 min vão de R$ 10 a R$ 84 |
+| item **tirado** da conta (sem hora, sem motivo, sem supervisor) | 76, R$ 6.954 | quase tudo é combo trocado por outro. **É o ponto cego do sistema:** ninguém precisa explicar |
+
+- **28/12, conta 101, 20:56 a 21:00:** sete saquês lançados e tirados (R$ 2.198); a conta fechou em R$ 7. Olhei o caixa e o bar, uma imagem a cada 14 s, nos 5 minutos: trabalho normal, **nenhuma garrafa saindo**. [HIPÓTESE] consulta de preço. Entre uma imagem e outra algo pode escapar. Confere-se contando as garrafas.
+- **29/12, mesa 51:** saquê de R$ 170 tirado. Em 4 momentos da mesa só há cerveja, que está na conta. **Fechou.**
+- **26/12, mesa 21:** garrafa de R$ 480 e taça tiradas; na mesma conta entrou outra garrafa, de R$ 270. [HIPÓTESE] escolha errada, corrigida.
+- **Pedido ao fornecedor do caixa [A CONFERIR]:** exigir motivo e senha para tirar item de R$ 100 ou mais. Vale mais do que câmera.
+
+**Item levado à mesa sem lançar.** Testei comparar o que está na mesa com a conta em 4 contas do balcão do sushi, 29/12: nas 2 mais perto da câmera (51 e 52) as bebidas bateram com a conta; nas outras 2 (mesa 55, no fundo) **não dá para contar copo**.
+Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a contagem das unidades.
+
+**Momentos suspeitos, toda noite (30/12).** `momentos_suspeitos.ps1` lê, com a loja fechada, só as horas em que o gravador viu gente em A4 (estoque) e A6 (bancada das sacolas) e separa até 24 momentos por câmera: mão repetida na boca e mão que sai da prateleira e vai ao quadril.
+A folha **não** vai sozinha para a pasta nem para o Drive: é conferida de manhã, e só entra o que se sustenta na imagem. Sem nome e sem acusação. No teste de 23/12, 36 momentos assim eram todos trabalho normal: o programa encurta o que olhar, não descobre culpado.
+
 #### 9.1.11 Pasta de ocorrências do mês (pedido de César, 24/12)
 Pedido: fotos de qualquer ocorrência guardadas sozinhas. Ofereci uma página privada na internet; César preferiu **mais simples: por mês, no próprio computador**.
 - **Onde:** `C:\TATA_Visual\ocorrencias\2026-12\`, com as fotos e `RESUMO_2026-12.txt`. Guarda 3 meses fechados mais o atual.
-- **Entra:** pessoa com a loja vazia (6 momentos da gravação), folha de quem entrou na peixaria, câmera sem sinal, HD, gravador fora por 10 min, vigia parado por 30 min, e o desconto que não fechou, posto na conferência de segunda e quinta.
-- **Não entra:** comer escondido e furto (§9.1.10).
-- **Estado:** instalada em 30/12 (tarefa 'TATA ocorrencias', todo dia 03:10; roda ao ligar se o computador estava desligado). Provada com imagem real: a foto de 24/12 01:51 saiu da gravação e mostra o inseto. Câmera que cai várias vezes vira uma linha só, e linha corrigida por pessoa não é desfeita.
+- **Entra:** pessoa com a loja vazia (6 momentos da gravação), folha de quem entrou **sem japona** na peixaria (só entrada provada, §3.6), câmera sem sinal, HD, gravador fora por 10 min, vigia parado por 30 min, e o desconto que não fechou, posto na conferência de segunda e quinta.
+- **Não entra sozinho:** comer escondido e furto (§9.1.10); só o que uma pessoa conferiu.
+- **Estado:** instalada em 30/12 (tarefa 'TATA ocorrencias', todo dia 01:10 desde 30/12; roda ao ligar se o computador estava desligado). Provada com imagem real: a foto de 24/12 01:51 saiu da gravação e mostra o inseto. Câmera que cai várias vezes vira uma linha só, e linha corrigida por pessoa não é desfeita.
 - **Cópia no Google Drive (pedido de César, 30/12: ver sem depender do computador):** pasta privada `TATÁ Câmeras - ocorrências (não compartilhar)`, uma subpasta por mês, só o dono tem acesso [FATO, permissões lidas]. Tarefa agendada "Copiar ocorrências para o Drive", todo dia 08:13: leva o que for novo e confere cada foto por hash na vinda e por tamanho no Drive.
   Nada foi instalado na loja e a conta de César **não** fica aberta lá. Para parar: desligar a tarefa agendada.
 - **Limite:** o que já está no Drive abre com a loja desligada. Foto nova só sobe com o Lucas-PC ligado e o Desktop Commander aberto; se falhar um dia, sobe no seguinte.
@@ -1066,7 +1091,7 @@ conexão remota desta sessão, para eu olhar, e algumas foram enviadas só a Cé
 **A conferir na primeira oportunidade**
 0. **Lucas-PC parado de 24/12 15:52 a 29/12 20:53 [FATO, registro do Windows: desligamento sem aviso].** Os gravadores B10, B16, A4 e A7 gravaram todos esses dias sem buraco: a energia faltou **só no computador**, não na loja [INFERÊNCIA:
    tomada, fonte ou botão]. Os vigias voltaram sozinhos às 21:07 de 29/12. Nesses 5 dias não houve aviso de loja vazia. Reforça a BIOS (4a) e o nobreak (§9.1.6).
-   **Falta:** ver a primeira noite da tarefa 'TATA ocorrencias' e a página 3. O caixa voltou ao alcance em 30/12 e nenhum desconto se perdeu (`Registro_Com_Prova.md` §2.1).
+   **Falta:** ver a primeira noite da tarefa 'TATA ocorrencias' com a regra nova da peixaria. O caixa voltou ao alcance em 30/12 e nenhum desconto se perdeu (`Registro_Com_Prova.md` §2.1).
    **Câmera A4 (estoque):** ficou sem sinal parte de 29/12 e 10 vezes em 30/12, a mais longa das 13:36 às 13:58, enquanto mexiam na prateleira e na mesa. Sem queda desde 15:16; às 18:40 a imagem estava boa, com enquadramento novo [HIPÓTESE: cabo ou conector tocado, depois arrumado].
    **Vigia da porta:** de 16:13 a 18:49 de 30/12 pulou blocos: o vídeo chegava, a resposta do programa vinha vazia [causa não conhecida]. Agora ele reinicia sem pular. Religado às 18:51, releu desde 16:11 e alcançou a hora certa antes das 20:46.
 1. Qualidade da gravação **por movimento**: provada em A3, A4, B2 e B16 (§9.1.5). Falta A2.

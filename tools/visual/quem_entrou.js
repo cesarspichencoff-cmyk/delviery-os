@@ -1,8 +1,9 @@
-// Quem entrou na peixaria, com e sem japona: em cada entrada acha a pessoa que esta na porta e le a COR DO TRONCO (azul-marinho = japona). Sem rosto, sem nome, sem rede: roda inteiro no Lucas-PC.
+// Quem ENTROU na peixaria sem japona. A prova e a propria pessoa: vista no corredor, chegando a porta (esquerda, ao lado da japona) e SUMINDO por ela. Quem so para, passa, lava a mao ou sai nao conta.
+// Depois le a COR DO TRONCO nos quadros do caminho (azul-marinho = japona). Sem rosto, sem nome, sem rede: roda inteiro no Lucas-PC.
 // Uso (pelo quem_entrou.ps1): node quem_entrou.js <pedido.csv> <saida.csv>
-//   pedido: hora,imagem,colunas,quadros,valem    cada imagem tem quadros de 270x281 (os do vigia da porta); valem = quais quadros mostram a ENTRADA, ex. 2-3-4
-//   saida:  hora,roupa,azul,x,y,largura,altura   recorte da pessoa dentro da imagem. Quem nao aparece perto da porta sai 'sem figura': nunca vira 'sem japona' por palpite.
-// Medido em 23/12 (384 registros de entrada): 8 lidas como japona e as 8 eram (conferidas na imagem).
+//   pedido: hora,imagem,colunas,quadros    cada imagem e uma tira de quadros de 270x281, um a cada 0,5 s
+//   saida:  hora,JAPONA|SEM|DUVIDA,quadro antes,quadro na porta,quadro em que ja sumiu,roupas lidas    uma linha por pessoa que entrou; tira sem entrada nao gera linha
+//   SEM so sai quando NENHUM quadro do caminho parece japona e pelo menos 2 foram lidos. O resto e DUVIDA: nunca vira 'sem japona' por palpite.
 const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),IA=process.env.TATA_IA||'C:/TATA_Visual/ia/',ort=require(IA+'ort.wasm.min.js'),lerJpg=require(IA+'jpeg_ler.js');
 const W=270,H=281,PASSO=272,TOPO=22,N=640;
 const abre=f=>{const i=lerJpg(fs.readFileSync(f),{useTArray:true,formatAsRGBA:false,maxMemoryUsageInMB:900});return{w:i.width,h:i.height,d:i.data}};
@@ -24,26 +25,29 @@ function mede(q,p){const[x0,y0,x1,y1]=dentro(tronco(p)),br=[];let n=0,esc=0,viva
     if(vi)viva++;if(v>=30&&v<=110&&d>=11&&d<=52&&e>=1&&!vi)jap++;if(qu)quente++;if(v>=120&&s<70&&!vi&&!qu)claro++}
   if(n<60)return null;const ante=[];for(const[c,m]of[[7,9],[8,10]]){const A=p.k[c],B=p.k[m];if(!(A[2]>.45&&B[2]>.45))continue;let t=0,pele=0;for(let i=0;i<=12;i++)for(let dx=-2;dx<=2;dx++){const x=Math.trunc(A[0]+(B[0]-A[0])*i/12+dx),y=Math.trunc(A[1]+(B[1]-A[1])*i/12);if(x<0||y<0||x>=W||y>=H)continue;const a=(y*W+x)*3;t++;if(q[a]-q[a+2]>=18&&q[a]>=75&&q[a]-q[a+1]>=6)pele++}if(t)ante.push(pele/t)}
   return{escuro:esc/n,azul:br.length>40?mediana(br):null,braco:ante.length?Math.max(...ante):null,viva:viva/n,jap:jap/n,quente:quente/n,claro:claro/n}}
-// a japona pendurada ao lado da porta parece gente: e a mesma imagem, no mesmo lugar, em outro quadro da mesma entrada
-function parada(qs,j,p){const[x0,y0,x1,y1]=dentro(tronco(p));let menor=1;qs.forEach((c,m)=>{if(m===j)return;let s=0,n=0,d=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const a=(y*W+x)*3;s+=c[a]+c[a+1]+c[a+2];n++;if(Math.max(Math.abs(c[a]-qs[j][a]),Math.abs(c[a+1]-qs[j][a+1]),Math.abs(c[a+2]-qs[j][a+2]))>32)d++}if(n&&s/n/3>=8)menor=Math.min(menor,d/n)});return menor}
-const pendurada=b=>b[0]>=76&&b[2]<=146&&b[2]-b[0]<=60&&b[3]<=246; // balancando com a porta: estreita, no cabide, e a barra nao chega ao chao (quem esta em pe ali pisa em 250 ou mais)
-// quem encosta na porta (mao, corpo ou caixa na coluna da porta); vale mais quem tem os pes na altura dela
-function escolhe(qs,gente,vale){const c=[];for(const j of vale)for(const p of gente[j]||[]){const b=p.b;if(b[4]<.35)continue;
-    const mao=[p.k[9],p.k[10]].some(m=>m[2]>.35&&m[0]<118&&m[1]>90&&m[1]<235),perto=b[0]<=112&&b[3]>=200;if(!mao&&!perto)continue;const m=mede(qs[j],p);if(!m)continue;
-    if(/JAPONA|preta/.test(roupa(m))&&(pendurada(b)||(b[0]>=85&&b[2]<=146&&b[2]-b[0]<=52&&parada(qs,j,p)<.3)))continue;const pes=b[0]<=112&&b[3]>=205&&b[3]<=264;c.push({nota:b[0]+.35*(b[2]-b[0])-(pes?35:perto?10:0)-10*b[4],j,p,m})}
-  c.sort((a,b)=>a.nota-b.nota);const e=c[0];
-  // quem tira a japona do cabide e veste ali mesmo, na porta: vale o quadro seguinte, ja vestido (de corpo inteiro, para nao confundir com a do cabide)
-  return e&&roupa(e.m)!=='JAPONA'&&c.find(z=>z.j>e.j&&z.p.b[4]>=.6&&z.p.b[2]-z.p.b[0]>=55&&z.p.b[3]>=205&&roupa(z.m)==='JAPONA')||e}
+const cx=b=>(b[0]+b[2])/2,naPorta=b=>b[0]<=96&&b[2]<=136; // naPorta: ja cortada pelo batente
+// segue cada pessoa quadro a quadro e devolve as que sumiram pela porta
+function entradas(gente,n){const Q=Array.from({length:n},(_,j)=>(gente[j]||[]).filter(p=>p.b[4]>=.3).map(p=>({j,b:p.b,p})));
+  // o que fica no mesmo lugar (japona no cabide, alguem sentado no banco) sai da conta
+  const todos=Q.flat();for(const z of todos){const v=new Set();for(const y of todos)if(Math.abs(y.j-z.j)<=20&&iou(z.b,y.b)>.6)v.add(y.j);z.fixa=v.size>=7}
+  const T=[];for(let j=0;j<n;j++){const par=[],ut=new Set(),uz=new Set(),L=Q[j].filter(z=>!z.fixa);
+    for(const t of T){const u=t[t.length-1];if(j-u.j>2)continue;for(const z of L){const d=Math.abs(cx(u.b)-cx(z.b)),dy=Math.min(Math.abs(u.b[3]-z.b[3]),Math.abs(u.b[1]-z.b[1]));if(d>75||dy>60||(naPorta(u.b)&&iou(u.b,z.b)<.2))continue;par.push([d+.7*dy+15*(j-u.j-1),t,z])}}
+    par.sort((a,b)=>a[0]-b[0]);for(const[,t,z]of par){if(ut.has(t)||uz.has(z))continue;ut.add(t);uz.add(z);t.push(z)}
+    for(const z of L)if(!uz.has(z))T.push([z])}
+  return T.filter(t=>{const f=t[t.length-1],b=f.b;if(t.length<2||n-1-f.j<2)return false;
+    if(b[0]>96||b[2]>168||b[2]<105||b[3]<195||b[3]>272||b[3]-b[1]<90)return false; // a ultima vez vista foi na coluna da porta, com os pes na altura dela
+    if(Math.max(...t.slice(-5,-1).map(z=>cx(z.b)))-cx(b)<16)return false;            // veio do corredor para a esquerda
+    return![1,2].some(k=>Q[f.j+k].some(z=>!z.fixa&&Math.abs(cx(z.b)-cx(b))<45&&Math.abs(z.b[3]-b[3])<35))})} // e nao continua ali
+function roupaDoCaminho(qs,t){const r=t.slice(-6).filter(z=>z.b[4]>=.5&&z.b[3]-z.b[1]>=100&&z.b[2]-z.b[0]>=42).map(z=>{const m=mede(qs[z.j],z.p);return m&&roupa(m)}).filter(Boolean),j=r.filter(x=>x==='JAPONA').length,q=r.filter(x=>x==='JAPONA?').length;
+  return[j>=2||(j&&j+q>=r.length/2)?'JAPONA':!j&&!q&&r.length>=2?'SEM':'DUVIDA',r.join(' ')]}
 function roupa(m){if(m.claro>=.45)return'clara';if(m.viva>=.25)return'azul viva';if(m.quente>=.45)return'vermelha';if(m.azul===null||m.escuro<.5)return'outra';if(m.azul>=9||m.jap>=.35)return'JAPONA';if(m.azul>=3.5&&(m.braco===null||m.braco<.25))return'JAPONA?';return'preta'}
 async function principal(){const t0=Date.now(),[,,pedido,saida]=process.argv;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={mjs:pathToFileURL(path.resolve(IA,'ort-wasm-simd-threaded.mjs')).href};ort.env.wasm.wasmBinary=fs.readFileSync(IA+'ort-wasm-simd-threaded.wasm');
   const s=await ort.InferenceSession.create(fs.readFileSync(IA+'pessoa.onnx'),{executionProviders:['wasm'],graphOptimizationLevel:'all'}),fila=[],R=[];
   const roda=async()=>{const l=fila.splice(0,4);if(!l.length)return;const o=await s.run({[s.inputNames[0]]:new ort.Tensor('float32',mosaico(l.map(z=>z.q)),[1,3,N,N])});pessoas(o[s.outputNames[0]],N,l.length).forEach((g,i)=>{l[i].e.gente[l[i].j]=g})};
-  // recorte em pe, com folga, sempre na mesma proporcao (88 x 150)
-  const recorte=(b,[x,y])=>{const h=Math.min(H,Math.max(b[3]-b[1],110)*1.12),w=h*88/150,x0=Math.max(0,Math.min(W-w,(b[0]+b[2])/2-w/2)),y0=Math.max(0,Math.min(H-h,b[1]-.05*h));return[x+x0,y+y0,w,h].map(Math.round)};
-  const pronto=e=>{if(e.saiu||!e.qs||!e.vale.every(j=>e.gente[j]))return;const c=escolhe(e.qs,e.gente,e.vale);e.saiu=c?[roupa(c.m),c.m.azul===null?'':Math.round(c.m.azul),...recorte(c.p.b,e.pos[c.j])]:['sem figura'];if(process.env.TATA_GENTE)fs.appendFileSync(process.env.TATA_GENTE,JSON.stringify({hora:e.hora,vale:e.vale,gente:e.gente})+'\n');e.qs=null};
-  for(const l of fs.readFileSync(pedido,'utf8').split(/\r?\n/)){const[hora,arq,col,n,vale]=l.split(',');if(!vale)continue;const e={hora,vale:vale.split('-').map(Number),pos:Array.from({length:+n},(_,i)=>[PASSO*(i%col),TOPO+(H+2)*Math.floor(i/col)]),gente:{}};R.push(e);
-    let i;try{i=abre(arq)}catch(x){e.saiu=['sem figura'];continue}e.pos=e.pos.filter(([x,y])=>x+W<=i.w&&y+H<=i.h+3);e.vale=e.vale.filter(j=>j<e.pos.length);e.qs=e.pos.map(([x,y])=>corta(i,x,y));if(!e.vale.length){e.saiu=['sem figura'];continue}
-    for(const j of e.vale){fila.push({e,j,q:e.qs[j]});if(fila.length===4)await roda()}R.slice(-3).forEach(pronto)}
-  while(fila.length)await roda();R.forEach(pronto);fs.writeFileSync(saida,R.map(e=>[e.hora,...e.saiu].join(',')).join('\r\n')+'\r\n');
-  const c={};R.forEach(e=>c[e.saiu[0]]=(c[e.saiu[0]]||0)+1);console.log(JSON.stringify({entradas:R.length,...c,levou_s:Math.round((Date.now()-t0)/1e3)}));process.exit(0)}
-if(require.main===module)principal().catch(e=>{console.log('ERRO',e.message);process.exit(2)});else module.exports={escolhe,roupa,mede,pendurada,W,H};
+  const pronto=e=>{if(e.saiu||!e.qs||!e.qs.every((_,j)=>e.gente[j]))return;const n=e.qs.length;e.saiu=entradas(e.gente,n).map(t=>{const f=t[t.length-1].j,[r,l]=roupaDoCaminho(e.qs,t),a=t.slice(-5,-1).sort((x,y)=>area(y.b)*(y.b[3]<270?1:.6)-area(x.b)*(x.b[3]<270?1:.6))[0];return[r,a.j,f,Math.min(n-1,f+2),l]});if(process.env.TATA_GENTE)fs.appendFileSync(process.env.TATA_GENTE,JSON.stringify({hora:e.hora,gente:e.gente})+'\n');e.qs=null};
+  for(const l of fs.readFileSync(pedido,'utf8').split(/\r?\n/)){const[hora,arq,col,n]=l.split(',');if(!n)continue;const e={hora,gente:{}};R.push(e);let i;try{i=abre(arq)}catch(x){e.saiu=[];e.erro=1;continue}
+    e.qs=[];for(let k=0;k<+n;k++){const x=PASSO*(k%col),y=TOPO+(H+2)*Math.floor(k/col);if(y+H<=i.h+3)e.qs.push(corta(i,x,y))}
+    const qs=e.qs;for(let j=0;j<qs.length;j++){fila.push({e,j,q:qs[j]});if(fila.length===4)await roda()}R.slice(-2).forEach(pronto)}
+  while(fila.length)await roda();R.forEach(pronto);const S=R.flatMap(e=>e.saiu.map(x=>[e.hora,...x]));fs.writeFileSync(saida,S.map(x=>x.join(',')).join('\r\n')+'\r\n');
+  const c={};S.forEach(x=>c[x[1]]=(c[x[1]]||0)+1);console.log(JSON.stringify({tiras:R.length,entraram:S.length,...c,erro:R.filter(e=>e.erro).length,levou_s:Math.round((Date.now()-t0)/1e3)}));process.exit(0)}
+if(require.main===module)principal().catch(e=>{console.log('ERRO',e.message);process.exit(2)});else module.exports={entradas,roupa,mede,W,H};

@@ -1,17 +1,19 @@
-# Toda noite, sozinho: faz a folha de quem entrou na peixaria dos dias que faltam e depois a pasta de ocorrencias do mes (ocorrencias.js). So neste computador, nada vai para fora.
+# Toda noite, sozinho: faz a folha de quem entrou SEM japona na peixaria dos dias que faltam, a folha de momentos suspeitos de ontem (so para conferir: nao entra na pasta sozinha) e depois a pasta de ocorrencias do mes (ocorrencias.js). So neste computador, nada vai para fora.
 # Uso: ocorrencias.ps1            roda agora (e o que a tarefa do Windows chama)
-#      ocorrencias.ps1 -Instala   cria a tarefa 'TATA ocorrencias', todo dia as 03:10, sem janela; se o computador estava desligado, roda quando ligar. Desfazer: Unregister-ScheduledTask 'TATA ocorrencias'
+#      ocorrencias.ps1 -Instala   cria a tarefa 'TATA ocorrencias', todo dia as 01:10, sem janela; se o computador estava desligado, roda quando ligar. Desfazer: Unregister-ScheduledTask 'TATA ocorrencias'
 param([switch]$Instala)
 $base='C:\TATA_Visual'; $sc="$base\scripts"
 if($Instala){
   $a=New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "//B `"$sc\oculto.vbs`" `"$sc\ocorrencias.ps1`""
   $s=New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-  Register-ScheduledTask -TaskName 'TATA ocorrencias' -Action $a -Trigger (New-ScheduledTaskTrigger -Daily -At '03:10') -Settings $s -Description 'Fotos e resumo do mes em C:\TATA_Visual\ocorrencias' -Force | % { "tarefa: $($_.TaskName) $($_.State)" }; exit }
+  Register-ScheduledTask -TaskName 'TATA ocorrencias' -Action $a -Trigger (New-ScheduledTaskTrigger -Daily -At '01:10') -Settings $s -Description 'Fotos e resumo do mes em C:\TATA_Visual\ocorrencias' -Force | % { "tarefa: $($_.TaskName) $($_.State)" }; exit }
 [Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'; $log="$base\evidencias\ocorrencias.log"; $dizer={ param($m) Add-Content $log "$(Get-Date -Format s) $m" }
 $trava=New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback,47813); $trava.ExclusiveAddressUse=$true; try{ $trava.Start() }catch{ 'ja esta rodando'; exit 3 }
-# a folha da peixaria pesa mais de 1 h: so de madrugada. O dia que ficar para tras entra na noite seguinte (os videos ficam 7 dias)
-foreach($k in 6..1){ $d=(Get-Date).Date.AddDays(-$k).ToString('yyyy-MM-dd'); $h=(Get-Date).TimeOfDay.TotalHours; if($h -lt 0.75 -or $h -gt 5){ & $dizer 'fora da madrugada: folha da peixaria fica para a noite'; break }
-  if((Test-Path "$base\evidencias\peixaria_japona.csv") -and (Get-Content "$base\evidencias\peixaria_japona.csv" | ? { $_.StartsWith("$d,") })){ continue }
-  if(-not (Get-Content "$base\evidencias\peixaria_aberturas.csv" | ? { $_.StartsWith($d) })){ continue }
-  & $dizer "peixaria $d`: $(powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\quem_entrou.ps1" -Dia $d 2>$null | select -Last 1)" }
+# pesa mais de 1 h por dia de folha: so de madrugada. Ordem: peixaria de ontem, momentos suspeitos de ontem, resumo, e os dias atrasados da peixaria enquanto houver noite (os videos ficam 7 dias)
+$noite={ $h=(Get-Date).TimeOfDay.TotalHours; $h -ge 0.75 -and $h -le 5 }; $tem={ param($f,$d) (Test-Path "$base\evidencias\$f") -and @(Get-Content "$base\evidencias\$f" | ? { $_.StartsWith($d) }).Count }
+$peixaria={ param($d) if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$d,") -and (& $tem 'peixaria_aberturas.csv' $d)){ & $dizer "peixaria $d`: $(powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\quem_entrou.ps1" -Dia $d 2>$null | select -Last 1)" } }
+$dia={ param($k) (Get-Date).Date.AddDays(-$k).ToString('yyyy-MM-dd') }; $d=& $dia 1; & $peixaria $d
+# comer escondido, por algo no bolso: separa ate 24 momentos por camera, so de ontem. So o que uma pessoa confirmar entra na pasta (ocorrencias.js juntar)
+if((& $noite) -and -not (& $tem 'momentos_suspeitos.csv' "$d,")){ & $dizer "suspeitas $d`: $((powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\momentos_suspeitos.ps1" -Dia $d -Minutos 60 2>$null) -join ' | ')" }
 & $dizer "$(node "$sc\ocorrencias.js" 2>&1)"
+$n=0; foreach($k in 2..6){ $x=& $dia $k; if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$x,")){ & $peixaria $x; $n++ } }; if($n){ & $dizer "$(node "$sc\ocorrencias.js" 2>&1)" }

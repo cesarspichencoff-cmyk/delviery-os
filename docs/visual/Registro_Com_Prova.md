@@ -138,7 +138,7 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
 ## 8. A rotina, aprovada por César em 24/12
 
 **Conferência duas vezes por semana, segunda e quinta de manhã, antes de abrir** (o caixa guarda ~6 dias; uma vez por semana não alcança). Uma leitura curta no
-caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. Último dia conferido: **30/12, até 15h32**. Para parar: desligar a
+caixa, sem instalar nada; as tiras saem no Lucas-PC; César recebe só o que não fechou e um total de uma linha. Último dia conferido: **30/12, até 15h32**. Desde 30/12 inclui os **cancelados e tirados da conta** (`ler_cancelados_caixa.ps1`; resultado de 26 a 30/12 no dossiê §9.1.10). Para parar: desligar a
 tarefa agendada "Conferência dos descontos"; nada fica instalado no caixa.
 
 Depois de um mês, a conta que decide se vale continuar: quantas linhas, quantas não fecharam, quantas tinham explicação.

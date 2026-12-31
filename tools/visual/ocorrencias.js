@@ -1,7 +1,7 @@
 // Pasta de ocorrencias por mes, no proprio computador: C:\TATA_Visual\ocorrencias\2026-12\ com as fotos e um RESUMO_2026-12.txt (uma linha por ocorrencia). A copia para o Drive do dono e feita por fora, este programa nao envia nada.
 // Uso: node ocorrencias.js                                          refaz os ultimos 6 dias completos; pode rodar quantas vezes quiser, nao duplica. Ligado toda noite pelo ocorrencias.ps1.
 //      node ocorrencias.js juntar "2026-12-24 21:30" foto.jpg "Desconto sem cliente na mesa 8"      poe na pasta algo que uma pessoa ja conferiu
-// Entra: pessoa com a loja vazia (foto tirada da gravacao na hora do aviso), quem entrou na peixaria (paginas do quem_entrou.ps1), camera sem sinal, problema no HD, gravador fora por 10 min, vigia parado por 30 min.
+// Entra: pessoa com a loja vazia (foto tirada da gravacao na hora do aviso), quem entrou SEM japona na peixaria (paginas do quem_entrou.ps1), camera sem sinal, problema no HD, gravador fora por 10 min, vigia parado por 30 min.
 // Nao entra: comer escondido e furto. Os testes so apontaram gente que nao fazia nada de errado (dossie, 9.1.10). Aqui nao ha nome nem acusacao: e o que a camera viu, para uma pessoa olhar.
 // Guarda 3 meses fechados mais o atual (MESES); pasta mais velha e apagada sozinha.
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),X=process.env,BASE=X.TATA_BASE||'C:/TATA_Visual/',OC=BASE+'ocorrencias/',EV=BASE+'evidencias/',MESES=3,DIAS=6;
@@ -27,8 +27,9 @@ function doDia(d){const r=[],S={},P=pasta(d),A=linhas(EV+'guarda_alertas.txt')||
   A.forEach((l,i)=>{const m=l.startsWith(d)&&l.match(/DVR-(\w) desconectado/);if(!m)return;const v=A.slice(i+1).find(x=>x.includes(`DVR-${m[1]} conectado`)),s=((v?new Date(v.slice(0,19)):AGORA)-new Date(l.slice(0,19)))/1e3;if(s>=600)poe(l.slice(11,16),`Gravador ${m[1]} fora por ${dura(s)}${v?'':' e ainda nao voltou'}`)});
   // vigia parado: sempre ha movimento na rua; 30 min sem nenhum evento dos dois gravadores = computador desligado ou vigia parado
   const C=linhas(`${EV}guarda_${d.replace(/-/g,'')}.csv`)||[],T=[d+'T00:00:00',...C.map(l=>l.slice(0,19)),`${d}T23:59:59`];for(let i=1;i<T.length;i++){const s=(new Date(T[i])-new Date(T[i-1]))/1e3;if(s>=1800)poe(T[i-1].slice(11,16),`Vigia parado por ${dura(s)} (computador desligado?): nada foi vigiado nesse tempo`)}
-  const j=(linhas(EV+'peixaria_japona.csv')||[]).find(l=>l.startsWith(d+','));if(j){const[,n,com,preta,outra,nao]=j.split(',').map(Number),fs2=[];for(const k of[1,2,3]){const o=`${BASE}clipes/peixaria/QUEM_ENTROU_${d}_${k}.jpg`,f=`${d}_peixaria_${k}.jpg`;if(fs.existsSync(o))fs.copyFileSync(o,P+f);if(fs.existsSync(P+f))fs2.push(f)}
-    poe('--:--',`Peixaria: ${n} entradas, ${com} com japona, ${preta+outra} sem (${outra} com outra roupa), ${nao} nao deu para ver`,fs2.join(', '))}
+  // so quem ENTROU de verdade sem japona, com a prova em 3 momentos (quem_entrou.ps1)
+  const j=(linhas(EV+'peixaria_sem_japona.csv')||[]).find(l=>l.startsWith(d+','));if(j){const[,n,sem,com,duv]=j.split(',').map(Number),f2=[];for(let k=1;;k++){const o=`${BASE}clipes/peixaria/SEM_JAPONA_${d}_${k}.jpg`,f=`${d}_peixaria_SEM_JAPONA_${k}.jpg`;if(fs.existsSync(o))fs.copyFileSync(o,P+f);if(!fs.existsSync(P+f))break;f2.push(f)}
+    poe('--:--',`Peixaria: ${sem} entradas SEM japona, de ${n} vistas (${com} com japona, ${duv} sem certeza da roupa)`,f2.join(', '))}
   return r}
 // linha que uma pessoa ja conferiu vale mais que a automatica da mesma foto
 function escreve(mes,troca){const f=`${pasta(mes+'-01')}RESUMO_${mes}.txt`,ant=(linhas(f)||[]).filter(l=>/^\d\d\/\d\d /.test(l)&&!troca(l));const arq=l=>l.split('foto: ')[1],visto=new Set(ant.filter(l=>l.includes(MARCA)).map(arq).filter(Boolean));return novas=>{const L=[...new Set([...ant,...novas.filter(l=>l.includes(MARCA)||!visto.has(arq(l)))])].sort();fs.writeFileSync(f,[`OCORRENCIAS DE ${mes.slice(5)}/${mes.slice(0,4)}: ${L.length} linhas. O que a camera viu, para uma pessoa olhar.`,'',...L,''].join('\r\n'),'latin1');return L.length}}
