@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: field_gate_android
   superseded_by: null
-  atualizado_em: "2026-10-01"
+  atualizado_em: "2026-12-31"
   state_basis: 375521b
 ---
 

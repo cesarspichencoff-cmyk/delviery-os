@@ -4,7 +4,7 @@ lifecycle:
   status: ACTIVE
   authority_scope: decisions
   superseded_by: null
-  atualizado_em: "2026-12-25"
+  atualizado_em: "2026-12-31"
   state_basis: 6b00de5
 ---
 
@@ -5288,3 +5288,51 @@ respondiam 200, e nenhum celular tinha aberto o app: Marcelo e Paulo seguem sem 
 **Falta:** ver a folha de dezembro com os dados reais e saber se as cinco opções
 servem para a rua. A hipótese do botão se prova contando: eram 10 de 28 viagens marcadas de uma vez; se não cair, a causa é
 outra.
+
+### D159 — O motoboy muda a rota de verdade, o termo do GPS se lê e a tela se atualiza sozinha (30 e 31/12/2026)
+
+**Pedido do César, no chat, 30/12:** "Não estou conseguindo arrumar a questão do gps no celular dos Motoboys e eles editar a
+rota deles ainda não está possível"; "uma análise profissional [...] desde os relatórios que eu pedi até a funcionalidade
+layout e apk"; "tudo já atualiza sozinho no apk, qualquer att?".
+
+**O que se achou** (só leitura na loja, mais ensaio com o mesmo código):
+- **O GPS parava no termo.** Em 30/12 às 20h55 um celular já autorizado recebeu o termo, e nenhuma resposta chegou. A frase ao
+  lado do quadrado saía escura no escuro (contraste 1,3; o mínimo é 4,5) e "Concordar" não respondia sem o quadrado marcado,
+  sem dizer por quê. Tocar em "Não concordar / Voltar" só para voltar gravava recusa definitiva. Desde 19/12 nenhum aceite novo.
+- **A rota não mudava quase nunca.** De 26 a 30/12, 14 das 16 viagens tinham uma parada só. Com uma parada a tela apagava tudo,
+  e depois da saída não havia como incluir. Nenhuma edição foi registrada.
+- **A gerência via "esperando" quem já estava autorizado**, até o motoboy reabrir o app.
+- **A tela aberta ficava velha.** Quem deixa o app aberto seguia com a tela de antes da publicação.
+- **O programa Android que está nos celulares (r54, 19/12) não tem código nem chave conhecidos**: nem no repositório, nem no
+  computador da loja. Sem a mesma chave, o Android não aceita atualizar por cima (Q-063).
+
+**Decidido:**
+- **O motoboy muda a própria rota em qualquer momento antes de avisar a volta:** inclui, tira, troca a ordem, informa endereço,
+  pede a melhor ordem. Vale com uma parada só e na rua. Tudo ou nada: ou a rota inteira muda, ou nada muda. O mesmo toque
+  repetido não vira dois, e se a loja mudou a viagem no meio, a tela avisa em vez de gravar por cima.
+- **Entrou, saiu ou mudou de endereço, o previsto é refeito.** Sem endereço que o mapa conheça, não há previsto: não se inventa.
+- **Extensões do contrato** (§11.1, §18.3), que continua sem edição: o motoboy **desfaz** a viagem que ainda não saiu; e ninguém
+  tira da viagem um pedido **já entregue**. O §16.2 já previa incluir na rua com papel e motivo; o papel agora inclui o motoboy.
+- **O motoboy nunca fica preso:** se a loja tira a última parada com ele na rua, ele avisa a volta e termina.
+- **A gerência tira a parada que escolhe**, não a primeira da lista.
+- **O termo toma a tela inteira**, a frase se lê, o motivo do botão apagado está escrito, e "não concordar / voltar" pergunta qual
+  dos dois. "Ver depois" não grava nada. O quadrado continua nascendo desmarcado, e só o dedo do motoboy marca.
+- **Um só aviso do GPS, no alto,** diz o próximo passo: aceitar, permitir a localização, ligar a localização, usar a precisa.
+- **A tela aberta se renova sozinha** quando há versão nova, só com o motoboy parado: nunca digitando, mudando a rota, com aviso a
+  enviar ou com o termo aberto.
+- **Folha, linha do tempo e mapa contam a rota feita**, não a primeira montada, e a hora do "Cheguei" aparece na folha.
+- **Toda tela passa por uma régua** de contraste, letra, corte e toque (`ui/leitura-da-tela.ts`).
+
+**Recusado:** marcar o quadrado pelo motoboy, aceitar por ele ou reabrir uma recusa pela loja; botão "Autorizar" na tela da
+gerência sem decisão, porque pede permissão nova no banco (Q-064); gerar um APK novo com outra chave, que obrigaria a apagar o
+app dos celulares.
+
+**Provado:** 124 estragos feitos de propósito, um por vez, todos acusados. Rota pelo servidor 14/14 e pela tela 24/24 em tamanho
+de celular; ponte com o app 44/44 em tamanho de celular; Console 14/14; viagem real 19/19; sem internet 10/10; folha do dia 38/38;
+mês 19/19; rota 37/37; aceite 45 cenários. O termo e a rota também com PostgreSQL, crítico e portão. A altura da tela da viagem
+montada com três paradas caiu de 1.951 para 1.230 pontos, e a de mudar a rota de 2.602 para 1.148. Seguem vermelhos quatro
+programas de prova da cadeia do Entregas, os mesmos e com as mesmas contagens de antes.
+
+**Falta:** publicar na loja; cada motoboy aceitar o termo no próprio celular; ver a primeira rota mudada na rua. A hipótese do termo
+se prova no primeiro aceite depois da publicação: se o celular abrir o termo novo e ainda assim não responder, a causa é outra.
+O que muda por prioridade está em `docs/entregas/ANALISE_ENTREGAS_2026-12-31.md`.
