@@ -24,6 +24,14 @@ export ANDROID_SERIAL="${devices[0]%% *}"
 adb root >/dev/null
 adb wait-for-device
 
+wait_for() { # <segundos> <comando...>
+  local deadline=$((SECONDS + $1)); shift
+  until "$@"; do
+    if ((SECONDS >= deadline)); then return 1; fi
+    sleep 5
+  done
+}
+
 lab_sources="$root/android/app/src/pilot"
 [[ ! -e "$lab_sources" ]] || { echo UPDATE_LAB_WORKSPACE_NOT_CLEAN; exit 1; }
 work="$(mktemp -d)"
@@ -31,6 +39,7 @@ store_pid=""
 cleanup() {
   if [[ -n "$store_pid" ]]; then kill "$store_pid" 2>/dev/null || true; fi
   adb uninstall "$package" >/dev/null 2>&1 || true
+  adb shell umount /system/etc/hosts >/dev/null 2>&1 || true
   rm -rf -- "$work" "$lab_sources"
 }
 trap cleanup EXIT
@@ -44,13 +53,13 @@ fail() {
 }
 
 # A variante pilot recusa 10.0.2.2 na compilação: precisa de um nome que, visto
-# do celular simulado, leve a esta máquina.
-sudo sh -c 'echo "10.0.2.2 loja.entregas.test" >> /etc/hosts'
-store=""
-for name in loja.entregas.test 10.0.2.2.nip.io; do
-  if adb shell ping -c 1 -W 5 "$name" 2>&1 | grep -F '(10.0.2.2)' >/dev/null; then store="$name"; break; fi
-done
-[[ -n "$store" ]] || fail UPDATE_LAB_STORE_NAME_NOT_RESOLVED
+# do celular simulado, leve a esta máquina. Quem o conhece é só ele.
+store=loja.entregas.test
+adb shell "printf '127.0.0.1 localhost\n10.0.2.2 $store\n' > /data/local/tmp/hosts &&
+  chmod 644 /data/local/tmp/hosts && chcon u:object_r:system_file:s0 /data/local/tmp/hosts &&
+  mount -o bind /data/local/tmp/hosts /system/etc/hosts"
+sees_store() { adb shell ping -c 1 -W 5 "$store" 2>&1 | grep -F '(10.0.2.2)' >/dev/null; }
+wait_for 60 sees_store || fail UPDATE_LAB_STORE_NAME_NOT_RESOLVED
 base="https://$store:5193"
 echo "UPDATE_LAB_STORE=$store"
 
@@ -136,13 +145,6 @@ open_app() {
     -n "$package/br.com.tata.entregas.ui.MainActivity" 2>&1 | tr -d '\r' | grep -E '^ *Status: ok *$' >/dev/null
 }
 close_app() { adb shell input keyevent KEYCODE_HOME; }
-wait_for() { # <segundos> <comando...>
-  local deadline=$((SECONDS + $1)); shift
-  until "$@"; do
-    if ((SECONDS >= deadline)); then return 1; fi
-    sleep 5
-  done
-}
 is_installed() { [[ "$(installed)" == "$1" ]]; }
 has_identity() { [[ -n "$(app_state device_id)" ]]; }
 

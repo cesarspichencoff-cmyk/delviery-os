@@ -21,7 +21,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import { pointId } from "../gps/validate";
 import { modeloDoDialogo } from "./webview-dialog-model";
 
@@ -703,6 +703,23 @@ test("Q018 aceite com aparelho divergente é recusado ANTES de gravar", () => {
   assert.equal(riderWrite, false, "aceite da WebView nao pode trocar a identidade autenticada do motoboy");
   assert.doesNotMatch(body, /db\.deviceState\(\)\.(put|clear)\(/,
     "aceite nao pode alterar nenhum estado autenticado do aparelho");
+});
+
+test("as provas do celular simulado só procuram na tela o que a página tem", () => {
+  // Elas só rodam no GitHub: sem isto, tirar algo da página as quebra longe daqui.
+  const pagina = readFileSync(join(ROOT, "src/entregas/ui/rider-mobile/index.html"), "utf8");
+  const faltam: string[] = [];
+  let procurados = 0;
+  for (const f of kotlinFiles.filter((f) => f.includes(join("src", "androidTest")))) {
+    const prova = readFileSync(f, "utf8");
+    for (const [, id, classe] of prova.matchAll(/getElementById\('([\w-]+)'\)|querySelector\('\.([\w-]+)'\)/g)) {
+      procurados += 1;
+      const marca = id ? new RegExp(`\\bid=["']${id}["']`) : new RegExp(`\\bclass=["'](?:[^"']*\\s)?${classe}["'\\s]`);
+      if (!marca.test(pagina) && !marca.test(prova)) faltam.push(`${basename(f)}: ${id ?? `.${classe}`}`);
+    }
+  }
+  assert.ok(procurados >= 20, `só ${procurados} buscas na tela: a leitura das provas deixou de funcionar`);
+  assert.deepEqual(faltam, []);
 });
 
 /* ------------------------------------------------------------------ *

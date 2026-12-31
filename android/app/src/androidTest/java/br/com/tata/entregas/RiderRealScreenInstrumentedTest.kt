@@ -209,7 +209,9 @@ class RiderRealScreenInstrumentedTest {
                         !document.getElementById('compatibilityHold').hidden &&
                         document.getElementById('main').hidden &&
                         window.getComputedStyle(document.getElementById('main')).display==='none' &&
-                        window.getComputedStyle(document.querySelector('.m-nav')).display==='none' &&
+                        document.querySelectorAll('button').length > 0 &&
+                        Array.prototype.every.call(document.querySelectorAll('button'),
+                          function(b){ return b.getClientRects().length === 0; }) &&
                         document.getElementById('compatibilityTitle').textContent.includes('Não foi possível iniciar') &&
                         document.getElementById('connLine').textContent.includes('indisponível') &&
                         document.getElementById('compatibilityTitle').getBoundingClientRect().bottom > 0 &&
