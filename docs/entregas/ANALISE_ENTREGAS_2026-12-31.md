@@ -43,7 +43,7 @@ o caixa que não consegue entrar e um programa Android que ficou para trás e s�
 | 1 | Caixa entrar nas folhas com um clique (Q-060) | as folhas passam a ser vistas todo dia | quem usa aquele computador vê as entregas | **feito em 31/12** |
 | 2 | Achar a chave do app dos celulares (Q-063) | sem ela nenhum conserto do programa Android chega | estava guardada com o César desde 19/12 | **achada em 31/12** |
 | 3 | Somar o tempo da porta ao previsto (Q-066) | previsto que a operação reconhece | uma conta; muda todas as telas | sim do César |
-| 4 | App que se atualiza sozinho (seção 5, D160) | acaba a instalação à mão | uma última instalação à mão por celular | montado e testado num Android simulado; faltam o sim do César e um celular de verdade |
+| 4 | App que se atualiza sozinho (seção 5, D160) | acaba a instalação à mão | uma última instalação à mão por celular | **na página de instalar desde 31/12**; falta o primeiro celular de verdade |
 | 5 | Folhas também fora da loja (Q-058) | ver o dia de qualquer lugar | leva dado de operação para a nuvem | sim do César |
 | 6 | Avisar pedido novo no celular do motoboy | ninguém precisa abrir o app para saber | só no programa Android novo | item 4 |
 | 7 | Perceber a volta pela posição | acaba a viagem esquecida aberta | a detecção existe, só em teste; começa calada, comparando com o toque | dois celulares medindo |
@@ -76,7 +76,7 @@ parada, levar junto o que já espera encurta a fila. É o que a rota nova permit
 | Parte | Atualiza sozinha? | Como |
 |---|---|---|
 | Telas, textos, regras, folhas, mapa | **sim** | vêm da loja a cada abertura; depois desta publicação, também com o app já aberto |
-| Programa Android: GPS, notificação, permissões | **não** | só instalando de novo |
+| Programa Android: GPS, notificação, permissões | **não** na versão de 19/12; **sim** na nova (r55) | a nova confere a loja e troca sozinha, sem viagem aberta |
 
 **Caminho para o programa Android:**
 1. A chave da versão instalada em 19/12 está guardada com o César, e é ela que deixa instalar por cima sem apagar nada. O código

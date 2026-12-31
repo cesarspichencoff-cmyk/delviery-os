@@ -31,4 +31,8 @@ provas do GitHub (`39041018`, execução 52992488101). `versao.json`: `sha256
 e0bb34f20fa576c61019d17dadc69975f135191b23572e8c19ea8f611da9870d`. Este arquivo mesmo foi instalado e aberto num Android 14 simulado, sem
 internet, para nada chegar à loja: abriu, com a versão certa, e disse "Sem conexão com a loja". Não leva senha, e-mail nem dado de cliente.
 
+**Publicado em 31/12, às 14h20,** com o sim do César: 12 arquivos, 20 provas, nenhum aviso, 12,5 segundos fora do ar. O aplicativo entrou na
+página às 14h21 e chega pelo endereço do celular com a mesma impressão digital. Para desfazer: `voltar=SIM entregas-20261231-app` no
+servidor; `voltar=SIM` na ferramenta do aplicativo.
+
 **Falta:** o primeiro celular de verdade.

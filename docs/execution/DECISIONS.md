@@ -5410,5 +5410,10 @@ loja é byte a byte o deste código e já deixa passar o endereço novo.
 **Autorizado pelo César em 31/12** ("Sim"): enviar o código até os testes de lá passarem; usar a chave só para assinar esta versão;
 publicar a página de instalar com a loja fechada; pôr a versão nela, para um celular antes dos outros.
 
+**Publicado em 31/12, às 14h20,** com o sim do César para não esperar a noite, porque a loja não abria naquele dia: 12 arquivos, 20 provas
+verdes, nenhum aviso, 12,5 segundos fora do ar. Só a trava de horário foi aberta; as outras valeram, e o dia não tinha pedido nem viagem.
+Às 14h21 a r55 entrou na página de instalar, sem reiniciar nada. Pelo endereço que o celular usa, a página abre e o arquivo chega idêntico
+ao assinado. A gerência já vê que falta instalar nos dois celulares autorizados. Nenhum erro novo no registro.
+
 **Falta:** **nada disso rodou em celular de verdade.** A chave é a mesma da versão instalada, mas o arquivo daquela versão não foi achado: que
 a nova entra por cima dela só o primeiro celular prova.
