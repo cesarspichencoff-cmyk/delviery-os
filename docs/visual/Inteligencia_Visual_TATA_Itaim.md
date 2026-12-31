@@ -975,6 +975,22 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 **Item levado à mesa sem lançar.** Testei comparar o que está na mesa com a conta em 4 contas do balcão do sushi, 29/12: nas 2 mais perto da câmera (51 e 52) as bebidas bateram com a conta; nas outras 2 (mesa 55, no fundo) **não dá para contar copo**.
 Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a contagem das unidades.
 
+**O que já foi testado lá fora, e o que muda aqui (31/12).** Busca própria e uma segunda pesquisa trazida por César, conferidas uma contra a outra.
+
+| achado | conferido? | o que quer dizer para a loja |
+|---|---|---|
+| IA de postura corporal em furto real: AUC-ROC 63 (RetailS), 67,5 e 69,2 (PoseLift); encenado, 88 [arXiv 2603.04723, 2501.06591, 2504.19970] | sim, por trechos dos estudos (não li os textos inteiros) | acerta no teatro e perde na vida real. Postura sozinha não serve de prova |
+| `ennap3a/retail-theft-detection`: 365 vídeos, acha 81%, alarme falso em 35% dos normais; todos os direitos reservados | sim, lido no projeto | não copiar |
+| Programa que cruza dados do caixa em 392 restaurantes: furto identificável −22%, receita +7% [Pierce, Snow e McAfee, 2015] | sim | é dado de **caixa**, não câmera: é a linha das conferências de segunda e quinta |
+| Farmácia: conferir **toda** unidade reduz 93% a 96% do erro-alvo; conferir só parte, cerca de 60% [Poon, 2006] | sim | contagem pela metade vale pouco: poucos itens, sempre todos |
+
+- **Teste às cegas, 8 vídeos públicos feitos por computador, 1 quadro a cada 3 s:** leitura de cena (sem cálculo de postura) acertou 8 de 8. Vídeos fáceis: mostra que poucos quadros bastam para ler a cena, não que o método pega furto real.
+- **Mesma leitura no estoque, 30/12 08:23, 2,5 min numa imagem:** dá para ver quem entra e volume grande carregado (era recebimento de mercadoria). **Não** dá para ver objeto pequeno indo ao bolso nesse tamanho.
+- **Contar prato saindo pela câmera, 29/12 20:30, 2 min:** B12 mostra uma bancada quase vazia e B13 o preparo. **Nenhuma mostra a passagem para o salão.** O volume seria contável: 124 linhas de item lançadas das 19:55 às 20:50.
+- **Conclusão [INFERÊNCIA]:** o furo sem lançamento está no que sai **sem comanda impressa**. Se cozinha e sushi só produzem com comanda, sobra bebida, saquê e sobremesa. **A CONFERIR com César.**
+- **Não fazer agora:** registrar à mão cada prato no passe (pede trabalho no pico) e comprar computador antes do teste combinado.
+- **Próximo passo:** trocar o cálculo pesado de A4 e A6 por folhas de cena, sem cálculo no computador da loja, para cobrir mais minutos por noite. Medir antes de instalar.
+
 **Momentos suspeitos, toda noite (30/12).** `momentos_suspeitos.ps1` lê, com a loja fechada, uma **amostra** das horas em que o gravador viu gente em A4 (estoque) e A6 (bancada das sacolas), em pedaços de 4 min espalhados pelo dia (o computador não dá conta de ver tudo até a abertura; quanto foi visto fica no registro), e separa até 24 momentos por câmera: mão repetida na boca e mão que sai da prateleira e vai ao quadril.
 A folha **não** vai sozinha para a pasta nem para o Drive: é conferida de manhã, e só entra o que se sustenta na imagem. Sem nome e sem acusação. No teste de 23/12, 36 momentos assim eram todos trabalho normal: o programa encurta o que olhar, não descobre culpado.
 
