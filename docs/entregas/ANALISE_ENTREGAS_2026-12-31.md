@@ -43,7 +43,7 @@ o caixa que não consegue entrar e um programa Android que ficou para trás e s�
 | 1 | Caixa entrar nas folhas com um clique (Q-060) | as folhas passam a ser vistas todo dia | quem usa aquele computador vê as entregas | **feito em 31/12** |
 | 2 | Achar a chave do app dos celulares (Q-063) | sem ela nenhum conserto do programa Android chega | estava guardada com o César desde 19/12 | **achada em 31/12** |
 | 3 | Somar o tempo da porta ao previsto (Q-066) | previsto que a operação reconhece | uma conta; muda todas as telas | sim do César |
-| 4 | App que se atualiza sozinho (seção 5, D160) | acaba a instalação à mão | uma última instalação à mão por celular | escrito; falta testar no Android e o sim do César |
+| 4 | App que se atualiza sozinho (seção 5, D160) | acaba a instalação à mão | uma última instalação à mão por celular | montado e testado num Android simulado; faltam o sim do César e um celular de verdade |
 | 5 | Folhas também fora da loja (Q-058) | ver o dia de qualquer lugar | leva dado de operação para a nuvem | sim do César |
 | 6 | Avisar pedido novo no celular do motoboy | ninguém precisa abrir o app para saber | só no programa Android novo | item 4 |
 | 7 | Perceber a volta pela posição | acaba a viagem esquecida aberta | a detecção existe, só em teste; começa calada, comparando com o toque | dois celulares medindo |
@@ -83,7 +83,9 @@ parada, levar junto o que já espera encurta a fila. É o que a rota nova permit
    daquela versão não foi achado: a nova sai do repositório, com as funções que a de 3/12 tinha a mais.
 2. Gerar uma versão que sabe se atualizar e instalar à mão, uma última vez, em cada celular. Um endereço só, da própria loja, traz o
    botão de baixar e os três passos.
-3. Dali em diante ela confere a loja quando não há viagem, baixa, confere a assinatura e instala. O Android permite sem toque para
+3. A versão nova também resolve o app aberto sem internet: em vez do erro do navegador, em inglês, ela diz "Sem conexão com a loja" e
+   volta sozinha.
+4. Dali em diante ela confere a loja quando não há viagem, baixa, confere a assinatura e instala. O Android permite sem toque para
    quem já se instalou dessa forma, se o app mirar uma versão recente do sistema
    ([PackageInstaller.SessionParams](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams)); quando não
    permitir, pede um toque.

@@ -25,4 +25,5 @@ Ensaiado numa cópia da loja, com os programas de religar de lá:
 - com um arquivo sorteado no lugar do APK: a ferramenta recusou antes do servidor novo, ofereceu depois dele, a página e o arquivo
   chegaram inteiros pelo portão, `voltar` tirou a oferta, e o servidor antigo voltou a funcionar com a pasta da versão lá.
 
-**Falta:** o APK de verdade. Ainda não rodou em Android nenhum.
+**Falta:** o APK assinado com a chave guardada e o primeiro celular de verdade. Com chave de ensaio, ele instala, abre e se atualiza
+sozinho num Android 14 simulado (D160).

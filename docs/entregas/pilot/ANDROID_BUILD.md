@@ -66,9 +66,15 @@ No computador da loja, com o sim do César para **esta** versão:
 | GitHub Actions, **Entregas Android** | os testes acima e dez provas em celular simulado, do Android 8 ao 17, com chave descartável |
 
 As provas em celular simulado: a versão nova entra sozinha por cima da antiga e a identidade do aparelho não muda; o pacote assinado
-instala e abre; fila e cofre de credenciais; a tela do motoboy; HTTPS direto, pelo portão da loja e com queda de internet no meio.
+instala e abre; fila e cofre de credenciais; a tela do motoboy, e a de "sem conexão" quando a loja não responde; HTTPS direto, pelo
+portão da loja e com queda de internet no meio.
 
 O download do SDK depende de `dl.google.com`. Onde ele é bloqueado, só a primeira e a segunda linha da tabela rodam.
+
+**Sem GitHub, numa máquina sem aceleração** (não existe `/dev/kvm`): o emulador liga com `ANDROID_I_WANT_MY_TCG=yes` e `-accel off`.
+Abrir o aplicativo leva de 13 a 25 segundos. Dá para provar instalação, atualização, fila e cofre; a página não, porque o navegador
+do Android quebra ali. Sem internet de fora, a rede só vale para as tarefas do aplicativo depois de
+`adb shell settings put global captive_portal_mode 0`.
 
 ## O que nenhuma dessas provas alcança
 

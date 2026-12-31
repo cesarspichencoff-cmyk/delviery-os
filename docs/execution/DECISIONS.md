@@ -5380,19 +5380,27 @@ O que muda por prioridade está em `docs/entregas/ANALISE_ENTREGAS_2026-12-31.md
   registrado. "Ligar a localização de novo", no aplicativo, desfaz; também fica registrado.
 - **Retirar a autorização vale na hora,** no próprio celular, mesmo sem internet. Se dá para voltar atrás, é do César (Q-067).
 - **Celular reiniciado com viagem aberta avisa** para abrir o aplicativo: o Android não deixa o GPS voltar sozinho.
+- **Aberto sem internet, ou com a loja fora do ar, ele diz "Sem conexão com a loja" e volta sozinho:** tenta de novo em 5, 10, 20 e
+  30 segundos, e na hora em que a internet volta. Antes ficava preso na página de erro do navegador, em inglês, até alguém fechar e
+  abrir: sem página, ninguém liga o GPS. A r51 era assim; a instalada, sem o código, não dá para afirmar.
 - **A rota abre no Google Maps e no Waze a partir do aplicativo.** Na r51 e no código daqui, tocar no mapa não fazia nada: o
   programa bloqueava todo endereço de fora. Só esses dois passam, e abrem fora do aplicativo.
 
 **Recusado:** gerar chave nova; guardar a chave no GitHub para montar tudo por lá; trocar a versão com viagem aberta ou com o
 motoboy usando o aplicativo; insistir com quem não quer instalar.
 
-**Provado:** o programa compila com o Kotlin 2.0.20 e as bibliotecas originais do Android, junto com os testes dele e os de
-aparelho; as cinco ferramentas de teste que só o Google distribui entraram como imitação. As 38 provas da cadeia do Entregas
-passam; duas reprovavam desde 23/12 porque ligavam o servidor de um jeito que não existe mais. O endereço da versão, a página e
+**Provado, com as ferramentas do Google e chave de ensaio:** os 365 testes do aplicativo passam. Dos 47 defeitos plantados nele, um
+por vez, oito passavam na primeira rodada; ganharam prova, e os 47 são acusados. **Num Android 14 simulado**, sem a permissão o
+aplicativo só avisa; com ela e fora da tela, **trocou de versão sozinho, sem nenhum toque**, e continuou sendo o mesmo aparelho para a
+loja. O pacote montado como o de verdade instala, abre e é aceito pelo código da loja. A fila (13 provas) e o cofre das credenciais (6)
+passam. Sem a loja, a tela nova aparece.
+
+**Provado antes, no servidor e na ponte:** as 38 provas da cadeia do Entregas passam; duas reprovavam desde 23/12 porque ligavam o servidor de um jeito que não existe mais. O endereço da versão, a página e
 a ferramenta da loja: 13 provas com servidor de verdade. Ponte com o app: 46 no navegador. Dos 21 defeitos plantados na ponte,
 quatro não mediam nada, porque o servidor rodava sem o defeito; foram consertados e os 21 são acusados. O portão que está na
 loja é byte a byte o deste código e já deixa passar o endereço novo.
 
-**Falta:** **esta versão ainda não rodou em Android nenhum.** Montar com a ferramenta do Google, rodar os testes do aplicativo e
-as dez provas em celular simulado, assinar, publicar o servidor e só então instalar, começando por um celular. Cada passo pede o
-sim do César.
+**Falta:** **nada disso rodou em celular de verdade.** A página do motoboy dentro do aplicativo novo não pôde ser vista: o celular
+simulado desta máquina não tem aceleração, e o navegador dele quebra. Quem prova isso são os do GitHub, do Android 8 ao 17, que
+esperam o envio. Depois: assinar com a chave guardada, publicar o servidor, oferecer a versão e instalar, começando por um celular.
+Cada passo pede o sim do César.
