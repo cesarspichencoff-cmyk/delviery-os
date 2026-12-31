@@ -1,6 +1,8 @@
 /* Central de acompanhamento — leitura pura. Nenhum comando de viagem sai daqui.
  * Atualiza sem piscar: camadas criadas uma vez por viagem e só reposicionadas; a vista do mapa
  * só muda por gesto humano (ou no primeiro carregamento). */
+import { renewWhenPublished } from "../shared/client.js";
+
 const L = window.L;
 const POLL_MS = 8000;
 const $ = (id) => document.getElementById(id);
@@ -241,6 +243,7 @@ async function tick() {
   try {
     const d = await getJson("/api/central/mapa");
     view.data = d; view.lastOk = Date.now();
+    renewWhenPublished(d.ui_version);
     render(d);
     if (firstView && !userMoved && d.trips.some((t) => t.position)) {
       map.fitBounds([store, ...d.trips.filter((t) => t.position).map((t) => t.position.at)], { padding: [80, 80], maxZoom: 16 });

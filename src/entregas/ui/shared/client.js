@@ -125,6 +125,27 @@ export async function snapshot() {
   return api("/api/snapshot");
 }
 
+const RENEW_IDLE_MS = 20_000, RENEW_EVERY_MS = 600_000, RENEWED_AT = "entregas_tela_renovada";
+let uiVersion = null, touchedAt = 0;
+if (typeof addEventListener === "function")
+  for (const type of ["pointerdown", "keydown", "scroll"]) addEventListener(type, () => { touchedAt = Date.now(); }, { passive: true, capture: true });
+
+/**
+ * Publicou versão nova com a tela aberta: ela se renova sozinha. A versão vem em toda leitura do servidor, e a primeira
+ * que chega é a desta página. Com alguma coisa começada (`busy`) ou alguém mexendo agora, espera a próxima leitura.
+ */
+export function renewWhenPublished(version, busy = false) {
+  if (typeof version !== "string" || !version) return;
+  uiVersion ??= version;
+  if (uiVersion === version || busy || Date.now() - touchedAt < RENEW_IDLE_MS) return;
+  try {
+    // No máximo uma vez a cada dez minutos: servidor indo e voltando de versão não põe a tela em laço.
+    if (Date.now() - Number(sessionStorage.getItem(RENEWED_AT)) < RENEW_EVERY_MS) return;
+    sessionStorage.setItem(RENEWED_AT, String(Date.now()));
+  } catch { return; }
+  location.reload();
+}
+
 export async function command(body) {
   return api("/api/command", { method: "POST", body: JSON.stringify(body) });
 }

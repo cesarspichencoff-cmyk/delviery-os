@@ -839,7 +839,10 @@ async function main(): Promise<void> {
     if (roda("F")) {
       const p = await subirPiloto({ flagGps: true, termoPublicavel: true });
       try {
-        await teste("F0 celular ainda não autorizado: a tela diz isso em português, e o termo aparece sozinho quando liberam", async () => {
+        for (const [caso, tentaDeNovo] of [
+          ["F0 celular ainda não autorizado: a tela diz isso em português, e o termo aparece sozinho quando liberam", (page: Page) => page.clock.fastForward(61_000)],
+          ["F0b autorizado com o app no fundo: ao voltar para o app o termo aparece na hora, sem esperar o minuto", (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); })],
+        ] as const) await teste(caso, async () => {
           const { ctx, page } = await abrir(browser, p, { permissao: "ausente", concedeAoPedir: false });
           let liberado = false;
           await ctx.route("**/api/term?*", (r) => liberado ? r.continue()
@@ -848,7 +851,7 @@ async function main(): Promise<void> {
           await page.reload();
           await page.waitForFunction(() => document.getElementById("locLine")?.textContent === "Este celular ainda não foi autorizado.", null, { timeout: 5000 });
           liberado = true;
-          await page.clock.fastForward(61_000);
+          await tentaDeNovo(page);
           await page.waitForSelector("#consent:not([hidden])", { timeout: 5000 });
           await ctx.close();
         });

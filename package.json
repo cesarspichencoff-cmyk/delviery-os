@@ -27,6 +27,7 @@
     "test:entregas:rider-bridge": "npx tsx src/entregas/ui/run-rider-bridge-tests.ts",
     "test:entregas:rider-bridge:mutacoes": "npx tsx src/entregas/ui/run-rider-bridge-mutation-tests.ts",
     "test:entregas:real-trip-ui": "npx tsx src/entregas/ui/run-real-trip-ui-tests.ts",
+    "test:entregas:mudar-a-rota:tela": "npx tsx src/entregas/ui/run-mudar-a-rota-tela-tests.ts",
     "test:entregas:real-trip-ui:mutacoes": "npx tsx src/entregas/ui/run-real-trip-ui-mutation-tests.ts",
     "test:entregas:rider-offline": "npx tsx src/entregas/ui/run-rider-offline-commands-tests.ts",
     "test:entregas:rider-offline:mutacoes": "npx tsx src/entregas/ui/run-rider-offline-mutation-tests.ts",

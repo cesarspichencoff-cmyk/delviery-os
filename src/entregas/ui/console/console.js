@@ -7,6 +7,7 @@ import {
   newCommandId,
   createPendingCommands,
   orderName,
+  renewWhenPublished,
 } from "../shared/client.js";
 import { ensureAccess } from "../shared/access-gate.js";
 import {
@@ -210,6 +211,7 @@ async function refresh({ quiet = false } = {}) {
     [snap, day] = await Promise.all([snapshot(), api("/api/day-report").catch(() => day)]);
     const now = JSON.stringify([snap, day]), same = now === drawn;
     drawn = now;
+    if (quiet) renewWhenPublished(snap.ui_version, !!document.activeElement?.matches("input, select, textarea"));
     if (quiet && same) {
       void refreshIntake();
       refreshFocusLocation();

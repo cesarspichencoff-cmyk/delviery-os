@@ -19,7 +19,7 @@ import { stopsMade } from "../src/entregas/pilot/trip-reading";
 import http from "node:http";
 import https from "node:https";
 import { createHash, createPublicKey, type KeyObject } from "node:crypto";
-import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, extname, isAbsolute } from "node:path";
 import { loadPilotConfig, resolveBanner, findUserByToken } from "../src/entregas/pilot/pilot-config";
 import {
@@ -450,7 +450,7 @@ const central = () => centralMapa ??= createCentralMapa({
 
 /** Snapshot da requisição: quem expede recebe a lista de motoboys da casa. */
 async function snapshotFor(actor: ActorContext | null): Promise<Record<string, unknown>> {
-  const snap = { ...await facade.snapshot(), rider_self_dispatch: riderSelfDispatch() };
+  const snap = { ...await facade.snapshot(), rider_self_dispatch: riderSelfDispatch(), ui_version: UI_VERSION };
   if (!actor || actor.role === "motoboy_interno") return snap;
   const names = new Map(internalRiderRoster().map(r => [r.rider_id, r.label]));
   return { ...snap, internal_riders: internalRiderRoster(),
@@ -584,6 +584,12 @@ const routeAuditFile = join(dataDir, "route-access.jsonl");
 /** Inicio deste processo: identifica a origem de uma observacao entre reinicios. */
 const PROCESS_STARTED_AT = new Date().toISOString();
 const ROOT = join(process.cwd(), "src", "entregas", "ui");
+/** Muda quando uma publicação troca qualquer arquivo de tela: a tela que já estava aberta compara e se renova (shared/client.js). */
+const UI_VERSION = (() => {
+  const hash = createHash("sha256");
+  for (const name of (readdirSync(ROOT, { recursive: true }) as string[]).filter(f => /\.(js|css|html)$/.test(f)).sort()) hash.update(name).update(readFileSync(join(ROOT, name)));
+  return hash.digest("hex").slice(0, 12);
+})();
 const banner = resolveBanner(cfg);
 
 // sessions: token -> ok (token revalidated each request from config)
@@ -1565,7 +1571,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
 
     if (url.pathname.startsWith("/api/central/") && req.method === "GET") { /* central-mapa D120 */
         const r = await central().handle(url, actor ?? null);
-        return reply(r.status, r.body);
+        return reply(r.status, url.pathname === "/api/central/mapa" ? { ...r.body as object, ui_version: UI_VERSION } : r.body);
     }
     if (url.pathname === "/api/snapshot" && req.method === "GET") {
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
@@ -1592,7 +1598,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       if (!riderSelfDispatch()) return reply(404, { ok: false });
       if (!actor) return reply(401, { ok: false, human: NO_SESSION });
       if (actor.role !== "motoboy_interno") return reply(403, { ok: false });
-      if (req.method === "GET") return reply(200, { ok: true, ...(await facade.riderQueueView()) });
+      if (req.method === "GET") return reply(200, { ok: true, ui_version: UI_VERSION, ...(await facade.riderQueueView()) });
 
       let body: TripChange & { action?: unknown };
       try { body = JSON.parse(await readBody(req)); }

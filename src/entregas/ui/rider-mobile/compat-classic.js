@@ -3,12 +3,11 @@
  * Fail closed from initial HTML until the separate modern module executes. */
 (function () {
   var main = document.getElementById("main");
-  var nav = document.querySelector(".m-nav");
   var hold = document.getElementById("compatibilityHold");
   var title = document.getElementById("compatibilityTitle");
   var detail = document.getElementById("compatibilityDetail");
   var conn = document.getElementById("connLine");
-  if (!main || !nav || !hold || !title || !detail || !conn) return;
+  if (!main || !hold || !title || !detail || !conn) return;
 
   var started = false;
   var timeout = setTimeout(function () {
@@ -31,8 +30,6 @@
     hold.hidden = true;
     main.hidden = false;
     main.style.display = "";
-    nav.hidden = false;
-    nav.style.display = "";
     conn.textContent = "Conexão…";
     var app = document.createElement("script");
     app.type = "module";

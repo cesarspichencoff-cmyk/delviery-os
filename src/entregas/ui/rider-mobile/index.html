@@ -57,6 +57,8 @@
       <p id="riderRouteEstimate" class="muted small" hidden></p>
       <section id="riderDeliveryBrief" class="card stop-card" aria-label="Dados da entrega" hidden></section>
       <div id="stopCard" class="card stop-card" hidden></div>
+      <section id="riderOverview" class="card stop-card" aria-label="Minha viagem" hidden></section>
+      <section id="riderPlanMap" class="card stop-card" aria-label="Mapa da viagem" hidden></section>
       <p class="muted small" id="nextLine"></p>
       <p class="gps-status" id="gpsStatus" role="status" data-running="false" data-freshness="unknown">GPS DESLIGADO — SEM VIAGEM ATIVA</p>
       <!-- Estado agregado do Room: nao mostra localizacao nem oferece reenvio. -->
@@ -70,13 +72,25 @@
       <button type="button" class="secondary-link" id="btnLocationSettings" hidden>Abrir configurações do aparelho</button>
     </section>
 
+    <!-- Mudar a rota toma o lugar da parada até salvar ou voltar. Quem desenha é trip-edit.js. -->
+    <section id="tripEdit" class="trip-edit" aria-labelledby="editTitle" hidden>
+      <h1 class="title-sov" id="editTitle" tabindex="-1">Mudar a rota</h1>
+      <div id="editStops"></div>
+      <div id="editQueue"></div>
+      <div id="editNew"></div>
+      <button type="button" class="ghost" id="btnEditUndo" hidden>Desfazer esta viagem</button>
+    </section>
+
     <section class="actions-stack" aria-label="Ação principal">
+      <!-- Junto do botão tocado: embaixo da página, ninguém via que a ação não foi. -->
+      <div id="errorBox" class="error-box" hidden role="alert"></div>
       <!-- Um botão soberano por estado; outros só quando válidos -->
       <button type="button" class="primary big btn-sovereign" id="btnPrimary" hidden>Ação</button>
       <button type="button" class="big" id="btnSecondary" hidden>Secundária</button>
       <div id="problemRow" class="problem-row" hidden>
         <button type="button" class="ghost" id="btnNotFound" hidden>Cliente não encontrado</button>
-        <button type="button" class="ghost" id="btnProblem">Avisar um problema</button>
+        <button type="button" class="ghost" id="btnEditTrip" hidden>Mudar a rota</button>
+        <button type="button" class="ghost" id="btnProblem">Avisar problema</button>
       </div>
       <!-- O texto de cada botão é o que a loja lê. -->
       <div id="problemChoices" class="problem-choices" role="group" aria-labelledby="problemTitle" hidden>
@@ -92,13 +106,7 @@
       <button type="button" class="secondary-link" id="btnSyncNow" hidden>Enviar agora (se a rede voltou)</button>
     </section>
 
-    <div id="errorBox" class="error-box" hidden role="alert"></div>
-    <p class="trip-foot muted" id="tripFoot"></p>
   </main>
-  <nav class="m-nav" aria-label="Navegação demo" hidden style="display:none">
-    <a href="/console/">Console</a>
-    <a href="/ifood-handoff/">Expedição iFood</a>
-  </nav>
   <script defer src="/rider-mobile/compat-classic.js"></script>
 </body>
 </html>
