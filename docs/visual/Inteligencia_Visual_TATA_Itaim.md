@@ -987,7 +987,10 @@ Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a 
 - **Teste às cegas, 8 vídeos públicos feitos por computador, 1 quadro a cada 3 s:** leitura de cena (sem cálculo de postura) acertou 8 de 8. Vídeos fáceis: mostra que poucos quadros bastam para ler a cena, não que o método pega furto real.
 - **Mesma leitura no estoque, 30/12 08:23, 2,5 min numa imagem:** dá para ver quem entra e volume grande carregado (era recebimento de mercadoria). **Não** dá para ver objeto pequeno indo ao bolso nesse tamanho.
 - **Contar prato saindo pela câmera, 29/12 20:30, 2 min:** B12 mostra uma bancada quase vazia e B13 o preparo. **Nenhuma mostra a passagem para o salão.** O volume seria contável: 124 linhas de item lançadas das 19:55 às 20:50.
-- **Conclusão [INFERÊNCIA]:** o furo sem lançamento está no que sai **sem comanda impressa**. Se cozinha e sushi só produzem com comanda, sobra bebida, saquê e sobremesa. **A CONFERIR com César.**
+- **Conclusão [INFERÊNCIA]:** o furo sem lançamento está no que sai **sem comanda impressa**. Se cozinha e sushi só produzem com comanda, sobra bebida, saquê e sobremesa. **Resposta de César, 31/12:** a comanda sempre existe, mas **sobremesa pode sair só de boca**.
+- **Sobremesa vendida, 26 a 30/12 [FATO, caixa, só leitura]:** em mesa, 80 unidades em 371 contas; por dia 24, 10, 20, 18 e 8. Mochi: 39 em mesa e 20 sem mesa (entrega ou balcão, sem sabor no nome). Tatá Chocolate: 29 em mesa (7, 7, 9, 5 e 1) e 4 sem mesa. Sorvete: 12 em mesa. Cookie: 6 sem mesa.
+  A variação entre dias **não** é indício de nada sozinha: só a contagem física diz se falta.
+- **Primeira contagem:** mochi (todos os sabores somados) e Tatá Chocolate. O que tinha + o que chegou − o que vendeu = o que devia ter. Separar o que foi comido pela equipe com autorização, quebrou ou foi cortesia.
 - **Não fazer agora:** registrar à mão cada prato no passe (pede trabalho no pico) e comprar computador antes do teste combinado.
 - **Próximo passo:** trocar o cálculo pesado de A4 e A6 por folhas de cena, sem cálculo no computador da loja, para cobrir mais minutos por noite. Medir antes de instalar.
 
