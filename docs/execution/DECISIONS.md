@@ -5304,7 +5304,8 @@ layout e apk"; "tudo já atualiza sozinho no apk, qualquer att?".
 - **A gerência via "esperando" quem já estava autorizado**, até o motoboy reabrir o app.
 - **A tela aberta ficava velha.** Quem deixa o app aberto seguia com a tela de antes da publicação.
 - **O programa Android que está nos celulares (r54, 19/12) não tem código nem chave conhecidos**: nem no repositório, nem no
-  computador da loja. Sem a mesma chave, o Android não aceita atualizar por cima (Q-063).
+  computador da loja. Sem a mesma chave, o Android não aceita atualizar por cima (Q-063). *Corrigido no mesmo dia: a chave está
+  guardada com o César; só o código daquela versão não foi achado (D160).*
 
 **Decidido:**
 - **O motoboy muda a própria rota em qualquer momento antes de avisar a volta:** inclui, tira, troca a ordem, informa endereço,
@@ -5341,3 +5342,57 @@ sozinho o Console, a folha do dia, a do mês e o mapa.
 **Falta:** cada motoboy aceitar o termo no próprio celular; ver a primeira rota mudada na rua. A hipótese do termo
 se prova no primeiro aceite depois da publicação: se o celular abrir o termo novo e ainda assim não responder, a causa é outra.
 O que muda por prioridade está em `docs/entregas/ANALISE_ENTREGAS_2026-12-31.md`.
+
+### D160 — A chave do app está guardada, e a versão nova do programa Android se atualiza sozinha (31/12/2026)
+
+**Pedido do César, no chat:** "tudo já atualiza sozinho no apk, qualquer att?" (30/12). Sobre de onde veio o app instalado em
+19/12: "Sei lá foi aqui no claude mesmo" e "O foxxy não existe mais" (31/12).
+
+**O que se achou:**
+- **A chave não se perdeu.** Está guardada com o César desde 19/12, com um LEIA-ME que dá a impressão do certificado (SHA-256
+  `253639eb…9460`) e manda assinar com ela toda versão nova. Só o LEIA-ME foi aberto. O lugar não se escreve aqui: este
+  repositório é público. A chave de antes de 19/12 acabou junto com o Foxxy, o computador que montava o app; nenhum celular em
+  uso depende dela.
+- **O código da versão instalada (r54) não foi achado:** nem no GitHub, nem na nuvem, nem no computador da loja. Resta um
+  arquivo de 114 MB que a ferramenta daqui não abre.
+- **A versão de 3/12 (r51), da qual restou o arquivo de instalar, tinha funções que este repositório não tem:** encerrar a
+  localização pela notificação, parar quando a loja deixa de confirmar a viagem e retirar a autorização pelo aplicativo.
+- **O banco do celular tem a mesma estrutura** na r51 e na versão nova: a identidade autorizada e os pontos por enviar
+  sobrevivem à troca. Da r54 não dá para afirmar; se for diferente, a versão nova aproveita o conteúdo em vez de travar.
+
+**Decidido:**
+- **A versão nova (r55) sai deste repositório,** com as funções da r51, e é assinada com a mesma chave: instala por cima. A
+  chave e a senha nunca vão para o GitHub, que é público. Assinar pede o sim do César a cada versão.
+- **Ela se atualiza sozinha.** Olha a loja a cada 6 horas e dois minutos depois de sair da tela. Só troca **sem viagem aberta e
+  com o aplicativo fora da tela**, e só o arquivo que a loja descreveu, do mesmo aplicativo, com número maior e a mesma
+  assinatura. O Android confere de novo e tem a última palavra.
+- **Uma permissão, uma vez:** "Permitir desta fonte". Sem ela, no Android 11 ou anterior, ou se o Android recusar duas vezes, a
+  versão nova espera um toque. Quem não tocar segue trabalhando com a que tem.
+- **Um endereço só para instalar,** `/rider-mobile/app/`: um botão e três passos, vindos da loja pelo mesmo caminho das telas.
+- **Oferecer uma versão é separado de publicar o servidor:** `tools/entregas_app_na_loja.cjs` confere, guarda a de antes, troca
+  sem reiniciar nada e prova pelo portão. Voltar atrás só vale para quem ainda não instalou, porque o Android não aceita número
+  menor.
+- **A gerência vê em qual celular falta instalar,** e só enquanto houver versão a oferecer. Sai o aviso "app antigo: a posição
+  não chega": era dedução nossa, e estava errada. A r51 já mandava tudo o que a plataforma exige.
+- **Sem a loja confirmar a viagem por 30 minutos, a localização pausa** e volta sozinha quando a loja responde. Na r51 eram 15
+  minutos, e ela não voltava.
+- **"Encerrar localização" desliga o GPS daquela viagem,** com ou sem internet, sem encerrar a viagem na loja, e fica
+  registrado. "Ligar a localização de novo", no aplicativo, desfaz; também fica registrado.
+- **Retirar a autorização vale na hora,** no próprio celular, mesmo sem internet. Se dá para voltar atrás, é do César (Q-067).
+- **Celular reiniciado com viagem aberta avisa** para abrir o aplicativo: o Android não deixa o GPS voltar sozinho.
+- **A rota abre no Google Maps e no Waze a partir do aplicativo.** Na r51 e no código daqui, tocar no mapa não fazia nada: o
+  programa bloqueava todo endereço de fora. Só esses dois passam, e abrem fora do aplicativo.
+
+**Recusado:** gerar chave nova; guardar a chave no GitHub para montar tudo por lá; trocar a versão com viagem aberta ou com o
+motoboy usando o aplicativo; insistir com quem não quer instalar.
+
+**Provado:** o programa compila com o Kotlin 2.0.20 e as bibliotecas originais do Android, junto com os testes dele e os de
+aparelho; as cinco ferramentas de teste que só o Google distribui entraram como imitação. As 38 provas da cadeia do Entregas
+passam; duas reprovavam desde 23/12 porque ligavam o servidor de um jeito que não existe mais. O endereço da versão, a página e
+a ferramenta da loja: 13 provas com servidor de verdade. Ponte com o app: 46 no navegador. Dos 21 defeitos plantados na ponte,
+quatro não mediam nada, porque o servidor rodava sem o defeito; foram consertados e os 21 são acusados. O portão que está na
+loja é byte a byte o deste código e já deixa passar o endereço novo.
+
+**Falta:** **esta versão ainda não rodou em Android nenhum.** Montar com a ferramenta do Google, rodar os testes do aplicativo e
+as dez provas em celular simulado, assinar, publicar o servidor e só então instalar, começando por um celular. Cada passo pede o
+sim do César.

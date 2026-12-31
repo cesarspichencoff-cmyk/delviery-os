@@ -7,7 +7,9 @@ dizer o que é típico.
 ## Em uma frase
 
 As folhas estão boas e a rota passou a ser do motoboy. O que segura o produto hoje é **acesso**: o termo que não se lia no celular,
-o caixa que não consegue entrar e um app instalado cujo código ninguém sabe onde está.
+o caixa que não consegue entrar e um programa Android que ficou para trás e só se atualiza à mão.
+
+*Atualizada no fim de 31/12: a chave do app dos celulares foi achada, guardada com o César. Nada precisa ser apagado.*
 
 ## 1. O que a operação mostrou
 
@@ -39,9 +41,9 @@ o caixa que não consegue entrar e um app instalado cujo código ninguém sabe o
 | # | O quê | Ganho | Custo e risco | Depende de |
 |---|---|---|---|---|
 | 1 | Caixa entrar nas folhas com um clique (Q-060) | as folhas passam a ser vistas todo dia | quem usa aquele computador vê as entregas | **feito em 31/12** |
-| 2 | Achar e guardar o código e a chave do app dos celulares (Q-063) | sem isso nenhum conserto do programa Android chega | risco alto e silencioso | resposta do César |
+| 2 | Achar a chave do app dos celulares (Q-063) | sem ela nenhum conserto do programa Android chega | estava guardada com o César desde 19/12 | **achada em 31/12** |
 | 3 | Somar o tempo da porta ao previsto (Q-066) | previsto que a operação reconhece | uma conta; muda todas as telas | sim do César |
-| 4 | App que se atualiza sozinho (seção 5) | acaba a instalação à mão | uma última instalação à mão por celular | item 2 |
+| 4 | App que se atualiza sozinho (seção 5, D160) | acaba a instalação à mão | uma última instalação à mão por celular | escrito; falta testar no Android e o sim do César |
 | 5 | Folhas também fora da loja (Q-058) | ver o dia de qualquer lugar | leva dado de operação para a nuvem | sim do César |
 | 6 | Avisar pedido novo no celular do motoboy | ninguém precisa abrir o app para saber | só no programa Android novo | item 4 |
 | 7 | Perceber a volta pela posição | acaba a viagem esquecida aberta | a detecção existe, só em teste; começa calada, comparando com o toque | dois celulares medindo |
@@ -77,15 +79,17 @@ parada, levar junto o que já espera encurta a fila. É o que a rota nova permit
 | Programa Android: GPS, notificação, permissões | **não** | só instalando de novo |
 
 **Caminho para o programa Android:**
-1. Achar o código e a chave da versão instalada em 19/12. A mesma chave é o que deixa instalar por cima sem apagar nada.
-2. Gerar uma versão que sabe se atualizar e instalar à mão, uma última vez, em cada celular.
+1. A chave da versão instalada em 19/12 está guardada com o César, e é ela que deixa instalar por cima sem apagar nada. O código
+   daquela versão não foi achado: a nova sai do repositório, com as funções que a de 3/12 tinha a mais.
+2. Gerar uma versão que sabe se atualizar e instalar à mão, uma última vez, em cada celular. Um endereço só, da própria loja, traz o
+   botão de baixar e os três passos.
 3. Dali em diante ela confere a loja quando não há viagem, baixa, confere a assinatura e instala. O Android permite sem toque para
    quem já se instalou dessa forma, se o app mirar uma versão recente do sistema
    ([PackageInstaller.SessionParams](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams)); quando não
    permitir, pede um toque.
 
-**Se a chave não aparecer:** chave nova, desinstalar, instalar, autorizar e aceitar o termo de novo, celular por celular. Hoje são três;
-quanto mais gente, pior.
+**A chave é única.** Perdida, cada celular teria de desinstalar, instalar, ser autorizado e aceitar o termo de novo. Ela fica fora do
+GitHub, que é público, e a pasta onde ela está não se compartilha.
 
 **Regra do Google a acompanhar:** a verificação de quem desenvolve apps começou no Brasil em 30/09/2026 e vale para todos em 2027. A
 [página de perguntas](https://developer.android.com/developer-verification/guides/faq) diz que instalação direta ainda está fora; o
@@ -99,6 +103,6 @@ reconferir antes de gerar a versão. A conta completa custa US$ 25 e pede identi
 - **Hipótese:** o termo ilegível é a causa de o segundo celular não medir. Prova: o primeiro aceite depois da publicação.
 - **Hipótese:** com o botão da vez no pé da tela, menos entregas serão marcadas todas na volta. Eram 10 de 28 viagens até 23/12.
 - **Falta validar:** a rota nova com um motoboy de verdade, na rua, com pressa.
-- **Risco:** o app instalado sem código nem chave conhecidos.
+- **Risco:** a chave do app existe num lugar só. Uma segunda cópia, também fora do GitHub, resolve.
 - **Próxima ação mais segura:** reabrir o app nos dois celulares, de casa mesmo, e ver o termo aceito.
 - **Não fazer agora:** APK com chave nova, ranking de motoboy, mapa pago, aviso sonoro para a gerência a cada atraso.

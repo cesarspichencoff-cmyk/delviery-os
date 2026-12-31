@@ -1,64 +1,91 @@
-# Android — compilação e preparação do teste
+# Android: montar, assinar e entregar o aplicativo do motoboy
 
-Atualizado em 26/10/2026. O [gate de campo](GATE_CAMPO_ANDROID_COPILOTO_2026-10-20.md) governa instalação e ensaio físico. O app exige API 26 (Android 8.0) ou superior. O Xiaomi está disponível; modelo, versão e comportamento físico ainda não foram observados.
+Atualizado em 31/12/2026 (D160). O [gate de campo](GATE_CAMPO_ANDROID_COPILOTO_2026-10-20.md) governa instalação e ensaio físico. O app
+exige Android 8.0 (API 26) ou superior.
 
-## Bancada e campo
+## Variantes
 
-| Variante | Finalidade | Limite |
+| Variante | Para quê | Limite |
 |---|---|---|
-| `debug` | Bancada de emulador, com assinatura de desenvolvimento e endereços do emulador | Não distribuir a motoboys nem usar como variante de campo |
-| `pilot` | Ensaio físico autorizado, pacote `br.com.tata.entregas.pilot` e TLS estrito | Exige URLs HTTPS e assinatura sob custódia aprovada |
-| `release` | Publicação futura | Fora desta preparação |
+| `debug` | bancada de emulador, com assinatura de desenvolvimento e endereços do emulador | não distribuir a motoboys: aceita certificado de usuário e depuração do WebView |
+| `pilot` | a que vai para os celulares: pacote `br.com.tata.entregas.pilot` e TLS estrito | exige endereços HTTPS e a chave de campo |
+| `release` | publicação futura | fora desta preparação |
 
-A recomendação antiga de usar `assembleDebug` como APK de piloto foi retirada. Debug aceita CA de usuário e depuração WebView; o gate atual exige `pilot` para o campo.
+## A chave
 
-## Pacote de bancada automatizado
+Uma chave só assina tudo o que vai para os celulares. Está guardada com o César; o lugar não se escreve aqui, porque o repositório é
+público. Certificado SHA-256: `253639ebeab1a3f01bfda3a8309c4dfba33c34506ba1f2d59d1c2a27e4939460`.
 
-O workflow **DeliveryOS Android event receipt** executa JVM/Room e exige JUnit existente, contagem positiva e zero falhas/erros. Depois compila `assembleDebug` e `assembleDebugAndroidTest`, sem instalar em aparelho.
+- **Com ela**, a versão nova instala por cima: identidade do celular, autorização, aceite do termo e fila continuam.
+- **Sem ela**, cada celular teria de desinstalar, instalar, ser autorizado e aceitar o termo de novo.
+- Nunca entra no GitHub, em mensagem ou em registro. Cada uso pede o sim do César.
 
-O empacotador usa `aapt` e `apksigner verify` reais para conferir pacote, SDK e assinatura, exige assinantes iguais, confere endereços de emulador no DEX e calcula SHA-256. Publica o artefato **android-bancada-nao-instalar-em-campo**, com retenção de 14 dias.
-
-O pacote contém dois APKs, `manifest.json` e `LEIA-ME.txt`. Não inclui chave privada, credencial de loja ou configuração operacional. O manifesto declara `field_ready=false` e `physical_device_tested=false`. Compilar testes instrumentados não significa executá-los.
-
-## Reproduzir a bancada
-
-Usar JDK 17, SDK compatível com compileSdk 34 e o wrapper versionado. O estado de SDK/ADB de outra máquina não deve ser tratado como fato desta máquina.
+## Montar e conferir uma versão
 
 ```bash
-cd android
-bash ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
-bash ./gradlew --no-daemon --console=plain :app:assembleDebug :app:assembleDebugAndroidTest
+export BASE=https://tata-entregas-itaim.tata-selecao.workers.dev PLAT="$BASE"
+export VERSION_CODE=2026123101 VERSION_NAME=1.0.0-20261231-r55
+# KS (chave em base64), KSP, KA e KP vêm de quem assina, só no ambiente deste comando
+bash tools/android_compilar_assinar_piloto.sh /caminho/absoluto/da/saida
 ```
 
-O wrapper está sem bit de execução; usar `bash ./gradlew`. A distribuição tem SHA fixado. O download do Gradle falhou no ambiente local desta sessão; o CI fornece a prova de compilação remota.
+- `VERSION_CODE` só sobe: o Android recusa um número menor por cima. O nome ganha `-pilot` sozinho.
+- Os dois endereços são o mesmo: a loja separa o que é tela e o que é plataforma (D101).
+- O Gradle não recebe a chave. O roteiro alinha em 16 KB, assina e reprova se o pacote, a versão, o Android mínimo, o TLS, os endereços
+  ou o certificado não forem os esperados.
+- Sai uma pasta com `tata-entregas-<versão>.apk` e `versao.json`, tirado do próprio APK.
 
-## Preparar a variante de campo
+## Oferecer a versão na loja
 
-Registrar antes da geração:
+No computador da loja, com o sim do César para **esta** versão:
 
-- Duas URLs HTTPS verificadas: piloto e plataforma, alcançáveis pelo aparelho, com certificados confiáveis.
-- Ambiente isolado do Itaim e modo de ensaio declarado, sem reclassificar fatos como operação real.
-- Custódia da assinatura e responsável por assinar, com chave e senha fora do Git.
-- Termo vigente, responsável, contato, retenção e aprovação definidos por César.
-- Modelo/Android do Xiaomi, participante autorizado, vínculo do aparelho e parada do ensaio.
+| Comando | O que faz |
+|---|---|
+| `node entregas_app_na_loja.cjs conferir <pasta> <sha256 do versao.json>` | Só lê. Baixa, confere e diz se pode. |
+| `node entregas_app_na_loja.cjs publicar=SIM <pasta> <sha256 do versao.json>` | Guarda a de antes, põe a nova e prova pelo portão. Nada reinicia. |
+| `node entregas_app_na_loja.cjs voltar=SIM` | Volta a oferecer a de antes, ou nenhuma. |
 
-Com as URLs verificadas, gerar o APK ainda sem assinatura:
+`voltar` só alcança quem ainda não instalou. Para consertar um celular já atualizado, publica-se um número maior.
 
-```bash
-cd android
-bash ./gradlew :app:assemblePilot \
-  -Pentregas.baseUrl="${PILOT_HTTPS_URL:?defina a URL HTTPS do piloto}" \
-  -Pentregas.platformUrl="${PLATFORM_HTTPS_URL:?defina a URL HTTPS da plataforma}"
-```
+## Chegar aos celulares
 
-Assinar sob a custódia aprovada, conferir identidade/assinante/SHA e aplicar o gate de instalação. Não usar URLs de exemplo para apresentar um APK como pronto para campo.
+- **Uma última vez à mão**, no Chrome do celular: `https://tata-entregas-itaim.tata-selecao.workers.dev/rider-mobile/app/`. Dentro do
+  aplicativo antigo não funciona: ele não baixa arquivo.
+- **Depois, sozinho:** olha a loja a cada 6 horas e dois minutos depois de sair da tela; troca só sem viagem aberta e com o aplicativo
+  fora da tela. Pede uma vez "Permitir desta fonte". Sem essa permissão, ou no Android 11 e anteriores, pede um toque.
+- Para a troca sem toque, o Android exige que o app mire uma versão recente do sistema: o `targetSdk` 34 de hoje serve até o Android 16. O
+  Android 17 pede 35.
 
-## Fronteira de prova
+## Provas
 
-CI aprovado comprova os comandos e artefatos daquela revisão. Não comprova servidor publicado, instalação no Xiaomi, recibo remoto do termo, GPS em segundo plano, fila offline física, bateria ou aceitação da equipe. Nenhum comando desta página instala aplicativo, cria identidade operacional ou liga coleta.
+| Onde | O quê |
+|---|---|
+| `npm run test:entregas:android` | regras do código, sem compilar |
+| `npm run test:entregas:app-release` | o endereço da versão, a página de instalar e a ferramenta da loja, com servidor de verdade |
+| `cd android && bash ./gradlew :app:testDebugUnitTest` | banco, fila, retirada, prazo da viagem e atualização, em JVM com Robolectric |
+| GitHub Actions, **Entregas Android** | os testes acima e dez provas em celular simulado, do Android 8 ao 17, com chave descartável |
 
-## Validação dos endereços de campo
+As provas em celular simulado: a versão nova entra sozinha por cima da antiga e a identidade do aparelho não muda; o pacote assinado
+instala e abre; fila e cofre de credenciais; a tela do motoboy; HTTPS direto, pelo portão da loja e com queda de internet no meio.
 
-A geração de `pilot`/`release` analisa a URI completa: exige HTTPS e host válido; recusa credenciais, query, fragmento, porta inválida, loopback e endereço do emulador. A mesma guarda cobre a geração direta do BuildConfig e o empacotamento. Os erros não reproduzem o endereço informado, para não revelar credenciais de uma configuração incorreta.
+O download do SDK depende de `dl.google.com`. Onde ele é bloqueado, só a primeira e a segunda linha da tabela rodam.
 
-O CI executa `:app:verifyFieldEndpointPolicy`: 19 casos recusados e três formatos aceitos, usando o mesmo validador da compilação. Esses testes não consultam DNS nem comprovam certificado TLS, alcance pelo Xiaomi ou aprovação do ambiente. IP privado com HTTPS continua sendo formato permitido, pois pode representar servidor da unidade; a confiança do certificado precisa de verificação real.
+## O que nenhuma dessas provas alcança
+
+Bateria, GPS em segundo plano no aparelho de verdade, marca que mata aplicativo em segundo plano e a mão do motoboy. Um teste em
+emulador é evidência de emulador.
+
+## Endereços de campo
+
+`pilot` e `release` analisam a URI inteira: exigem HTTPS e host válido; recusam credencial, query, fragmento, porta inválida, loopback e
+endereço do emulador. O erro não repete o endereço informado. `:app:verifyFieldEndpointPolicy` cobre 19 recusas e três aceites, sem consultar
+DNS nem certificado. IP privado com HTTPS continua permitido.
+
+## Pacote de bancada
+
+O workflow **DeliveryOS Android event receipt** publica o artefato **android-bancada-nao-instalar-em-campo** (14 dias): dois APKs de
+`debug`, `manifest.json` com `field_ready=false` e `LEIA-ME.txt`. Não leva chave privada, credencial nem configuração da loja.
+
+O histórico da linha de novembro, com os ensaios de Android 8 e 17 aprovados em 19/11, está em
+[APK](https://github.com/cesarspichencoff-cmyk/delviery-os/actions/runs/44468716336) e
+[HTTPS](https://github.com/cesarspichencoff-cmyk/delviery-os/actions/runs/44468716321).
