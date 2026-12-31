@@ -151,6 +151,24 @@ test("duas ruas com o mesmo nome: só responde se o número existe em uma delas"
   assert.deepEqual(addressed.resolve("Rua Repetida, 140")?.point.map(v => v.toFixed(2)), ["-23.55", "-46.65"]);
   assert.equal(addressed.resolve("Rua Fora do Alcance, 10"), null);
 });
+test("endereço do jeito que se escreve: apartamento, bairro, cidade e CEP não escondem a rua; outra cidade, sim", () => {
+  const at = (text: string) => addressed.resolve(text)?.point.map(v => Number(v.toFixed(5))) ?? null, here = [-23.58, -46.6795];
+  for (const tail of ["", " ap 82", ", ap 82 bl 3, Bairro Inventado", " · Ap 82", " - fundos", ", Bairro Inventado, São Paulo - SP, 04531-000", " sao paulo sp", " (portaria 2)", " casa 200"]) {
+    assert.deepEqual(at("R. Dr. Inventado, 150" + tail), here, tail);
+  }
+  for (const other of [", Osasco", ", Centro, Guarulhos - SP", " ap 3 Santo André", " · Taboão da Serra"]) assert.equal(at("R. Dr. Inventado, 150" + other), null, other);
+  assert.equal(at("Rua Repetida, 70 ap 20"), null, "a rua existe e o número é duvidoso: o do apartamento não serve no lugar");
+  assert.equal(at("Rua Que Não Existe, 150 ap 20"), null);
+});
+test("número que faz parte do nome da rua: vale o nome mais comprido que existe, e a data escrita em algarismo", () => {
+  const net = new LocalRoadNetwork(city(straight, [["travessa inventada", [run([2, -23.58, -46.68], [40, -23.58, -46.679])]], ["travessa inventada 2", [run([10, -23.57, -46.67], [20, -23.57, -46.669])]],
+    ["avenida nove de julho", [run([3000, -23.56, -46.66])]], ["rua vinte e cinco de marco", [run([100, -23.55, -46.65])]], ["rua 13 de maio", [run([50, -23.54, -46.64])]], ["rua osasco", [run([10, -23.53, -46.63])]]]));
+  const at = (text: string) => net.resolve(text)?.point.map(v => v.toFixed(2)) ?? null;
+  assert.deepEqual([at("Travessa Inventada 2, 10"), at("Travessa Inventada, 2"), at("Travessa Inventada, 2, casa 1"), at("Travessa Inventada 2, 500")], [["-23.57", "-46.67"], ["-23.58", "-46.68"], ["-23.58", "-46.68"], null]);
+  assert.deepEqual([at("Av. 9 de Julho, 3000 - ap 12"), at("Av. Nove de Julho, 3000"), at("R. 25 de Março, 100"), at("Rua 13 de Maio, 50"), at("Rua Treze de Maio, 50")],
+    [["-23.56", "-46.66"], ["-23.56", "-46.66"], ["-23.55", "-46.65"], ["-23.54", "-46.64"], ["-23.54", "-46.64"]]);
+  assert.deepEqual([at("Rua Osasco, 10"), at("Rua Osasco, 10, Osasco"), at("Rua 9 de Julho, 99999")], [["-23.53", "-46.63"], null, null]);
+});
 test("nome da rua: tipo e título por extenso, sem acento; a última palavra nunca é título", () => {
   assert.deepEqual(["R. Prof. José Inventado", "AV BRIG FARIA", "Al. dos Exemplos", "Rua do Cap", "Rua Sta. Inventada"].map(streetName),
     ["rua professor jose inventado", "avenida brigadeiro faria", "alameda dos exemplos", "rua do cap", "rua santa inventada"]);

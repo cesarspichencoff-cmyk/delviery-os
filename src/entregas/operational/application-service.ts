@@ -14,6 +14,8 @@ import {
   addDeliveryToTrip,
   removeDeliveryFromTrip,
   reorderStops,
+  riderMayClose,
+  RIDER_UNDO_REASON,
   type TripAggregate,
 } from "../foundation/trip-machine";
 import {
@@ -495,6 +497,9 @@ export class EntregasApplicationService {
     assertOwnTrip(cmd.actor, rec.trip.courier_actor_id);
     if (rec.trip.state !== "preparando_saida") {
       assertCan(cmd.actor, "add_after_start");
+      if (cmd.actor.role === "motoboy_interno" && rec.trip.state !== "em_rota") {
+        return { ok: false, error: "Você já avisou a volta. Este pedido entra na próxima viagem.", code: "PRECONDITION_FAILED" };
+      }
     } else {
       assertCan(cmd.actor, "trip_mutate");
     }
@@ -515,6 +520,7 @@ export class EntregasApplicationService {
       cmd.occurred_at,
       cmd.actor.actor_id,
       this.policy,
+      cmd.reason,
     );
     if (!r.ok) return { ok: false, error: r.error.message, code: r.error.code };
     this.logReady(
@@ -816,8 +822,7 @@ export class EntregasApplicationService {
     if (!rec) return { ok: false, error: "Trip não encontrada", code: "NOT_FOUND" };
     if(riderReported){
       assertOwnTrip(cmd.actor,rec.trip.courier_actor_id);
-      const active=rec.deliveries.filter(d=>d.active);
-      if(cmd.reason!=="Retorno à loja declarado pelo próprio motoboy" || rec.trip.state!=="retornando" || !active.length || !active.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state))) return {ok:false,code:"PRECONDITION_FAILED",error:"Confirme todas as paradas e o retorno à loja antes de encerrar."};
+      if(!riderMayClose(rec.trip,rec.deliveries,cmd.reason)) return {ok:false,code:"PRECONDITION_FAILED",error:cmd.reason===RIDER_UNDO_REASON?"Esta viagem já saiu. Não dá mais para desfazer.":"Confirme todas as paradas e o retorno à loja antes de encerrar."};
     }
     const log = new InMemoryEventLog();
     const agg: TripAggregate = {

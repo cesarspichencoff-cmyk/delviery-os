@@ -181,8 +181,8 @@ async function main() {
       near(total(preview(["a"])), 1335); near(total(preview(["b"])), 445);
       near(total(preview(["a"], { a: "Rua Inventada, 100" })), 445);
       assert.equal(total(preview(["longe"])), 422, "ponto fora do mapa: sem previsão, nunca a rua homônima");
-      const made = preview(["a", "b"], { b: "Rua Inventada, 100 fundos" }, new Date());
-      assert.equal(made.ok, false);
+      assert.equal(preview(["a", "b"], { b: "Rua Que Não Existe, 100" }, new Date()).ok, false);
+      near(total(preview(["b"], { b: "Rua Inventada, 100 fundos" })), 445);
       const kept = preview(["a", "b"], {}, new Date());
       assert.ok(kept.ok && routing.storeDestination("TR-9", routing.check(kept.proof, "motoboy", ["a", "b"])!.sealed!));
       assert.deepEqual(routing.destinationsFor("TR-9").map(d => [d.destination, d.point]), [["Rua Sem Número no Mapa, 7", at(y + 0.006)], ["Rua Inventada, 100", undefined]]);

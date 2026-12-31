@@ -51,6 +51,8 @@ const MAX_ACCESS_M = 160;
 const SAME_PLACE_M = 60;
 /** Número logo além do último conhecido da rua (em São Paulo o número acompanha os metros). */
 const NUMBER_SLACK = 20;
+/** Cidade vizinha tem rua com o mesmo nome: escrita depois do número, o mapa de São Paulo não adivinha. */
+const OTHER_CITY = / (osasco|guarulhos|taboao|santo andre|sao bernardo|sao caetano|diadema|maua|barueri|alphaville|santana de parnaiba|carapicuiba|cotia|embu|itapecerica|itapevi|jandira|caieiras|cajamar|mairipora|franco da rocha|aruja|ferraz|poa|suzano|mogi|ribeirao pires)( |$)/;
 
 const clean = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/[^a-z0-9]+/g, " ").trim();
@@ -80,10 +82,17 @@ function estimatedSpeed(road: string, raw: string | undefined) {
   return posted ? Math.min(classEstimate, Math.max(5, Number(posted))) : classEstimate;
 }
 
+/** Data no nome da rua, por extenso: "9 de julho" e "nove de julho" são a mesma. */
+const DAYS = " primeiro dois tres quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove vinte".split(" ");
+const spelled = (name: string) => name.replace(/\b(\d{1,2}) (?=de (?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b)/, (typed, day) => {
+  const n = Number(day), tens = n < 30 ? "vinte" : "trinta";
+  return n < 1 || n > 31 ? typed : (DAYS[n] ?? tens + (n % 10 ? " e " + DAYS[n % 10] : "")) + " ";
+});
+
 /** O nome como se fala, sem tipo, título nem ligação: "Av. Brig. Faria Lima", "Faria Lima" e "Rua Mello"/"Melo" se encontram. */
 const kindWords = new Set(Object.values(kinds)), titleWords = new Set(Object.values(titles).filter(t => !["santa", "santo", "nossa", "senhora"].includes(t)));
 const sound = (name: string) => {
-  const [first, ...rest] = name.split(" "), words = kindWords.has(first) && rest.length ? rest : [first, ...rest];
+  const [first, ...rest] = spelled(name).split(" "), words = kindWords.has(first) && rest.length ? rest : [first, ...rest];
   const kept = words.filter((w, i) => !["de", "da", "do", "das", "dos", "e", "d"].includes(w) && !(titleWords.has(w) && i < words.length - 1));
   return kept.join("").replace(/ph/g, "f").replace(/th/g, "t").replace(/y/g, "i").replace(/w/g, "v").replace(/k/g, "c").replace(/z/g, "s").replace(/(.)\1+/g, "$1");
 };
@@ -298,13 +307,23 @@ export class LocalRoadNetwork {
       const point: Point = [Number(coords[1]), Number(coords[2])];
       return supported(point) && this.bounds.some(b => inBounds(point, b)) ? { point, exact: true } : null;
     }
-    const match = clean(text).match(/^(.+?) (\d+)([a-z]?)(?: sao paulo(?: sp)?| sp)?$/);
-    if (!match) return null;
-    const street = streetName(match[1]), number = Number(match[2]);
-    const listed = this.exact.get(street + "|" + match[2] + match[3]);
+    // Do jeito que se escreve: "Av. 9 de Julho, 3000, ap 12, Itaim". Vale o maior nome de rua que existe antes de um número: há rua chamada "Travessa da Alba 2".
+    const words = clean(text);
+    for (const m of [...words.matchAll(/ (\d+)([a-z]?)(?= |$)/g)].reverse()) {
+      const place = OTHER_CITY.test(words.slice(m.index + m[0].length)) ? undefined : this.house(streetName(words.slice(0, m.index)), m[1], m[2]);
+      if (place !== undefined) return place;
+    }
+    return null;
+  }
+
+  /** Sem rua com esse nome, `undefined`. Rua que existe, mas sem lugar certo para o número: `null`, e não se tenta outra. */
+  private house(street: string, digits: string, letter: string): ResolvedStop | null | undefined {
+    const number = Number(digits), listed = this.exact.get(street + "|" + digits + letter), name = spelled(street);
     if (listed) return this.onePlace(listed, 38, street);
+    const named = [...new Set([street, name])].flatMap(s => this.streets.get(s) ?? []), runs = named.length ? named : this.spoken.get(sound(street));
+    if (!runs) return undefined;
     // Nome igual; se não existe, o que soa igual. Do lado certo da rua; se desse lado não há número perto, vale o outro.
-    const runs = this.streets.get(street) ?? this.spoken.get(sound(street)) ?? [], places = [0, 1].map(side =>
+    const places = [0, 1].map(side =>
       runs.filter(run => ((run.numbers[0] - number) % 2 === 0) === (side === 0)).map(run => numberOn(run, number)).filter((p): p is Point => !!p));
     return this.onePlace(places[0].length ? places[0] : places[1], SAME_PLACE_M, street);
   }

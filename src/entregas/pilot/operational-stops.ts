@@ -16,7 +16,8 @@ export function operationalLabel(v:string):string {
   return ({"entrega_avulsa":"Entrega avulsa","transferencia":"Transferência","retirada":"Retirada","servico":"Serviço interno"} as Record<string,string>)[operationalPurpose(v)??""] ?? "Serviço operacional";
 }
 function bad(message:string):never {throw new TypeError(message);}
-function clean(v:unknown,min:number,max:number):string {
+/** Texto de uma linha, com os espaços arrumados. Fora do tamanho ou com caractere de controle, recusa. */
+export function clean(v:unknown,min:number,max:number):string {
   if(typeof v!=="string"||/[\u0000-\u001f\u007f]/.test(v))return bad("Texto inválido.");
   const s=v.trim().replace(/\s+/g," ");
   if(s.length<min||s.length>max)return bad("Confira o texto informado.");

@@ -96,7 +96,8 @@ export function assertCan(
     case "occurrence_close":
       return ok(OCCURRENCE_CLOSE);
     case "add_after_start":
-      return ok(["lider_delivery", "gerente", "operador_expedicao", "sistema"]);
+      // O motoboy inclui na própria viagem (posse conferida em assertOwnTrip), com motivo registrado.
+      return ok(["lider_delivery", "gerente", "operador_expedicao", "sistema", "motoboy_interno"]);
     default:
       throw new AuthError(`Ação desconhecida: ${action}`);
   }

@@ -1,4 +1,4 @@
-import { isOperationalRef, type OperationalStop } from "./operational-stops";
+import { isOperationalRef, operationalLabel, type OperationalStop } from "./operational-stops";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +11,8 @@ const ITAIM_STORE: Point = [-23.5826319, -46.6784965];
 const HANDLING_SECONDS = 180;
 const PREVIEW_VALID_MS = 30 * 60_000;
 const ACTIVE_DESTINATION_MS = 24 * 60 * 60_000;
+/** Enquanto a viagem muda, as paradas que saem e as que entram ficam guardadas juntas por um instante. */
+const MAX_KEPT = 12;
 
 type RouteInput = { order_ref: string; destination: string; due_minutes?: number };
 /** Espera e tempo na porta por pedido, apurados no SERVIDOR; nunca vêm do corpo da requisição. */
@@ -20,11 +22,17 @@ type PaymentBrief = {name:string|null;address:string;payment:"online"|"pix"|"lev
 type RouteBrief = PaymentBrief & {route:string; point?:string|null};
 function privateBrief(brief:RouteBrief, address=brief.address):PaymentBrief {return {name:brief.name,address,payment:brief.payment,forma_pagamento:brief.forma_pagamento??null,pagamento_online:brief.pagamento_online??null,valor_pedido:brief.valor_pedido??null,contato:brief.contato??null,observacao_entrega:brief.observacao_entrega??null};}
 
-type ActiveDestination = { order_ref: string; destination: string; point?: string; neemo?: PaymentBrief; operational?: {purpose:OperationalStop["purpose"];label:string;note:string} };
+type ActiveDestination = { order_ref: string; destination: string; point?: string; neemo?: PaymentBrief; operational?: {purpose:OperationalStop["purpose"];label:string;note:string};
+  /** O endereço foi escrito pelo motoboy no lugar do que veio no pedido. */
+  by_rider?: true };
 type ActiveDestinations = { expires_at: number; stops: ActiveDestination[] };
 
 const fromApp = (order_ref: string, brief: RouteBrief): ActiveDestination =>
   ({ order_ref, destination: brief.route, ...(brief.point ? { point: brief.point } : {}), neemo: privateBrief(brief) });
+const fromService = ({ order_ref, destination, purpose, label, note }: OperationalStop): ActiveDestination => ({ order_ref, destination, operational: { purpose, label, note } });
+/** Endereço reescrito: o ponto marcado no app e o nome do destino fixo eram do endereço de antes. */
+const rewritten = (order_ref: string, destination: string, { neemo, operational }: Partial<ActiveDestination> = {}): ActiveDestination => ({ order_ref, destination, by_rider: true,
+  ...(neemo ? { neemo: { ...neemo, address: destination } } : {}), ...(operational ? { operational: { ...operational, label: operationalLabel(order_ref) } } : {}) });
 
 /** Onde a parada fica: o ponto que o cliente marcou no app; sem ele, rua e número procurados no mapa. */
 export function placeOf(map: LocalRoadNetwork, stop: { destination: string; point?: string | null }): ResolvedStop | null {
@@ -86,14 +94,14 @@ export class DispatchRouting {
   }
 
   private openDestinations(envelope: string): ActiveDestinations | null {
-    if (!/^[A-Za-z0-9_-]{39,5200}$/.test(envelope)) return null;
+    if (envelope.length > 40_000 || !/^[A-Za-z0-9_-]{39,}$/.test(envelope)) return null;
     try {
       const buffer = Buffer.from(envelope, "base64url");
       const decipher = createDecipheriv("aes-256-gcm", this.destinationKey(), buffer.subarray(0, 12));
       decipher.setAuthTag(buffer.subarray(12, 28));
       const v = JSON.parse(Buffer.concat([decipher.update(buffer.subarray(28)), decipher.final()]).toString("utf8"));
       return Number.isSafeInteger(v?.expires_at) && Array.isArray(v?.stops) &&
-        v.stops.length > 0 && v.stops.length <= 5 && v.stops.every((s: ActiveDestination) =>
+        v.stops.length > 0 && v.stops.length <= MAX_KEPT && v.stops.every((s: ActiveDestination) =>
           typeof s?.order_ref === "string" && typeof s?.destination === "string" &&
           s.destination.length > 0 && s.destination.length <= 180 && !/[\u0000-\u001f]/.test(s.destination) &&
           (s.point === undefined || /^-\d{2}\.\d{5},-\d{2}\.\d{5}$/.test(s.point))) ? v : null;
@@ -203,7 +211,7 @@ export class DispatchRouting {
     const prior=this.destinationsFor(tripId);
     if(prior.length)return matches(prior);
     const stops:ActiveDestination[]=refs.flatMap((order_ref):ActiveDestination[]=>{
-      const s=byRef.get(order_ref);if(s)return [{order_ref,destination:s.destination,operational:{purpose:s.purpose,label:s.label,note:s.note}}];
+      const s=byRef.get(order_ref);if(s)return [fromService(s)];
       const brief=neemo.get(order_ref);return brief?[fromApp(order_ref,brief)]:[];
     });
     this.storeDestination(tripId,this.sealDestinations({expires_at:Date.now()+ACTIVE_DESTINATION_MS,stops}));
@@ -221,14 +229,14 @@ export class DispatchRouting {
     }));
   }
 
-  /** Viagem editada: acompanha os pedidos que ficaram e guarda o destino dos que entraram. */
-  syncDestinations(tripId: string, refs: readonly string[], neemo: ReadonlyMap<string, RouteBrief>): void {
-    const saved = new Map(this.destinationsFor(tripId).map(d => [d.order_ref, d]));
+  /** Viagem editada: acompanha os pedidos que ficaram, guarda o destino dos que entraram e o endereço que o motoboy escreveu. */
+  syncDestinations(tripId: string, refs: readonly string[], neemo: ReadonlyMap<string, RouteBrief>, services: readonly OperationalStop[] = [], written: ReadonlyMap<string, string> = new Map()): void {
+    const saved = new Map(this.destinationsFor(tripId).map(d => [d.order_ref, d])), made = new Map(services.map(s => [s.order_ref, s]));
     const stops = refs.flatMap((order_ref): ActiveDestination[] => {
-      const kept = saved.get(order_ref);
-      if (kept) return [kept];
-      const brief = neemo.get(order_ref);
-      return brief ? [fromApp(order_ref, brief)] : [];
+      const service = made.get(order_ref), brief = neemo.get(order_ref), address = written.get(order_ref);
+      const known = saved.get(order_ref) ?? (service ? fromService(service) : brief && fromApp(order_ref, brief));
+      if (address && address !== known?.destination) return [rewritten(order_ref, address, known)];
+      return known ? [known] : [];
     });
     if (!stops.length) return;
     mkdirSync(this.destinationDir(), { recursive: true, mode: 0o700 });
@@ -283,9 +291,26 @@ export class DispatchRouting {
     } catch { return null; }
   }
 
+  /**
+   * A melhor ordem do que falta, terminando na loja. Sai da loja ou, com `from`, da parada em que o motoboy está.
+   * Um endereço que o mapa não conhece, dele ou de alguma parada, e não há ordem pelas ruas.
+   */
+  bestOrder(stops: ReadonlyArray<{ order_ref: string; destination?: string; point?: string | null }>, facts: StopFacts = new Map(), from?: { destination?: string; point?: string | null } | null, now = new Date()): string[] | null {
+    try {
+      const map = this.openMap(), places = [...(from === undefined ? [] : [from]), ...stops].flatMap(stop => (stop?.destination ? placeOf(map, { destination: stop.destination, point: stop.point }) ?? [] : []));
+      const away = places.length - stops.length;
+      if (away !== (from === undefined ? 0 : 1)) return null;
+      const all = map.matrix([ITAIM_STORE, ...places]);
+      // Da rua: a primeira linha passa a ser a de onde ele está, e a primeira coluna segue sendo a volta à loja.
+      const legs = away ? all?.slice(1).map(row => [row[0]!, ...row.slice(2)]) : all;
+      const plan = legs && optimizeDispatchRoute(stops.map(s => ({ order_ref: s.order_ref, ...facts.get(s.order_ref) })), legs, HANDLING_SECONDS, map.mapDate, now);
+      return plan ? plan.stops.map(s => s.order_ref) : null;
+    } catch { return null; }
+  }
+
   check(proof: unknown, actor: string, refs: readonly string[], now = new Date()):
     { plan: DispatchRoutePlan; sealed: string | null } | null {
-    if (typeof proof !== "string" || proof.length > 11_000 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(proof)) return null;
+    if (typeof proof !== "string" || proof.length > 64_000 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(proof)) return null;
     const [payload, supplied] = proof.split(".");
     const mac = createHmac("sha256", this.key()).update(payload).digest();
     if (!timingSafeEqual(mac, Buffer.from(supplied, "base64url"))) return null;
@@ -308,14 +333,15 @@ export class DispatchRouting {
   }
 }
 
-/** A previsão que vale: a da montagem ou, se o motoboy mudou a viagem, a da última mudança. */
+/** A previsão que vale: a da montagem ou, se o motoboy mudou a viagem, a da última mudança. Mudança que grava `null` diz que a de antes não vale mais. */
 export function latestPlan(events: readonly DomainEvent[]): DispatchRoutePlan | null {
-  const plans = events.filter(event => ["trip_created", "stop_reordered"].includes(event.event_type)).map(event => event.payload.route_plan)
-    .filter((plan): plan is DispatchRoutePlan => {
-      const stops = (plan as DispatchRoutePlan | undefined)?.stops;
-      return Array.isArray(stops) && validDispatchRoute(plan, stops.map(stop => stop?.order_ref));
-    });
-  return plans[plans.length - 1] ?? null;
+  let latest: DispatchRoutePlan | null = null;
+  for (const event of events) {
+    if (!["trip_created", "stop_reordered"].includes(event.event_type)) continue;
+    const plan = event.payload.route_plan as DispatchRoutePlan | null | undefined;
+    if (plan === null || (Array.isArray(plan?.stops) && validDispatchRoute(plan, plan.stops.map(stop => stop?.order_ref)))) latest = plan;
+  }
+  return latest;
 }
 
 export function tripRouteSummary(events: readonly DomainEvent[], currentOrders: readonly string[]) {

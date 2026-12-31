@@ -409,8 +409,10 @@ export class PilotApplicationFacade {
     const reserved = requestedRefs.filter(r=>typeof r==="string" && r.startsWith("OPS-"));
     if (reserved.length || operationalRefs.length) {
       const allowed = new Set(operationalRefs);
-      if (full.type !== "CreateTrip" || actor.role !== "motoboy_interno" || String(full.courier_actor_id)!==actor.actor_id || this.cfg.source_mode!=="real" || this.cfg.unit_id!=="ITAIM" || inbound || reserved.length!==allowed.size || reserved.some(r=>!isOperationalRef(r)||!allowed.has(r))) {
-        return {ok:false,code:"OPERATIONAL_REF_FORBIDDEN",error:"Parada operacional só pode ser criada na própria montagem autenticada."};
+      // Montar a própria viagem ou incluir parada nela; de quem é a viagem, no segundo caso, o serviço confere.
+      const own = full.type === "CreateTrip" ? String(full.courier_actor_id)===actor.actor_id : full.type === "AddDeliveryToTrip";
+      if (!own || actor.role !== "motoboy_interno" || this.cfg.source_mode!=="real" || this.cfg.unit_id!=="ITAIM" || inbound || reserved.length!==allowed.size || reserved.some(r=>!isOperationalRef(r)||!allowed.has(r))) {
+        return {ok:false,code:"OPERATIONAL_REF_FORBIDDEN",error:"Parada operacional só pode ser criada na própria viagem, pelo app do motoboy."};
       }
     }
     const riders = this.options.internalRiders?.();
@@ -816,9 +818,17 @@ export class PilotApplicationFacade {
     const known = this.closedFacts.get(trip.trip_id);
     if (known) return known;
     const events = await this.uow.events.listByObject("trip", trip.trip_id);
-    const missed = await Promise.all(deliveries.filter(d => d.state === "cliente_nao_encontrado").map(async d =>
-      [d.delivery_id, (await this.uow.events.listByObject("delivery", d.delivery_id)).find(e => e.event_type === "customer_not_found")?.occurred_at] as const));
-    const facts = { plan: latestPlan(events), not_found_at: new Map(missed.flatMap(([id, at]) => at ? [[id, at] as const] : [])),
+    const made = events.find(e => e.event_type === "trip_created")?.payload.delivery_ids, out = Date.parse(trip.started_at ?? "");
+    const late = (d: Delivery) => Array.isArray(made) && !made.includes(d.delivery_id);
+    const told = await Promise.all(deliveries.filter(d => d.state === "cliente_nao_encontrado" || late(d)).map(async d => ({ d, events: await this.uow.events.listByObject("delivery", d.delivery_id) })));
+    const when = (type: string, wanted = (_at: string) => true) => new Map(told.flatMap(({ d, events }) => {
+      const at = events.find(e => e.event_type === type)?.occurred_at;
+      return at && wanted(at) ? [[d.delivery_id, at] as const] : [];
+    }));
+    const rider = String(trip.courier_actor_id), changed = [...events.filter(e => e.event_type === "stop_reordered"), ...told.flatMap(t => t.events).filter(e => e.event_type === "delivery_added")]
+      .filter(e => String(e.actor_id) === rider).map(e => e.occurred_at).concat(deliveries.flatMap(d => d.removed_at && d.removed_by === rider ? [d.removed_at] : []));
+    const facts = { plan: latestPlan(events), not_found_at: when("customer_not_found"), added_at: when("delivery_added", at => Date.parse(at) > out),
+      changed_at: changed.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null,
       return_notice_at: events.find(e => e.event_type === "trip_return_started")?.occurred_at ?? null };
     if (trip.state === "encerrada") {
       if (this.closedFacts.size > 3_000) this.closedFacts.clear();

@@ -20,6 +20,10 @@ export interface DayTrip {
   plan?: DispatchRoutePlan | null;
   /** Quando o motoboy registrou que ninguém atendeu, por entrega. */
   not_found_at?: ReadonlyMap<string, string>;
+  /** Quando entrou na viagem o pedido incluído com o motoboy já na rua. */
+  added_at?: ReadonlyMap<string, string>;
+  /** Última vez em que o próprio motoboy mudou a rota. */
+  changed_at?: string | null;
   notices?: readonly RiderNotice[];
 }
 /** Km que o celular mediu numa viagem encerrada. `partial`: o sinal falhou em parte do caminho. */
@@ -91,9 +95,9 @@ export const momentText = (iso: string, now: number): string => `${serviceDay(Da
  * O último registro do motoboy nesta viagem e até quando, sem outro, ela segue em andamento. Passou disso, ficou aberta:
  * ninguém mais está na rua por ela. As telas dizem isso em vez de "voltando", e o GPS do celular dele para.
  */
-export function lastWord({ trip, deliveries, return_notice_at, not_found_at, notices }: DayTrip, now: number): { at: string; until: number } | null {
+export function lastWord({ trip, deliveries, return_notice_at, not_found_at, changed_at, notices }: DayTrip, now: number): { at: string; until: number } | null {
   if (!trip.started_at) return null;
-  const told = [trip.started_at, return_notice_at, ...not_found_at?.values() ?? [], ...deliveries.flatMap(d => [d.arrival_reported_at, d.confirmed_at]), ...(notices ?? []).map(n => n.at)];
+  const told = [trip.started_at, return_notice_at, changed_at, ...not_found_at?.values() ?? [], ...deliveries.flatMap(d => [d.arrival_reported_at, d.confirmed_at]), ...(notices ?? []).map(n => n.at)];
   // Relógio adiantado no celular não segura a viagem aberta.
   const at = Math.max(...told.map(x => Math.min(Date.parse(x ?? "") || 0, now)));
   return { at: new Date(at).toISOString(), until: at + (return_notice_at ? BACK_TOO_LONG : OUT_TOO_LONG) };

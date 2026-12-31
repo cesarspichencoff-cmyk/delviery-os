@@ -60,12 +60,12 @@ export interface RemoveDeliveryFromTripCmd extends CmdBase {
   reason: string;
 }
 
-/** Nova sequência das paradas que FALTAM (todas elas, na ordem desejada). */
+/** Nova sequência das paradas que FALTAM (todas elas, na ordem desejada). `route_plan: null` = o previsto deixou de valer. */
 export interface ReorderStopsCmd extends CmdBase {
   type: "ReorderStops";
   trip_id: string;
   delivery_ids: string[];
-  route_plan?: import("../foundation/dispatch-route-plan").DispatchRoutePlan;
+  route_plan?: import("../foundation/dispatch-route-plan").DispatchRoutePlan | null;
 }
 
 export interface AssignInternalRiderCmd extends CmdBase {

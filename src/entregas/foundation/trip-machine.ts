@@ -383,6 +383,18 @@ export function closeTripAutomatic(
   };
 }
 
+/** As duas únicas razões com que o motoboy encerra a própria viagem, cada uma no seu momento. */
+export const RIDER_RETURN_REASON = "Retorno à loja declarado pelo próprio motoboy";
+export const RIDER_UNDO_REASON = "Viagem desfeita pelo próprio motoboy antes da saída";
+
+/** Volta: tudo resolvido e já voltando. Desfazer: só enquanto ninguém saiu. */
+export function riderMayClose(trip: Trip, deliveries: Iterable<Delivery>, reason: string): boolean {
+  if (reason === RIDER_UNDO_REASON) return trip.state === "preparando_saida";
+  const active = [...deliveries].filter((d) => d.active);
+  return reason === RIDER_RETURN_REASON && trip.state === "retornando" && active.length > 0 &&
+    active.every((d) => ["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state));
+}
+
 export function closeTripManual(
   log: InMemoryEventLog,
   agg: TripAggregate,
@@ -392,12 +404,12 @@ export function closeTripManual(
   authorizedRoles: string[],
   actorRole: string,
 ): ApplyResult<TripAggregate> {
-  // A declaração de retorno próprio é manual, nunca detecção GPS.
-  if(actorRole==="motoboy_interno"){
-    const active=[...agg.deliveries.values()].filter(d=>d.active);
-    if(actor_id!==String(agg.trip.courier_actor_id)||reason!=="Retorno à loja declarado pelo próprio motoboy"||agg.trip.state!=="retornando"||!active.length||!active.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state))) return {ok:false,error:new DomainError("PRECONDITION_FAILED","Retorno próprio ainda não elegível.")};
+  // O que o motoboy declara é manual, nunca detecção GPS.
+  if (actorRole === "motoboy_interno" &&
+      (actor_id !== String(agg.trip.courier_actor_id) || !riderMayClose(agg.trip, agg.deliveries.values(), reason))) {
+    return { ok: false, error: new DomainError("PRECONDITION_FAILED", "O motoboy só encerra a própria viagem, antes de sair ou na volta à loja.") };
   }
-  // authorizedRoles: papéis COR piloto e retorno próprio estritamente validado
+  // authorizedRoles: papéis COR piloto e o motoboy, já estritamente validado
   if (!authorizedRoles.includes(actorRole as never) && !authorizedRoles.includes(actorRole)) {
     return {
       ok: false,
@@ -413,7 +425,7 @@ export function closeTripManual(
       error: new DomainError("TRIP_TERMINAL", "Trip já encerrada"),
     };
   }
-  const allowed: TripState[] = ["em_rota", "retornando", "sem_atualizacao"];
+  const allowed: TripState[] = ["preparando_saida", "em_rota", "retornando", "sem_atualizacao"];
   if (!allowed.includes(agg.trip.state)) {
     return {
       ok: false,
@@ -523,8 +535,8 @@ export function reorderStops(
   occurred_at: string,
   actor_id: string,
   command_id: string,
-  /** Previsão da viagem inteira na sequência nova, calculada pelo servidor. */
-  route_plan?: DispatchRoutePlan,
+  /** Previsão da viagem inteira na sequência nova, calculada pelo servidor. `null` = o previsto deixou de valer. */
+  route_plan?: DispatchRoutePlan | null,
 ): ApplyResult<TripAggregate> {
   if (agg.trip.state === "encerrada") {
     return { ok: false, error: new DomainError("TRIP_TERMINAL", "Trip encerrada") };
@@ -550,8 +562,8 @@ export function reorderStops(
   if (route_plan && !validDispatchRoute(route_plan, refs(order))) {
     return { ok: false, error: new DomainError("PRECONDITION_FAILED", "A rota precisa corresponder aos pedidos da viagem.") };
   }
-  // Mesma ordem com previsão nova: entrou ou saiu pedido, e o plano de antes não vale mais.
-  if (!route_plan && before.every((id, i) => id === pending_ids[i])) return { ok: true, state, events: [] };
+  // Mesma ordem com previsão nova, ou sem previsão: entrou, saiu ou mudou de endereço, e o plano de antes não vale mais.
+  if (route_plan === undefined && before.every((id, i) => id === pending_ids[i])) return { ok: true, state, events: [] };
   const ev = logEvent(log, {
     object_type: "trip",
     object_id: agg.trip.trip_id,
@@ -560,7 +572,7 @@ export function reorderStops(
     origin: "ops_console",
     actor_id,
     idempotency_key: `stop_reordered:${agg.trip.trip_id}:${command_id}`,
-    payload: { trip_id: agg.trip.trip_id, before: refs(before), after: refs(pending_ids), ...(route_plan ? { route_plan } : {}) },
+    payload: { trip_id: agg.trip.trip_id, before: refs(before), after: refs(pending_ids), ...(route_plan === undefined ? {} : { route_plan }) },
   });
   return { ok: true, state, events: [ev] };
 }
@@ -574,6 +586,8 @@ export function addDeliveryToTrip(
   occurred_at: string,
   actor_id: string,
   policy: PilotPolicy,
+  /** Contrato §16.2: quem inclui depois da saída diz por quê. */
+  reason?: string,
 ): ApplyResult<TripAggregate> {
   const activeCount = [...agg.deliveries.values()].filter((d) => d.active).length;
   if (activeCount >= policy.max_stops) {
@@ -632,6 +646,7 @@ export function addDeliveryToTrip(
       order_ref: full.order_ref,
       state,
       active: true,
+      ...(reason ? { reason } : {}),
     },
   });
 
