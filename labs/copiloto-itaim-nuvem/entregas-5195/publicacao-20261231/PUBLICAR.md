@@ -15,7 +15,7 @@ Ensaiado numa cópia da loja, com os programas de religar de lá:
   parou. O app ficou fora 0,4 s **no ensaio**; em 24/12 o ensaio deu 0,9 s e a loja levou 12,4 s;
 - quatro versões quebradas de propósito voltaram sozinhas, sem deixar diferença;
 - depois de rotas mudadas e viagens desfeitas pela versão nova, a versão antiga volta e lê tudo: Console, mapa, folha do dia, folha
-  do mês e as 28 linhas do tempo. Dá para desfazer mesmo depois de usada.
+  do mês e as 30 linhas do tempo. Dá para desfazer mesmo depois de usada.
 
 Depois de publicar: cada motoboy abre o app uma vez no próprio celular. Quem já está autorizado recebe o termo legível; ninguém
 aceita por ele.
