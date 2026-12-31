@@ -14,6 +14,6 @@ $noite={ $h=(Get-Date).TimeOfDay.TotalHours; $h -ge 0.75 -and $h -le 5 }; $tem={
 $peixaria={ param($d) if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$d,") -and (& $tem 'peixaria_aberturas.csv' $d)){ & $dizer "peixaria $d`: $(powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\quem_entrou.ps1" -Dia $d 2>$null | select -Last 1)" } }
 $dia={ param($k) (Get-Date).Date.AddDays(-$k).ToString('yyyy-MM-dd') }; $d=& $dia 1; & $peixaria $d
 # comer escondido, por algo no bolso: separa ate 24 momentos por camera, so de ontem. So o que uma pessoa confirmar entra na pasta (ocorrencias.js juntar)
-if((& $noite) -and -not (& $tem 'momentos_suspeitos.csv' "$d,")){ & $dizer "suspeitas $d`: $((powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\momentos_suspeitos.ps1" -Dia $d -Minutos 60 2>$null) -join ' | ')" }
+if((& $noite) -and -not (& $tem 'momentos_suspeitos.csv' "$d,")){ & $dizer "suspeitas $d`: $((powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\momentos_suspeitos.ps1" -Dia $d -Minutos 24 2>$null) -join ' | ')" }
 & $dizer "$(node "$sc\ocorrencias.js" 2>&1)"
 $n=0; foreach($k in 2..6){ $x=& $dia $k; if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$x,")){ & $peixaria $x; $n++ } }; if($n){ & $dizer "$(node "$sc\ocorrencias.js" 2>&1)" }

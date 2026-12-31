@@ -952,7 +952,7 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 **Item levado à mesa sem lançar.** Testei comparar o que está na mesa com a conta em 4 contas do balcão do sushi, 29/12: nas 2 mais perto da câmera (51 e 52) as bebidas bateram com a conta; nas outras 2 (mesa 55, no fundo) **não dá para contar copo**.
 Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a contagem das unidades.
 
-**Momentos suspeitos, toda noite (30/12).** `momentos_suspeitos.ps1` lê, com a loja fechada, só as horas em que o gravador viu gente em A4 (estoque) e A6 (bancada das sacolas) e separa até 24 momentos por câmera: mão repetida na boca e mão que sai da prateleira e vai ao quadril.
+**Momentos suspeitos, toda noite (30/12).** `momentos_suspeitos.ps1` lê, com a loja fechada, uma **amostra** das horas em que o gravador viu gente em A4 (estoque) e A6 (bancada das sacolas), em pedaços de 4 min espalhados pelo dia (o computador não dá conta de ver tudo até a abertura; quanto foi visto fica no registro), e separa até 24 momentos por câmera: mão repetida na boca e mão que sai da prateleira e vai ao quadril.
 A folha **não** vai sozinha para a pasta nem para o Drive: é conferida de manhã, e só entra o que se sustenta na imagem. Sem nome e sem acusação. No teste de 23/12, 36 momentos assim eram todos trabalho normal: o programa encurta o que olhar, não descobre culpado.
 
 #### 9.1.11 Pasta de ocorrências do mês (pedido de César, 24/12)

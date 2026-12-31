@@ -18,8 +18,9 @@ foreach($cam in $Cams){ $t0=Get-Date; $corte,$larg=$conf[$cam]; $r=$corte.Split(
   if($ab -and $ab -lt $fimDia){ & $jun $ab $fimDia }
   $j0=$d0+[TimeSpan]::FromMinutes([int]$De.Split(':')[0]*60+[int]$De.Split(':')[1]); $j1=$d0+[TimeSpan]::FromMinutes([int]$Ate.Split(':')[0]*60+[int]$Ate.Split(':')[1]); foreach($x in $v){ if($x.ini -lt $j0){ $x.ini=$j0 }; if($x.fim -gt $j1){ $x.fim=$j1 } }
   $v=@($v | ? { ($_.fim-$_.ini).TotalSeconds -ge 8 }); $tot=[int](($v | % { ($_.fim-$_.ini).TotalSeconds } | measure -Sum).Sum/60); $lista=@(); $vistos=0
-  # as visitas compridas primeiro, para o tempo gasto render mais se o limite estourar
-  foreach($x in ($v | sort { $_.ini-$_.fim })){ for($h=$x.ini;$h -lt $x.fim;$h=$h.AddSeconds(240)){ if(((Get-Date)-$t0).TotalMinutes -gt $limite){ break }
+  # pedacos de ate 4 min em ordem espalhada: se o tempo acabar no meio, o que foi visto cobre o dia inteiro e nao so a visita mais longa
+  $ped=@(foreach($x in $v){ for($h=$x.ini;$h -lt $x.fim;$h=$h.AddSeconds(240)){ [pscustomobject]@{x=$x;h=$h} } }); $ord=@(0..[Math]::Max(0,$ped.Count-1) | sort { ($_*0.618034)%1 })
+  foreach($nn in $ord){ if($nn -lt $ped.Count){ $x=$ped[$nn].x; $h=$ped[$nn].h; if(((Get-Date)-$t0).TotalMinutes -gt $limite){ break }
       $sg=[int][Math]::Max(6,[Math]::Min(240,($x.fim-$h).TotalSeconds)); $n="$t\$($h.ToString('HHmmss'))"; $o="$(& $node "$sc\clipe_dvr.js" $cam.Substring(0,1) $cam.Substring(1) $h.ToString('yyyy-MM-dd HH:mm:ss') $sg "$n.dav")"; if($o -notmatch '"levou_s"'){ continue }; $des=[int]([regex]::Match($o,'relogio_do_dvr":"([+-]?\d+)').Groups[1].Value)
       $null=& "$sc\folha_dav.ps1" -Dav "$n.dav" -Saida "$n.jpg" -Cada 2 -L $larg -Col 6 -Corte $corte 2>$null
       # a mesma escolha de quadros-chave do folha_dav.ps1, para saber a hora de cada um
