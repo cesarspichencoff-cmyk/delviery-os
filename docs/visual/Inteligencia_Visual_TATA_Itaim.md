@@ -944,6 +944,10 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 | item **cancelado** (tem hora e motivo) | 22, R$ 936 | 13 marcados: 10 até 10 min antes de pagar, 8 sem supervisor. O maior sem supervisor é de R$ 144; os dos últimos 10 min vão de R$ 10 a R$ 84 |
 | item **tirado** da conta (sem hora, sem motivo, sem supervisor) | 76, R$ 6.954 | quase tudo é combo trocado por outro. **É o ponto cego do sistema:** ninguém precisa explicar |
 
+- **Os 13 marcados, um por um (conta de 7 e câmera de 8, 30/12):** nenhum sinal de furto.
+  - **5 fecham:** mesa 21, 29/12 (R$ 144: trocaram "1 letra" por "1 letra + 1 número", que está na conta) · mesa 9, 29/12 (hot roll em dobro; um ficou na conta) · mesa 64, 26/12 (mesa recém-sentada, ainda com o cardápio, sem prato) · contas 176 e 170, 26/12 (fecharam no mesmo valor do item cancelado: relançado [INFERÊNCIA]).
+  - **8 não dá para provar, R$ 302:** a imagem não lê qual prato é. Cinco têm supervisor (mesas 6, 2, 60, 17 e 51, R$ 252); três não têm (mesa 45 refrigerante R$ 10, mesa 8 doce R$ 30 e café R$ 10).
+- **29/12, conta 103 (R$ 26):** um rolo de R$ 52 lançado em dobro, um ficou na conta pela metade do preço; o outro rolo, de R$ 72, saiu [HIPÓTESE: mudou de ideia].
 - **28/12, conta 101, 20:56 a 21:00:** sete saquês lançados e tirados (R$ 2.198); a conta fechou em R$ 7. Olhei o caixa e o bar, uma imagem a cada 14 s, nos 5 minutos: trabalho normal, **nenhuma garrafa saindo**. [HIPÓTESE] consulta de preço. Entre uma imagem e outra algo pode escapar. Confere-se contando as garrafas.
 - **29/12, mesa 51:** saquê de R$ 170 tirado. Em 4 momentos da mesa só há cerveja, que está na conta. **Fechou.**
 - **26/12, mesa 21:** garrafa de R$ 480 e taça tiradas; na mesma conta entrou outra garrafa, de R$ 270. [HIPÓTESE] escolha errada, corrigida.
