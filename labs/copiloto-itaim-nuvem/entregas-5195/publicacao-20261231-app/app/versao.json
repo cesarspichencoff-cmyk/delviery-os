@@ -1,0 +1,10 @@
+{
+  "schema": "entregas-app@1",
+  "package": "br.com.tata.entregas.pilot",
+  "version_code": 2026123101,
+  "version_name": "1.0.0-20261231-r55-pilot",
+  "sha256": "e0bb34f20fa576c61019d17dadc69975f135191b23572e8c19ea8f611da9870d",
+  "size": 1163107,
+  "apk": "tata-entregas-1.0.0-20261231-r55.apk",
+  "min_sdk": 26
+}

@@ -25,5 +25,10 @@ Ensaiado numa cópia da loja, com os programas de religar de lá:
 - com um arquivo sorteado no lugar do APK: a ferramenta recusou antes do servidor novo, ofereceu depois dele, a página e o arquivo
   chegaram inteiros pelo portão, `voltar` tirou a oferta, e o servidor antigo voltou a funcionar com a pasta da versão lá.
 
-**Falta:** o APK assinado com a chave guardada e o primeiro celular de verdade. Com chave de ensaio, ele instala, abre e se atualiza
-sozinho num Android 14 simulado (D160).
+**O aplicativo**, em `app/`: a r55, assinada em 31/12 com a chave guardada (certificado `253639eb…9460`), do código que passou nas onze
+provas do GitHub (`39041018`, execução 52992488101). `versao.json`: `sha256
+9186d60fcc10a6fe7ba9d145dd11c781de3a5d935a48f0e3c53ef929c32a3be9`; o APK: `sha256
+e0bb34f20fa576c61019d17dadc69975f135191b23572e8c19ea8f611da9870d`. Este arquivo mesmo foi instalado e aberto num Android 14 simulado, sem
+internet, para nada chegar à loja: abriu, com a versão certa, e disse "Sem conexão com a loja". Não leva senha, e-mail nem dado de cliente.
+
+**Falta:** o primeiro celular de verdade.
