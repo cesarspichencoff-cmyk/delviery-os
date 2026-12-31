@@ -957,6 +957,20 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 - **26/12, mesa 21:** garrafa de R$ 480 e taça tiradas; na mesma conta entrou outra garrafa, de R$ 270. [HIPÓTESE] escolha errada, corrigida.
 - **Pedido ao fornecedor do caixa [A CONFERIR]:** exigir motivo e senha para tirar item de R$ 100 ou mais. Vale mais do que câmera.
 
+**Pedido lançado e nunca cobrado (31/12, loja fechada, só leitura).** `conferir_salao.js` comparou 418 contas e 2.763 itens que o leitor do salão viu de 26 a 30/12 com o que foi vendido (em 26/12 o leitor só viu parte do dia). Tudo bate, menos 9 linhas:
+
+| conta | quando | o que | situação às 00:37 de 31/12 |
+|---|---|---|---|
+| 100 | aberta 28/12 19:48, pedido 20:11 | 3 combinados tradicionais de 2 pessoas, 3 de 1 pessoa e 1 temaki, **R$ 1.020** | **aberta, sem cobrança** |
+| 102 | 30/12 21:12 | lamen e Coca, R$ 68 | aberta, sem cobrança |
+| 200 | 30/12 18:51 | temaki, R$ 30 | aberta, sem cobrança |
+| mesa 8 | 29/12 13:17 | café, R$ 10 | a conta sumiu sem venda [HIPÓTESE: é o café cancelado sem supervisor da lista acima] |
+
+- **[FATO]** São as únicas contas de mesa do banco com item e sem venda. Contas 100 para cima não têm mesa física. A conta 100 não foi cobrada em outra: nenhuma venda depois das 19:45 de 28/12 tem esses itens nessa quantidade; a mais parecida, mesa 60 (R$ 1.110), tem outros pratos e outros horários.
+- **[NÃO SEI]** Se a comida saiu. No caixa, às 20:11, havia uma pessoa da equipe com papéis no balcão; a imagem não mostra o que foi digitado. Na bancada das sacolas (20:30 a 20:34) há muitos pedidos juntos e não dá para dizer qual é qual.
+- **[HIPÓTESES, sem ordem]** comida da equipe sem baixa · pedido cobrado por fora do sistema · pedido desistido e não cancelado · teste. **Só quem opera responde.** Não é prova de furto.
+- **Virou regra:** `ler_cancelados_caixa.ps1` agora lista como `SEM COBRAR` toda conta de mesa com item, aberta há mais de 3 h e sem venda (consulta testada no caixa: 183 ms, as 3 contas acima). Entra na conferência de segunda e quinta.
+
 **Item levado à mesa sem lançar.** Testei comparar o que está na mesa com a conta em 4 contas do balcão do sushi, 29/12: nas 2 mais perto da câmera (51 e 52) as bebidas bateram com a conta; nas outras 2 (mesa 55, no fundo) **não dá para contar copo**.
 Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a contagem das unidades.
 
