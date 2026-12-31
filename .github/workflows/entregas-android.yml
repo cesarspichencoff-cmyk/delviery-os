@@ -84,11 +84,11 @@ jobs:
           - nome: Tela do motoboy
             api: '29'
             comando: ../tests/android/run_webview_lab.sh legacy 29
-            exige: RiderWebViewBridgeInstrumentedTest=1 RiderRealScreenInstrumentedTest=1
+            exige: RiderWebViewBridgeInstrumentedTest=1 RiderRealScreenInstrumentedTest=1 StoreConnectionInstrumentedTest=1
           - nome: Tela do motoboy
             api: '34'
             comando: ../tests/android/run_webview_lab.sh modern 34
-            exige: RiderWebViewBridgeInstrumentedTest=1 RiderRealScreenInstrumentedTest=1 RiderGpsReviewInstrumentedTest=1
+            exige: RiderWebViewBridgeInstrumentedTest=1 RiderRealScreenInstrumentedTest=1 RiderGpsReviewInstrumentedTest=1 StoreConnectionInstrumentedTest=1
           # Envio por HTTPS até a loja, inclusive sem internet no meio.
           - nome: Envio por HTTPS
             api: '34'

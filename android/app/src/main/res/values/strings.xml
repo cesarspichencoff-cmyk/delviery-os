@@ -9,6 +9,13 @@
     <string name="notice_location_paused">Localização pausada. Abra o app para continuar a viagem.</string>
     <string name="notice_update_ready">Versão nova pronta. Toque para instalar.</string>
 
+    <string name="connection_opening_title">Abrindo…</string>
+    <string name="connection_slow_title">Ainda abrindo…</string>
+    <string name="connection_slow_message">Está demorando mais que o normal. Se continuar assim, toque em Tentar agora.</string>
+    <string name="connection_lost_title">Sem conexão com a loja</string>
+    <string name="connection_lost_message">O app tenta de novo sozinho. Se demorar, confira a internet do celular.</string>
+    <string name="connection_retry">Tentar agora</string>
+
     <string name="withdraw_title">Retirar autorização de localização?</string>
     <string name="withdraw_message">A localização para neste celular e a viagem continua. A loja recebe o aviso quando houver internet. A autorização não volta sozinha.</string>
     <string name="withdraw_back">Voltar</string>

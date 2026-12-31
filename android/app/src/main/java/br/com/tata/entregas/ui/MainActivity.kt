@@ -51,7 +51,7 @@ import org.json.JSONObject
  * JavaScript. Reescrevê-los em Kotlin criaria uma segunda verdade sobre as
  * mesmas regras — e é exatamente isso que o adendo proíbe.
  */
-class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, RendererGoneHost {
+class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, RendererGoneHost, RiderPageHost {
 
     private companion object {
         const val APARELHO_DIVERGENTE = "aparelho_divergente"
@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
     private var webView: WebView? = null
     private lateinit var db: EntregasDatabase
     private lateinit var updates: UpdatePrompts
+    private lateinit var connection: StoreConnectionScreen
     private val rendererReload = RendererReloadBackoff()
     private var withdrawalDialog: AlertDialog? = null
 
@@ -93,6 +94,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
         super.onCreate(savedInstanceState)
         db = EntregasDatabase.get(this)
         updates = UpdatePrompts(this, db)
+        connection = StoreConnectionScreen(this) { webView?.loadUrl(riderUrl) }
         TripNotification.ensureChannel(this)
 
         val initial = newRiderWebView(OriginLockedClient(BuildConfig.ENTREGAS_BASE_URL))
@@ -101,6 +103,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
         // conectado por USB poderia ler a tela e chamar a ponte nativa.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         setContentView(initial)
+        connection.cover()
         Bridge.attach(initial)
 
         lifecycleScope.launch {
@@ -110,7 +113,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
             }
             SyncScheduler.ensurePeriodic(this@MainActivity)
             UpdateScheduler.ensurePeriodic(this@MainActivity)
-            if (webView === initial) initial.loadUrl(riderUrl)
+            if (webView === initial) connection.open()
         }
     }
 
@@ -191,18 +194,24 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
         val fresh = newRiderWebView(client)
         webView = fresh
         setContentView(fresh)
+        connection.cover()
         Bridge.attach(fresh)
         // Uma página que mata o renderizador a cada carga não pode virar um
         // laço: a primeira volta é imediata, as seguintes esperam.
         fresh.postDelayed(
-            { if (webView === fresh && !isDestroyed) fresh.loadUrl(riderUrl) },
+            { if (webView === fresh && !isDestroyed) connection.open() },
             rendererReload.nextDelayMs(SystemClock.elapsedRealtime()),
         )
     }
 
+    override fun onRiderPageArrived() = connection.onArrived()
+
+    override fun onRiderPageFailed() = connection.onFailed()
+
     override fun onStart() {
         super.onStart()
         AppVisibility.visible = true
+        connection.start()
     }
 
     override fun onResume() {
@@ -214,6 +223,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
     }
 
     override fun onStop() {
+        connection.stop()
         AppVisibility.visible = false
         UpdateScheduler.afterClosing(this)
         super.onStop()
@@ -446,6 +456,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
     override fun onDestroy() {
         withdrawalDialog?.dismiss()
         updates.dismiss()
+        connection.close()
         releaseRiderWebView()
         super.onDestroy()
     }
@@ -524,6 +535,32 @@ open class OriginLockedClient(private val baseUrl: String) : WebViewClient() {
         error: android.net.http.SslError?,
     ) {
         handler?.cancel()
+        if (OriginBoundNativeBridge.isAuthorizedRiderDocument(error?.url, baseUrl)) {
+            hostOf<RiderPageHost>(view)?.onRiderPageFailed()
+        }
+    }
+
+    /** Sem resposta, ou resposta de erro. Uma imagem que faltou não é a página que não veio. */
+    final override fun onReceivedError(
+        view: WebView?,
+        request: android.webkit.WebResourceRequest?,
+        error: android.webkit.WebResourceError?,
+    ) {
+        if (request?.isForMainFrame == true) hostOf<RiderPageHost>(view)?.onRiderPageFailed()
+    }
+
+    final override fun onReceivedHttpError(
+        view: WebView?,
+        request: android.webkit.WebResourceRequest?,
+        response: android.webkit.WebResourceResponse?,
+    ) {
+        if (request?.isForMainFrame == true) hostOf<RiderPageHost>(view)?.onRiderPageFailed()
+    }
+
+    final override fun onPageCommitVisible(view: WebView?, url: String?) {
+        if (OriginBoundNativeBridge.isAuthorizedRiderDocument(url, baseUrl)) {
+            hostOf<RiderPageHost>(view)?.onRiderPageArrived()
+        }
     }
 
     /**
@@ -539,14 +576,14 @@ open class OriginLockedClient(private val baseUrl: String) : WebViewClient() {
      * este comportamento e não consegue trocá-lo.
      */
     final override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-        if (view != null) rendererGoneHostOf(view)?.onRendererGone(view, this)
+        if (view != null) hostOf<RendererGoneHost>(view)?.onRendererGone(view, this)
         return true
     }
 
-    private fun rendererGoneHostOf(view: WebView): RendererGoneHost? {
-        var context: android.content.Context? = view.context
+    private inline fun <reified T> hostOf(view: WebView?): T? {
+        var context: android.content.Context? = view?.context
         while (context != null) {
-            if (context is RendererGoneHost) return context
+            if (context is T) return context
             context = (context as? android.content.ContextWrapper)?.baseContext
         }
         return null
@@ -560,6 +597,12 @@ open class OriginLockedClient(private val baseUrl: String) : WebViewClient() {
  */
 interface RendererGoneHost {
     fun onRendererGone(dead: WebView, client: OriginLockedClient)
+}
+
+/** Quem hospeda a página do motoboy e precisa saber se ela veio. */
+interface RiderPageHost {
+    fun onRiderPageArrived()
+    fun onRiderPageFailed()
 }
 
 /**

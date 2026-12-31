@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As cores e o botão da página do motoboy (rider.css): quando ela chega, a tela não pula. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rider_background"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <TextView
+        android:id="@+id/connection_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:fontFamily="serif"
+        android:textColor="@color/rider_text"
+        android:textSize="28sp" />
+
+    <TextView
+        android:id="@+id/connection_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/rider_text_muted"
+        android:textSize="17sp" />
+
+    <Button
+        android:id="@+id/connection_retry"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:background="@drawable/rider_button"
+        android:minHeight="58dp"
+        android:stateListAnimator="@null"
+        android:text="@string/connection_retry"
+        android:textAllCaps="false"
+        android:textColor="@color/rider_on_action"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+</LinearLayout>

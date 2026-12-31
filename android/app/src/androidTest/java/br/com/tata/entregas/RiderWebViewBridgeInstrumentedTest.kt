@@ -1,5 +1,7 @@
 package br.com.tata.entregas
 
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
@@ -13,6 +15,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.sync.SyncWorker
 import br.com.tata.entregas.ui.MainActivity
+import br.com.tata.entregas.ui.OriginLockedClient
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -33,6 +36,10 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @RunWith(AndroidJUnit4::class)
 class RiderWebViewBridgeInstrumentedTest {
+    private class LabPage(private val html: String) : OriginLockedClient(BuildConfig.ENTREGAS_BASE_URL) {
+        override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?) =
+            WebResourceResponse("text/html", "UTF-8", html.byteInputStream())
+    }
 
     private val labHtml = """
         <!doctype html>
@@ -88,33 +95,8 @@ class RiderWebViewBridgeInstrumentedTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            // MainActivity asynchronously enqueues the periodic worker before
-            // loading its initial page. On newer Android engines that delayed
-            // load can replace the laboratory HTML after injection.
-            // Observe that INITIAL navigation was requested first.
-            var initialRequested = false
-            for (attempt in 0 until 60) {
-                scenario.onActivity { activity ->
-                    val web = (activity.findViewById<ViewGroup>(android.R.id.content))
-                        .getChildAt(0) as WebView
-                    initialRequested = web.url?.startsWith(
-                        br.com.tata.entregas.BuildConfig.ENTREGAS_BASE_URL,
-                    ) == true
-                }
-                if (initialRequested) break
-                Thread.sleep(250)
-            }
-            assertTrue("Initial MainActivity navigation was not observed", initialRequested)
-
-            scenario.onActivity { activity ->
-                val container = activity.findViewById<ViewGroup>(android.R.id.content)
-                val web = container.getChildAt(0) as WebView
-                // Inline synthetic HTML on a test-only origin. No real server.
-                web.loadDataWithBaseURL(
-                    "https://10.0.2.2:5193/rider-mobile/",
-                    labHtml, "text/html", "UTF-8", null,
-                )
-            }
+            // Inline synthetic HTML at the rider address. No real server.
+            scenario.openFrom(LabPage(labHtml))
 
             var ready = false
             repeat(40) {

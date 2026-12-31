@@ -48,7 +48,6 @@ import java.util.concurrent.atomic.AtomicReference
 @RunWith(AndroidJUnit4::class)
 class RiderRealScreenInstrumentedTest {
     private val eventId = "LAB_REAL_RIDER_UI_EVENT_001"
-    private val labOrigin = "https://10.0.2.2:5193"
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     // Herda do cliente de produção: a morte do renderizador é tratada igual.
@@ -168,9 +167,7 @@ class RiderRealScreenInstrumentedTest {
         val testSite = InMemorySite(instrumentation.context)
         val consoleKinds = mutableSetOf<String>()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                val web = webOf(activity)
-                web.webViewClient = testSite
+            scenario.openFrom(testSite) { web ->
                 web.webChromeClient = object : WebChromeClient() {
                     override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                         if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
@@ -187,7 +184,6 @@ class RiderRealScreenInstrumentedTest {
                         return true
                     }
                 }
-                web.loadUrl("$labOrigin/rider-mobile/")
             }
             val requestedMode = InstrumentationRegistry.getArguments().getString("webviewExpected")
             val syntaxSupported = eval(scenario, "({ a: 1 })?.a === 1 && (null ?? 7) === 7") == "true"

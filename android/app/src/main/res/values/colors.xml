@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As da página do motoboy: src/entregas/ui/rider-mobile/rider.css. -->
+<resources>
+    <color name="rider_background">#08130D</color>
+    <color name="rider_text">#F2EBD9</color>
+    <color name="rider_text_muted">#A8BCA0</color>
+    <color name="rider_action">#8CC63F</color>
+    <color name="rider_on_action">#0B1A11</color>
+</resources>

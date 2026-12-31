@@ -286,11 +286,7 @@ class RiderHttpsWorkerEndToEndInstrumentedTest {
             actorId, tripId, deliveryId, orderRef,
         )
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { a ->
-                val web = a.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as WebView
-                web.webViewClient = testSite
-                web.loadUrl("https://10.0.2.2:5193/rider-mobile/")
-            }
+            scenario.openFrom(testSite)
             assertTrue("Real rider Cheguei button did not become available",
                 until(scenario, """document.getElementById('compatibilityHold').hidden &&
                     !document.getElementById('btnSecondary').hidden &&

@@ -44,6 +44,7 @@ mkdir -p "$(dirname "$proof")"
 printf 'api=%s\nprofile=%s\nsize=%s\ndensity=%s\nexpected=%s\n' \
   "$api" "$screen" "$size" "$density" "$expected" > "$proof"
 classes="br.com.tata.entregas.RiderWebViewBridgeInstrumentedTest,br.com.tata.entregas.RiderRealScreenInstrumentedTest"
+classes="$classes,br.com.tata.entregas.StoreConnectionInstrumentedTest"
 if [[ "$expected" == "modern" ]]; then
   classes="$classes,br.com.tata.entregas.RiderGpsReviewInstrumentedTest"
 fi

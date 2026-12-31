@@ -44,7 +44,6 @@ import java.util.concurrent.atomic.AtomicReference
 @RunWith(AndroidJUnit4::class)
 class RiderGpsReviewInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val labOrigin = "https://10.0.2.2:5193"
     private val heldId = "LAB_REVIEW_POINT_422_001"
     private val freshId = "LAB_FRESH_POINT_001"
 
@@ -152,14 +151,9 @@ class RiderGpsReviewInstrumentedTest {
 
     private fun loadRealRider(): ActivityScenario<MainActivity> {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
-        scenario.onActivity { activity ->
-            val web = (activity.findViewById<ViewGroup>(android.R.id.content))
-                .getChildAt(0) as WebView
-            // Same interception pattern as RiderRealScreenInstrumentedTest.
-            // No external endpoint can return an HTTP response for this test.
-            web.webViewClient = LabSite(instrumentation.context)
-            web.loadUrl("$labOrigin/rider-mobile/")
-        }
+        // Same interception pattern as RiderRealScreenInstrumentedTest.
+        // No external endpoint can return an HTTP response for this test.
+        scenario.openFrom(LabSite(instrumentation.context))
         return scenario
     }
 
