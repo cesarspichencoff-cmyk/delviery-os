@@ -1,5 +1,5 @@
 // Mao repetida perto da boca, ou mao que vai a cintura/bolso logo depois de mexer na prateleira: separa os momentos do dia que valem ser OLHADOS por uma pessoa. Nao diz que alguem errou.
-// Uso (pelo momentos_suspeitos.ps1): node momentos_suspeitos.js <lista.csv> <saida.csv> [max]
+// Uso (pelo momentos_suspeitos.ps1): node momentos_suspeitos.js <lista.csv> <saida.csv> [max] [minutos]     minutos = para a conta nesse tempo; a lista vem espalhada pelo dia, entao o que foi visto cobre o dia inteiro
 //   lista: jpg,largura,altura,colunas,topo,hora1;hora2;...   (folhas de quadros-chave, 1 a cada ~2 s, de um pedaco da imagem)
 //   saida: tipo,hora,nota,jpg:indice jpg:indice ...          um momento por linha, do mais forte para o mais fraco, com ate 6 quadros; x,y,lado do recorte no fim
 // Medido em 23/12 na A6: 36 momentos em 5h20 e NENHUM era alguem comendo. Serve para reduzir 15 h de video a uma folha; quem decide e uma pessoa.
@@ -16,17 +16,18 @@ function mede({k}){const e=[];if(v(k[5],.4)&&v(k[6],.4))e.push(D(k[5],k[6]));for
   for(const[o,c,p,q]of[[5,7,9,11],[6,8,10,12]]){if(!v(k[p]))continue;let[x,y]=k[p],sobe=0;if(v(k[c],.4)){x+=.3*(k[p][0]-k[c][0]);y+=.3*(k[p][1]-k[c][1]);sobe=(k[c][1]-k[p][1])/Math.max(1,D(k[c],k[p]))}
     if(v(k[0])&&sobe>.5)r.boca=Math.min(r.boca,Math.hypot(x-k[0][0],y-k[0][1])/esc);if(v(k[q]))r.quadril=Math.min(r.quadril,Math.hypot(x-k[q][0],y-k[q][1])/esc);if(v(k[o]))r.longe=Math.max(r.longe,D(k[o],k[p])/esc)}return r}
 const seg=t=>{const[h,m,s]=t.split(':').map(Number);return(h<3?h+24:h)*3600+m*60+s};
+// a lista chega fora da ordem do relogio: ordena antes, senao gestos de horas diferentes viram um momento so (visto em 31/12)
 // junta as leituras em momentos: boca = 3 ou mais quadros em ate 20 s um do outro; bolso = mao esticada na prateleira e, em ate 6 s, no quadril por 2 quadros
-function momentos(L){const M=[];let g=[];const fecha=()=>{const n=new Set(g.map(a=>a.t)).size;if(n>=3)M.push({tipo:'boca',nota:n+(.4-Math.min(...g.map(a=>a.m.boca)))*5,q:g});g=[]};
+function momentos(L){L=[...L].sort((a,b)=>seg(a.t)-seg(b.t));const M=[];let g=[];const fecha=()=>{const n=new Set(g.map(a=>a.t)).size;if(n>=3)M.push({tipo:'boca',nota:n+(.4-Math.min(...g.map(a=>a.m.boca)))*5,q:g});g=[]};
   for(const a of L)if(a.m.boca<.4){if(g.length&&seg(a.t)-seg(g[g.length-1].t)>20)fecha();g.push(a)}fecha();
   for(let i=0;i<L.length;i++){const a=L[i];if(a.m.longe<1.7||a.m.quadril<.6)continue;const p=L.slice(i+1,i+12).filter(b=>{const d=seg(b.t)-seg(a.t);return d>0&&d<=6&&b.m.quadril<.28&&b.m.longe<1.5&&Math.abs(b.p.b[0]-a.p.b[0])<a.m.esc*3});if(new Set(p.map(b=>b.t)).size<2)continue;const u=M.find(z=>z.tipo==='bolso'&&Math.abs(seg(z.q[0].t)-seg(a.t))<30);if(!u)M.push({tipo:'bolso',nota:2+(.28-Math.min(...p.map(b=>b.m.quadril)))*8,q:[a,...p]})}
   return M.sort((a,b)=>b.nota-a.nota)}
-async function principal(){const t0=Date.now(),[,,lista,saida,max]=process.argv;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={mjs:pathToFileURL(path.resolve(IA,'ort-wasm-simd-threaded.mjs')).href};ort.env.wasm.wasmBinary=fs.readFileSync(IA+'ort-wasm-simd-threaded.wasm');
-  const s=await ort.InferenceSession.create(fs.readFileSync(IA+'pessoa.onnx'),{executionProviders:['wasm'],graphOptimizationLevel:'all'}),L=[];let nq=0;
-  for(const l of fs.readFileSync(lista,'utf8').split(/\r?\n/).filter(Boolean)){const[arq,W,H,col,topo,hs]=l.split(',');let im;try{im=abre(arq)}catch(x){console.log('sem imagem',arq,x.message);continue}const T=hs.split(';');
+async function principal(){const t0=Date.now(),[,,lista,saida,max,minutos]=process.argv,fim=t0+(+minutos||1e6)*6e4;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={mjs:pathToFileURL(path.resolve(IA,'ort-wasm-simd-threaded.mjs')).href};ort.env.wasm.wasmBinary=fs.readFileSync(IA+'ort-wasm-simd-threaded.wasm');
+  const s=await ort.InferenceSession.create(fs.readFileSync(IA+'pessoa.onnx'),{executionProviders:['wasm'],graphOptimizationLevel:'all'}),L=[];let nq=0,total=0,parou=false;
+  for(const l of fs.readFileSync(lista,'utf8').split(/\r?\n/).filter(Boolean)){const[arq,W,H,col,topo,hs]=l.split(',');total+=hs.split(';').length;if(Date.now()>fim){parou=true;continue}let im;try{im=abre(arq)}catch(x){console.log('sem imagem',arq,x.message);continue}const T=hs.split(';');
     for(let i=0;i<T.length;i+=4){const cs=T.slice(i,i+4).map((_,j)=>[((i+j)%col)*(+W+2),+topo+Math.floor((i+j)/col)*(+H+2)]),M=mos(im,cs,+W,+H),o=await s.run({[s.inputNames[0]]:new ort.Tensor('float32',M.t,[1,3,N,N])});
       gente(o[s.outputNames[0]],cs.length,M).forEach((g,j)=>{nq++;for(const p of g){if(p.b[3]-p.b[1]<60)continue;const m=mede(p);if(m)L.push({t:T[i+j],arq,i:i+j,p,m})}})}}
   const M=momentos(L).slice(0,+max||30);fs.writeFileSync(saida,M.map(z=>{const u=[...new Map(z.q.map(a=>[a.t,a])).values()],passo=Math.max(1,u.length/6),q=u.filter((_,i)=>Math.floor(i/passo)!==Math.floor((i-1)/passo)).slice(0,6),b=z.q.map(a=>a.p.b),x0=Math.min(...b.map(c=>c[0])),y0=Math.min(...b.map(c=>c[1])),x1=Math.max(...b.map(c=>c[2])),y1=Math.max(...b.map(c=>c[3]));
     return[z.tipo,z.q[0].t,z.nota.toFixed(1),q.map(a=>`${a.arq}|${a.i}|${a.t}`).join(' '),[x0,y0,x1-x0,y1-y0].map(Math.round).join(' ')].join(',')}).join('\r\n')+'\r\n');
-  console.log(JSON.stringify({quadros:nq,leituras:L.length,momentos:M.length,levou_s:Math.round((Date.now()-t0)/1e3)}));process.exit(0)}
+  console.log(JSON.stringify({quadros:nq,de:total,parou_no_tempo:parou,leituras:L.length,momentos:M.length,levou_s:Math.round((Date.now()-t0)/1e3)}));process.exit(0)}
 if(require.main===module)principal().catch(e=>{console.log('ERRO',e.stack);process.exit(2)});else module.exports={momentos,mede};

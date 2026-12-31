@@ -9,12 +9,12 @@ if($Instala){
   Register-ScheduledTask -TaskName 'TATA ocorrencias' -Action $a -Trigger (New-ScheduledTaskTrigger -Daily -At '01:10') -Settings $s -Description 'Fotos e resumo do mes em C:\TATA_Visual\ocorrencias' -Force | % { "tarefa: $($_.TaskName) $($_.State)" }; exit }
 [Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'; $log="$base\evidencias\ocorrencias.log"; $dizer={ param($m) Add-Content $log "$(Get-Date -Format s) $m" }
 $trava=New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback,47813); $trava.ExclusiveAddressUse=$true; try{ $trava.Start() }catch{ 'ja esta rodando'; exit 3 }
-# pesa mais de 1 h por dia de folha: so de madrugada. Ordem: momentos suspeitos de ontem (24 min no maximo; em 30/12 a peixaria usou a noite toda e eles ficaram sem vez), peixaria de ontem, resumo, e os dias atrasados da peixaria enquanto houver noite (os videos ficam 7 dias)
+# pesa mais de 1 h por dia de folha: so de madrugada. Ordem: momentos suspeitos de ontem (56 min no maximo: 10 de video e 46 de conta; em 30/12 a peixaria usou a noite toda e eles ficaram sem vez), peixaria de ontem, resumo, e os dias atrasados da peixaria enquanto houver noite (os videos ficam 7 dias)
 $noite={ $h=(Get-Date).TimeOfDay.TotalHours; $h -ge 0.75 -and $h -le 5 }; $tem={ param($f,$d) (Test-Path "$base\evidencias\$f") -and @(Get-Content "$base\evidencias\$f" | ? { $_.StartsWith($d) }).Count }
 $peixaria={ param($d) if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$d,") -and (& $tem 'peixaria_aberturas.csv' $d)){ & $dizer "peixaria $d`: $(powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\quem_entrou.ps1" -Dia $d 2>$null | ? { $_ -notmatch 'svn version' } | select -Last 1)" } }
 $dia={ param($k) (Get-Date).Date.AddDays(-$k).ToString('yyyy-MM-dd') }; $d=& $dia 1
 # comer escondido, por algo no bolso: separa ate 24 momentos por camera, so de ontem. So o que uma pessoa confirmar entra na pasta (ocorrencias.js juntar)
-if((& $noite) -and -not (& $tem 'momentos_suspeitos.csv' "$d,")){ & $dizer "suspeitas $d`: $((powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\momentos_suspeitos.ps1" -Dia $d -Minutos 24 2>$null) -join ' | ')" }
+if((& $noite) -and -not (& $tem 'momentos_suspeitos.csv' "$d,")){ & $dizer "suspeitas $d`: $((powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\momentos_suspeitos.ps1" -Dia $d -Minutos 10 -MinutosConta 46 2>$null) -join ' | ')" }
 & $peixaria $d
 & $dizer "$(node "$sc\ocorrencias.js" 2>&1)"
 $n=0; foreach($k in 2..6){ $x=& $dia $k; if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$x,")){ & $peixaria $x; $n++ } }; if($n){ & $dizer "$(node "$sc\ocorrencias.js" 2>&1)" }
