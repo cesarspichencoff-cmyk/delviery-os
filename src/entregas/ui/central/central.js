@@ -205,11 +205,11 @@ function renderDetail(d) {
   $("cDetailSignal").textContent = t.signal.frase;
   const facts = [
     ["Na rua há", mins(t.in_transit_s), t.started_at ? "saiu " + hhmm(t.started_at) : ""],
-    ["Volta à TATÁ", hhmm(t.return_at), t.return_basis === "gps" ? "pela posição real" : t.return_basis === "plano" ? "pelo plano de saída" : t.return_basis === "plano_vencido" ? "passou do previsto no plano" : "sem base"],
+    ["Volta à TATÁ", hhmm(t.return_at), t.return_basis === "gps" ? "pela posição real" : t.return_basis === "plano" ? "pelo plano de saída" : t.return_basis === "plano_vencido" ? "passou do previsto no plano" : "sem previsão"],
     ["Falta percorrer", km(t.remaining_m), t.remaining_m != null ? "pelas ruas, até voltar" : "sem posição útil"],
     ["Percorrido", km(t.measured_m), t.signal.point_count + " pontos de GPS"],
     ["Última atualização", t.signal.last_at ? hhmm(t.signal.last_at) : "—", t.signal.age_s != null ? "há " + mins(t.signal.age_s) + (t.signal.accuracy_m != null ? " · ~" + t.signal.accuracy_m + " m" : "") : ""],
-    ["Planejado", t.plan ? mins(t.plan.total_s) : "—", t.plan ? km(t.plan.total_m) + " no plano" : "viagem sem plano"],
+    ["Planejado", t.plan ? mins(t.plan.total_s) : "—", t.plan ? km(t.plan.total_m) + " no plano" : "sem previsão para esta rota"],
   ];
   $("cFacts").hidden = $("cBasis").hidden = !!t.left_open;
   $("cFacts").innerHTML = facts.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`).join("");

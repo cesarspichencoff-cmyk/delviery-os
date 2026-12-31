@@ -53,6 +53,11 @@ export interface TripReading {
   /** Segundos desta parada, e os que estavam previstos para este mesmo trecho. De um lote, os do lote inteiro, na última dele. */
   took: (d: Delivery) => number | null;
   expected: (d: Delivery) => number | null;
+  /**
+   * Tocou em "Cheguei" na hora e só marcou a entrega depois, de uma vez, ou não marcou: a chegada é a única hora conhecida
+   * desta parada. Tempo e previsto vão até a porta, e por isso não entram nas contas de quem compara entregas.
+   */
+  arrived: (d: Delivery) => { at: string; took: number | null; expected: number | null } | null;
   /** O plano, quando o caminho previsto foi o feito: as mesmas paradas, na mesma ordem, todas com registro. */
   asPlanned: DispatchRoutePlan | null;
   /** Segundos da saída à volta. */
@@ -137,10 +142,16 @@ export function readTrip({ trip, deliveries, plan, not_found_at }: DayTrip, { me
     const before = route[route.indexOf(lot(d)[0]!) - 1];
     return span(before ? ended(before) : trip.started_at, same(ended(d)));
   };
-  const leg = (d: Delivery) => {
-    const i = route.indexOf(d), at = plan?.stops.findIndex(s => s.order_ref === d.order_ref) ?? -1, planned = plan?.stops[at];
-    return i >= 0 && planned && plan!.stops[at - 1]?.order_ref === route[i - 1]?.order_ref
-      ? planned.travel_seconds + (planned.handling_seconds ?? plan!.handling_seconds) : null;
+  const planned = (d: Delivery) => {
+    const i = route.indexOf(d), at = plan?.stops.findIndex(s => s.order_ref === d.order_ref) ?? -1, stop = plan?.stops[at];
+    return i >= 0 && stop && plan!.stops[at - 1]?.order_ref === route[i - 1]?.order_ref ? stop : null;
+  };
+  const leg = (d: Delivery) => { const stop = planned(d); return stop && stop.travel_seconds + (stop.handling_seconds ?? plan!.handling_seconds); };
+  const arrived = (d: Delivery) => {
+    const at = same(d.arrival_reported_at), told = ended(d), i = route.indexOf(d), before = route[i - 1], prior = before ? ended(before) : trip.started_at;
+    if (!at || i < 0 || once(prior, at) || once(trip.started_at, at) || (told && (once(at, told) || (marked(d) === "then" && same(told))))) return null;
+    const took = !before || marked(before) === "then" ? span(prior, at) : null;
+    return { at, took, expected: took && (planned(d)?.travel_seconds ?? null) };
   };
   const expected = (d: Delivery) => {
     const how = marked(d), legs = (how === "then" ? lot(d) : [d]).map(leg);
@@ -152,7 +163,7 @@ export function readTrip({ trip, deliveries, plan, not_found_at }: DayTrip, { me
   const ridden: Ridden | null = !trip.started_at ? null : !closed ? { how: "open", meters: 0 }
     : gps ? { how: gps.partial ? "partial" : "gps", meters: gps.meters }
     : road ? { how: "roads", ...road } : { how: "none", meters: 0 };
-  return { closed, returned, order, route, ended, marked, batch: d => lot(d).length, took, expected, asPlanned, ridden, total: returned ? span(trip.started_at, same(trip.closed_at)) : null };
+  return { closed, returned, order, route, ended, marked, batch: d => lot(d).length, took, expected, arrived, asPlanned, ridden, total: returned ? span(trip.started_at, same(trip.closed_at)) : null };
 }
 
 /** As paradas feitas, na ordem do registro. Só de viagem que saiu, terminou e tem registro de todas. */

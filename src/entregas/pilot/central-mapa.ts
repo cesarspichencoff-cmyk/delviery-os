@@ -49,7 +49,7 @@ export interface CentralDeps {
   snapshot(actor: Actor): Promise<Snapshot>;
   listTripEvents(tripId: string): Promise<Evt[]>;
   routeSummary(events: Evt[], currentOrders: string[]): RouteSummary;
-  destinationsFor(tripId: string): { order_ref: string; destination: string; point?: string; neemo?: { address?: string } }[];
+  destinationsFor(tripId: string): { order_ref: string; destination: string; point?: string; neemo?: { address?: string }; by_rider?: true }[];
   openMap(): LocalRoadNetwork;
   /** Situação do celular que este motoboy usou por último, quando ele já abriu o app. */
   phoneState?(riderId: string): PhoneState | null;
@@ -312,6 +312,7 @@ export function createCentralMapa(deps: CentralDeps) {
       const closed = ev.find(e => ["trip_closed_manual", "trip_closed_automatic"].includes(e.event_type))?.occurred_at;
       if (!started || !closed || ts(closed) < limit || ts(closed) <= ts(started)) { noPlanClosed.add(t.trip_id); continue; }
       const sum = deps.routeSummary(ev, t.deliveries.filter(d => d.active).map(d => d.order_ref));
+      const plan = sum && !sum.route_changed ? sum.plan : null; // o previsto de uma rota não mede outra
       let gps: ReturnType<typeof riddenDistance> = { measured_m: null, gps_points: 0 };
       if (deps.gpsActive) {
         const g = await deps.readGps(actor, t.trip_id).catch(() => null);
@@ -321,7 +322,7 @@ export function createCentralMapa(deps: CentralDeps) {
       const reg = regionCache.get(t.trip_id) ?? null;
       const row: Indicator = { v: 1, trip_id: t.trip_id, started_at: started, closed_at: closed, hour_band: hourBand(started),
         day_kind: dayKind(started), stops: t.deliveries.filter(d => d.active).length, ring: reg?.ring ?? null, octant: reg?.octant ?? null,
-        planned_s: sum?.plan?.total_seconds ?? null, planned_m: sum?.plan?.total_meters ?? null,
+        planned_s: plan?.total_seconds ?? null, planned_m: plan?.total_meters ?? null,
         measured_s: Math.round((ts(closed) - ts(started)) / 1000), ...gps,
         ...(gps.measured_m !== null && t.courier_actor_id && deps.distanceByName?.(t.courier_actor_id, started) ? { by_name: true } : {}) };
       if (at - ts(closed) < SETTLE_AFTER_MS) { provisional.set(t.trip_id, row); continue; }
@@ -338,12 +339,18 @@ export function createCentralMapa(deps: CentralDeps) {
     const sum = deps.routeSummary(ev, live.map(d => d.order_ref));
     const startedAt = ev.find(e => e.event_type === "trip_started")?.occurred_at ?? null;
     // A que ficou aberta não tem previsão nem lugar no mapa de agora: ninguém está na rua por ela.
-    const plan = t.left_open ? null : sum?.plan ?? null;
+    const made = t.left_open ? null : sum?.plan ?? null;
     const dest = new Map(deps.destinationsFor(t.trip_id).map(d => [d.order_ref, d]));
     const places = new Map(live.map(d => { const to = dest.get(d.order_ref); return [d.order_ref, to && net ? placeOf(net, to) : null]; }));
     const pointOf = (ref: string): LatLon | null => { const place = places.get(ref); return place ? rp(place.point) : null; };
     const stopsAll = [...live].sort((a, b) => (a.planned_stop_order ?? 99) - (b.planned_stop_order ?? 99))
-      .map(d => ({ order_ref: d.order_ref, delivery_id: d.delivery_id, state: d.state, label: dest.get(d.order_ref)?.neemo?.address || dest.get(d.order_ref)?.destination || null, point: t.left_open ? null : pointOf(d.order_ref) }));
+      .map(d => {
+        const to = dest.get(d.order_ref), address = to?.neemo?.address || to?.destination || null;
+        return { order_ref: d.order_ref, delivery_id: d.delivery_id, state: d.state, label: address && to?.by_rider ? address + " (endereço informado pelo motoboy)" : address, point: t.left_open ? null : pointOf(d.order_ref) };
+      });
+    // O horário previsto de uma parada vale enquanto o caminho até ela é o planejado; o da volta, só com a rota inteira.
+    const turned = made ? stopsAll.findIndex((s, i) => s.order_ref !== made.stops[i]?.order_ref) : 0, kept = turned < 0 ? stopsAll.length : turned;
+    const plan = made && kept === made.stops.length && kept === stopsAll.length ? made : null;
     const pend = stopsAll.filter(s => !DONE_DELIVERY.has(s.state));
     const reg = regionOf(stopsAll.flatMap(s => (s.point ? [s.point] : [])));
     if (reg) regionCache.set(t.trip_id, reg);
@@ -416,8 +423,8 @@ export function createCentralMapa(deps: CentralDeps) {
     const pv = (pred?.value ?? { gps: null, planned: null }) as { gps: null | { path: LatLon[]; eta: Record<string, number>; way: Record<string, number>; return_s: number; remaining_m: number; suggestion: unknown }; planned: LatLon[] | null };
     const ageOfPred = pred ? Math.round((at.getTime() - pred.at) / 1000) : 0;
     const startMs = startedAt ? ts(startedAt) : null;
-    const next = stopsAll.map(s => {
-      const ps = plan?.stops.find(p => p.order_ref === s.order_ref);
+    const next = stopsAll.map((s, i) => {
+      const ps = i < kept ? made?.stops[i] : undefined;
       const plannedAt = startMs !== null && ps ? new Date(startMs + ps.arrival_seconds * 1000).toISOString() : null;
       const etaS = pv.gps?.eta[s.order_ref];
       const done = DONE_DELIVERY.has(s.state);

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { optimizeDispatchRoute, validDispatchRoute, type DispatchStop } from "../foundation/dispatch-route-plan";
 import { orderByWait } from "../foundation/dispatch-priority";
 import { InMemoryEventLog } from "../foundation/event-log";
-import { reorderStops, type TripAggregate } from "../foundation/trip-machine";
+import { reorderStops, RIDER_RETURN_REASON, RIDER_UNDO_REASON, type TripAggregate } from "../foundation/trip-machine";
 import { phoneStreets } from "./central-mapa";
 import { projectAppDispatch, projectDispatchIntake } from "./dispatch-intake";
 import { DispatchRouting, latestPlan } from "./dispatch-routing";
@@ -147,6 +147,18 @@ async function main() {
     assert.equal(latestPlan([e("trip_created", {})]), null);
     const said = (before: string[], after: string[]) => buildTripTimeline([made, e("stop_reordered", { before, after }, 9)]).length;
     assert.deepEqual([said(["p1", "p2"], ["p2", "p1"]), said(["p1", "p2"], ["p1", "p2"])], [2, 1]);
+  });
+  await test("linha do tempo: quem montou, incluiu, tirou, saiu e encerrou é quem está gravado no registro", () => {
+    let s = 0;
+    const e = (event_type: string, actor_id?: string, payload: Record<string, unknown> = {}) => ({ event_id: event_type, event_type, payload, occurred_at: new Date(NOW + ++s * 1000).toISOString(), object_type: "trip", object_id: "T", actor_id }) as never;
+    const who = (...events: never[]) => buildTripTimeline(events).map(t => `${t.label} · ${t.author}`), made = (by: string) => e("trip_created", by, { courier_actor_id: "rid" });
+    assert.deepEqual(who(made("rid"), e("delivery_added", "rid"), e("delivery_removed", "rid"), e("trip_started", "rid"), e("trip_closed_manual", "rid", { reason: RIDER_RETURN_REASON })),
+      ["Viagem montada · motoboy", "Pedido adicionado à viagem · motoboy", "Pedido retirado da viagem · motoboy", "Saiu para entrega · motoboy", "Chegou à loja, viagem encerrada · motoboy"]);
+    assert.deepEqual(who(made("ops-1"), e("trip_started", "ger-1"), e("stop_reordered", "rid", { before: ["a", "b"], after: ["b", "a"] }), e("trip_closed_manual", "ger-1", { reason: "Esqueceu aberta" })),
+      ["Viagem montada · operacao", "Saiu para entrega · operacao", "Ordem das paradas alterada · motoboy", "Viagem encerrada pela operação · operacao"]);
+    assert.equal(who(made("rid"), e("trip_closed_manual", "rid", { reason: RIDER_UNDO_REASON }))[1], "Viagem desfeita antes da saída · motoboy");
+    assert.deepEqual(who(made("rid"), e("return_detected", "rid"), e("trip_started"), e("evento_novo", "rid")).slice(1), ["Retorno detectado pelo GPS · sistema", "Saiu para entrega · motoboy", "evento_novo · desconhecido"]);
+    assert.deepEqual(who(e("delivery_added", "rid")), ["Pedido adicionado à viagem · operacao"], "sem saber de quem é a viagem, vale o habitual");
   });
   await test("previsão da viagem montada segue a ordem dela; parada sem endereço no mapa, não há previsão", () => {
     const dir = mkdtempSync(join(tmpdir(), "rota-previsao-"));

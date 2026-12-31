@@ -13,6 +13,7 @@
  *    aparece como observação, nunca como fechamento.
  */
 
+import { RIDER_RETURN_REASON, RIDER_UNDO_REASON } from "../foundation/trip-machine";
 import type { DomainEvent } from "../foundation/types";
 
 export const TIMELINE_AUTHORS = ["sistema", "motoboy", "operacao", "desconhecido"] as const;
@@ -62,6 +63,12 @@ const LABELS: Record<string, { label: string; author: TimelineAuthor }> = {
   occurrence_closed: { label: "Ocorrência resolvida", author: "operacao" },
 };
 
+/** O próprio motoboy encerrando a viagem dele não é ato da operação. */
+const CLOSED_BY_RIDER: Record<string, string> = {
+  [RIDER_RETURN_REASON]: "Chegou à loja, viagem encerrada",
+  [RIDER_UNDO_REASON]: "Viagem desfeita antes da saída",
+};
+
 /** Só `delivery_confirmed` confirma entrega. Lista fechada, testada. */
 const CONFIRMING_EVENTS = new Set(["delivery_confirmed"]);
 
@@ -86,7 +93,12 @@ const sameOrder = (e: DomainEvent): boolean => {
   return e.event_type === "stop_reordered" && Array.isArray(before) && Array.isArray(after) && before.join("\n") === after.join("\n");
 };
 
+/** Quem fez, pelo responsável gravado no evento: montar, incluir, tirar e sair podem ser do motoboy ou da casa. */
+const authorOf = (e: DomainEvent, usual: TimelineAuthor, rider: unknown): TimelineAuthor =>
+  !rider || !e.actor_id || usual === "sistema" ? usual : String(e.actor_id) === rider ? "motoboy" : "operacao";
+
 export function buildTripTimeline(events: readonly DomainEvent[]): TimelineEntry[] {
+  const rider = events.find((e) => e.event_type === "trip_created")?.payload?.courier_actor_id;
   return events
     .filter((e) => !sameOrder(e))
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))
@@ -96,8 +108,8 @@ export function buildTripTimeline(events: readonly DomainEvent[]): TimelineEntry
       return {
         at: e.occurred_at,
         event_type: e.event_type,
-        label: known?.label ?? e.event_type,
-        author: known?.author ?? "desconhecido",
+        label: (e.event_type === "trip_closed_manual" && CLOSED_BY_RIDER[String(payload.reason)]) || (known?.label ?? e.event_type),
+        author: known ? authorOf(e, known.author, rider) : "desconhecido",
         object_id: e.object_id,
         shadow: payload.shadow === true || payload.mode === "shadow",
         confirms_delivery: CONFIRMING_EVENTS.has(e.event_type),
