@@ -994,6 +994,12 @@ Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a 
 - **Não fazer agora:** registrar à mão cada prato no passe (pede trabalho no pico) e comprar computador antes do teste combinado.
 - **Próximo passo:** trocar o cálculo pesado de A4 e A6 por folhas de cena, sem cálculo no computador da loja, para cobrir mais minutos por noite. Medir antes de instalar.
 
+**Peixe, sushi e fechamento (31/12), pedido de César no lugar da sobremesa.** Regra dita por ele: **sobra vai para o lixo**; a equipe sai pelo corredor; a planilha de sobras existe, mas não há acesso a ela aqui.
+- **Folha de cena** (1 quadro a cada 20 s, 16 min por imagem, sem cálculo de postura), sushi em 30/12: 23:48–23:52, peças de peixe arrumadas em caixa de metal com tampa; 23:56, alguém leva recipientes pelo lado do salão. **Destino ainda não visto. Não é indício contra ninguém.** Um gesto rápido pode cair entre dois quadros.
+- **Peso no Lucas-PC [FATO, amostra de 6 s às 06:05]:** programa das câmeras 45% do processador, proteção de banco 28% (não mexer), 268 MB livres.
+- **Peneira em `quem_entrou.js`:** pula quadros sem movimento na porta (na noite de 30/12 foram 16.050 quadros em 448 tiras). **Desligada até provar**, contra a conta completa da mesma noite, que não perde entrada.
+- **Sem o Lucas-PC:** os gravadores têm e-mail com anexo e chave por câmera, hoje desligados [FATO, configuração lida em 22/12]. Envio real **não testado**. Só ligar com autorização de César, conta nova só para isso e senha digitada por ele no gravador. Câmera dos armários fora.
+
 **Momentos suspeitos, toda noite (30/12).** `momentos_suspeitos.ps1` lê, com a loja fechada, uma **amostra** das horas em que o gravador viu gente em A4 (estoque) e A6 (bancada das sacolas), em pedaços de 4 min espalhados pelo dia (o computador não dá conta de ver tudo até a abertura; quanto foi visto fica no registro), e separa até 24 momentos por câmera: mão repetida na boca e mão que sai da prateleira e vai ao quadril.
 A folha **não** vai sozinha para a pasta nem para o Drive: é conferida de manhã, e só entra o que se sustenta na imagem. Sem nome e sem acusação. No teste de 23/12, 36 momentos assim eram todos trabalho normal: o programa encurta o que olhar, não descobre culpado.
 

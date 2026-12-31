@@ -26,6 +26,10 @@ function mede(q,p){const[x0,y0,x1,y1]=dentro(tronco(p)),br=[];let n=0,esc=0,viva
   if(n<60)return null;const ante=[];for(const[c,m]of[[7,9],[8,10]]){const A=p.k[c],B=p.k[m];if(!(A[2]>.45&&B[2]>.45))continue;let t=0,pele=0;for(let i=0;i<=12;i++)for(let dx=-2;dx<=2;dx++){const x=Math.trunc(A[0]+(B[0]-A[0])*i/12+dx),y=Math.trunc(A[1]+(B[1]-A[1])*i/12);if(x<0||y<0||x>=W||y>=H)continue;const a=(y*W+x)*3;t++;if(q[a]-q[a+2]>=18&&q[a]>=75&&q[a]-q[a+1]>=6)pele++}if(t)ante.push(pele/t)}
   return{escuro:esc/n,azul:br.length>40?mediana(br):null,braco:ante.length?Math.max(...ante):null,viva:viva/n,jap:jap/n,quente:quente/n,claro:claro/n}}
 const cx=b=>(b[0]+b[2])/2,naPorta=b=>b[0]<=96&&b[2]<=136; // naPorta: ja cortada pelo batente
+// peneira: so calcula os quadros em volta de quando algo se mexe na porta. NAO PROVADA AINDA: vem desligada (0 = calcula tudo). Para testar: TATA_PENEIRA=6
+const LIM=+(process.env.TATA_PENEIRA??0),ANTES=10,DEPOIS=6;
+function mexeu(qs){let a=null;return qs.map(q=>{const v=[];for(let y=90;y<276;y+=4)for(let x=20;x<150;x+=4){const i=(y*W+x)*3;v.push((q[i]+q[i+1]+q[i+2])/3)}const c=a?v.filter((z,i)=>Math.abs(z-a[i])>18).length:0;a=v;return 100*c/v.length})}
+function peneira(qs){const m=LIM>0?mexeu(qs):null,v=qs.map(()=>!m);if(m)m.forEach((x,j)=>{if(x>=LIM)for(let k=Math.max(0,j-ANTES);k<=Math.min(qs.length-1,j+DEPOIS);k++)v[k]=true});return v}
 // segue cada pessoa quadro a quadro e devolve as que sumiram pela porta
 function entradas(gente,n){const Q=Array.from({length:n},(_,j)=>(gente[j]||[]).filter(p=>p.b[4]>=.3).map(p=>({j,b:p.b,p})));
   // o que fica no mesmo lugar (japona no cabide, alguem sentado no banco) sai da conta
@@ -34,7 +38,7 @@ function entradas(gente,n){const Q=Array.from({length:n},(_,j)=>(gente[j]||[]).f
     for(const t of T){const u=t[t.length-1];if(j-u.j>2)continue;for(const z of L){const d=Math.abs(cx(u.b)-cx(z.b)),dy=Math.min(Math.abs(u.b[3]-z.b[3]),Math.abs(u.b[1]-z.b[1]));if(d>75||dy>60||(naPorta(u.b)&&iou(u.b,z.b)<.2))continue;par.push([d+.7*dy+15*(j-u.j-1),t,z])}}
     par.sort((a,b)=>a[0]-b[0]);for(const[,t,z]of par){if(ut.has(t)||uz.has(z))continue;ut.add(t);uz.add(z);t.push(z)}
     for(const z of L)if(!uz.has(z))T.push([z])}
-  return T.filter(t=>{const f=t[t.length-1],b=f.b;if(t.length<2||n-1-f.j<2)return false;
+  return T.filter(t=>{const f=t[t.length-1],b=f.b;if(t.length<2||n-1-f.j<2||!gente[f.j+1]||!gente[f.j+2])return false; // quadro pulado pela peneira nao prova que a pessoa sumiu
     if(b[0]>96||b[2]>168||b[2]<105||b[3]<195||b[3]>272||b[3]-b[1]<90)return false; // a ultima vez vista foi na coluna da porta, com os pes na altura dela
     if(Math.max(...t.slice(-5,-1).map(z=>cx(z.b)))-cx(b)<16)return false;            // veio do corredor para a esquerda
     return![1,2].some(k=>Q[f.j+k].some(z=>!z.fixa&&Math.abs(cx(z.b)-cx(b))<45&&Math.abs(z.b[3]-b[3])<35))})} // e nao continua ali
@@ -43,11 +47,11 @@ function roupaDoCaminho(qs,t){const r=t.slice(-6).filter(z=>z.b[4]>=.5&&z.b[3]-z
 function roupa(m){if(m.claro>=.45)return'clara';if(m.viva>=.25)return'azul viva';if(m.quente>=.45)return'vermelha';if(m.azul===null||m.escuro<.5)return'outra';if(m.azul>=9||m.jap>=.35)return'JAPONA';if(m.azul>=3.5&&(m.braco===null||m.braco<.25))return'JAPONA?';return'preta'}
 async function principal(){const t0=Date.now(),[,,pedido,saida]=process.argv;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={mjs:pathToFileURL(path.resolve(IA,'ort-wasm-simd-threaded.mjs')).href};ort.env.wasm.wasmBinary=fs.readFileSync(IA+'ort-wasm-simd-threaded.wasm');
   const s=await ort.InferenceSession.create(fs.readFileSync(IA+'pessoa.onnx'),{executionProviders:['wasm'],graphOptimizationLevel:'all'}),fila=[],R=[];
-  const roda=async()=>{const l=fila.splice(0,4);if(!l.length)return;const o=await s.run({[s.inputNames[0]]:new ort.Tensor('float32',mosaico(l.map(z=>z.q)),[1,3,N,N])});pessoas(o[s.outputNames[0]],N,l.length).forEach((g,i)=>{l[i].e.gente[l[i].j]=g})};
-  const pronto=e=>{if(e.saiu||!e.qs||!e.qs.every((_,j)=>e.gente[j]))return;const n=e.qs.length;e.saiu=entradas(e.gente,n).map(t=>{const f=t[t.length-1].j,[r,l]=roupaDoCaminho(e.qs,t),a=t.slice(-5,-1).sort((x,y)=>area(y.b)*(y.b[3]<270?1:.6)-area(x.b)*(x.b[3]<270?1:.6))[0];return[r,a.j,f,Math.min(n-1,f+2),l]});if(process.env.TATA_GENTE)fs.appendFileSync(process.env.TATA_GENTE,JSON.stringify({hora:e.hora,gente:e.gente})+'\n');e.qs=null};
+  let vistos=0,total=0;const roda=async()=>{const l=fila.splice(0,4);if(!l.length)return;vistos+=l.length;const o=await s.run({[s.inputNames[0]]:new ort.Tensor('float32',mosaico(l.map(z=>z.q)),[1,3,N,N])});pessoas(o[s.outputNames[0]],N,l.length).forEach((g,i)=>{l[i].e.gente[l[i].j]=g})};
+  const pronto=e=>{if(e.saiu||!e.qs||!e.ver.every((v,j)=>!v||e.gente[j]))return;const n=e.qs.length;e.saiu=entradas(e.gente,n).map(t=>{const f=t[t.length-1].j,[r,l]=roupaDoCaminho(e.qs,t),a=t.slice(-5,-1).sort((x,y)=>area(y.b)*(y.b[3]<270?1:.6)-area(x.b)*(x.b[3]<270?1:.6))[0];return[r,a.j,f,Math.min(n-1,f+2),l]});if(process.env.TATA_GENTE)fs.appendFileSync(process.env.TATA_GENTE,JSON.stringify({hora:e.hora,gente:e.gente})+'\n');e.qs=null};
   for(const l of fs.readFileSync(pedido,'utf8').split(/\r?\n/)){const[hora,arq,col,n]=l.split(',');if(!n)continue;const e={hora,gente:{}};R.push(e);let i;try{i=abre(arq)}catch(x){e.saiu=[];e.erro=1;continue}
     e.qs=[];for(let k=0;k<+n;k++){const x=PASSO*(k%col),y=TOPO+(H+2)*Math.floor(k/col);if(y+H<=i.h+3)e.qs.push(corta(i,x,y))}
-    const qs=e.qs;for(let j=0;j<qs.length;j++){fila.push({e,j,q:qs[j]});if(fila.length===4)await roda()}R.slice(-2).forEach(pronto)}
+    const qs=e.qs;e.ver=peneira(qs);total+=qs.length;for(let j=0;j<qs.length;j++){if(!e.ver[j])continue;fila.push({e,j,q:qs[j]});if(fila.length===4)await roda()}R.slice(-2).forEach(pronto)}
   while(fila.length)await roda();R.forEach(pronto);const S=R.flatMap(e=>e.saiu.map(x=>[e.hora,...x]));fs.writeFileSync(saida,S.map(x=>x.join(',')).join('\r\n')+'\r\n');
-  const c={};S.forEach(x=>c[x[1]]=(c[x[1]]||0)+1);console.log(JSON.stringify({tiras:R.length,entraram:S.length,...c,erro:R.filter(e=>e.erro).length,levou_s:Math.round((Date.now()-t0)/1e3)}));process.exit(0)}
-if(require.main===module)principal().catch(e=>{console.log('ERRO',e.message);process.exit(2)});else module.exports={entradas,roupa,mede,W,H};
+  const c={};S.forEach(x=>c[x[1]]=(c[x[1]]||0)+1);console.log(JSON.stringify({tiras:R.length,quadros:total,calculados:vistos,entraram:S.length,...c,erro:R.filter(e=>e.erro).length,levou_s:Math.round((Date.now()-t0)/1e3)}));process.exit(0)}
+if(require.main===module)principal().catch(e=>{console.log('ERRO',e.message);process.exit(2)});else module.exports={entradas,mexeu,peneira,roupa,mede,W,H};
