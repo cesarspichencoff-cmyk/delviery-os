@@ -5,13 +5,18 @@
 param([string]$Dia=(Get-Date).AddDays(-1).ToString('yyyy-MM-dd'),[string[]]$Cams=@('A4','A6'),[string]$De='00:00',[string]$Ate='24:00',[int]$Minutos=90,[int]$Max=24)
 [Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'; $base='C:\TATA_Visual'; $sc=$PSScriptRoot; $out="$base\clipes\suspeitas"; [void](New-Item -ItemType Directory $out -Force); $Cams=@($Cams | % { $_.Split(',') }); $inv=[Globalization.CultureInfo]::InvariantCulture
 $conf=@{A4=@('0,0,100,100',400);A6=@('18,12,45,88',288);B9=@('0,0,100,100',400)}; $ev="$base\evidencias\guarda_$($Dia.Replace('-','')).csv"; if(-not (Test-Path $ev)){ "sem registro do vigia em $Dia"; exit }
+# o vigia ainda pode estar gravando neste arquivo: abrir compartilhado, senao a leitura falha e pareceria 'dia sem gente'
+$fs=[IO.File]::Open($ev,'Open','Read','ReadWrite'); $sr=New-Object IO.StreamReader($fs); $reg=$sr.ReadToEnd() -split "`r?`n" | ? { $_ -like '*SmartMotionHuman*' }; $sr.Dispose(); if(-not $reg){ "sem aviso de pessoa do gravador em $Dia"; exit }
 foreach($x in 'A','B'){ $cr=Import-Clixml "$base\segredo\dvr_$x.xml"; [Environment]::SetEnvironmentVariable("G_${x}_U",$cr.UserName); [Environment]::SetEnvironmentVariable("G_${x}_P",$cr.GetNetworkCredential().Password) }
 Add-Type -AssemblyName System.Drawing; $node=(Get-Command node).Source; $limite=$Minutos/$Cams.Count
 foreach($cam in $Cams){ $t0=Get-Date; $corte,$larg=$conf[$cam]; $r=$corte.Split(','); $altu=[int][Math]::Floor($larg*9*[int]$r[3]/(16*[int]$r[2])); $t="$base\tmp\susp_$cam"; if(Test-Path $t){ Get-ChildItem $t -File | Remove-Item }else{ [void](New-Item -ItemType Directory $t) }
   # trechos com gente, pelo aviso de pessoa do gravador; buraco de ate 20 s e a mesma visita
-  $k=",$($cam.Substring(0,1)),$($cam.Substring(1)),SmartMotionHuman,"; $v=New-Object Collections.ArrayList; $ab=$null
-  foreach($l in [IO.File]::ReadLines($ev)){ if($l.IndexOf($k) -lt 0){ continue }; $c=$l.Split(','); $h=[datetime]$c[0]; $hm=$h.ToString('HH:mm'); if($hm -lt $De -or $hm -ge $Ate){ continue }
-    if($c[4] -eq 'Start'){ if(-not $ab){ $ab=$h } }elseif($ab){ if($v.Count -and ($ab-$v[$v.Count-1].fim).TotalSeconds -le 20){ $v[$v.Count-1].fim=$h }else{ [void]$v.Add([pscustomobject]@{ini=$ab.AddSeconds(-2);fim=$h}) }; $ab=$null } }
+  # o gravador pode marcar a mesma presenca por horas: junta o dia inteiro e so depois corta na janela. Ainda aberta no fim vale ate agora (ou meia-noite)
+  $k=",$($cam.Substring(0,1)),$($cam.Substring(1)),SmartMotionHuman,"; $v=New-Object Collections.ArrayList; $d0=[datetime]$Dia; $ab=$null; $fimDia=$d0.AddDays(1); $agora=(Get-Date).AddMinutes(-3); if($agora -lt $fimDia){ $fimDia=$agora }
+  $jun={ param($i,$f) if($v.Count -and ($i-$v[$v.Count-1].fim).TotalSeconds -le 20){ $v[$v.Count-1].fim=$f }else{ [void]$v.Add([pscustomobject]@{ini=$i.AddSeconds(-2);fim=$f}) } }; $pri1=$true
+  foreach($l in $reg){ if($l.IndexOf($k) -lt 0){ continue }; $c=$l.Split(','); $h=[datetime]$c[0]; if($c[4] -eq 'Start'){ if(-not $ab){ $ab=$h } }elseif($ab){ & $jun $ab $h; $ab=$null }elseif($pri1){ & $jun $d0.AddSeconds(2) $h }; $pri1=$false }
+  if($ab -and $ab -lt $fimDia){ & $jun $ab $fimDia }
+  $j0=$d0+[TimeSpan]::FromMinutes([int]$De.Split(':')[0]*60+[int]$De.Split(':')[1]); $j1=$d0+[TimeSpan]::FromMinutes([int]$Ate.Split(':')[0]*60+[int]$Ate.Split(':')[1]); foreach($x in $v){ if($x.ini -lt $j0){ $x.ini=$j0 }; if($x.fim -gt $j1){ $x.fim=$j1 } }
   $v=@($v | ? { ($_.fim-$_.ini).TotalSeconds -ge 8 }); $tot=[int](($v | % { ($_.fim-$_.ini).TotalSeconds } | measure -Sum).Sum/60); $lista=@(); $vistos=0
   # as visitas compridas primeiro, para o tempo gasto render mais se o limite estourar
   foreach($x in ($v | sort { $_.ini-$_.fim })){ for($h=$x.ini;$h -lt $x.fim;$h=$h.AddSeconds(240)){ if(((Get-Date)-$t0).TotalMinutes -gt $limite){ break }
