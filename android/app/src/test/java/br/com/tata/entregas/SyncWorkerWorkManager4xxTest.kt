@@ -66,7 +66,7 @@ class SyncWorkerWorkManager4xxTest {
         mockkObject(EntregasDatabase.Companion)
         every { EntregasDatabase.get(any()) } answers { db }
         mockkObject(DeviceSession)
-        coEvery { DeviceSession.estaRevogado(any()) } returns false
+        coEvery { DeviceSession.aguardandoDepoisDeRevogado(any(), any()) } returns false
         coEvery { DeviceSession.sessaoAtual(any()) } returns
             DeviceSession.Sessao("FAKE-PLATFORM-BEARER", Long.MAX_VALUE)
         every { DeviceSession.precisaAutenticar(any(), any()) } returns false
@@ -75,6 +75,9 @@ class SyncWorkerWorkManager4xxTest {
         every {
             anyConstructed<EntregasApi>().requestPilotWriteToken(any(), any())
         } returns ApiResult.Ok("FAKE-PILOT-WRITE-BEARER")
+        every {
+            anyConstructed<EntregasApi>().requestPilotTermToken(any(), any())
+        } returns ApiResult.Ok("FAKE-PILOT-TERM-BEARER")
         every { anyConstructed<EntregasApi>().sendEvents(any(), any()) } answers { pilotResult }
         every { anyConstructed<EntregasApi>().sendPoints(any(), any(), any()) } answers { gpsResult }
         every { anyConstructed<EntregasApi>().sendQueueDepth(any(), any()) } answers { queueResult }
@@ -85,10 +88,7 @@ class SyncWorkerWorkManager4xxTest {
                 trips.forEach { put(it, "tg1." + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("""{"window_start":1767225600,"window_end":1798761599}""".toByteArray()) + ".assinatura-ficticia") }
             }))
         }
-        every { anyConstructed<EntregasApi>().sendTermAcknowledgement(any()) } answers { termResult }
-        // Policies are not part of the 4xx receipt proof; no remote call.
-        every { anyConstructed<EntregasApi>().policies() } returns
-            ApiResult.Retryable("fixture-policy-unavailable", 503)
+        every { anyConstructed<EntregasApi>().acknowledgeTerm(any()) } answers { termResult }
         }
     }
 
@@ -293,7 +293,7 @@ class SyncWorkerWorkManager4xxTest {
         val refused = point("gps-rejected-remote-pii", 2)
         db.gpsPoints().insert(accepted)
         db.gpsPoints().insert(refused)
-        val hostileReason = "CLIENTE_NOME TOKEN_ABC_123 coordenadas: -23.1234,-46.1234"
+        val hostileReason = "CLIENTE_NOME TOKEN_ABC_123 coordenadas: -23.1,-46.1"
         gpsResult = ApiResult.Ok(JSONObject()
             .put("accepted", 1)
             .put("duplicate", 0)

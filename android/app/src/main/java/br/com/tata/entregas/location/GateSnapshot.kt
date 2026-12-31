@@ -55,6 +55,8 @@ object GateSnapshot {
                 term = term,
                 permission = readPermission(context),
                 locationServicesEnabled = locationServicesEnabled(context),
+                consentWithdrawn = ConsentWithdrawal.isWithdrawn(db),
+                tripEndedOnDevice = TripLocalEnd.isEnded(db, tripId),
             ),
         )
     }
@@ -96,6 +98,12 @@ object DeviceId {
         )
         return id
     }
+}
+
+/** Unidade do motoboy neste aparelho: a do último termo que ele respondeu aqui. */
+internal object RiderUnit {
+    suspend fun current(db: EntregasDatabase, riderId: String): String? =
+        db.termAcks().history(riderId).firstOrNull()?.unitId?.takeIf { it.isNotBlank() }
 }
 
 /**
@@ -145,6 +153,14 @@ object PolicyStore {
     suspend fun load(db: EntregasDatabase): AdaptivePolicy {
         val raw = db.deviceState().get(KEY_ADAPTIVE_POLICY) ?: return AdaptivePolicy.FALLBACK
         return runCatching { parse(raw) }.getOrDefault(AdaptivePolicy.FALLBACK)
+    }
+
+    /** Prazo da captura sem confirmação da loja; ausente ou ilegível = o padrão. */
+    suspend fun offlineLeaseMs(db: EntregasDatabase): Long {
+        val raw = db.deviceState().get(KEY_ADAPTIVE_POLICY) ?: return CaptureLease.DEFAULT_MS
+        val seconds = runCatching { org.json.JSONObject(raw).optLong("offline_lease_s", 0L) }.getOrDefault(0L)
+        if (seconds !in 1L..86_400L) return CaptureLease.DEFAULT_MS
+        return (seconds * 1000L).coerceIn(CaptureLease.MIN_MS, CaptureLease.MAX_MS)
     }
 
     suspend fun store(db: EntregasDatabase, key: String, value: String) {

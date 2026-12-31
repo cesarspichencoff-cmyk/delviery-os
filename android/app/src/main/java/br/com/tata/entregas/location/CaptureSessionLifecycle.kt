@@ -40,6 +40,12 @@ internal class CaptureSessionLifecycle {
         return Registration(session).also { registration = it }
     }
 
+    /** Pausa: a viagem segue, mas nenhum callback inscrito antes disto vale mais. */
+    @Synchronized
+    fun release(session: Session) {
+        if (isCurrent(session)) registration = null
+    }
+
     fun isCurrent(session: Session): Boolean = current === session
     fun isCurrent(candidate: Registration): Boolean =
         current === candidate.session && registration === candidate

@@ -65,7 +65,7 @@ class TermAckLoopbackHttpRoomTest {
                         socket.soTimeout = 1_500
                         val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
                         val first = reader.readLine() ?: return@use
-                        if (!first.startsWith("POST /api/term/acknowledge HTTP/1."))
+                        if (!first.startsWith("POST /api/term/acknowledge-native HTTP/1."))
                             return@use
                         var length = 0
                         var authorization: String? = null
@@ -160,7 +160,7 @@ class TermAckLoopbackHttpRoomTest {
     }
 
     private fun request(a: TermAckEntity): ApiResult<JSONObject> =
-        api.sendTermAcknowledgement(termAckWireJson(a))
+        api.acknowledgeTerm(termAckWireJson(a))
 
     @Test fun actualHttp200ExactReceiptMakesRoomSentAfterRestart() = runBlocking {
         val a = ack()

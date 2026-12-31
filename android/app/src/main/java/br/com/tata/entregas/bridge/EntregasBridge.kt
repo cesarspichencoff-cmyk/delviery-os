@@ -126,6 +126,7 @@ class EntregasJsBridge(
     interface NativeActions {
         fun startTripCapture(tripId: String)
         fun stopTripCapture()
+        fun resumeTripCapture(tripId: String)
         fun capabilitiesJson(): String
         fun statusJson(): String
         fun requestLocationPermission()
@@ -136,6 +137,8 @@ class EntregasJsBridge(
         fun applyServerPoliciesJson(json: String): String
         fun recordOperationalEventJson(json: String): String
         fun operationalEventsJson(): String
+        /** Pergunta ao motoboy, numa tela do aplicativo, se ele retira a autorização. */
+        fun requestConsentWithdrawal()
     }
 
     private fun authorized(proof: String?): Boolean =
@@ -156,6 +159,12 @@ class EntregasJsBridge(
     @JavascriptInterface
     fun stopTripCapture(proof: String?) {
         if (authorized(proof)) handler.stopTripCapture()
+    }
+
+    @JavascriptInterface
+    fun resumeTripCapture(proof: String?, tripId: String?) {
+        if (!authorized(proof) || tripId.isNullOrBlank()) return
+        handler.resumeTripCapture(tripId)
     }
 
     @JavascriptInterface
@@ -200,4 +209,9 @@ class EntregasJsBridge(
     @JavascriptInterface
     fun operationalEvents(proof: String?): String =
         if (authorized(proof)) handler.operationalEventsJson() else deniedJson()
+
+    @JavascriptInterface
+    fun requestConsentWithdrawal(proof: String?) {
+        if (authorized(proof)) handler.requestConsentWithdrawal()
+    }
 }

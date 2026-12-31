@@ -18,6 +18,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!--
+      O aplicativo atualiza a si mesmo, com um APK da loja assinado pela mesma
+      chave. A segunda permissão dispensa a confirmação do Android 12 em diante;
+      a primeira ainda depende do motoboy ligar "Permitir desta fonte" uma vez.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <uses-feature
         android:name="android.hardware.location.gps"
         android:required="false" />
@@ -56,6 +64,21 @@
             android:exported="false"
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
+
+        <!-- Celular reiniciado ou aplicativo atualizado com viagem aberta: avisa. -->
+        <receiver
+            android:name=".notify.RestartNoticeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Só o Android responde aqui, pelo PendingIntent da própria instalação. -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.startup.InitializationProvider"

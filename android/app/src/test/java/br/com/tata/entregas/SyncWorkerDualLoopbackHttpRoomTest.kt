@@ -9,6 +9,7 @@ import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.data.GpsPointEntity
 import br.com.tata.entregas.data.OutboxEventEntity
 import br.com.tata.entregas.data.TermAckEntity
+import br.com.tata.entregas.location.ConsentWithdrawal
 import br.com.tata.entregas.sync.DeviceSession
 import br.com.tata.entregas.sync.EntregasApi
 import br.com.tata.entregas.sync.SyncWorker
@@ -127,6 +128,11 @@ class SyncWorkerDualLoopbackHttpRoomTest {
     @Volatile private var termReply = "ok"
     @Volatile private var platformDelegationReply = "ok"
     @Volatile private var gpsReply = "ok"
+    /** O que `handleWithdrawal`, em `location-withdrawal.ts`, devolve para este motoboy. */
+    private val withdrawalReceipt get() = JSONObject()
+        .put("ok", true).put("capture", false).put("unit_id", "ITAIM").put("rider_id", "actor-fixture")
+        .put("withdrawal_id", ConsentWithdrawal.withdrawalId("ITAIM", "actor-fixture"))
+        .put("recorded_at", "2026-11-08T12:31:00.000Z")
 
     private fun open(): EntregasDatabase =
         Room.databaseBuilder(context, EntregasDatabase::class.java, dbName).build()
@@ -178,8 +184,18 @@ class SyncWorkerDualLoopbackHttpRoomTest {
                     .put("unit_id", "ITAIM").put("device_id", "device-fixture")
                     .put("audience", "deliveryos-pilot-event-write")
             }
+            // Credencial só do termo: a de evento não serve para ele, nem o contrário.
+            "/api/device/pilot-term-delegation" -> 200 to JSONObject()
+                .put("ok", true).put("pilot_token", "pt1.termo.signature")
+                .put("expires_in_s", 120).put("actor_id", "actor-fixture")
+                .put("unit_id", "ITAIM").put("device_id", "device-fixture")
+                .put("audience", "deliveryos-pilot-term-write")
             "/api/gps/batch" -> if (gpsReply == "retry") {
                 503 to JSONObject()
+            } else if (gpsReply == "retirado") {
+                409 to JSONObject().put("ok", false).put("classe", "consentimento_retirado")
+                    .put("instrucao", "reter_gps").put("device_id", "device-fixture")
+                    .put("receipt", withdrawalReceipt)
             } else {
                 // X1: o lote só vale com a concessão que o piloto deu a ESTA viagem.
                 val grants = body.optJSONArray("trip_grants")
@@ -195,10 +211,17 @@ class SyncWorkerDualLoopbackHttpRoomTest {
 
     private fun pilotResponse(path: String, body: JSONObject, auth: String?): Pair<Int, JSONObject> =
         when (path) {
-            "/api/term/acknowledge" -> {
-                assertEquals(null, auth) // Device bearer cannot leak to pilot.
+            "/api/term/withdraw-native" -> {
+                assertEquals("Bearer pt1.termo.signature", auth)
+                // O servidor recusa qualquer corpo que não seja exatamente este.
+                assertEquals("{\"withdraw\":true}", body.toString())
+                200 to withdrawalReceipt
+            }
+            "/api/term/acknowledge-native" -> {
+                assertEquals("Bearer pt1.termo.signature", auth) // Device bearer cannot leak to pilot.
                 when (termReply) {
                     "reject422" -> 422 to JSONObject().put("human", "fixture_term_422")
+                    "changed" -> 409 to JSONObject().put("ok", false).put("code", "term_changed")
                     "missing" -> 200 to JSONObject().put("ok", true)
                         .put("acknowledgement_id", body.getString("acknowledgement_id"))
                     else -> 200 to JSONObject()
@@ -236,10 +259,6 @@ class SyncWorkerDualLoopbackHttpRoomTest {
                     }
                 }
             }
-            "/api/policies" -> {
-                assertEquals(null, auth)
-                503 to JSONObject().put("human", "fixture_no_retention_policy")
-            }
             else -> 404 to JSONObject().put("human", "fixture_unknown_route")
         }
 
@@ -259,19 +278,25 @@ class SyncWorkerDualLoopbackHttpRoomTest {
 
         // These real HTTP clients are created BEFORE any constructor mocking.
         val realPlatform = EntregasApi(platform.url, { "PLATFORM-DEVICE-ONLY-FICTICIO" }, 2_000)
-        val realPilot = EntregasApi(pilot.url, { null }, 2_000)
+        val realTermPilot = EntregasApi(pilot.url, { "pt1.termo.signature" }, 2_000)
         val realDelegatedPilot = EntregasApi(pilot.url, { "pt1.local.signature" }, 2_000)
 
         mockkObject(EntregasDatabase.Companion)
         every { EntregasDatabase.get(any()) } answers { db }
         mockkObject(DeviceSession)
-        coEvery { DeviceSession.estaRevogado(any()) } returns false
+        coEvery { DeviceSession.aguardandoDepoisDeRevogado(any(), any()) } returns false
         coEvery { DeviceSession.sessaoAtual(any()) } returns
             DeviceSession.Sessao("PLATFORM-DEVICE-ONLY-FICTICIO", Long.MAX_VALUE)
         every { DeviceSession.precisaAutenticar(any(), any()) } returns false
         mockkConstructor(EntregasApi::class)
-        every { anyConstructed<EntregasApi>().sendTermAcknowledgement(any()) } answers {
-            realPilot.sendTermAcknowledgement(firstArg())
+        every { anyConstructed<EntregasApi>().requestPilotTermToken(any(), any()) } answers {
+            realPlatform.requestPilotTermToken(firstArg(), secondArg())
+        }
+        every { anyConstructed<EntregasApi>().acknowledgeTerm(any()) } answers {
+            realTermPilot.acknowledgeTerm(firstArg())
+        }
+        every { anyConstructed<EntregasApi>().withdrawConsent() } answers {
+            realTermPilot.withdrawConsent()
         }
         every { anyConstructed<EntregasApi>().requestPilotWriteToken(any(), any()) } answers {
             realPlatform.requestPilotWriteToken(firstArg(), secondArg())
@@ -287,9 +312,6 @@ class SyncWorkerDualLoopbackHttpRoomTest {
         }
         every { anyConstructed<EntregasApi>().sendQueueDepth(any(), any()) } answers {
             realPlatform.sendQueueDepth(firstArg(), secondArg())
-        }
-        every { anyConstructed<EntregasApi>().policies() } answers {
-            realPilot.policies()
         }
         // Any unexpected SDK route is a test failure, never a real endpoint.
         every { anyConstructed<EntregasApi>().authenticateDevice(any(), any(), any()) } throws
@@ -328,7 +350,7 @@ class SyncWorkerDualLoopbackHttpRoomTest {
         assertTrue(platform.seen.any { it.path == "/api/gps/batch" })
         assertTrue(platform.seen.any { it.path == "/api/device/pilot-delegation" })
         assertTrue(pilot.seen.any { it.path == "/api/events/batch" })
-        assertTrue(pilot.seen.any { it.path == "/api/term/acknowledge" })
+        assertTrue(pilot.seen.any { it.path == "/api/term/acknowledge-native" })
         assertTrue(platform.seen.all { it.auth == "Bearer PLATFORM-DEVICE-ONLY-FICTICIO" })
         assertTrue(pilot.seen.none { it.auth == "Bearer PLATFORM-DEVICE-ONLY-FICTICIO" })
         db.close()
@@ -368,6 +390,46 @@ class SyncWorkerDualLoopbackHttpRoomTest {
         termReply = "ok"
         assertTrue(runWorker(attempt = 2) is ListenableWorker.Result.Success)
         assertEquals("sent", db.termAcks().byId(ack().acknowledgementId)?.syncState)
+    }
+
+    @Test fun termThatNoLongerExistsLeavesTheQueueAndFreesTheRest() = runBlocking {
+        enqueueAll()
+        termReply = "changed"
+        assertTrue(runWorker() is ListenableWorker.Result.Success)
+        // O registro do que a pessoa respondeu fica; só não é mais reenviado.
+        assertEquals("rejected", db.termAcks().byId(ack().acknowledgementId)?.syncState)
+        assertTrue(db.termAcks().pending().isEmpty())
+        assertEquals(0, db.gpsPoints().pendingCount())
+        runWorker()
+        assertEquals(1, pilot.seen.count { it.path == "/api/term/acknowledge-native" })
+    }
+
+    @Test fun withdrawalReachesTheStoreFirstAndNothingElseOfTheConsentLeaves() = runBlocking {
+        enqueueAll()
+        assertTrue(ConsentWithdrawal.request(db, 2_000L))
+        assertTrue(runWorker() is ListenableWorker.Result.Success)
+        assertTrue(ConsentWithdrawal.read(db)!!.confirmed)
+        assertEquals("/api/term/withdraw-native", pilot.seen.first().path)
+        assertTrue(pilot.seen.none { it.path == "/api/term/acknowledge-native" })
+        // O ponto que já estava no aparelho fica nele: nem sobe, nem se perde.
+        assertTrue(platform.seen.none { it.path == "/api/gps/batch" })
+        assertEquals(1, db.gpsPoints().pendingCount())
+        // A entrega que a pessoa confirmou não tem nada com isso, e segue.
+        assertEquals(0, db.outbox().pendingCount())
+        runWorker()
+        assertEquals("confirmada, não se repete", 1, pilot.seen.count { it.path == "/api/term/withdraw-native" })
+    }
+
+    @Test fun withdrawalKnownOnlyByTheStoreStopsThisPhoneToo() = runBlocking {
+        db.termAcks().insert(ack().copy(syncState = "sent"))
+        db.gpsPoints().insert(point())
+        gpsReply = "retirado"
+        assertTrue(runWorker(attempt = 2) is ListenableWorker.Result.Failure)
+        assertTrue(ConsentWithdrawal.read(db)!!.confirmed)
+        val waiting = db.gpsPoints().nextBatch(10).single()
+        assertEquals("pending" to 0, waiting.syncState to waiting.attempts)
+        assertTrue(runWorker() is ListenableWorker.Result.Success)
+        assertEquals(1, platform.seen.count { it.path == "/api/gps/batch" })
     }
 
     @Test fun event422KeepsOriginalIdempotencyUntilPerEventReceiptArrives() = runBlocking {

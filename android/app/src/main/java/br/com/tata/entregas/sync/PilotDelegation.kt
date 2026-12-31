@@ -2,6 +2,9 @@ package br.com.tata.entregas.sync
 
 import org.json.JSONObject
 
+internal const val PILOT_EVENT_AUDIENCE = "deliveryos-pilot-event-write"
+internal const val PILOT_TERM_AUDIENCE = "deliveryos-pilot-term-write"
+
 /**
  * Short-lived, pilot-only credential. Never persist it in Room or WebView.
  * The platform device token is sent ONLY to the platform exchange endpoint.
@@ -11,6 +14,8 @@ internal fun classifyPilotDelegation(
     result: ApiResult<JSONObject>,
     expectedActor: String?,
     expectedDevice: String?,
+    /** Credencial de evento não serve para termo, e a de termo não serve para evento. */
+    expectedAudience: String = PILOT_EVENT_AUDIENCE,
 ): ApiResult<String> = when (result) {
     is ApiResult.Ok -> {
         val body = result.value
@@ -28,7 +33,7 @@ internal fun classifyPilotDelegation(
                 !chunks[1].matches(Regex("[A-Za-z0-9_-]+")) ||
                 !chunks[2].matches(Regex("[A-Za-z0-9_-]+")) ||
                 expires !in 1L..300L ||
-                audience != "deliveryos-pilot-event-write" ||
+                audience != expectedAudience ||
                 actor.isBlank() || device.isBlank() || unit.isBlank() ->
                 ApiResult.Retryable("resposta de delegacao invalida")
             expectedActor.isNullOrBlank() || expectedActor != actor ->

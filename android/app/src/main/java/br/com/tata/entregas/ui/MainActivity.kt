@@ -14,24 +14,31 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import br.com.tata.entregas.BuildConfig
+import br.com.tata.entregas.R
 import br.com.tata.entregas.bridge.Bridge
 import br.com.tata.entregas.bridge.EntregasJsBridge
 import br.com.tata.entregas.bridge.OriginBoundNativeBridge
 import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.data.TermAckEntity
+import br.com.tata.entregas.location.ConsentWithdrawal
 import br.com.tata.entregas.location.DeviceId
+import br.com.tata.entregas.location.GateBlock
 import br.com.tata.entregas.location.GateSnapshot
 import br.com.tata.entregas.location.PermissionState
 import br.com.tata.entregas.location.PolicyStore
+import br.com.tata.entregas.location.TripLocalEnd
 import br.com.tata.entregas.location.TripLocationService
 import br.com.tata.entregas.location.locationServicesEnabled
 import br.com.tata.entregas.notify.TripNotification
 import br.com.tata.entregas.sync.DeviceSession
 import br.com.tata.entregas.sync.OperationalEventRecorder
 import br.com.tata.entregas.sync.SyncScheduler
+import br.com.tata.entregas.update.UpdatePrompts
+import br.com.tata.entregas.update.UpdateScheduler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -52,7 +59,12 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
 
     private var webView: WebView? = null
     private lateinit var db: EntregasDatabase
+    private lateinit var updates: UpdatePrompts
     private val rendererReload = RendererReloadBackoff()
+    private var withdrawalDialog: AlertDialog? = null
+
+    /** A última viagem que a página pediu; chega pela thread da ponte. */
+    @Volatile private var requestedTrip: String? = null
 
     /** A única página que este aplicativo abre por conta própria. */
     private val riderUrl get() = "${BuildConfig.ENTREGAS_BASE_URL}/rider-mobile/"
@@ -80,6 +92,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = EntregasDatabase.get(this)
+        updates = UpdatePrompts(this, db)
         TripNotification.ensureChannel(this)
 
         val initial = newRiderWebView(OriginLockedClient(BuildConfig.ENTREGAS_BASE_URL))
@@ -96,6 +109,7 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             SyncScheduler.ensurePeriodic(this@MainActivity)
+            UpdateScheduler.ensurePeriodic(this@MainActivity)
             if (webView === initial) initial.loadUrl(riderUrl)
         }
     }
@@ -186,11 +200,23 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
         )
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppVisibility.visible = true
+    }
+
     override fun onResume() {
         super.onResume()
         // A permissão pode ter sido revogada nas configurações enquanto o app
         // estava fechado. Reler sempre, nunca confiar no que achamos que era.
         pushPermissionState(GateSnapshot.readPermission(this))
+        lifecycleScope.launch { updates.offer() }
+    }
+
+    override fun onStop() {
+        AppVisibility.visible = false
+        UpdateScheduler.afterClosing(this)
+        super.onStop()
     }
 
     private fun pushPermissionState(state: PermissionState) {
@@ -208,12 +234,36 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
 
     /* --------------------------- NativeActions --------------------------- */
 
+    /**
+     * O portão vem antes do serviço, e não só dentro dele: um serviço ligado em
+     * primeiro plano que não consegue mostrar a notificação — sem a permissão de
+     * localização, por exemplo — faz o Android derrubar o aplicativo inteiro.
+     */
     override fun startTripCapture(tripId: String) {
-        TripLocationService.start(this, tripId)
+        requestedTrip = tripId
+        val gate = runBlocking { GateSnapshot.evaluate(this@MainActivity, db, tripId) }
+        if (!gate.allowed) {
+            Bridge.publishGateBlocked(gate)
+            return
+        }
+        try {
+            TripLocationService.start(this, tripId)
+        } catch (_: IllegalStateException) {
+            // O aplicativo saiu da frente entre o pedido e a chamada. A página
+            // recebe a recusa e pede de novo quando voltar a ficar à vista.
+            Bridge.publishStopped(TripLocationService.STOP_START_FAILED)
+        }
     }
 
     override fun stopTripCapture() {
         TripLocationService.stop(this)
+    }
+
+    /** O motoboy encerrou a localização desta viagem e agora quer de volta. */
+    override fun resumeTripCapture(tripId: String) {
+        runBlocking { TripLocalEnd.undo(db, tripId, System.currentTimeMillis()) }
+        SyncScheduler.requestNow(this)
+        startTripCapture(tripId)
     }
 
     override fun capabilitiesJson(): String = JSONObject().apply {
@@ -233,11 +283,15 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
     override fun statusJson(): String = runBlocking {
         val trip = db.deviceState().get(EntregasDatabase.KEY_ACTIVE_TRIP)
         val gate = GateSnapshot.evaluate(this@MainActivity, db, trip)
+        // Encerrada pelo botão da notificação, a viagem deixa de ser a ativa. Sem
+        // este bloqueio na lista, a página leria "falta só a viagem" e pediria a
+        // mesma viagem de novo a cada dez segundos.
+        val ended = GateBlock.TRIP_ENDED_ON_DEVICE.takeIf { trip == null && TripLocalEnd.isEnded(db, requestedTrip) }
         JSONObject().apply {
             put("active_trip_id", trip ?: JSONObject.NULL)
             put("allowed", gate.allowed)
             put("message", gate.message)
-            put("blocks", gate.blocks.joinToString(",") { it.code })
+            put("blocks", (gate.blocks + listOfNotNull(ended)).joinToString(",") { it.code })
             put("approximate_only", gate.approximateOnly)
             put("term_ok", gate.termOk)
             put("pending_points", db.gpsPoints().pendingCount())
@@ -266,6 +320,36 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
                 data = Uri.fromParts("package", packageName, null)
             },
         )
+    }
+
+    /**
+     * A página tem o botão; quem pergunta é o aplicativo. Nenhuma página consegue
+     * retirar a autorização de alguém sem este segundo toque.
+     */
+    override fun requestConsentWithdrawal() = runOnUiThread {
+        if (isFinishing || isDestroyed || withdrawalDialog?.isShowing == true) return@runOnUiThread
+        withdrawalDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.withdraw_title)
+            .setMessage(R.string.withdraw_message)
+            .setNegativeButton(R.string.withdraw_back, null)
+            .setPositiveButton(R.string.withdraw_confirm) { _, _ -> withdrawConsent() }
+            .show()
+    }
+
+    private fun withdrawConsent() {
+        lifecycleScope.launch {
+            val saved = ConsentWithdrawal.request(db, System.currentTimeMillis())
+            // Com ou sem o registro, o GPS para agora: foi o que a pessoa pediu.
+            TripLocationService.stop(this@MainActivity)
+            Bridge.publishGateBlocked(GateSnapshot.evaluate(this@MainActivity, db, null))
+            if (saved) SyncScheduler.requestNow(this@MainActivity)
+            val answer = AlertDialog.Builder(this@MainActivity)
+                .setMessage(if (saved) R.string.withdraw_done else R.string.withdraw_failed)
+                .setPositiveButton(android.R.string.ok, null)
+            // Sem o registro, só a permissão do Android impede uma nova captura.
+            if (!saved) answer.setNeutralButton(R.string.withdraw_settings) { _, _ -> openAppSettings() }
+            withdrawalDialog = answer.show()
+        }
     }
 
     /**
@@ -360,6 +444,8 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
     }
 
     override fun onDestroy() {
+        withdrawalDialog?.dismiss()
+        updates.dismiss()
         releaseRiderWebView()
         super.onDestroy()
     }
@@ -376,12 +462,13 @@ class MainActivity : AppCompatActivity(), EntregasJsBridge.NativeActions, Render
 /**
  * A ponte JavaScript nativa pertence exclusivamente à origem do piloto.
  * A navegação fora dessa origem é BLOQUEADA na WebView (não é aberta
- * automaticamente no navegador do sistema).
+ * automaticamente no navegador do sistema). A única exceção é a rota no mapa
+ * ([ExternalMapLinks]), e ela também não navega aqui: sai para o aplicativo.
  *
  * Host isolado é insuficiente: protocolo e porta diferentes são origens
  * diferentes e não podem ganhar acesso à ponte do aparelho.
  */
-open class OriginLockedClient(baseUrl: String) : WebViewClient() {
+open class OriginLockedClient(private val baseUrl: String) : WebViewClient() {
     private val allowedOrigin = Uri.parse(baseUrl)
 
     private fun effectivePort(uri: Uri): Int = when {
@@ -408,7 +495,16 @@ open class OriginLockedClient(baseUrl: String) : WebViewClient() {
     override fun shouldOverrideUrlLoading(
         view: WebView?,
         request: android.webkit.WebResourceRequest?,
-    ): Boolean = !isAllowedNavigation(request?.url)
+    ): Boolean {
+        val target = request?.url ?: return true
+        if (isAllowedNavigation(target)) return false
+        if (view != null && ExternalMapLinks.isAllowed(target) && request.isForMainFrame &&
+            OriginBoundNativeBridge.isAuthorizedRiderDocument(view.url, baseUrl)
+        ) {
+            ExternalMapLinks.open(view.context, target)
+        }
+        return true
+    }
 
     /**
      * Certificado inválido derruba o carregamento, sempre.

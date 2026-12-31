@@ -11,8 +11,14 @@ package br.com.tata.entregas.location
  *
  * Quatro condições independentes, e nenhuma substitui a outra:
  *   flag ligada · viagem ativa · termo aceito · permissão concedida.
+ *
+ * Antes delas vêm duas que só existem no aparelho, porque são o motoboy
+ * desligando com a própria mão: a retirada da autorização e o fim da
+ * localização desta viagem.
  */
 enum class GateBlock(val code: String, val message: String) {
+    CONSENT_WITHDRAWN("consent_withdrawn", "Autorização de localização retirada neste aparelho."),
+    TRIP_ENDED_ON_DEVICE("trip_ended_on_device", "Localização encerrada neste aparelho para esta viagem."),
     CAPTURE_DISABLED("capture_disabled", "A localização está desligada na configuração do sistema."),
     NO_ACTIVE_TRIP("no_active_trip", "GPS desligado — sem viagem ativa."),
     TERM_NOT_PUBLISHABLE("term_not_publishable", "O termo de localização ainda não foi liberado pelo responsável."),
@@ -44,6 +50,10 @@ data class GateInput(
     val term: TermState,
     val permission: PermissionState,
     val locationServicesEnabled: Boolean,
+    /** O motoboy retirou a autorização. Vale mais que qualquer aceite guardado. */
+    val consentWithdrawn: Boolean = false,
+    /** O motoboy encerrou a localização DESTA viagem pela notificação. */
+    val tripEndedOnDevice: Boolean = false,
 )
 
 data class GateDecision(
@@ -62,6 +72,8 @@ object CaptureGate {
     fun evaluate(input: GateInput): GateDecision {
         val blocks = mutableListOf<GateBlock>()
 
+        if (input.consentWithdrawn) blocks += GateBlock.CONSENT_WITHDRAWN
+        if (input.tripEndedOnDevice) blocks += GateBlock.TRIP_ENDED_ON_DEVICE
         if (!input.captureEnabled) blocks += GateBlock.CAPTURE_DISABLED
         if (input.activeTripId.isNullOrBlank()) blocks += GateBlock.NO_ACTIVE_TRIP
 
@@ -94,7 +106,7 @@ object CaptureGate {
             blocks = blocks,
             message = blocks.firstOrNull()?.message ?: "GPS autorizado para esta viagem.",
             approximateOnly = input.permission == PermissionState.GRANTED_APPROXIMATE,
-            termOk = termOk,
+            termOk = termOk && !input.consentWithdrawn,
         )
     }
 }

@@ -3,4 +3,25 @@
     <string name="app_name">TATÁ Entregas</string>
     <string name="notification_channel_name">Viagem em andamento</string>
     <string name="notification_channel_description">Mostra que a localização está ativa enquanto uma viagem está acontecendo.</string>
+    <string name="notification_end_location">Encerrar localização</string>
+    <string name="notice_channel_name">Avisos do Entregas</string>
+    <string name="notice_channel_description">Avisa quando a localização para sozinha e quando há versão nova para instalar.</string>
+    <string name="notice_location_paused">Localização pausada. Abra o app para continuar a viagem.</string>
+    <string name="notice_update_ready">Versão nova pronta. Toque para instalar.</string>
+
+    <string name="withdraw_title">Retirar autorização de localização?</string>
+    <string name="withdraw_message">A localização para neste celular e a viagem continua. A loja recebe o aviso quando houver internet. A autorização não volta sozinha.</string>
+    <string name="withdraw_back">Voltar</string>
+    <string name="withdraw_confirm">Retirar autorização</string>
+    <string name="withdraw_done">Localização desligada neste celular. A loja recebe o aviso quando houver internet.</string>
+    <string name="withdraw_failed">Não foi possível guardar a retirada. Tire a permissão de localização do app nas configurações para impedir que ela volte.</string>
+    <string name="withdraw_settings">Configurações</string>
+
+    <string name="update_permission_title">Atualização automática</string>
+    <string name="update_permission_message">Para o app se atualizar sozinho, ligue “Permitir desta fonte” na próxima tela. É uma vez só.</string>
+    <string name="update_permission_open">Abrir</string>
+    <string name="update_ready_title">Versão nova</string>
+    <string name="update_ready_message">Leva menos de um minuto. Depois é só abrir o app de novo.</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_later">Agora não</string>
 </resources>

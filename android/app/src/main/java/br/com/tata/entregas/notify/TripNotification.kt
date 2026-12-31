@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import br.com.tata.entregas.R
+import br.com.tata.entregas.location.TripLocationService
 import br.com.tata.entregas.ui.MainActivity
 
 /**
@@ -24,6 +25,7 @@ object TripNotification {
     const val NOTIFICATION_ID = 4201
 
     const val TEXT = "TATÁ Entregas — localização ativa durante a viagem"
+    const val PAUSED_TEXT = "TATÁ Entregas — localização pausada"
 
     /** Termos que jamais podem aparecer na notificação. */
     val FORBIDDEN_TERMS = listOf(
@@ -56,13 +58,14 @@ object TripNotification {
     /**
      * Constrói a notificação. Tocar nela reabre a viagem.
      *
-     * Não há ação de "parar" aqui: parar o GPS é consequência de encerrar,
-     * cancelar ou abandonar a viagem — atos que passam pelo domínio e geram
-     * evento. Um botão que desligasse a captura sem passar por isso criaria
-     * um caminho de parada sem registro, e o contrato não permite.
+     * "Encerrar localização" desliga o GPS desta viagem no aparelho, com ou sem
+     * internet, e deixa uma ocorrência na fila (`TripLocalEnd`): a viagem segue
+     * aberta na loja, e não existe parada sem registro. Sem viagem na mão, o
+     * botão não aparece.
      */
-    fun build(context: Context, statusLine: String): Notification {
+    fun build(context: Context, statusLine: String, tripId: String? = null, paused: Boolean = false): Notification {
         require(isSafe(TEXT)) { "texto da notificação viola a regra de conteúdo" }
+        require(isSafe(PAUSED_TEXT)) { "texto de pausa viola a regra de conteúdo" }
         require(isSafe(statusLine)) { "linha de status viola a regra de conteúdo" }
 
         val open = PendingIntent.getActivity(
@@ -74,9 +77,23 @@ object TripNotification {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setContentTitle(TEXT)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        if (!tripId.isNullOrBlank()) {
+            builder.addAction(
+                0,
+                context.getString(R.string.notification_end_location),
+                PendingIntent.getService(
+                    context,
+                    1,
+                    TripLocationService.endLocallyIntent(context, tripId),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
+        }
+        return builder
+            .setContentTitle(if (paused) PAUSED_TEXT else TEXT)
             .setContentText(statusLine)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(statusLine))
             .setSmallIcon(R.drawable.ic_stat_entregas)
             .setContentIntent(open)
             .setOngoing(true)
@@ -96,6 +113,7 @@ object TripNotification {
      */
     fun statusLine(pendingSync: Int, freshness: String): String {
         val base = when (freshness) {
+            "paused" -> return "Sem contato com a loja. Volta sozinha com a conexão."
             "current" -> "Sinal bom"
             "stale" -> "Sinal antigo"
             "inaccurate" -> "Sinal impreciso"

@@ -212,6 +212,10 @@ interface TermAckDao {
 
     @Query("UPDATE term_ack SET syncState = 'sent' WHERE acknowledgementId IN (:ids)")
     suspend fun markSent(ids: List<String>)
+
+    /** Recusa que não muda com nova tentativa. O registro fica; só sai da fila. */
+    @Query("UPDATE term_ack SET syncState = 'rejected' WHERE acknowledgementId = :id AND syncState = 'pending'")
+    suspend fun markRejected(id: String)
 }
 
 @Dao
@@ -282,21 +286,24 @@ abstract class EntregasDatabase : RoomDatabase() {
         const val KEY_RIDER_ID = "rider_id"
         const val KEY_SESSION_TOKEN = "session_token"
         const val KEY_GPS_SEQUENCE = "gps_sequence_local"
+        /** Presente = localização bloqueada neste aparelho. Ver `ConsentWithdrawal`. */
+        const val KEY_CONSENT_WITHDRAWAL = "consent_withdrawal_v1"
+
+        internal const val FILE_NAME = "entregas.db"
 
         @Volatile
         private var instance: EntregasDatabase? = null
 
         fun get(context: Context): EntregasDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    EntregasDatabase::class.java,
-                    "entregas.db",
-                )
-                    // Sem fallbackToDestructiveMigration: perder ponto de
-                    // viagem por causa de upgrade seria inaceitável.
-                    .build()
-                    .also { instance = it }
+                instance ?: open(context.applicationContext).also { instance = it }
+            }
+
+        // Sem fallbackToDestructiveMigration: perder ponto de viagem por causa
+        // de upgrade seria inaceitável.
+        internal fun open(app: Context): EntregasDatabase =
+            LocalDatabaseRescue.open(app.getDatabasePath(FILE_NAME)) {
+                Room.databaseBuilder(app, EntregasDatabase::class.java, FILE_NAME).build()
             }
     }
 }

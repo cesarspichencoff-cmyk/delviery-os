@@ -1,0 +1,136 @@
+# O programa Android do motoboy, provado em celulares simulados e descartáveis.
+#
+# Roda sem segredo nenhum: as chaves de assinatura nascem e morrem em cada
+# trabalho. A versão que vai para a rua é assinada fora do GitHub, pelo mesmo
+# roteiro (`tools/android_compilar_assinar_piloto.sh`).
+name: Entregas Android
+on:
+  push:
+    branches:
+      - claude/friendly-cray-4y6h8s
+    paths:
+      - .github/workflows/entregas-android.yml
+      - android/**
+      - tests/android/**
+      - tools/android_compilar_assinar_piloto.sh
+      - tools/entregas_android_lab_package.py
+      - tools/entregas_android_pilot_proof.py
+      - src/entregas/pilot/app-release.ts
+      - src/entregas/ui/rider-mobile/**
+      - src/entregas/ui/shared/**
+      - src/platform/campo/portao-de-campo.ts
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: entregas-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  testes:
+    name: Testes do programa
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Testes em JVM, com banco local de verdade
+        working-directory: android
+        run: bash ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
+      - name: Contagem dos testes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          total = broken = 0
+          for path in sorted(Path("android/app/build/test-results/testDebugUnitTest").glob("*.xml")):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  total += 1
+                  bad = case.find("failure") if case.find("failure") is not None else case.find("error")
+                  if bad is not None:
+                      broken += 1
+                      print("FALHOU", case.get("classname", "").rsplit(".", 1)[-1], case.get("name"), bad.get("type"))
+          print(f"TESTES={total} FALHAS={broken}")
+          raise SystemExit(0 if total and not broken else 1)
+          PY
+
+  aparelho:
+    name: ${{ matrix.nome }} / Android API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Atualiza sozinho: a regra do Android muda de versão para versão.
+          - { nome: Atualização sozinha, api: '31', comando: ../tests/android/run_app_update_lab.sh 31 }
+          - { nome: Atualização sozinha, api: '34', comando: ../tests/android/run_app_update_lab.sh 34 }
+          - { nome: Atualização sozinha, api: '36', comando: ../tests/android/run_app_update_lab.sh 36 }
+          # Monta, assina, instala e abre no Android mais velho e no mais novo.
+          - { nome: Instala e abre, api: '26', arch: x86, comando: ../tests/android/run_pilot_apk_lab.sh 26 }
+          - { nome: Instala e abre, api: '37', sdk: '37.0', comando: ../tests/android/run_pilot_apk_lab.sh 37 }
+          # A fila guardada no aparelho e o cofre das credenciais.
+          - nome: Fila e cofre do aparelho
+            api: '34'
+            comando: >-
+              ./gradlew --no-daemon --console=plain :app:connectedDebugAndroidTest
+              -Pandroid.testInstrumentationRunnerArguments.class=br.com.tata.entregas.PersistenceInstrumentedTest,br.com.tata.entregas.SecureCredentialInstrumentedTest
+            exige: PersistenceInstrumentedTest=13 SecureCredentialInstrumentedTest=6
+          # A tela do motoboy dentro do aplicativo, com a ponte e o banco dele.
+          - nome: Tela do motoboy
+            api: '29'
+            comando: ../tests/android/run_webview_lab.sh legacy 29
+            exige: RiderWebViewBridgeInstrumentedTest=1 RiderRealScreenInstrumentedTest=1
+          - nome: Tela do motoboy
+            api: '34'
+            comando: ../tests/android/run_webview_lab.sh modern 34
+            exige: RiderWebViewBridgeInstrumentedTest=1 RiderRealScreenInstrumentedTest=1 RiderGpsReviewInstrumentedTest=1
+          # Envio por HTTPS até a loja, inclusive sem internet no meio.
+          - nome: Envio por HTTPS
+            api: '34'
+            comando: ../tests/android/run_https_lab.sh
+            exige: RiderHttpsWorkerEndToEndInstrumentedTest=1 RendererGoneRecoveryInstrumentedTest=2
+          - nome: Envio pelo portão da loja, sem internet no meio
+            api: '34'
+            origem: gateway
+            cenario: offline-reconnect
+            comando: ../tests/android/run_https_lab.sh
+            exige: RiderHttpsWorkerEndToEndInstrumentedTest=1
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LAB_HTTPS_SCENARIO: ${{ matrix.cenario }}
+      LAB_HTTPS_ORIGIN_MODE: ${{ matrix.origem }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Aceleração do celular simulado
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prova no celular simulado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.sdk || matrix.api }}
+          target: google_apis
+          arch: ${{ matrix.arch || 'x86_64' }}
+          working-directory: android
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: bash ${{ matrix.comando }}
+      - name: Os testes do aparelho rodaram mesmo
+        if: matrix.exige && !cancelled()
+        run: python3 tests/android/conferir_instrumentados.py ${{ matrix.exige }}

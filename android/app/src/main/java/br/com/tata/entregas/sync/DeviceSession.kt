@@ -29,8 +29,14 @@ object DeviceSession {
     /** Quando o token vence, em epoch ms. Guardado junto para não precisar decodificá-lo. */
     const val KEY_TOKEN_EXPIRA_EM = "session_token_expires_at"
 
-    /** Aparelho revogado pelo servidor. Enquanto verdadeiro, não se tenta mais. */
+    /** Aparelho desligado pela loja: a hora da última recusa. */
     const val KEY_REVOGADO_EM = "device_revoked_at"
+
+    /**
+     * De quanto em quanto tempo um aparelho desligado pergunta de novo. Antes a
+     * marca era para sempre: a loja religava o celular e ele nunca descobria.
+     */
+    internal const val FOLGA_DEPOIS_DE_REVOGADO_MS = 10L * 60L * 1000L
 
     /**
      * O segredo PRÓPRIO do aparelho: gerado aqui, guardado no Room, e a única
@@ -124,6 +130,12 @@ object DeviceSession {
     suspend fun estaRevogado(db: EntregasDatabase): Boolean =
         db.deviceState().get(KEY_REVOGADO_EM) != null
 
+    /** Desligado há pouco: ainda não é hora de perguntar. Marca ilegível não prende ninguém. */
+    suspend fun aguardandoDepoisDeRevogado(db: EntregasDatabase, agoraMs: Long): Boolean {
+        val desde = db.deviceState().get(KEY_REVOGADO_EM)?.toLongOrNull() ?: return false
+        return agoraMs - desde in 0 until FOLGA_DEPOIS_DE_REVOGADO_MS
+    }
+
     /**
      * Precisa autenticar?
      *
@@ -215,7 +227,7 @@ object DeviceSession {
         object Autenticado : ResultadoAutenticacao()
         /** Rede, servidor fora, timeout. Tentar de novo depois resolve. */
         data class FalhouTemporariamente(val motivo: String) : ResultadoAutenticacao()
-        /** Aparelho revogado. Para de tentar; os dados locais FICAM. */
+        /** Aparelho desligado pela loja. Os dados locais FICAM, e ele pergunta de novo com folga. */
         data class Revogado(val motivo: String) : ResultadoAutenticacao()
         /** Exige alguém: cadastro, autorização, configuração. */
         data class PrecisaDeHumano(val motivo: String) : ResultadoAutenticacao()

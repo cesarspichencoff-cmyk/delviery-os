@@ -33,12 +33,16 @@ sealed class ApiResult<out T> {
      * `instruction` e `refusalClass` são o `instrucao` e a `classe` que a
      * plataforma põe no corpo, quando põem. O código HTTP sozinho não separa
      * "revogado, pare" de "unidade errada, renove" — ver [asPlatformDataResult].
+     * `code` é o equivalente do piloto. `withdrawal` só existe na recusa por
+     * autorização retirada: é o recibo que o aparelho confere antes de adotar.
      */
     data class Rejected(
         val reason: String,
         val status: Int,
         val instruction: String? = null,
         val refusalClass: String? = null,
+        val code: String? = null,
+        val withdrawal: WithdrawalNotice? = null,
     ) : ApiResult<Nothing>()
 
     /**
@@ -55,6 +59,12 @@ sealed class ApiResult<out T> {
      */
     data class Unauthorized(val reason: String, val status: Int) : ApiResult<Nothing>()
 }
+
+/** Retirada da autorização informada pela plataforma: de qual aparelho, e o recibo. */
+data class WithdrawalNotice(val deviceId: String, val receipt: JSONObject)
+
+/** A `classe` com que a plataforma recusa GPS de quem retirou a autorização. */
+internal const val CONSENT_WITHDRAWN_CLASS = "consentimento_retirado"
 
 /**
  * Uma resposta HTTP 2xx com JSON corrompido NAO e recusa do lote.
@@ -84,6 +94,8 @@ internal fun interpretarRespostaHttp(status: Int, texto: String): ApiResult<JSON
             status,
             instruction = campoDeRecusa(texto, "instrucao"),
             refusalClass = campoDeRecusa(texto, "classe"),
+            code = campoDeRecusa(texto, "code"),
+            withdrawal = avisoDeRetirada(texto),
         )
         else -> ApiResult.Retryable("servidor respondeu $status", status)
     }
@@ -93,6 +105,13 @@ private fun campoDeRecusa(texto: String, campo: String): String? =
     runCatching { JSONObject(texto).optString(campo, "") }
         .getOrDefault("")
         .takeIf { it.matches(Regex("[a-z_]{1,64}")) }
+
+private fun avisoDeRetirada(texto: String): WithdrawalNotice? {
+    val corpo = runCatching { JSONObject(texto) }.getOrNull() ?: return null
+    if (corpo.optString("classe", "") != CONSENT_WITHDRAWN_CLASS) return null
+    val recibo = corpo.optJSONObject("receipt") ?: return null
+    return WithdrawalNotice(corpo.optString("device_id", ""), recibo)
+}
 
 class EntregasApi(
     private val baseUrl: String,
@@ -172,8 +191,15 @@ class EntregasApi(
             expectedActor,
             expectedDevice,
         )
-    /** Flags, política de captura, termo vigente e unidade. */
-    fun policies(): ApiResult<JSONObject> = request("/api/policies", "GET", null)
+
+    /** O mesmo, para as duas coisas do termo: registrar o aceite e a retirada. */
+    fun requestPilotTermToken(expectedActor: String?, expectedDevice: String?): ApiResult<String> =
+        classifyPilotDelegation(
+            request("/api/device/pilot-term-delegation", "POST", JSONObject()),
+            expectedActor,
+            expectedDevice,
+            PILOT_TERM_AUDIENCE,
+        )
 
     fun health(): ApiResult<JSONObject> = request("/api/health", "GET", null)
 
@@ -238,6 +264,14 @@ class EntregasApi(
             },
         )
 
-    fun sendTermAcknowledgement(ack: JSONObject): ApiResult<JSONObject> =
-        request("/api/term/acknowledge", "POST", ack)
+    /**
+     * Aceite ou recusa do termo, com a credencial de termo do aparelho. A rota
+     * `/api/term/acknowledge` é da página: sem a sessão do motoboy, só responde 401.
+     */
+    fun acknowledgeTerm(ack: JSONObject): ApiResult<JSONObject> =
+        request("/api/term/acknowledge-native", "POST", ack)
+
+    /** Retirada da autorização. O servidor exige o corpo exato, e devolve o recibo. */
+    fun withdrawConsent(): ApiResult<JSONObject> =
+        request("/api/term/withdraw-native", "POST", JSONObject().put("withdraw", true))
 }

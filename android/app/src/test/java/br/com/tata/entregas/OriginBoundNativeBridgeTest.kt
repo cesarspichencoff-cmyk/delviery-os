@@ -24,10 +24,12 @@ class OriginBoundNativeBridgeTest {
         var effects = 0
         override fun startTripCapture(tripId: String) { effects++ }
         override fun stopTripCapture() { effects++ }
+        override fun resumeTripCapture(tripId: String) { effects++ }
         override fun capabilitiesJson(): String { effects++; return """{"ok":true}""" }
         override fun statusJson(): String { effects++; return """{"ok":true}""" }
         override fun requestLocationPermission() { effects++ }
         override fun openAppSettings() { effects++ }
+        override fun requestConsentWithdrawal() { effects++ }
         override fun recordTermAcknowledgement(json: String): String {
             effects++; return """{"ok":true}"""
         }
@@ -92,8 +94,8 @@ class OriginBoundNativeBridgeTest {
         val calls = EntregasJsBridge::class.java.declaredMethods
             .filter { it.getAnnotation(JavascriptInterface::class.java) != null }
         val expectedNames = setOf(
-            "version", "startTripCapture", "stopTripCapture", "capabilities",
-            "status", "requestLocationPermission", "openAppSettings",
+            "version", "startTripCapture", "stopTripCapture", "resumeTripCapture", "capabilities",
+            "status", "requestLocationPermission", "openAppSettings", "requestConsentWithdrawal",
             "recordTermAcknowledgement", "receipt", "syncNow",
             "applyServerPolicies", "recordOperationalEvent", "operationalEvents",
         )
@@ -107,6 +109,8 @@ class OriginBoundNativeBridgeTest {
         assertEquals("native_origin_denied", raw.version("spoof"))
         raw.startTripCapture("spoof", "LAB_TRIP")
         raw.stopTripCapture(null)
+        raw.resumeTripCapture("spoof", "LAB_TRIP")
+        raw.requestConsentWithdrawal("spoof")
         assertTrue(raw.capabilities("spoof").contains("native_origin_denied"))
         assertTrue(raw.status(null).contains("native_origin_denied"))
         raw.requestLocationPermission("spoof")

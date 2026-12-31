@@ -353,6 +353,7 @@ test("primeira inscrição no Fused não corre contra remove assíncrono", () =>
 test("stop remove o callback do Fused e limpa a viagem ativa", () => {
   const svc = read("app/src/main/java/br/com/tata/entregas/location/TripLocationService.kt");
   const stopBody = svc.slice(svc.indexOf("private fun stopBecause"));
+  assert.match(stopBody, /^private fun stopBecause[\s\S]+?dropLocationCallbacks\(\)[\s\S]+?\n {4}\}\n/, "a parada retira o GPS");
   assert.match(stopBody, /callback\?\.let \{ fused\.removeLocationUpdates\(it\)/);
   assert.match(stopBody, /clear\(EntregasDatabase\.KEY_ACTIVE_TRIP\)/);
   assert.match(stopBody, /stopSelf\(\)/);
@@ -573,7 +574,9 @@ test("lote sai ordenado e a sequência sobrevive a concorrência, restart e expu
   assert.match(db, /withTransaction/);
   assert.match(db, /maxOf\(persisted, gpsPoints\(\)\.maxSequence\(\)\)/);
   assert.match(svc, /Mutex\(\)/);
-  assert.match(svc, /insertGpsSequenced\(/);
+  assert.match(svc, /DurableLocationPublication\.store\(/);
+  const store = read("app/src/main/java/br/com/tata/entregas/location/DurableLocationPublication.kt");
+  assert.match(store, /db\.withTransaction \{\s*if \(ConsentWithdrawal\.isWithdrawn\(db\) \|\| TripLocalEnd\.isEnded\(db, point\.tripId\)\) -1L\s*else db\.insertGpsSequenced\(point, nowMs\)/);
 });
 
 test("expurgo de retenção só remove o que já subiu", () => {

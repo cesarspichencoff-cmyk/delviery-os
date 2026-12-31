@@ -76,6 +76,7 @@ internal object OriginBoundNativeBridge {
                 version: function () { return raw.version(secret); },
                 startTripCapture: function (id) { return raw.startTripCapture(secret, String(id)); },
                 stopTripCapture: function () { return raw.stopTripCapture(secret); },
+                resumeTripCapture: function (id) { return raw.resumeTripCapture(secret, String(id)); },
                 capabilities: function () { return raw.capabilities(secret); },
                 status: function () { return raw.status(secret); },
                 requestLocationPermission: function () { return raw.requestLocationPermission(secret); },
@@ -91,7 +92,8 @@ internal object OriginBoundNativeBridge {
                 recordOperationalEvent: function (json) {
                   return raw.recordOperationalEvent(secret, String(json));
                 },
-                operationalEvents: function () { return raw.operationalEvents(secret); }
+                operationalEvents: function () { return raw.operationalEvents(secret); },
+                requestConsentWithdrawal: function () { return raw.requestConsentWithdrawal(secret); }
               };
               Object.defineProperty(window, "EntregasNative", {
                 value: Object.freeze(facade),

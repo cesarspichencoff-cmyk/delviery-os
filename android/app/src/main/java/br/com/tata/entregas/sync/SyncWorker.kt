@@ -14,11 +14,25 @@ import androidx.work.WorkerParameters
 import br.com.tata.entregas.BuildConfig
 import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.data.GpsPointEntity
+import br.com.tata.entregas.location.ConsentWithdrawal
+import br.com.tata.entregas.location.PolicyStore
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 internal fun shouldRetryFast(runAttemptCount: Int): Boolean =
     runAttemptCount < SyncWorker.FAST_RETRY_RUNS - 1
+
+/**
+ * Recusas do termo que nova tentativa não muda: o termo é outro, a autorização
+ * foi retirada, já há resposta diferente, ou o aceite é de outra pessoa. O
+ * registro continua no aparelho; a página pede o termo de agora.
+ */
+private val FINAL_TERM_REFUSALS = setOf(
+    "term_changed",
+    "withdrawn_requires_new_authorization",
+    "ack_conflict_requires_review",
+    "wrong_term_identity",
+)
 
 /** O que o lote de GPS deixa para o fim do `doWork`. */
 internal data class GpsBatchOutcome(
@@ -66,6 +80,11 @@ internal suspend fun applyGpsBatchResponse(
     points: List<GpsPointEntity>,
     response: ApiResult<JSONObject>,
 ): GpsBatchOutcome {
+    // Autorização retirada não é recusa do ponto: a fila fica como está, sem
+    // gastar tentativa. Quem bloqueia o aparelho é o recibo (`ConsentWithdrawal`).
+    if (response is ApiResult.Rejected && response.refusalClass == CONSENT_WITHDRAWN_CLASS) {
+        return GpsBatchOutcome(unreceiptedBatchBlocked = true)
+    }
     val ids = points.map { it.pointId }
     return when (val r = asPlatformDataResult(response)) {
         is ApiResult.Ok -> {
@@ -190,9 +209,9 @@ class SyncWorker(
         val agoraMs = System.currentTimeMillis()
         val correlationId = "sync-$agoraMs"
 
-        // Aparelho revogado nao tenta. Os dados locais FICAM: se ele for
-        // reautorizado, a fila volta a sincronizar de onde parou.
-        if (DeviceSession.estaRevogado(db)) return Result.success()
+        // Aparelho desligado pela loja: os dados locais FICAM, e ele pergunta de
+        // novo com folga. Religado, a fila volta a subir de onde parou.
+        if (DeviceSession.aguardandoDepoisDeRevogado(db, agoraMs)) return Result.success()
 
         // A credencial e obtida ANTES de qualquer envio, e renovada com folga.
         // Antes disto, `KEY_SESSION_TOKEN` era lida e nunca escrita: o header
@@ -229,10 +248,19 @@ class SyncWorker(
         // O token da plataforma vai SO para a plataforma. Mandar a credencial
         // de um servidor para outro e como ela vaza — e o piloto nem a entende.
         val api = EntregasApi(BuildConfig.ENTREGAS_PLATFORM_URL, { tokenAtual })
-        // O piloto: termo e comandos operacionais continuam la, em paralelo,
-        // ate esse caminho migrar. Sem credencial de aparelho, porque ele nao
-        // emite nenhuma; a recusa dele NAO e recusa da credencial da plataforma.
-        val piloto = EntregasApi(BuildConfig.ENTREGAS_BASE_URL, { null })
+        // O piloto recebe só credencial curta, emitida pela plataforma para este
+        // motoboy e este aparelho: uma para o termo, outra para os eventos. A
+        // recusa dele NAO e recusa da credencial da plataforma.
+        val localActor = db.deviceState().get(EntregasDatabase.KEY_RIDER_ID)
+        // Nao basta o actor: a delegacao pt1 deve nomear ESTE device_id.
+        // Falta de identidade local recusa fail-closed antes de contatar o piloto.
+        val localDevice = db.deviceState().get(EntregasDatabase.KEY_DEVICE_ID)
+        val sendTerm = { send: (EntregasApi) -> ApiResult<JSONObject> ->
+            sendWithPilotDelegation(
+                exchangeAtPlatform = { api.requestPilotTermToken(localActor, localDevice) },
+                sendToPilot = { termToken -> send(EntregasApi(BuildConfig.ENTREGAS_BASE_URL, { termToken })) },
+            )
+        }
 
         var retryable = false
         // Pilot 401 is an authorization block, not a successful transfer.
@@ -250,10 +278,24 @@ class SyncWorker(
         // descartado.
         var credencialRecusada = false
 
-        // 1. Aceites do termo primeiro: são a autorização de tudo o mais.
-        val acks = db.termAcks().pending()
+        // 1. O termo primeiro: é a autorização de tudo o mais. E, dele, a
+        // retirada antes do aceite. O aparelho já está bloqueado desde o toque;
+        // aqui a loja fica sabendo, e devolve o recibo.
+        if (ConsentWithdrawal.pendingToSend(db) != null) {
+            val dispatch = sendTerm { it.withdrawConsent() }
+            val r = dispatch.result
+            val confirmed = r is ApiResult.Ok &&
+                ConsentWithdrawal.applyReceipt(db, r.value, reportedDeviceId = null, nowMs = agoraMs)
+            if (dispatch.platformUnauthorized) credencialRecusada = true
+            if (!confirmed) {
+                unconfirmedTermAck = true
+                if (r is ApiResult.Ok || r is ApiResult.Retryable) retryable = true
+            }
+        }
+        val acks = if (ConsentWithdrawal.isWithdrawn(db)) emptyList() else db.termAcks().pending()
         for (ack in acks) {
-            val r = piloto.sendTermAcknowledgement(termAckWireJson(ack))
+            val dispatch = sendTerm { it.acknowledgeTerm(termAckWireJson(ack)) }
+            val r = dispatch.result
             // The local HTTP fixture exercises this EXACT verification and
             // Room transition; do not split the critical receipt logic again.
             val verified = persistTermAckOnVerifiedReceipt(db, ack, r)
@@ -271,18 +313,21 @@ class SyncWorker(
                     retryable = true
                 }
                 is ApiResult.Unauthorized -> {
-                    // The legacy pilot route still lacks proven authenticated
-                    // actor/session plumbing. Never call this remote acceptance.
                     unconfirmedTermAck = true
-                    pilotAuthorizationBlocked = true
+                    // Only a PLATFORM 401 invalidates the platform session.
+                    if (dispatch.platformUnauthorized) credencialRecusada = true
+                    else pilotAuthorizationBlocked = true
                 }
                 is ApiResult.Rejected -> {
-                    // An HTTP 4xx without THIS acknowledgement's receipt
-                    // is not a terminal per-record refusal or success.
-                    // Preserve the append-only Room record pending, and
-                    // require human review of any enduring rejection.
-                    unconfirmedTermAck = true
-                    if (r.status == 403) pilotAuthorizationBlocked = true
+                    if (!dispatch.delegationDenied && r.code in FINAL_TERM_REFUSALS) {
+                        db.termAcks().markRejected(ack.acknowledgementId)
+                    } else {
+                        // An HTTP 4xx without THIS acknowledgement's receipt
+                        // is not a terminal per-record refusal or success.
+                        // Preserve the append-only Room record pending.
+                        unconfirmedTermAck = true
+                        if (r.status == 403) pilotAuthorizationBlocked = true
+                    }
                 }
             }
         }
@@ -304,10 +349,6 @@ class SyncWorker(
             // The platform token NEVER reaches the pilot. Exchange it at the
             // platform endpoint and use the pilot-only result for this batch.
             // No pilot credential is persisted or exposed to WebView.
-            val localActor = db.deviceState().get(EntregasDatabase.KEY_RIDER_ID)
-            // Nao basta o actor: a delegacao pt1 deve nomear ESTE device_id.
-            // Falta de identidade local recusa fail-closed antes de contatar o piloto.
-            val localDevice = db.deviceState().get(EntregasDatabase.KEY_DEVICE_ID)
             val dispatch = sendWithPilotDelegation(
                 exchangeAtPlatform = { api.requestPilotWriteToken(localActor, localDevice) },
                 sendToPilot = { writeToken ->
@@ -387,8 +428,9 @@ class SyncWorker(
             }
         }
 
-        // 3. Pontos de GPS.
-        val gpsDrain = drainGpsQueue(db) { points ->
+        // 3. Pontos de GPS. Com a autorização retirada, os que ficaram no
+        // aparelho não saem dele: a loja recusaria, e a pessoa disse não.
+        val gpsDrain = if (ConsentWithdrawal.isWithdrawn(db)) GpsDrainOutcome() else drainGpsQueue(db) { points ->
             val payloads = points.map { p ->
                 JSONObject().apply {
                     put("point_id", p.pointId)
@@ -415,8 +457,6 @@ class SyncWorker(
             // perguntado pela credencial DELEGADA — o token da plataforma nunca
             // vai ao piloto. Sem resposta, o lote espera e nada é descartado.
             val plano = TripGrants.plan(db, points, System.currentTimeMillis()) { trips ->
-                val localActor = db.deviceState().get(EntregasDatabase.KEY_RIDER_ID)
-                val localDevice = db.deviceState().get(EntregasDatabase.KEY_DEVICE_ID)
                 sendWithPilotDelegation(
                     exchangeAtPlatform = { api.requestPilotWriteToken(localActor, localDevice) },
                     sendToPilot = { writeToken ->
@@ -426,7 +466,13 @@ class SyncWorker(
             }
             when (plano) {
                 is TripGrants.Plan.Hold -> ApiResult.Retryable(plano.reason)
-                is TripGrants.Plan.Send -> api.sendPoints(payloads, correlationId, plano.grants)
+                is TripGrants.Plan.Send -> api.sendPoints(payloads, correlationId, plano.grants).also { r ->
+                    // A loja já registrou a retirada deste motoboy por outro
+                    // caminho: conferido o recibo, este aparelho para também.
+                    (r as? ApiResult.Rejected)?.withdrawal?.let {
+                        ConsentWithdrawal.applyReceipt(db, it.receipt, it.deviceId, System.currentTimeMillis())
+                    }
+                }
             }
         }
         if (gpsDrain.retryable) retryable = true
@@ -447,28 +493,25 @@ class SyncWorker(
             is ApiResult.Rejected -> Unit
         }
 
-        // 5. Políticas e flags — aproveita a janela de rede aberta.
-        when (val r = piloto.policies()) {
-            is ApiResult.Ok -> {
-                val policyStore = br.com.tata.entregas.location.PolicyStore
-                policyStore.applyServerPolicies(db, r.value)
-
-                // Retenção local é fail-preserve: só existe corte quando o
-                // servidor publicou um termo, o mesmo hash foi aceito neste
-                // aparelho e o prazo é válido. Nunca usa o default de código.
-                val cutoff = LocalRetentionPolicy.cutoffMs(agoraMs, policyStore.localRetentionDays(db))
-                if (cutoff != null) {
-                    val activeTrip = db.deviceState()
-                        .get(EntregasDatabase.KEY_ACTIVE_TRIP)
-                        ?.takeIf { it.isNotBlank() }
-                    if (activeTrip == null) {
-                        db.gpsPoints().purgeSyncedBefore(cutoff)
-                    } else {
-                        db.gpsPoints().purgeSyncedBeforeExcludingTrip(cutoff, activeTrip)
-                    }
-                }
+        // 5. Retenção local, com a política que a página repassou. O piloto só
+        // responde políticas a quem tem sessão, e a sessão é da página: pedir
+        // daqui era 401 a cada envio, e a limpeza, que esperava essa resposta,
+        // nunca rodava — os pontos já enviados ficavam no celular para sempre.
+        //
+        // Continua fail-preserve: só existe corte quando o servidor publicou um
+        // termo, o mesmo hash foi aceito neste aparelho e o prazo é válido.
+        // Nunca usa o default de código.
+        val policyStore = PolicyStore
+        val cutoff = LocalRetentionPolicy.cutoffMs(agoraMs, policyStore.localRetentionDays(db))
+        if (cutoff != null) {
+            val activeTrip = db.deviceState()
+                .get(EntregasDatabase.KEY_ACTIVE_TRIP)
+                ?.takeIf { it.isNotBlank() }
+            if (activeTrip == null) {
+                db.gpsPoints().purgeSyncedBefore(cutoff)
+            } else {
+                db.gpsPoints().purgeSyncedBeforeExcludingTrip(cutoff, activeTrip)
             }
-            else -> Unit
         }
 
         // Credencial recusada e RETENTAVEL. Retornar sucesso aqui foi o coracao

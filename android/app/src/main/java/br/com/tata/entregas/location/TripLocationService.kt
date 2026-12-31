@@ -13,12 +13,14 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import br.com.tata.entregas.BuildConfig
 import br.com.tata.entregas.bridge.Bridge
 import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.data.GpsPointEntity
+import br.com.tata.entregas.notify.EntregasNotices
 import br.com.tata.entregas.notify.TripNotification
 import br.com.tata.entregas.sync.ApiResult
 import br.com.tata.entregas.sync.DeviceSession
@@ -61,7 +63,13 @@ class TripLocationService : Service() {
     companion object {
         const val ACTION_START = "br.com.tata.entregas.START_TRIP_CAPTURE"
         const val ACTION_STOP = "br.com.tata.entregas.STOP_TRIP_CAPTURE"
+        /** O botão da notificação: desliga o GPS desta viagem, aqui e agora. */
+        const val ACTION_END_LOCAL = "br.com.tata.entregas.END_TRIP_CAPTURE_LOCAL"
         const val EXTRA_TRIP_ID = "trip_id"
+        /** `falha_`: a página entende como obstáculo do aparelho e liga de novo quando dá. */
+        const val STOP_START_FAILED = "falha_inicio_localizacao"
+        const val STOP_LEASE_EXPIRED = "falha_sem_contato_com_a_loja"
+        const val STOP_ENDED_ON_DEVICE = "encerrada_no_aparelho"
         private const val CAPTURE_CONTROL_INTERVAL_MS = 15_000L
         private const val CAPTURE_CONTROL_TIMEOUT_MS = 5_000
 
@@ -80,6 +88,11 @@ class TripLocationService : Service() {
                 Intent(context, TripLocationService::class.java).apply { action = ACTION_STOP },
             )
         }
+
+        fun endLocallyIntent(context: Context, tripId: String): Intent =
+            Intent(context, TripLocationService::class.java)
+                .setAction(ACTION_END_LOCAL)
+                .putExtra(EXTRA_TRIP_ID, tripId)
     }
 
     // Android sem Google não deve nem criar o cliente GMS ao iniciar o serviço.
@@ -102,6 +115,8 @@ class TripLocationService : Service() {
     private var pendingSync: Int = 0
     private var recoveredAfterRestart: Boolean = false
     private var captureControlJob: Job? = null
+    /** Desde quando a captura está pausada por falta da loja; `null` = capturando. */
+    private var pausedSinceMs: Long? = null
 
     private var callback: LocationCallback? = null
     private var systemListener: LocationListener? = null
@@ -237,13 +252,20 @@ class TripLocationService : Service() {
                 stopBecause("encerramento solicitado")
                 return START_NOT_STICKY
             }
+            ACTION_END_LOCAL -> {
+                endLocally(intent.getStringExtra(EXTRA_TRIP_ID))
+                return if (tripId == null) START_NOT_STICKY else START_REDELIVER_INTENT
+            }
             ACTION_START -> {
                 val trip = intent.getStringExtra(EXTRA_TRIP_ID)
                 if (trip.isNullOrBlank()) {
                     stopBecause("intent sem trip_id")
                     return START_NOT_STICKY
                 }
-                beginTrip(trip)
+                // O sistema matou o processo e devolveu o mesmo pedido: é
+                // recuperação, não um "ligar" novo de quem está com o app aberto.
+                recoveredAfterRestart = flags and START_FLAG_REDELIVERY != 0
+                beginTrip(trip, recovered = recoveredAfterRestart)
             }
             null -> {
                 // Processo recriado pelo sistema. Recupera a viagem do Room —
@@ -254,7 +276,7 @@ class TripLocationService : Service() {
                     stopBecause("recriado sem viagem ativa")
                     return START_NOT_STICKY
                 }
-                beginTrip(stored)
+                beginTrip(stored, recovered = true)
             }
         }
         // START_REDELIVER_INTENT: se o sistema matar, volta com o mesmo
@@ -262,10 +284,36 @@ class TripLocationService : Service() {
         return START_REDELIVER_INTENT
     }
 
-    private fun beginTrip(trip: String) {
+    /**
+     * O registro sai antes da parada: se o processo morrer no meio, a viagem já
+     * está encerrada neste aparelho e a ocorrência já está na fila.
+     */
+    private fun endLocally(requested: String?) {
+        val trip = requested?.takeIf { it.isNotBlank() } ?: tripId
+            ?: runBlocking { db.deviceState().get(EntregasDatabase.KEY_ACTIVE_TRIP) }
+        if (!trip.isNullOrBlank()) {
+            val gate = runBlocking {
+                TripLocalEnd.end(db, trip, System.currentTimeMillis())
+                GateSnapshot.evaluate(this@TripLocationService, db, trip)
+            }
+            Bridge.publishGateBlocked(gate)
+            SyncScheduler.requestNow(this)
+        }
+        // Botão de uma notificação velha não derruba a viagem de agora.
+        if (tripId == null || tripId == trip) stopBecause(STOP_ENDED_ON_DEVICE)
+    }
+
+    private fun beginTrip(trip: String, recovered: Boolean) {
         // Sobe em primeiro plano antes de qualquer coisa: o Android exige, e
         // o motoboy precisa ver que a captura começou.
-        startInForeground()
+        if (!startInForeground(trip)) {
+            // O Android recusou (aplicativo atrás, ou sem permissão). A viagem
+            // continua guardada; só o motoboy, abrindo o aplicativo, resolve.
+            EntregasNotices.locationPaused(this)
+            Bridge.publishStopped(STOP_START_FAILED)
+            stopSelf()
+            return
+        }
 
         val gate = runBlocking { GateSnapshot.evaluate(this@TripLocationService, db, trip) }
         if (!gate.allowed) {
@@ -282,6 +330,9 @@ class TripLocationService : Service() {
             runBlocking {
                 deviceId = db.deviceState().get(EntregasDatabase.KEY_DEVICE_ID) ?: DeviceId.ensure(db)
                 policy = PolicyStore.load(db)
+                // Quem liga com a página à vista acabou de ouvir a loja: prazo
+                // cheio. Recuperação herda o prazo que tinha — ou pergunta antes.
+                if (!recovered) renewLease(trip)
                 db.deviceState().put(
                     br.com.tata.entregas.data.DeviceStateEntity(
                         key = EntregasDatabase.KEY_ACTIVE_TRIP,
@@ -294,7 +345,9 @@ class TripLocationService : Service() {
         currentDecision = null
         lastAccuracyM = null
         freshness = "unknown"
-        requestUpdates(decideNow())
+        pausedSinceMs = null
+        EntregasNotices.clear(this, EntregasNotices.LOCATION_PAUSED_ID)
+        if (runBlocking { leaseValid(trip) }) requestUpdates(decideNow()) else pauseCapture(session)
         if (!sessions.isCurrent(session)) return
         Bridge.publishServiceState(serviceStateJson())
         startCaptureControlLoop(session)
@@ -331,6 +384,17 @@ class TripLocationService : Service() {
             return
         }
 
+        if (!leaseValid(captureSession.tripId)) {
+            if (!sessions.isCurrent(captureSession)) return
+            pauseCapture(captureSession)
+            val pausedFor = SystemClock.elapsedRealtime() - (pausedSinceMs ?: SystemClock.elapsedRealtime())
+            if (pausedFor >= CaptureLease.PAUSE_LIMIT_MS) {
+                stopBecause(STOP_LEASE_EXPIRED, captureSession)
+                EntregasNotices.locationPaused(this@TripLocationService)
+                return
+            }
+        }
+
         if (!NetworkState.isOnline(this@TripLocationService)) return
 
         val session = DeviceSession.sessaoAtual(db)
@@ -365,7 +429,12 @@ class TripLocationService : Service() {
 
         when (action) {
             is RemoteCaptureAction.Keep -> {
-                // Rede/5xx/4xx não terminal/200 incompleto: UNKNOWN nunca vira fim.
+                // Rede/5xx/4xx não terminal/200 incompleto: UNKNOWN nunca vira
+                // fim — e também não vira confirmação: só `capture: true` renova.
+                if (result is ApiResult.Ok && result.value.opt("capture") == true) {
+                    renewLease(captureSession.tripId)
+                    if (sessions.isCurrent(captureSession)) resumeCapture()
+                }
             }
             is RemoteCaptureAction.RenewCredential -> {
                 DeviceSession.limparCredencial(db)
@@ -377,22 +446,56 @@ class TripLocationService : Service() {
         }
     }
 
-    private fun startInForeground() {
-        val notification = TripNotification.build(
-            this,
-            TripNotification.statusLine(pendingSync, freshness),
-        )
+    private suspend fun leaseValid(trip: String): Boolean =
+        CaptureLease.isValid(db, trip, CaptureLease.Clock.read())
+
+    private suspend fun renewLease(trip: String) =
+        CaptureLease.renew(db, trip, CaptureLease.Clock.read(), PolicyStore.offlineLeaseMs(db))
+
+    /** Tira o GPS e mantém o serviço: é ele que vai ouvir a loja de novo. */
+    private fun pauseCapture(session: CaptureSessionLifecycle.Session) {
+        if (pausedSinceMs != null || !sessions.isCurrent(session)) return
+        pausedSinceMs = SystemClock.elapsedRealtime()
+        sessions.release(session)
+        dropLocationCallbacks()
+        currentDecision = null
+        freshness = "paused"
+        Bridge.publishServiceState(serviceStateJson())
+        updateNotification()
+    }
+
+    private fun resumeCapture() {
+        if (pausedSinceMs == null) return
+        pausedSinceMs = null
+        freshness = "unknown"
+        requestUpdates(decideNow())
+    }
+
+    /** `false` quando o Android não deixa: sem permissão, ou com o aplicativo atrás. */
+    private fun startInForeground(trip: String): Boolean = try {
         ServiceCompat.startForeground(
             this,
             TripNotification.NOTIFICATION_ID,
-            notification,
+            notificationFor(trip),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             } else {
                 0
             },
         )
+        true
+    } catch (_: SecurityException) {
+        false
+    } catch (_: IllegalStateException) {
+        false
     }
+
+    private fun notificationFor(trip: String?) = TripNotification.build(
+        this,
+        TripNotification.statusLine(pendingSync, freshness),
+        tripId = trip,
+        paused = pausedSinceMs != null,
+    )
 
     private fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -533,7 +636,8 @@ class TripLocationService : Service() {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             persistMutex.withLock {
                 val nowMs = System.currentTimeMillis()
-                val inserted = db.insertGpsSequenced(
+                val inserted = DurableLocationPublication.store(
+                    db,
                     GpsPointEntity(
                         pointId = point.pointId,
                         idempotencyKey = point.idempotencyKey,
@@ -565,7 +669,8 @@ class TripLocationService : Service() {
                 // conclusão não pode ressuscitar notificação nem alterar B.
                 if (DurableLocationPublication.mayPublish(inserted, sessions.isCurrent(session), point.isMock)) {
                     lastAccuracyM = point.accuracyM
-                    freshness = "current"
+                    // Ponto que já vinha a caminho quando a captura pausou.
+                    if (pausedSinceMs == null) freshness = "current"
                     pendingSync = pending
                     Bridge.publishLocation(point, timeMs)
                     updateNotification()
@@ -577,10 +682,7 @@ class TripLocationService : Service() {
 
     private fun updateNotification() {
         val manager = getSystemService(android.app.NotificationManager::class.java) ?: return
-        manager.notify(
-            TripNotification.NOTIFICATION_ID,
-            TripNotification.build(this, TripNotification.statusLine(pendingSync, freshness)),
-        )
+        manager.notify(TripNotification.NOTIFICATION_ID, notificationFor(tripId))
     }
 
     private fun serviceStateJson() = org.json.JSONObject().apply {
@@ -590,6 +692,7 @@ class TripLocationService : Service() {
         put("bound_trip_id", tripId)
         put("battery_saver_active", getSystemService(PowerManager::class.java)?.isPowerSaveMode == true)
         put("recovered_after_restart", recoveredAfterRestart)
+        put("capture_paused", pausedSinceMs != null)
         put("location_services_enabled", locationServicesEnabled(this@TripLocationService))
         currentDecision?.let {
             put("capture_context", it.context.key)
@@ -605,31 +708,35 @@ class TripLocationService : Service() {
      * Room e derruba o serviço. Depois disto nenhum ponto novo é possível.
      */
     private fun stopBecause(reason: String, expected: CaptureSessionLifecycle.Session? = null) {
+        val stopping = tripId
         if (!sessions.stop(expected) {
-            runBlocking { db.deviceState().clear(EntregasDatabase.KEY_ACTIVE_TRIP) }
+            runBlocking {
+                db.deviceState().clear(EntregasDatabase.KEY_ACTIVE_TRIP)
+                stopping?.let { CaptureLease.clear(db, it) }
+            }
         }) return
         captureControlJob?.cancel()
         captureControlJob = null
-        callback?.let { fused.removeLocationUpdates(it) }
-        callback = null
-        systemListener?.let { listener ->
-            runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
-        }
-        systemListener = null
+        dropLocationCallbacks()
+        pausedSinceMs = null
         currentDecision = null
         Bridge.publishStopped(reason)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    override fun onDestroy() {
-        sessions.invalidate()
+    private fun dropLocationCallbacks() {
         callback?.let { fused.removeLocationUpdates(it) }
         callback = null
         systemListener?.let { listener ->
             runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
         }
         systemListener = null
+    }
+
+    override fun onDestroy() {
+        sessions.invalidate()
+        dropLocationCallbacks()
         scope.cancel()
         super.onDestroy()
     }

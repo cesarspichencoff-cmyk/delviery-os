@@ -116,11 +116,13 @@ android {
         applicationId = "br.com.tata.entregas"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        // A versão que vai para o celular vem de tools/android_compilar_assinar_piloto.sh.
+        // O número só sobe: o Android recusa instalar um menor por cima.
+        versionCode = (project.findProperty("entregas.versionCode") as String?)?.toInt() ?: 1
         // Sem sufixo aqui: cada variante acrescenta o seu. Com "-piloto" na
         // base, a variante pilot virava "1.0.0-piloto-pilot" na tela do
         // aparelho, e o release se chamaria "piloto" sem ser.
-        versionName = "1.0.0"
+        versionName = (project.findProperty("entregas.versionName") as String?) ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "ENTREGAS_BASE_URL", "\"$entregasBaseUrl\"")
