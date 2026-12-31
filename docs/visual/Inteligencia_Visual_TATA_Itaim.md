@@ -449,7 +449,11 @@ porta e olha a cor do tronco. Sai uma folha por dia com um recorte e a hora de c
 **Só quem ENTROU, e sem japona (30/12).** César: "só preciso saber quem entrou sem japona e ter certeza que a pessoa entrou, vi foto das pessoas paradas". O erro era meu: a folha provava que a **porta** mexeu, não que a **pessoa** passou por ela.
 Regra nova em `quem_entrou.js`: a pessoa é seguida quadro a quadro (um a cada 0,5 s), vem do corredor para a esquerda, chega à porta e **some por ela**. Quem para, passa, lava a mão ou sai não conta. Cada linha da folha mostra 3 momentos da mesma pessoa: antes, na porta, já fora da vista.
 - **Só sai "sem japona"** quando nenhum quadro do caminho parece japona e pelo menos 2 foram lidos. Na dúvida, fica fora e vai para a contagem "não confirmada". Autorização saiu do escopo.
-- **Prova até aqui [FATO]:** 14 trechos conferidos no olho: 7 entradas de 7, nenhuma falsa, roupa certa nas 7. É pouco e inclui os trechos do ajuste; a conferência de cada manhã é que vai dar o número real.
+- **Prova [FATO], 31/12, no Lucas-PC:** 52 trechos sorteados de 29 e 30/12, fora do ajuste, todos conferidos no olho.
+  - O que ele afirma: **26 entradas, as 26 verdadeiras**. 24 "sem japona", as 24 certas; 1 com japona, certa; 1 na dúvida (era camiseta preta).
+  - O que ele perde: pelo menos **5 entradas** nos 28 trechos em que disse "ninguém" (09:11 duas, 09:49, 19:06 e 30/12 14:17) e 3 em que nem no olho dá para ter certeza. Ou seja, pega 26 de pelo menos 31. Perde quando a folha abre para o corredor e tampa a pessoa, ou quando duas passam juntas.
+  - Só há **uma** pessoa de japona na amostra: que ela não seja acusada por engano está pouco testado. A conferência de cada manhã cobre isso.
+  - Tempo: 66 min para 52 trechos com o SIM Next aberto e prioridade baixa. Um dia tem ~385: por isso roda de madrugada, em prioridade normal. [A CONFERIR na primeira noite]
 - **O preço da certeza:** entrada escondida por outra pessoa, ou com a porta já aberta, pode ficar de fora. A folha diz quem com certeza entrou, não o total.
 - **Vigia da porta corrigido em 30/12:** ficou cego desde 19:58 (porta encostada entreaberta e a lâmpada zerando a referência). Agora guarda uma referência por luz. Refeito em 29/12 17:00–20:59: 66 passagens antes, as mesmas 66 depois.
 
