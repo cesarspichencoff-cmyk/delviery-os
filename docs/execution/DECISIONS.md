@@ -5333,6 +5333,11 @@ mês 19/19; rota 37/37; aceite 45 cenários. O termo e a rota também com Postgr
 mudar a rota caiu de 2.602 para 1.158 pontos de altura, e a de mudar na rua de 2.327 para 1.096. Seguem vermelhos quatro dos 37
 programas de prova da cadeia do Entregas, os mesmos e com as mesmas contagens de antes.
 
-**Falta:** publicar na loja; cada motoboy aceitar o termo no próprio celular; ver a primeira rota mudada na rua. A hipótese do termo
+**Publicado em 31/12, às 3h28,** com o sim do César ("Pode fazer o que precisa agora") e a loja fechada: 50 arquivos, 35 provas
+verdes, nenhum aviso. O app ficou 12,4 segundos fora; o ensaio tinha previsto 0,4. O crítico, o portão e o banco não reiniciaram. O endereço do celular já
+entrega as telas novas, iguais às do pacote. O ícone do computador da loja ficou entrado na conta do Atendimento (Q-060) e abre
+sozinho o Console, a folha do dia, a do mês e o mapa.
+
+**Falta:** cada motoboy aceitar o termo no próprio celular; ver a primeira rota mudada na rua. A hipótese do termo
 se prova no primeiro aceite depois da publicação: se o celular abrir o termo novo e ainda assim não responder, a causa é outra.
 O que muda por prioridade está em `docs/entregas/ANALISE_ENTREGAS_2026-12-31.md`.

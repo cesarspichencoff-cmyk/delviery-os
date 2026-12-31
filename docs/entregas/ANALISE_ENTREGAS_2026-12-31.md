@@ -22,9 +22,9 @@ o caixa que não consegue entrar e um app instalado cujo código ninguém sabe o
 | Pedidos sem motoboy registrado | 3 em 23/12, 2 em 27/12, nenhum nos outros dias | o hábito pegou |
 | Entrega contra o previsto | 24 min contra 19, em 13 entregas | o previsto conta só o caminho, não a porta |
 | Última entrada do caixa nas folhas | 09/12 | as folhas existem e quase ninguém vê |
-| Erros do servidor | 37 até 24/12, nenhum depois | a publicação de 24/12 resolveu a espera do banco |
+| Erros do servidor | 37 de 06 a 24/12; um depois, às 2h01 de 31/12 | são todos a mesma espera do banco; quase sumiu, não zerou |
 
-## 2. O que já está consertado e espera publicação
+## 2. O que foi consertado e está na loja desde 31/12, às 3h28
 
 - **GPS:** o termo se lê, diz o que falta, e "voltar" não é recusar. Um aviso só no alto da tela leva ao próximo passo.
 - **Rota:** incluir, tirar, trocar a ordem, informar endereço e pedir a melhor ordem, antes de sair e na rua, com uma parada ou cinco.
@@ -38,7 +38,7 @@ o caixa que não consegue entrar e um app instalado cujo código ninguém sabe o
 
 | # | O quê | Ganho | Custo e risco | Depende de |
 |---|---|---|---|---|
-| 1 | Caixa entrar nas folhas com um clique (Q-060) | as folhas passam a ser vistas todo dia | pronto e ensaiado; quem usa aquele computador vê as entregas | sim do César |
+| 1 | Caixa entrar nas folhas com um clique (Q-060) | as folhas passam a ser vistas todo dia | quem usa aquele computador vê as entregas | **feito em 31/12** |
 | 2 | Achar e guardar o código e a chave do app dos celulares (Q-063) | sem isso nenhum conserto do programa Android chega | risco alto e silencioso | resposta do César |
 | 3 | Somar o tempo da porta ao previsto (Q-066) | previsto que a operação reconhece | uma conta; muda todas as telas | sim do César |
 | 4 | App que se atualiza sozinho (seção 5) | acaba a instalação à mão | uma última instalação à mão por celular | item 2 |
@@ -49,7 +49,9 @@ o caixa que não consegue entrar e um app instalado cujo código ninguém sabe o
 | 9 | Autorizar celular pela tela da gerência (Q-064) | não precisa ir ao computador da loja | permissão nova no banco | sim do César |
 | 10 | Pagamento numa linha só (Q-062) | ficha mais curta na porta | mexe com cobrança | sim do César |
 
-Menores, sem urgência: desfazer um "Cheguei" tocado errado; voltar a um cliente que não foi encontrado.
+Menores, sem urgência: desfazer um "Cheguei" tocado errado; voltar a um cliente que não foi encontrado; manter o banco sempre
+conectado (hoje o app solta a conexão depois de 10 s parado, e abrir outra, que leva 30 ms, às vezes passa de 5 s no computador
+da loja e vira erro). Desde 19/12 nenhum celular recebeu esse erro; ele apareceu só dentro do computador da loja.
 
 Com prazo: a limpeza dos registros de 90 dias começa a valer em 04/03/2027 (Q-059). E o repositório do código é **público**;
 a recomendação segue sendo fechar.
@@ -98,5 +100,5 @@ reconferir antes de gerar a versão. A conta completa custa US$ 25 e pede identi
 - **Hipótese:** com o botão da vez no pé da tela, menos entregas serão marcadas todas na volta. Eram 10 de 28 viagens até 23/12.
 - **Falta validar:** a rota nova com um motoboy de verdade, na rua, com pressa.
 - **Risco:** o app instalado sem código nem chave conhecidos.
-- **Próxima ação mais segura:** publicar com a loja fechada, reabrir o app nos dois celulares e ver o termo aceito.
+- **Próxima ação mais segura:** reabrir o app nos dois celulares, de casa mesmo, e ver o termo aceito.
 - **Não fazer agora:** APK com chave nova, ranking de motoboy, mapa pago, aviso sonoro para a gerência a cada atraso.
