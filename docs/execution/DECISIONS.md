@@ -5395,12 +5395,20 @@ aplicativo só avisa; com ela e fora da tela, **trocou de versão sozinho, sem n
 loja. O pacote montado como o de verdade instala, abre e é aceito pelo código da loja. A fila (13 provas) e o cofre das credenciais (6)
 passam. Sem a loja, a tela nova aparece.
 
+**Provado nos celulares simulados do GitHub** (31/12, execução 52992488101, código em `39041018`, chave descartável), com o navegador de
+verdade de cada Android: instala e abre no 8 e no 17; troca de versão sozinho no 12, no 14 e no 16; no 10 e no 14, **a página do motoboy
+aparece dentro do aplicativo** e a tela de "Sem conexão" sai da frente quando ela chega; no 14, fila, cofre e envio por HTTPS, pelo portão e
+com a internet caindo no meio. Na primeira rodada quatro das onze provas reprovaram, **todas por defeito da prova, nenhuma do aplicativo:** três
+esperavam que o celular simulado conhecesse os nomes da máquina de teste; a outra procurava no navegador antigo uma barra que saiu da página
+em 31/12. Uma trava daqui agora acusa prova do aparelho que procure na tela o que a página não tem.
+
 **Provado antes, no servidor e na ponte:** as 38 provas da cadeia do Entregas passam; duas reprovavam desde 23/12 porque ligavam o servidor de um jeito que não existe mais. O endereço da versão, a página e
 a ferramenta da loja: 13 provas com servidor de verdade. Ponte com o app: 46 no navegador. Dos 21 defeitos plantados na ponte,
 quatro não mediam nada, porque o servidor rodava sem o defeito; foram consertados e os 21 são acusados. O portão que está na
 loja é byte a byte o deste código e já deixa passar o endereço novo.
 
-**Falta:** **nada disso rodou em celular de verdade.** A página do motoboy dentro do aplicativo novo não pôde ser vista: o celular
-simulado desta máquina não tem aceleração, e o navegador dele quebra. Quem prova isso são os do GitHub, do Android 8 ao 17, que
-esperam o envio. Depois: assinar com a chave guardada, publicar o servidor, oferecer a versão e instalar, começando por um celular.
-Cada passo pede o sim do César.
+**Autorizado pelo César em 31/12** ("Sim"): enviar o código até os testes de lá passarem; usar a chave só para assinar esta versão;
+publicar a página de instalar com a loja fechada; pôr a versão nela, para um celular antes dos outros.
+
+**Falta:** **nada disso rodou em celular de verdade.** A chave é a mesma da versão instalada, mas o arquivo daquela versão não foi achado: que
+a nova entra por cima dela só o primeiro celular prova.

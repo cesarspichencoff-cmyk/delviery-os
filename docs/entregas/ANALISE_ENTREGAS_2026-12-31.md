@@ -93,10 +93,13 @@ parada, levar junto o que já espera encurta a fila. É o que a rota nova permit
 **A chave é única.** Perdida, cada celular teria de desinstalar, instalar, ser autorizado e aceitar o termo de novo. Ela fica fora do
 GitHub, que é público, e a pasta onde ela está não se compartilha.
 
-**Regra do Google a acompanhar:** a verificação de quem desenvolve apps começou no Brasil em 30/09/2026 e vale para todos em 2027. A
-[página de perguntas](https://developer.android.com/developer-verification/guides/faq) diz que instalação direta ainda está fora; o
-[guia geral](https://developer.android.com/developer-verification/guides) é mais rígido. As duas foram lidas em 30/12 e não combinam:
-reconferir antes de gerar a versão. A conta completa custa US$ 25 e pede identidade.
+**Regra do Google, com prazo em 2027 (Q-068).** Relida em 31/12, antes de gerar a versão. A
+[página de perguntas](https://developer.android.com/developer-verification/guides/faq) diz que, no Brasil, instalação direta ainda está
+fora: hoje nada bloqueia. O [guia geral](https://developer.android.com/developer-verification/guides) estende a regra a todos os apps
+"em 2027", sem dia marcado. Quando valer, app sem cadastro **não se instala nem se atualiza**, a não ser que cada celular ligue um modo
+avançado que leva um dia de espera. O cadastro resolve: o
+[gratuito](https://developer.android.com/developer-verification/guides/limited-distribution) cobre até 50 celulares e é descrito para uso
+sem fim comercial, então o caso da loja precisa ser confirmado; o completo custa US$ 25 e pede identidade. É do César, com a conta dele.
 
 ## 6. O que sabemos, o que é hipótese, o que falta
 
