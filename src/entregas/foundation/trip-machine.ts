@@ -390,9 +390,9 @@ export const RIDER_UNDO_REASON = "Viagem desfeita pelo próprio motoboy antes da
 /** Volta: tudo resolvido e já voltando. Desfazer: só enquanto ninguém saiu. */
 export function riderMayClose(trip: Trip, deliveries: Iterable<Delivery>, reason: string): boolean {
   if (reason === RIDER_UNDO_REASON) return trip.state === "preparando_saida";
-  const active = [...deliveries].filter((d) => d.active);
-  return reason === RIDER_RETURN_REASON && trip.state === "retornando" && active.length > 0 &&
-    active.every((d) => ["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state));
+  // Sem nenhuma parada (a loja tirou a última com ele na rua), não há o que resolver: ele volta e termina.
+  return reason === RIDER_RETURN_REASON && trip.state === "retornando" &&
+    [...deliveries].every((d) => !d.active || ["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state));
 }
 
 export function closeTripManual(
@@ -492,6 +492,10 @@ export function removeDeliveryFromTrip(
       ok: false,
       error: new DomainError("TRIP_TERMINAL", "Trip encerrada"),
     };
+  }
+  // Entregue é fato: tirar da viagem devolveria à lista um pedido que o cliente já recebeu.
+  if (d.active && d.state === "entregue_confirmado") {
+    return { ok: false, error: new DomainError("PRECONDITION_FAILED", "Este pedido já foi entregue e fica na viagem.") };
   }
 
   const updated = removeDelivery(d, occurred_at, reason, removed_by);

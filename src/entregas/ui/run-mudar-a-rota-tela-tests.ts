@@ -304,6 +304,15 @@ async function main() {
     assert.deepEqual([await p.names(), (await p.foot()).off, await p.shop.refs()], [[atA, atB], true, ["A", "B"]]);
   }));
 
+  await test("a loja tirou a única parada com ele na rua: a tela oferece a volta, ele termina e já vê a lista", () => withPhone([A, B], async s => {
+    await s.make("A"); await s.leave(); said(await s.run({ type: "RemoveDeliveryFromTrip", delivery_id: "d-A", reason: "cliente cancelou" }, LEAD));
+  }, async p => {
+    assert.deepEqual([await text(p.page, "#stopTitle"), await text(p.page, "#stopSub"), (await p.foot()).primary], ["Nenhuma parada nesta viagem", "A loja tirou o que faltava. Volte para a loja.", "Iniciar retorno"]);
+    await p.tap("Iniciar retorno"); await p.settle(); await p.tap("Cheguei à loja");
+    await p.page.locator("#stopCard .pick-row").first().waitFor(); await p.settle();
+    assert.deepEqual([(await p.shop.trip()).trip.state, await p.page.locator("#stopCard .pick-name").allInnerTexts()], ["encerrada", ["Pedido A", "Pedido B"]]);
+  }));
+
   await test("a numeração conta as já entregues, e a sexta parada não entra", () => {
     const six = [1, 2, 3, 4, 5, 6].map((n): Order => ({ ref: "P" + n, route: "Rua Inventada, " + n * 100, minutes: 10 }));
     return withPhone(six, async s => { await s.make("P1", "P2", "P3", "P4"); await s.leave(); await s.deliver("P1"); }, async p => {

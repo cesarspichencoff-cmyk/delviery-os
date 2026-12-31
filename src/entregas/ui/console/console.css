@@ -189,6 +189,8 @@ body {
   padding: 0.7rem 0.9rem;
   box-shadow: var(--shadow);
 }
+.addr-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; }
+.addr-chip button { grid-column: 2; grid-row: 1 / span 2; }
 .addr-chip.pend {
   border-color: rgba(176, 129, 47, 0.5);
   border-left: 3px solid var(--attention);

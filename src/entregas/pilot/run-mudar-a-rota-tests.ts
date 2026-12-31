@@ -198,6 +198,22 @@ async function main() {
     assert.deepEqual(await shop.queue(), ["A"]);
   }));
 
+  await test("a loja tirou a única parada de quem está na rua: ele volta, termina e pode pegar outra", () => withShop([A, B], async shop => {
+    await shop.make("A"); await shop.leave();
+    assert.ok((await shop.run({ type: "RemoveDeliveryFromTrip", delivery_id: "d-A", reason: "cliente cancelou" }, LEAD)).ok);
+    assert.equal((await shop.run({ type: "CloseTripManually", reason: RIDER_RETURN_REASON })).ok, false, "antes de avisar a volta, não");
+    assert.deepEqual([(await shop.run({ type: "StartTripReturn" })).ok, (await shop.run({ type: "CloseTripManually", reason: RIDER_RETURN_REASON })).ok], [true, true]);
+    assert.ok((await shop.run({ type: "CreateTrip", trip_id: "T2", courier_actor_id: "rid-1", deliveries: [{ delivery_id: "e1", order_ref: "B", planned_stop_order: 1 }] })).ok);
+  }));
+  await test("pedido entregue não sai mais da viagem; o que não foi achado sai, para poder ir de novo", () => withShop([A, B], async shop => {
+    await shop.make("A", "B"); await shop.leave(); await shop.deliver("A");
+    const out = (delivery_id: string, actor = LEAD) => shop.run({ type: "RemoveDeliveryFromTrip", delivery_id, reason: "Remoção pelo console" }, actor);
+    for (const actor of [LEAD, RIDER]) assert.equal((await out("d-A", actor)).error, "Este pedido já foi entregue e fica na viagem.");
+    assert.deepEqual([await shop.refs(), await shop.queue()], [["A", "B"], []]);
+    for (const type of ["RecordArrivalReported", "RecordCustomerNotFound"]) { const r = await shop.run({ type, delivery_id: "d-B" }); assert.ok(r.ok, r.error); }
+    assert.deepEqual([(await out("d-B")).ok, await shop.queue()], [true, ["B"]]);
+  }));
+
   if (failures.length) { console.error(`MUDAR_A_ROTA_RED ${passed} ok, ${failures.length} falhas\n` + failures.join("\n")); process.exit(1); }
   console.log(`MUDAR_A_ROTA_GREEN ${passed}/${passed}`);
 }

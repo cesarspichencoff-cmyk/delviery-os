@@ -3,7 +3,7 @@
  * Pedido do César (2026-12-06): confirmação explícita, motivo obrigatório, responsável identificado,
  * registro de auditoria, proteção contra encerramento acidental e distinção entre encerramento
  * administrativo e entrega confirmada. Antes: um clique, motivo fixo "Encerramento pelo console",
- * sem confirmação, e o botão aparecia em "preparando_saida", que o domínio recusa.
+ * sem confirmação. Viagem que ainda não saiu se desfaz com uma pergunta só; tirar pedido diz qual pedido sai.
  * Tudo sintético: tokens, motoboys e pedidos de teste. Nenhuma viagem real é tocada.
  */
 
@@ -181,7 +181,7 @@ interface ViagemSnap {
   trip_id: string;
   state: string;
   courier_actor_id: string;
-  deliveries: Array<{ delivery_id: string; order_ref: string; state: string }>;
+  deliveries: Array<{ delivery_id: string; order_ref: string; state: string; active: boolean }>;
 }
 
 async function viagens(p: Piloto, token = TOKEN.gerente): Promise<ViagemSnap[]> {
@@ -190,7 +190,9 @@ async function viagens(p: Piloto, token = TOKEN.gerente): Promise<ViagemSnap[]> 
   return (s.json.trips ?? []) as ViagemSnap[];
 }
 
-const errosDeScript: string[] = [];
+const errosDeScript: string[] = [], perguntas: string[] = [];
+/** O que o gerente responde à pergunta da tela. */
+let aceita = true;
 
 async function paginaLogada(
   browser: Browser,
@@ -201,7 +203,7 @@ async function paginaLogada(
 ): Promise<Page> {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
-  page.on("dialog", (d) => d.accept());
+  page.on("dialog", (d) => { perguntas.push(d.message()); void (aceita ? d.accept() : d.dismiss()); });
   page.on("pageerror", (e) => errosDeScript.push(`${caminho}: ${e.message}`));
   await page.goto(`${p.base}${caminho}`);
   await page.evaluate((t) => (window as unknown as { entregasPilotLogin(t: string): Promise<unknown> }).entregasPilotLogin(t), token);
@@ -242,14 +244,14 @@ async function main(): Promise<void> {
   const p = await subirPiloto();
   let browser: Browser | null = null;
   try {
-    for (const [ref, rotulo] of [["P-301", "Pedido 301 · Rua de Teste G, 7"], ["P-302", "Pedido 302 · Rua de Teste H, 8"]]) {
+    for (const [ref, rotulo] of [["P-301", "Pedido 301 · Rua de Teste G, 7"], ["P-302", "Pedido 302 · Rua de Teste H, 8"], ["P-303", "Pedido 303 · Rua de Teste I, 9"], ["P-304", "Pedido 304 · Rua de Teste J, 10"], ["P-305", "Pedido 305 · Rua de Teste K, 11"]]) {
       const r = await api(p, "/api/ready-order", TOKEN.caixa, { order_ref: ref, label: rotulo, channel: "proprio" });
       assert.equal(r.status, 200);
     }
-    for (const [trip, rider, pedido] of [["T-CLOSE-1", "rid-1", "P-301"], ["T-CLOSE-2", "rid-2", "P-302"]]) {
+    for (const [trip, rider, ...pedidos] of [["T-CLOSE-1", "rid-1", "P-301"], ["T-CLOSE-2", "rid-2", "P-302"], ["T-CLOSE-3", "rid-3", "P-303", "P-304"], ["T-CLOSE-4", "rid-4", "P-305"]]) {
       const r = await api(p, "/api/command", TOKEN.caixa, {
         type: "CreateTrip", command_id: `ct-${trip}`, occurred_at: new Date().toISOString(), unit_id: "ITAIM",
-        trip_id: trip, courier_actor_id: rider, deliveries: [{ delivery_id: `D-${pedido}`, order_ref: pedido }],
+        trip_id: trip, courier_actor_id: rider, deliveries: pedidos.map((pedido) => ({ delivery_id: `D-${pedido}`, order_ref: pedido })),
       });
       assert.equal((r.json.result as { ok?: boolean })?.ok, true, `semente ${trip}: ${JSON.stringify(r.json.result)}`);
     }
@@ -258,6 +260,10 @@ async function main(): Promise<void> {
       unit_id: "ITAIM", trip_id: "T-CLOSE-1",
     });
     assert.equal((saida.json.result as { ok?: boolean })?.ok, true, `saída: ${JSON.stringify(saida.json.result)}`);
+    for (const passo of [{ type: "ConfirmTripDeparture" }, { type: "RecordArrivalReported", delivery_id: "D-P-303" }, { type: "ConfirmDelivery", delivery_id: "D-P-303" }]) {
+      const r = await api(p, "/api/command", TOKEN.rid3, { ...passo, command_id: `${passo.type}-3`, occurred_at: new Date().toISOString(), unit_id: "ITAIM", trip_id: "T-CLOSE-3" });
+      assert.equal((r.json.result as { ok?: boolean })?.ok, true, `${passo.type}: ${JSON.stringify(r.json.result)}`);
+    }
 
     browser = await chromium.launch();
     const gerente = await paginaLogada(browser, p, "/console/", TOKEN.gerente, { width: 1024, height: 768 });
@@ -311,9 +317,32 @@ async function main(): Promise<void> {
       assert.equal((await viagem("T-CLOSE-1"))?.state, "em_rota");
     });
 
-    await prova("E5 em montagem o console não oferece encerrar (o domínio recusaria)", async () => {
-      await focar(gerente, "T-CLOSE-2");
-      assert.equal(await gerente.$('#focusActions button[data-act="close"]'), null, "botão de encerrar em preparando_saida");
+    const responder = async (sim: boolean, botao: string) => {
+      aceita = sim;
+      await gerente.click(botao);
+      await gerente.waitForLoadState("networkidle");
+      await gerente.waitForTimeout(300);
+      return perguntas.pop();
+    };
+    await prova("E5 viagem que não saiu: o gerente desfaz com uma pergunta só, e dizer não deixa tudo como está", async () => {
+      await focar(gerente, "T-CLOSE-4");
+      assert.equal(await gerente.locator('#focusActions button[data-act="close"]').count(), 0, "encerramento administrativo em viagem que não saiu");
+      assert.equal(await gerente.locator('#addressSeq button[data-act="remove"]').count(), 0, "tirar a única parada deixaria a viagem vazia");
+      assert.deepEqual([await responder(false, '#focusActions button[data-act="undo"]'), (await viagem("T-CLOSE-4"))?.state], ["Desfazer esta viagem? Os pedidos do app voltam para a lista.", "preparando_saida"]);
+      await responder(true, '#focusActions button[data-act="undo"]');
+      const t = await viagem("T-CLOSE-4");
+      assert.deepEqual([t?.state, t?.close?.reason, t?.close?.actor_id], ["encerrada", "Viagem desfeita pela operação antes da saída", "ger-1"]);
+      assert.notEqual((await gerente.textContent("#focus-title"))?.trim(), "Viagem encerrada", "a tela fica parada na viagem desfeita");
+    });
+
+    await prova("E5b tirar diz qual pedido sai; o que já foi entregue não tem botão", async () => {
+      const ativos = async () => (await viagem("T-CLOSE-3"))?.deliveries.filter((d) => d.active).map((d) => d.order_ref);
+      await focar(gerente, "T-CLOSE-3");
+      assert.deepEqual(await gerente.locator('#addressSeq button[data-act="remove"]').evaluateAll((todos) => todos.map((b) => b.getAttribute("aria-label"))), ["Tirar Pedido P-304"]);
+      assert.equal(await gerente.locator('#focusActions button[data-act="undo"]').count(), 0, "desfazer viagem que já saiu");
+      assert.deepEqual([await responder(false, '#addressSeq button[data-act="remove"]'), await ativos()], ["Tirar desta viagem: Pedido P-304?", ["P-303", "P-304"]]);
+      await responder(true, '#addressSeq button[data-act="remove"]');
+      assert.deepEqual(await ativos(), ["P-303"]);
     });
 
     await prova("E6 operador não encerra: o servidor recusa e a viagem segue em rota", async () => {
@@ -341,7 +370,7 @@ async function main(): Promise<void> {
       await gerente.click("#closeConfirm");
       await gerente.waitForLoadState("networkidle");
       await gerente.waitForTimeout(400);
-      const enviados = comandos.filter((c) => c.type === "CloseTripManually");
+      const enviados = comandos.filter((c) => c.type === "CloseTripManually" && c.trip_id === "T-CLOSE-1");
       assert.equal(enviados.length, 1, `comandos de encerramento: ${enviados.length}`);
       assert.equal(enviados[0].reason, MOTIVO, "motivo enviado não é o digitado (aparado)");
       const t = await viagem("T-CLOSE-1");

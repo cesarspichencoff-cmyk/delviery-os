@@ -1009,7 +1009,7 @@ function render() {
     $("stageRail").innerHTML = `<span class="stage done">Rota</span><span class="stage on">Retorno</span>`;
     $("stopMeta").textContent = "Retorno";
     const resolved=serverTrip?.deliveries?.filter(d=>d.active)||[];
-    const canFinish=!deviceQueueOn()&&resolved.length>0&&resolved.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state));
+    const canFinish=!deviceQueueOn()&&!!serverTrip&&resolved.every(d=>["entregue_confirmado","cliente_nao_encontrado"].includes(d.state));
     $("stopTitle").textContent = t.left_open ? "Esta viagem ficou aberta" : "Voltando para a casa";
     $("stopSub").textContent = t.left_open ? `Seu último registro foi ${t.left_open}. ${canFinish ? "Toque em Cheguei à loja para terminar." : "Peça à loja para encerrar."}`
       : "Confirme o retorno somente depois de chegar à loja.";
@@ -1021,12 +1021,14 @@ function render() {
     // All remaining stops are terminal in the local view. Only the server
     // snapshot can establish confirmation; pending local intents do not.
     const done = serverTrip?.deliveries?.filter((d) => d.active) || [];
-    const confirmed = done.length > 0 && done.every((d) => ["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state));
+    const confirmed = !!serverTrip && done.every((d) => ["entregue_confirmado", "cliente_nao_encontrado"].includes(d.state));
     const allDelivered = confirmed && done.every((d) => d.state === "entregue_confirmado");
     $("stageRail").innerHTML = `<span class="stage done">Rota</span><span class="stage on">Retorno</span>`;
     $("stopMeta").textContent = "Fim das paradas";
-    $("stopTitle").textContent = allDelivered ? "Entrega confirmada" : confirmed ? "Paradas finalizadas" : "Aguardando confirmação";
-    $("stopSub").textContent = confirmed ? "Inicie o retorno à loja." : "Aguarde a sincronização com o servidor antes do retorno.";
+    // A loja pode tirar da viagem a última parada com ele na rua: sobra voltar.
+    const emptied = confirmed && !done.length;
+    $("stopTitle").textContent = emptied ? "Nenhuma parada nesta viagem" : allDelivered ? "Entrega confirmada" : confirmed ? "Paradas finalizadas" : "Aguardando confirmação";
+    $("stopSub").textContent = emptied ? "A loja tirou o que faltava. Volte para a loja." : confirmed ? "Inicie o retorno à loja." : "Aguarde a sincronização com o servidor antes do retorno.";
     if(confirmed&&!deviceQueueOn()){primary.hidden=false;primary.textContent="Iniciar retorno";primary.onclick=()=>actReturn(t);}
     else if(confirmed)$("stopSub").textContent="Paradas finalizadas. Peça ao líder para iniciar o retorno desta viagem.";
     $("nextLine").textContent = "";

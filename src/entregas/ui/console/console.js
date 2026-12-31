@@ -133,6 +133,9 @@ const pending = createPendingCommands();
 const CLOSE_REASON_MIN = 10;
 const CLOSABLE_STATES = ["em_rota", "retornando", "sem_atualizacao"];
 let closeDraft = null; // { tripId, reason, ack }
+/** Sai da viagem o que ainda não foi entregue. A única parada de quem não saiu não se tira: desfaz-se a viagem. */
+const canRemove = (t, d) => d.active && d.state !== "entregue_confirmado" && ["preparando_saida", "em_rota", "retornando"].includes(t.state) &&
+  (t.state !== "preparando_saida" || t.deliveries.filter((x) => x.active).length > 1);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 function closeReasonOk(reason) {
@@ -535,6 +538,7 @@ function renderFocus() {
       return `<div class="addr-chip ${pend ? "pend" : ""}">
         <div class="n">${String(d.planned_stop_order).padStart(2, "0")} · ${st}</div>
         <div class="addr">${esc(placeAndOrder(d.order_ref))}</div>
+        ${canRemove(active, d) ? `<button type="button" class="ghost" data-act="remove" data-trip="${esc(active.trip_id)}" data-delivery="${esc(d.delivery_id)}" aria-label="Tirar ${esc(orderLabel(d.order_ref))}">Tirar</button>` : ""}
       </div>`;
     })
     .join("");
@@ -545,6 +549,7 @@ function renderFocus() {
   if (!isDispatchOperator && active.state === "preparando_saida") {
     btns.push(
       `<button type="button" class="primary" data-act="depart" data-trip="${active.trip_id}">Confirmar saída</button>`,
+      `<button type="button" data-act="undo" data-trip="${active.trip_id}">Desfazer viagem</button>`,
     );
   }
   if (!isDispatchOperator && active.state === "em_rota") {
@@ -552,22 +557,17 @@ function renderFocus() {
       `<button type="button" class="primary" data-act="return" data-trip="${active.trip_id}">Iniciar retorno</button>`,
     );
   }
-  // Só onde o domínio aceita encerramento manual (antes o botão aparecia na montagem e falhava).
+  // Viagem que não saiu se desfaz; encerrar, com motivo escrito, é só para a que já foi para a rua.
   if (!isDispatchOperator && CLOSABLE_STATES.includes(active.state) && closeDraft?.tripId !== active.trip_id) {
     btns.push(
       `<button type="button" data-act="close" data-trip="${active.trip_id}">Encerrar viagem…</button>`,
     );
   }
-  if (["em_rota", "retornando", "preparando_saida"].includes(active.state)) {
-    btns.push(
-      `<button type="button" class="ghost" data-act="remove" data-trip="${active.trip_id}">Tirar um pedido</button>`,
-    );
-  }
   if (closeDraft && (isDispatchOperator || closeDraft.tripId !== active.trip_id || !CLOSABLE_STATES.includes(active.state))) closeDraft = null;
   actions.innerHTML = btns.join("") + (closeDraft ? closePanelHtml(active) : "");
-  actions.querySelectorAll("button[data-act]").forEach((btn) => {
-    btn.addEventListener("click", () => onTripAct(btn.dataset.act, btn.dataset.trip));
-  });
+  for (const btn of [...actions.querySelectorAll("button[data-act]"), ...seqBox.querySelectorAll("button[data-act]")]) {
+    btn.addEventListener("click", () => onTripAct(btn.dataset.act, btn.dataset.trip, btn.dataset.delivery));
+  }
   if (closeDraft) wireClosePanel();
 }
 
@@ -609,7 +609,7 @@ function wireClosePanel() {
   sync();
 }
 
-async function onTripAct(act, tripId) {
+async function onTripAct(act, tripId, deliveryId) {
   renderError($("errorBox"), null);
   try {
     if (act === "depart") {
@@ -653,10 +653,23 @@ async function onTripAct(act, tripId) {
         actor: { actor_id: "lid-demo", role: "lider_delivery" },
       }));
       closeDraft = null;
+    } else if (act === "undo") {
+      if (!confirm("Desfazer esta viagem? Os pedidos do app voltam para a lista.")) return;
+      await pending.run(`cls:${tripId}`, () => ({
+        type: "CloseTripManually",
+        command_id: cid("cls"),
+        occurred_at: now(),
+        unit_id: "demo-unit",
+        trip_id: tripId,
+        reason: "Viagem desfeita pela operação antes da saída",
+        actor: { actor_id: "lid-demo", role: "lider_delivery" },
+      }));
+      focusTripId = null;
     } else if (act === "remove") {
       const t = snap.trips.find((x) => x.trip_id === tripId);
-      const d = t?.deliveries.find((x) => x.active);
-      if (!d) throw new Error("Nenhuma entrega ativa");
+      const d = t?.deliveries.find((x) => x.delivery_id === deliveryId);
+      if (!d || !canRemove(t, d)) throw new Error("Este pedido não está mais na viagem.");
+      if (!confirm(`Tirar desta viagem: ${orderLabel(d.order_ref)}?`)) return;
       await pending.run(`rm:${tripId}:${d.delivery_id}`, () => ({
         type: "RemoveDeliveryFromTrip",
         command_id: cid("rm"),
