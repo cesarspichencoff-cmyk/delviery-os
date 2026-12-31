@@ -26,18 +26,8 @@ internal object UpdateInstaller {
         val installer = context.packageManager.packageInstaller
         // Tentativa que ficou pela metade não segura espaço nem confunde a nova.
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
-            setSize(apk.length())
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setRequireUserAction(
-                    if (silent) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
-                    else PackageInstaller.SessionParams.USER_ACTION_REQUIRED,
-                )
-            }
-        }
         return try {
-            val id = installer.createSession(params)
+            val id = installer.createSession(sessionParams(context, apk.length(), silent))
             installer.openSession(id).use { session ->
                 session.openWrite("entregas.apk", 0, apk.length()).use { out ->
                     apk.inputStream().use { it.copyTo(out) }
@@ -54,6 +44,18 @@ internal object UpdateInstaller {
             false
         }
     }
+
+    internal fun sessionParams(context: Context, size: Long, silent: Boolean) =
+        PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(size)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRequireUserAction(
+                    if (silent) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
+                    else PackageInstaller.SessionParams.USER_ACTION_REQUIRED,
+                )
+            }
+        }
 
     private fun resultIntent(context: Context, sessionId: Int): PendingIntent = PendingIntent.getBroadcast(
         context,

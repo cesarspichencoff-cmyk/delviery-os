@@ -2,8 +2,10 @@ package br.com.tata.entregas
 
 import android.app.Application
 import android.app.NotificationManager
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
 import android.content.pm.Signature
 import androidx.room.Room
 import androidx.work.testing.TestListenableWorkerBuilder
@@ -12,6 +14,7 @@ import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.notify.EntregasNotices
 import br.com.tata.entregas.ui.AppVisibility
 import br.com.tata.entregas.update.AppRelease
+import br.com.tata.entregas.update.InstallResultReceiver
 import br.com.tata.entregas.update.ReleaseSource
 import br.com.tata.entregas.update.UpdateAttempts
 import br.com.tata.entregas.update.UpdateFiles
@@ -38,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
@@ -100,29 +104,30 @@ class AppUpdateTest {
     private class Store(private val answer: (String) -> Pair<Int, ByteArray>) : AutoCloseable {
         private val socket = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
         val asked = CopyOnWriteArrayList<String>()
-        val source = ReleaseSource("http://127.0.0.1:${socket.localPort}", timeoutMs = 2_000)
-
-        init {
-            thread(isDaemon = true) {
-                while (true) {
-                    val client = try { socket.accept() } catch (_: IOException) { return@thread }
-                    client.use {
-                        val reader = it.getInputStream().bufferedReader()
-                        val path = reader.readLine().split(" ")[1]
-                        while (!reader.readLine().isNullOrEmpty()) Unit
-                        asked += path
-                        val (status, body) = answer(path)
-                        it.getOutputStream().apply {
-                            write("HTTP/1.1 $status X\r\nLocation: /outro\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
-                            write(body)
-                            flush()
-                        }
+        val source = ReleaseSource("http://127.0.0.1:${socket.localPort}", timeoutMs = 20_000)
+        private val serving = thread(isDaemon = true) {
+            while (true) {
+                val client = try { socket.accept() } catch (_: IOException) { return@thread }
+                client.use {
+                    val reader = it.getInputStream().bufferedReader()
+                    val path = reader.readLine().split(" ")[1]
+                    while (!reader.readLine().isNullOrEmpty()) Unit
+                    asked += path
+                    val (status, body) = answer(path)
+                    it.getOutputStream().apply {
+                        write("HTTP/1.1 $status X\r\nLocation: /outro\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                        write(body)
+                        flush()
                     }
                 }
             }
         }
 
-        override fun close() = socket.close()
+        /** Um `accept` já em curso ainda atende quem chega logo depois do `close`. */
+        override fun close() {
+            socket.close()
+            serving.join()
+        }
     }
 
     @Test fun theVersionComesOnlyFromTheStoreAddress() {
@@ -246,6 +251,29 @@ class AppUpdateTest {
         AppVisibility.visible = false
         worker().doWork()
         installs(1)
+    }
+
+    /** O que o aplicativo pede ao Android; que ele obedece, só um celular prova. */
+    @Test fun onlyTheSilentInstallDispensesTheTouch() {
+        fun touch(silent: Boolean): Int =
+            ReflectionHelpers.getField(UpdateInstaller.sessionParams(app, 1L, silent), "requireUserAction")
+        assertEquals(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED, touch(silent = true))
+        assertEquals(PackageInstaller.SessionParams.USER_ACTION_REQUIRED, touch(silent = false))
+    }
+
+    /** O Android quer o toque: a tela dele só abre com o aplicativo à vista, senão fica o aviso. */
+    @Test fun theSystemScreenNeverOpensFromBehind() {
+        val answer = Intent().putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_PENDING_USER_ACTION)
+            .putExtra(Intent.EXTRA_INTENT, Intent("confirmar"))
+        InstallResultReceiver().onReceive(app, answer)
+        assertNull(shadowOf(app).nextStartedActivity)
+        assertNotNull(notice())
+
+        EntregasNotices.clear(app, EntregasNotices.UPDATE_READY_ID)
+        AppVisibility.visible = true
+        InstallResultReceiver().onReceive(app, answer)
+        assertEquals("confirmar", shadowOf(app).nextStartedActivity.action)
+        assertNull(notice())
     }
 
     @Test fun withoutTheAndroidPermissionItOnlyLeavesANotice() = runBlocking {

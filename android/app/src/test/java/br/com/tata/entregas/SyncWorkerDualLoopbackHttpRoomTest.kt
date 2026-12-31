@@ -10,6 +10,7 @@ import br.com.tata.entregas.data.GpsPointEntity
 import br.com.tata.entregas.data.OutboxEventEntity
 import br.com.tata.entregas.data.TermAckEntity
 import br.com.tata.entregas.location.ConsentWithdrawal
+import br.com.tata.entregas.location.PolicyStore
 import br.com.tata.entregas.sync.DeviceSession
 import br.com.tata.entregas.sync.EntregasApi
 import br.com.tata.entregas.sync.SyncWorker
@@ -402,6 +403,32 @@ class SyncWorkerDualLoopbackHttpRoomTest {
         assertEquals(0, db.gpsPoints().pendingCount())
         runWorker()
         assertEquals(1, pilot.seen.count { it.path == "/api/term/acknowledge-native" })
+    }
+
+    /** O prazo é o do termo que a pessoa aceitou aqui: vence o que já subiu, nunca o que falta subir. */
+    @Test fun sentPointsLeaveThePhoneWhenTheAcceptedTermSaysSo() = runBlocking {
+        val now = System.currentTimeMillis()
+        suspend fun fill() {
+            db.gpsPoints().insert(point("velho-enviado").copy(syncState = "sent", sequenceLocal = 1))
+            db.gpsPoints().insert(point("novo-enviado").copy(syncState = "sent", sequenceLocal = 2, createdAtMs = now))
+            db.gpsPoints().insert(point("velho-na-fila").copy(sequenceLocal = 3))
+        }
+        tripGrantReply = "down" // o que está na fila continua na fila
+        fill()
+        runWorker()
+        assertEquals("sem prazo publicado, nada sai", 3, db.gpsPoints().countForTrip("trip-fixture"))
+
+        db.termAcks().insert(ack().copy(syncState = "sent"))
+        PolicyStore.applyServerPolicies(
+            db,
+            JSONObject(
+                """{"term":{"hash":"hash-fixture","material_version":"material-fixture","publishable":true,
+                    "retention":{"detailed_point_days":1}}}""",
+            ),
+        )
+        runWorker()
+        assertEquals("só o velho que já subiu", 2, db.gpsPoints().countForTrip("trip-fixture"))
+        assertEquals("velho-na-fila", db.gpsPoints().nextBatch(10).single().pointId)
     }
 
     @Test fun withdrawalReachesTheStoreFirstAndNothingElseOfTheConsentLeaves() = runBlocking {

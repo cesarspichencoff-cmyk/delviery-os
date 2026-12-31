@@ -49,6 +49,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * O serviço de localização inteiro, do pedido da página até a linha no banco:
@@ -61,6 +63,7 @@ class TripLocationServiceTest {
     private val services = mutableListOf<TripLocationService>()
     private var online = false
     private var storeSays: ApiResult<JSONObject> = ApiResult.Ok(JSONObject().put("capture", true))
+    private val asked = AtomicInteger()
 
     private val looper get() = shadowOf(Looper.getMainLooper())
     private val gps get() = shadowOf(app.getSystemService(LocationManager::class.java))
@@ -69,7 +72,9 @@ class TripLocationServiceTest {
     @Before fun setup() = runBlocking {
         app = RuntimeEnvironment.getApplication()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
-        db = Room.inMemoryDatabaseBuilder(app, EntregasDatabase::class.java).build()
+        // Banco de verdade, na mesma linha de execução: cada ronda do serviço termina no instante em que começou.
+        db = Room.inMemoryDatabaseBuilder(app, EntregasDatabase::class.java).allowMainThreadQueries()
+            .setQueryExecutor(Executor { it.run() }).setTransactionExecutor(Executor { it.run() }).build()
         mockkObject(EntregasDatabase.Companion)
         every { EntregasDatabase.get(any()) } answers { db }
         mockkObject(NetworkState)
@@ -77,7 +82,10 @@ class TripLocationServiceTest {
         mockkObject(DeviceSession)
         coEvery { DeviceSession.sessaoAtual(any()) } returns DeviceSession.Sessao("FICTICIO", Long.MAX_VALUE)
         mockkConstructor(EntregasApi::class)
-        every { anyConstructed<EntregasApi>().captureState(any()) } answers { storeSays }
+        every { anyConstructed<EntregasApi>().captureState(any()) } answers { asked.incrementAndGet(); storeSays }
+        // O Android simulado só adianta o relógio de atividade; o de parede tem de andar junto com ele.
+        mockkObject(CaptureLease.Clock)
+        every { CaptureLease.Clock.read() } answers { CaptureLease.Clock(wallMs(), SystemClock.elapsedRealtime()) }
 
         // Celular pronto: permissão, localização ligada, motoboy conhecido, termo de agora aceito.
         shadowOf(app).grantPermissions(
@@ -125,7 +133,7 @@ class TripLocationServiceTest {
         return deliver(shadowOf(app).nextStartedService)
     }
 
-    /** O banco responde em outra linha de execução: espera por ele, sem correr o relógio. */
+    /** A loja responde em outra linha de execução: espera por ela, sem correr o relógio. */
     private fun waitFor(what: String, done: suspend () -> Boolean) {
         repeat(300) {
             looper.idle()
@@ -135,6 +143,17 @@ class TripLocationServiceTest {
         fail(what)
     }
 
+    /** O mesmo, com o relógio andando no passo da ronda do serviço. */
+    private fun within(limit: Duration, what: String, done: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + limit.toMillis()
+        while (!done()) {
+            if (SystemClock.elapsedRealtime() >= end) fail(what)
+            pass(Duration.ofSeconds(15))
+            Thread.sleep(5)
+        }
+    }
+
+    private fun wallMs() = 1_800_000_000_000L + SystemClock.elapsedRealtime()
     private fun pass(time: Duration) = looper.idleFor(time)
     private fun points() = runBlocking { db.gpsPoints().countForTrip("T-1") }
     private fun activeTrip() = runBlocking { db.deviceState().get(EntregasDatabase.KEY_ACTIVE_TRIP) }
@@ -146,21 +165,26 @@ class TripLocationServiceTest {
         notifications.getNotification(id)?.extras?.getString(Notification.EXTRA_TITLE)
 
     private var moves = 0
+
+    /** Um minuto depois, o celular está em outro lugar: antes do intervalo pedido, o Android não entregaria o ponto. */
     private fun move() {
+        pass(Duration.ofMinutes(1))
         moves += 1
         gps.simulateLocation(
             Location(LocationManager.GPS_PROVIDER).apply {
                 latitude = moves / 100.0
                 longitude = 0.0
                 accuracy = 5f
-                time = System.currentTimeMillis() + moves
-                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() + moves
+                time = wallMs()
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             },
         )
         looper.idle()
     }
 
+    /** GPS desligado de verdade, e não só o ponto recusado: é ele que gasta a bateria. */
     private fun assertNoNewPoint(before: Int = points()) {
+        assertTrue("o GPS seguiu ligado", gps.locationUpdateListeners.isEmpty())
         move()
         Thread.sleep(150)
         looper.idle()
@@ -171,6 +195,7 @@ class TripLocationServiceTest {
         val service = start()
         assertNotNull(shadowOf(service).lastForegroundNotification)
         assertEquals("T-1", activeTrip())
+        assertEquals(1, gps.locationUpdateListeners.size)
         repeat(3) { n ->
             move()
             waitFor("ponto ${n + 1} no banco") { points() == n + 1 }
@@ -202,17 +227,17 @@ class TripLocationServiceTest {
 
     @Test fun withoutTheStoreItPausesAndComesBackByItself() {
         val service = start()
+        pass(Duration.ofMinutes(28))
         move()
-        waitFor("primeiro ponto") { points() == 1 }
+        waitFor("ponto aos 29 minutos") { points() == 1 }
 
-        pass(Duration.ofMinutes(31))
-        waitFor("pausou") { title() == TripNotification.PAUSED_TEXT }
+        pass(Duration.ofMinutes(2))
+        waitFor("pausou aos 31") { title() == TripNotification.PAUSED_TEXT }
         assertNoNewPoint()
         assertEquals("a viagem continua", "T-1", activeTrip())
 
         online = true
-        pass(Duration.ofSeconds(20))
-        waitFor("voltou") { title() == TripNotification.TEXT }
+        within(Duration.ofMinutes(1), "voltou") { title() == TripNotification.TEXT }
         move()
         waitFor("ponto depois da volta") { points() == 2 }
         assertFalse(shadowOf(service).isStoppedBySelf)
@@ -238,18 +263,23 @@ class TripLocationServiceTest {
         assertNoNewPoint()
     }
 
-    @Test fun aSilentOrBrokenStoreNeverEndsTheTrip() {
+    /** Loja fora, muda ou respondendo errado: não encerra a viagem, e também não vale como confirmação. */
+    @Test fun aBrokenStoreNeitherEndsTheTripNorRenewsIt() {
         online = true
-        for (answer in listOf(
-            ApiResult.Retryable("fora", 503), ApiResult.Ok(JSONObject()), ApiResult.Rejected("estranho", 422),
-        )) {
-            storeSays = answer
-            pass(Duration.ofSeconds(15))
-        }
+        val broken = listOf(
+            ApiResult.Retryable("fora", 503), ApiResult.Rejected("estranho", 422), ApiResult.Ok(JSONObject()),
+        )
+        storeSays = broken.first()
         val service = start()
-        pass(Duration.ofSeconds(45))
-        move()
-        waitFor("segue gravando") { points() == 1 }
+        broken.forEachIndexed { n, answer ->
+            storeSays = answer
+            val before = asked.get()
+            within(Duration.ofMinutes(5), "perguntou à loja") { asked.get() > before }
+            move()
+            waitFor("segue gravando") { points() == n + 1 }
+        }
+        within(Duration.ofMinutes(35), "pausou sem confirmação") { title() == TripNotification.PAUSED_TEXT }
+        assertEquals("a viagem continua", "T-1", activeTrip())
         assertFalse(shadowOf(service).isStoppedBySelf)
     }
 
@@ -263,8 +293,7 @@ class TripLocationServiceTest {
         waitFor("começa pausado") { title() == TripNotification.PAUSED_TEXT }
         assertNoNewPoint()
         online = true
-        pass(Duration.ofSeconds(20))
-        waitFor("a loja confirmou") { title() == TripNotification.TEXT }
+        within(Duration.ofMinutes(1), "a loja confirmou") { title() == TripNotification.TEXT }
         move()
         waitFor("grava") { points() == 1 }
         assertFalse(shadowOf(service).isStoppedBySelf)
@@ -290,5 +319,22 @@ class TripLocationServiceTest {
         service.onStartCommand(shadowOf(app).nextStartedService, 0, 1)
         assertTrue(shadowOf(service).isStoppedBySelf)
         assertNotNull(notifications.getNotification(EntregasNotices.LOCATION_PAUSED_ID))
+    }
+
+    /** O GPS não volta sozinho de um reinício: quem abre o aplicativo é o motoboy, e ele precisa saber. */
+    @Test fun aRestartWithATripOpenAsksTheRiderToOpenTheApp() {
+        fun notice() = notifications.getNotification(EntregasNotices.LOCATION_PAUSED_ID)
+        for (restart in listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
+            runBlocking { db.deviceState().clear(EntregasDatabase.KEY_ACTIVE_TRIP) }
+            app.sendBroadcast(Intent(restart))
+            looper.idle()
+            Thread.sleep(150)
+            assertNull("sem viagem, silêncio", notice())
+
+            runBlocking { db.deviceState().put(DeviceStateEntity(EntregasDatabase.KEY_ACTIVE_TRIP, "T-1", 1L)) }
+            app.sendBroadcast(Intent(restart))
+            waitFor("avisou depois de $restart") { notice() != null }
+            EntregasNotices.clear(app, EntregasNotices.LOCATION_PAUSED_ID)
+        }
     }
 }

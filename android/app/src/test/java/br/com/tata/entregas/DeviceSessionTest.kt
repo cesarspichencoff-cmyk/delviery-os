@@ -1,12 +1,17 @@
 package br.com.tata.entregas
 
+import androidx.room.Room
+import br.com.tata.entregas.data.DeviceStateEntity
+import br.com.tata.entregas.data.EntregasDatabase
 import br.com.tata.entregas.sync.DeviceSession
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 /**
  * Credencial do aparelho.
@@ -16,9 +21,8 @@ import org.robolectric.RobolectricTestRunner
  * rejeição definitiva — marcando o lote como `failed` para sempre e ainda
  * retornando `Result.success()`.
  *
- * São testes de unidade puros: sem Room, sem rede, sem aparelho. O que eles
- * cobrem é a LÓGICA de decisão. O comportamento com banco real está no teste
- * instrumentado, que exige aparelho e não roda aqui.
+ * São testes da LÓGICA de decisão: sem rede e sem aparelho. O comportamento
+ * com banco real está no teste instrumentado, que exige aparelho e não roda aqui.
  */
 @RunWith(RobolectricTestRunner::class)
 class DeviceSessionTest {
@@ -111,6 +115,34 @@ class DeviceSessionTest {
     fun `o saneamento nao destroi texto legitimo`() {
         val texto = "lote de 42 pontos aceito"
         assertEquals(texto, DeviceSession.semSegredo(texto))
+    }
+
+    /* ---------------------------------------------------------------- */
+
+    @Test
+    fun `desligado pela loja volta a perguntar depois da folga`() = runBlocking {
+        // Sem a folga, o celular martelaria a loja; sem o fim dela, religar o
+        // aparelho na loja não adiantaria nada.
+        val db = Room.inMemoryDatabaseBuilder(
+            RuntimeEnvironment.getApplication(), EntregasDatabase::class.java,
+        ).build()
+        try {
+            suspend fun desligado(marca: String) =
+                db.deviceState().put(DeviceStateEntity(DeviceSession.KEY_REVOGADO_EM, marca, agora))
+            suspend fun espera(quando: Long) = DeviceSession.aguardandoDepoisDeRevogado(db, quando)
+            val folga = DeviceSession.FOLGA_DEPOIS_DE_REVOGADO_MS
+
+            assertFalse("nunca foi desligado", espera(agora))
+            desligado("$agora")
+            assertTrue(espera(agora))
+            assertTrue(espera(agora + folga - 1))
+            assertFalse("a folga acabou", espera(agora + folga))
+            assertFalse("relógio que voltou não prende ninguém", espera(agora - 1))
+            desligado("ilegível")
+            assertFalse(espera(agora))
+        } finally {
+            db.close()
+        }
     }
 
     /* ---------------------------------------------------------------- */
