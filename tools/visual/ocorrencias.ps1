@@ -13,6 +13,9 @@ $trava=New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback,47813); $tra
 $noite={ $h=(Get-Date).TimeOfDay.TotalHours; $h -ge 0.75 -and $h -le 5 }; $tem={ param($f,$d) (Test-Path "$base\evidencias\$f") -and @(Get-Content "$base\evidencias\$f" | ? { $_.StartsWith($d) }).Count }
 $peixaria={ param($d) if((& $noite) -and -not (& $tem 'peixaria_sem_japona.csv' "$d,") -and (& $tem 'peixaria_aberturas.csv' $d)){ & $dizer "peixaria $d`: $(powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\quem_entrou.ps1" -Dia $d 2>$null | ? { $_ -notmatch 'svn version' } | select -Last 1)" } }
 $dia={ param($k) (Get-Date).Date.AddDays(-$k).ToString('yyyy-MM-dd') }; $d=& $dia 1
+# folhas do sushi e das mesas de ontem, e as que faltaram nos 2 dias antes: leves, podem sair tambem de dia (computador desligado de madrugada). Prontas antes do boletim da manha
+foreach($k in 1..3){ $x=& $dia $k; foreach($j in @(@('sushi','SUSHI',20,"^SUSHI_$x`_\d{4}\.jpg$"),@('mesas','MESAS',14,"^MESAS_$x`_C\d+_\d{4}\.jpg$"))){ $conta={ @(Get-ChildItem "$base\clipes\$($j[0])" -Filter "$($j[1])_$x*.jpg" -EA SilentlyContinue | ? { $_.Name -match $j[3] }).Count }
+  if((& $conta) -lt $j[2]){ $h0=Get-Date; $null=powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\$($j[0])_do_dia.ps1" -Dia $x 2>$null; & $dizer "folhas $($j[0]) $x`: $(& $conta) em $([math]::Round(((Get-Date)-$h0).TotalMinutes,1)) min" } } }
 # comer escondido, por algo no bolso: separa ate 24 momentos por camera, so de ontem. So o que uma pessoa confirmar entra na pasta (ocorrencias.js juntar)
 if((& $noite) -and -not (& $tem 'momentos_suspeitos.csv' "$d,")){ & $dizer "suspeitas $d`: $((powershell -NoProfile -ExecutionPolicy Bypass -File "$sc\momentos_suspeitos.ps1" -Dia $d -Cams A7,A6,A4 -Minutos 10 -MinutosConta 48 2>$null) -join ' | ')" }
 & $peixaria $d
