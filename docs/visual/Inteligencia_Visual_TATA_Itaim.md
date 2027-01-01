@@ -975,6 +975,8 @@ virar a câmera para a porta. **[FATO]** Em várias amostras a vista dela está 
 **Item levado à mesa sem lançar.** Testei comparar o que está na mesa com a conta em 4 contas do balcão do sushi, 29/12: nas 2 mais perto da câmera (51 e 52) as bebidas bateram com a conta; nas outras 2 (mesa 55, no fundo) **não dá para contar copo**.
 Serve para conferir um caso, não para vigiar o salão. Quem aponta o caso é a contagem das unidades.
 
+**Método completo (01/01/2027).** `ler_contas_caixa.ps1` lista as contas do dia e `mesas_do_dia.ps1` mostra todas as mesas a cada 15 minutos. Procura-se mesa ocupada sem conta, bebida na mesa e fora da conta, e pagamento lançado de um jeito fora do comum. Limites: é amostra; prato servido e retirado entre duas fotos não aparece; comida não dá para contar com segurança. O resultado de cada dia fica só no boletim particular.
+
 **O que já foi testado lá fora, e o que muda aqui (31/12).** Busca própria e uma segunda pesquisa trazida por César, conferidas uma contra a outra.
 
 | achado | conferido? | o que quer dizer para a loja |

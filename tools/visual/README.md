@@ -9,7 +9,7 @@ Dossiê: `docs/visual/Inteligencia_Visual_TATA_Itaim.md`.
 Regras: nenhum script guarda senha nem manda imagem para fora da máquina. Acesso aos DVRs só pelo usuário comum `visualiza`, lido do cofre cifrado do
 Windows; administrador, só na sessão em que César autoriza e nunca em arquivo. A única coisa que sai da loja é o **texto** do aviso "pessoa com a loja vazia".
 Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1`, `set_compat.ps1`, `set_pin.ps1`, `ajustar_dvr.js`, `pacote_madrugada.ps1` e
-`fixar_endereco_dvr.js` (todos com registro e rollback). No caixa, só **leitura**: `ler_descontos_caixa.ps1`, `ler_cancelados_caixa.ps1`, `ler_delivery_caixa.ps1` e `conferir_salao.js` rodam lá sem deixar arquivo.
+`fixar_endereco_dvr.js` (todos com registro e rollback). No caixa, só **leitura**: `ler_descontos_caixa.ps1`, `ler_cancelados_caixa.ps1`, `ler_delivery_caixa.ps1`, `ler_contas_caixa.ps1` e `conferir_salao.js` rodam lá sem deixar arquivo.
 `fechar_simnext.ps1` e `login_simnext.ps1` digitam a senha do SIM Next, que vem **só** da variável de ambiente `SIMNEXT_SAIDA` do processo,
 e só depois de confirmar que o foco está no campo de senha do próprio SIM Next. Ela nunca é escrita em arquivo ou log.
 
@@ -189,6 +189,8 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora, no formato do celular, em 9 a 28 s. Aceita lista; cada linha é `pagamento;mesa;motivo e valor;abertura;fechamento` e então os 4 momentos saem da vida da conta | `provas\*.jpg` (somem em 30 dias; subpastas não) |
 | `ler_descontos_caixa.ps1` | descontos e cortesias em mesa entre duas datas, direto do banco do caixa, na forma que o `prova_mesa.ps1` lê. Só consulta, 81 ms; motivo por categoria, sem nome | console |
 | `ler_delivery_caixa.ps1` | erros do delivery de um dia: cancelado com a comida pronta, parado depois de pronto, diferença entre o pedido e a venda no caixa, mesmo endereço pedindo de novo. Junta o diário por minuto do DeliveryOS com o banco do caixa. Só consulta, sem cliente nem funcionário | console |
+| `ler_contas_caixa.ps1` | contas de mesa de um dia, com pessoas e itens, para achar item sem lançar. Marca a conta a preço cheio sem taxa de serviço e o dinheiro lançado muito depois do primeiro pagamento e o cartão digitado à mão ou deixado a receber. Marca não é prova |
+| `mesas_do_dia.ps1` | folhas de todas as mesas a cada 15 minutos, para comparar com essas contas: mesa ocupada sem conta, bebida na mesa e fora da conta. É amostra |
 | `ler_cancelados_caixa.ps1` | itens cancelados e tirados da conta entre duas datas, e contas de mesa com pedido que nunca foram cobradas; mostra só os que vale olhar e o porquê. Colado na janela do caixa, só consulta, 282 ms | console |
 | `conferir_salao.js` | compara o que o leitor do salão viu com o que foi vendido: item que sumiu, desistência, cancelado. Entra pelo teclado (`node -`), não deixa arquivo no caixa | console |
 | `fixar_endereco_dvr.js` | **altera**: tira o DVR do endereço automático e fixa o número; guarda o estado de antes, para se o endereço já tiver dono, relê no fim | `backup_inicial\rede_*.json` |
