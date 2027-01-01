@@ -177,6 +177,7 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | script | faz | escreve |
 |---|---|---|
 | `clipe_dvr.js` / `.ps1` | baixa um trecho pela **hora real**: mede o relógio do DVR na hora e corrige; para em 1 login recusado. 75 s em 1080p = 19,5 MB em 2,1 s. Sem imagem boa naquela hora, traz a menor e avisa (`menor` ou `principal` no fim escolhe) | o `.dav` pedido |
+| `acesso_remoto.ps1` | se o acesso remoto que já era usado no computador fechar, abre de novo, escondido. Não encerra nada e não guarda senha. `-Instala` cria a tarefa (a cada 5 min); `-Desliga` apaga. Precisa do usuário do Windows aberto | `evidencias\acesso_remoto.log` |
 | `ocorrencias.ps1` / `.js` | toda noite, sozinho: pasta do mês com as fotos e um resumo de uma linha por ocorrência. Antes disso faz as folhas do sushi e das mesas de ontem (e as que faltaram em até 3 dias), para o boletim da manhã já achar tudo pronto. `-Instala` cria a tarefa do Windows. Instalado em 30/12 | `ocorrencias\AAAA-MM\` (3 meses fechados + o atual) |
 | `fotos_fechamento.ps1` / `.js` | das 23:00 à 01:00, pede foto pronta ao gravador B (sem vídeo) e monta folhas do corredor, portão, sushi e cozinha. `-Instala` cria a tarefa do Windows | `clipes\fechamento\FECH_*.jpg` (7 dias) e `evidencias\fechamento.log` |
 | `gravacoes_dvr.js` | quantos minutos e GB cada câmera gravou entre duas horas, na imagem boa e na menor. Rodar **antes e depois** de qualquer mudança em gravador | console |
