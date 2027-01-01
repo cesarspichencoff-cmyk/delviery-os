@@ -1038,7 +1038,7 @@ Pedido: fotos de qualquer ocorrência guardadas sozinhas. Ofereci uma página pr
 | Referência da porta quando só a lâmpada da frente fica acesa | a guardada de manhã envelheceu: 8 registros falsos em 23/12 depois do meio-dia. Reaprender quando a luz troca com a porta parada tirou os 8 e não mudou nada em 4 amostras (307→299, 208=208, 24=24, 13=13) | provado; em uso |
 | Registro interno dos DVRs × Windows | 11 quedas de energia nos dois gravadores desde 01/09 | provado (§9.1.6) |
 | Saber se quem abre a porta para fora está saindo ou puxando para entrar | medida da imagem 1 s antes não separa os dois casos | **reprovado**; o rótulo leva interrogação |
-| Medir todas as saídas de um jantar depois do fechamento | impossível: a hora de saída some quando o pedido fecha (0 de 200 em 22/12) | encerrado; precisa ler durante o jantar |
+| Medir todas as saídas de um jantar depois do fechamento | possível: o DeliveryOS guarda um diário por minuto de cada pedido (antes eu tinha olhado só a tela, onde a hora some) | `ler_delivery_caixa.ps1`; a câmera confirma |
 | Taxa variável e compressão inteligente na gravação | nenhum ganho nessas cenas | desfeito |
 | Desconto e cortesia × câmera | 34 linhas em mesa física, 18 a 23/12, R$ 3.540,33: gente na mesa em **32**; 2 foram só lançamento (R$ 58,98) | provado (`Registro_Com_Prova.md` §2.1) |
 | Item do leitor do salão × vendido | 525 contas, 3.567 itens, **zero** sumidos; não vê o que nunca foi digitado | provado |
@@ -1096,7 +1096,7 @@ A **B3** aparece no registro como "sem sinal" de 15/12 04:33 a 22/12, mas é fal
 | 2 | ~~Conferir com a câmera~~ **feito:** 25 de 27 com gente na mesa | — | — | — |
 | 2a | Conferência dos descontos **segunda e quinta** de manhã, César recebe só o que não fecha: **aprovada e em uso desde 24/12** | Claude | minutos | — |
 | 2b | **Porta da peixaria:** conferir se a mola trava aberta em 90°; cortina de PVC em tiras | equipe · César | 1 min · compra | — |
-| 2c | Aviso no celular: câmeras paradas há mais de 10 min | Claude | 1 dia | ok de César |
+| 2c | ~~Aviso no celular: câmeras paradas há mais de 10 min~~ **feito:** `regra_camera.js` | — | — | — |
 | 2d | **Contar 5 itens de unidade** com a loja fechada, 2 vezes por semana, e comparar com o vendido (§9.1.10) | alguém fora do bar | 10 min por vez | nada |
 | 2h | **Teste combinado:** comer de propósito diante de A4, A6 e B16, para medir se o programa pega | equipe avisada | 10 min | — |
 | 2i | Dizer **quais funções podem entrar na peixaria** e combinar a regra da japona com todos | César | 5 min | — |
@@ -1110,7 +1110,7 @@ A **B3** aparece no registro como "sem sinal" de 15/12 04:33 a 22/12, mas é fal
 | 4b | **Nobreak pequeno** para os dois gravadores, a fonte das câmeras, o roteador e o PC: cobriria as 11 quedas desde 01/09 | César | compra | foto das etiquetas das fontes |
 | 5 | Dizer o que são as contas 100 a 130, 170 e 180 (parecem equipe, casa e acertos) | César | 2 min | — |
 | 6 | Trocar as senhas de administrador dos dois DVRs e a senha fraca do SIM Next | César | 10 min | avisar para eu conferir que nada parou |
-| 7 | Rodar as saídas de um jantar inteiro (60+) para medir o acerto do corte com folga. Tem de ser lendo **durante** o jantar: a hora de saída some quando o pedido fecha | Claude | 1 noite | ok de César para guardar essa hora no DeliveryOS, ou uma leitura ao longo do jantar |
+| 7 | Rodar as saídas de um jantar inteiro (60+) para medir o acerto do corte com folga, usando a hora de saída do diário do DeliveryOS | Claude | 1 noite | — |
 | 9 | Reclamação de "faltou item" puxa sozinha o vídeo da sacola | Claude | 1 a 2 dias | 7 |
 | 10 | HD maior no DVR-B (hoje guarda ~9 dias; reclamação e conferência semanal pedem mais) | César | compra | 2 ou 9 provado útil |
 | 11 | Câmera de cima na bancada de fechamento: única forma de ver **o que** vai na sacola | César | compra | 9 provado útil |

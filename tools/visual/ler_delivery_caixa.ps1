@@ -1,0 +1,40 @@
+# Erros do delivery de um dia, juntando duas fontes que ja existem no computador do caixa: o diario por minuto do DeliveryOS (preparo, pronto, saiu, cancelado) e as vendas do caixa. SO LEITURA: nada gravado, nada instalado, nenhum clique no Gestor.
+# Rodar no computador do caixa, colado na janela. -Diario = pasta dos arquivos eventos-AAAA-MM-DD.jsonl (as chaves dos pedidos ja vem embaralhadas). Nao traz cliente, endereco, telefone nem funcionario.
+#   JOGADO   = cancelado depois de pronto, ou depois de ter saido: a comida foi feita. Diz a hora, para ver na camera onde ela foi parar.
+#   PARADO   = ficou -Espera minutos ou mais entre o "pronto" e o "saiu". E o que foi MARCADO no sistema: pode ser pronto apertado cedo. A camera decide.
+#   CAIXA    = pedido com todos os itens cancelados e a venda valendo | venda de delivery cancelada dias depois | pedido de outro dia ainda sem venda
+#   REPETIDO = mesmo endereco pediu de novo em ate 90 min (pode ser so fome: e pista de item que faltou, nao prova)
+# CERTO = o caixa tambem diz que foi cancelado. PROVAVEL = um so pedido do caixa chegou em ate 30 s. SEM CERTEZA = nenhum tao perto, ou mais de um: nao escolhe.
+# O diario para antes do fechamento e na pausa da tarde: cancelamento fora disso nao aparece aqui.
+param([Parameter(Mandatory)][string]$Dia,[string]$Diario='',[int]$Espera=30)
+$ProgressPreference='SilentlyContinue'; (Get-Process -Id $PID).PriorityClass='BelowNormal'; $inv=[Globalization.CultureInfo]::InvariantCulture; $rs={ param($x) 'R$ '+([double]$x).ToString('0.00',$inv) }
+$js=@'
+const fs=require('fs'),f=process.env.ARQ,lim=+process.env.ESPERA,O={};let linhas=0,ruins=0,ult=0,buraco=0,pico=0;
+const loc=t=>new Date(t-3*3600e3).toISOString().slice(0,19).replace('T',' '),hh=t=>t?loc(t).slice(11,16):'';
+for(const l of fs.readFileSync(f,'utf8').split('\n')){if(!l)continue;if(!/"event":"(first_observed|status_transition|snapshot_summary)"/.test(l))continue;let e;try{e=JSON.parse(l)}catch{ruins++;continue}linhas++;const t=Date.parse(e.source_at);
+ if(e.event==='snapshot_summary'){if(ult&&t-ult>5*6e4)buraco+=(t-ult)/6e4;ult=t;if(e.in_preparation>pico)pico=e.in_preparation;continue}
+ const o=O[e.key]=O[e.key]||{h:[],st:[]};o.h.push([e.state,t]);if(e.stations&&e.stations.length)o.st=e.stations}
+const v=Object.values(O),t=(o,...s)=>{const x=o.h.find(h=>s.includes(h[0]));return x?x[1]:0},q=(a,p)=>{a.sort((x,y)=>x-y);return a.length?Math.round(a[Math.min(a.length-1,Math.floor(a.length*p))]):null};
+const prep=[],esp=[],parados=[],canc=[];
+for(const o of v){const i=o.h[0][0]==='preparing'?o.h[0][1]:0,r=t(o,'ready','awaiting_pickup'),s=t(o,'departed'),c=t(o,'cancelled');
+ if(i&&r)prep.push((r-i)/6e4);if(r&&s){const m=(s-r)/6e4;esp.push(m);if(m>=lim)parados.push({m:Math.round(m),pronto:hh(r),saiu:hh(s),pracas:o.st.join('+')})}
+ if(c)canc.push({chegou:loc(o.h[0][1]),visto:!!i,pronto:hh(r),saiu:hh(s),cancelado:hh(c),pracas:o.st.join('+'),fase:s?'saiu':r?'pronto':i?'preparo':'antes'})}
+console.log(JSON.stringify({pedidos:v.length,pico,preparo:[q(prep,.5),q(prep,.9)],espera:[q(esp,.5),q(esp,.9)],parados,canc,buraco:Math.round(buraco),ruins,linhas}));
+'@
+$a=$null; if($Diario){ $env:ARQ=Join-Path $Diario "eventos-$Dia.jsonl"; $env:ESPERA=$Espera; if(Test-Path $env:ARQ){ $a=($js | node - | Out-String) | ConvertFrom-Json } else { "SEM DIARIO de $Dia" } }
+$c=New-Object Data.SqlClient.SqlConnection 'Server=(local)\SQLEXPRESS;Database=teknisa;Integrated Security=true;Application Name=leitura-pontual;Connect Timeout=4;Pooling=false'; $c.Open(); $k=$c.CreateCommand(); $k.CommandTimeout=5
+$d0=[datetime]::ParseExact($Dia,'yyyy-MM-dd',$inv); [void]$k.Parameters.AddWithValue('@de',$d0); [void]$k.Parameters.AddWithValue('@ate',$d0.AddDays(1).AddHours(5)); [void]$k.Parameters.AddWithValue('@antes',$d0.AddDays(-7))
+function ler($q){ $k.CommandText="SET NOCOUNT ON; SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; SET LOCK_TIMEOUT 500; SET DEADLOCK_PRIORITY LOW; $q OPTION (MAXDOP 1)"; $r=$null; try{ $r=$k.ExecuteReader(); while($r.Read()){ ,@(0..($r.FieldCount-1) | % { $r[$_] }) } }catch{ $script:falhou=$true; Write-Output "FALHOU uma leitura: $($_.Exception.Message)" }finally{ if($r){ $r.Close() } } }
+$lig='TEKNISA.VENDAREST r JOIN TEKNISA.COMANDAVEN c ON c.CDFILIAL=r.CDFILIAL AND c.NRVENDAREST=r.NRVENDAREST'; $val='(SELECT CONVERT(float,SUM(i.QTPRODCOMVEN*i.VRPRECCOMVEN)) FROM TEKNISA.ITCOMANDAVEN i WHERE i.CDFILIAL=c.CDFILIAL AND i.NRVENDAREST=c.NRVENDAREST)'
+$ped=@(ler "SELECT r.DTHRABERMESA, c.NRCOMANDA, c.IDSTCOMANDA, $val, (SELECT COUNT(*) FROM TEKNISA.VENDA v WHERE v.CDFILIAL=c.CDFILIAL AND v.NRVENDAREST=c.NRVENDAREST AND v.IDSITUVENDA='O') FROM $lig WHERE r.DTHRABERMESA>=@de AND r.DTHRABERMESA<@ate AND c.IDORGCMDVENDA LIKE 'DLV%'")
+$w=[Diagnostics.Stopwatch]::StartNew()
+foreach($x in @($a.canc | ? { $_ })){ $q=[datetime]$x.chegou; $perto=@($ped | ? { $_ -is [array] -and [Math]::Abs(($_[0]-$q).TotalSeconds) -le 90 }); $certo=@($perto | ? { "$($_[2])" -eq '4' }); $unico=@($perto | ? { [Math]::Abs(($_[0]-$q).TotalSeconds) -le 30 })
+ $quem=if($certo.Count -eq 1){ "CERTO pedido $($certo[0][1]) $(& $rs $certo[0][3])" }elseif($unico.Count -eq 1){ "PROVAVEL pedido $($unico[0][1]) $(& $rs $unico[0][3])" }else{ "SEM CERTEZA ($($perto.Count) por perto)" }
+ if($x.fase -in 'pronto','saiu'){ "JOGADO chegou $($q.ToString('HH:mm')), pronto $($x.pronto)$(if($x.saiu){", saiu $($x.saiu)"}), cancelado $($x.cancelado): $quem [$($x.pracas)]" } }
+foreach($x in @($a.parados | sort m -Descending)){ if($x){ "PARADO $($x.m) min: pronto $($x.pronto), saiu $($x.saiu) [$($x.pracas)]" } }
+foreach($x in $ped){ if($x -is [string]){ $x }elseif("$($x[2])" -eq '4' -and $x[4] -gt 0){ "CAIXA pedido $($x[1]) de $($x[0].ToString('HH:mm')), $(& $rs $x[3]): itens cancelados e a venda continua valendo" } }
+ler "SELECT v.DTVENDA, v.NRCOMANDAVND, v.VRTOTVENDA, r.DTHRABERMESA FROM TEKNISA.VENDA v JOIN TEKNISA.VENDAREST r ON r.CDFILIAL=v.CDFILIAL AND r.NRVENDAREST=v.NRVENDAREST WHERE v.DTVENDA>=@de AND v.DTVENDA<@ate AND v.IDSITUVENDA='C' AND v.IDORIGEMVENDA LIKE 'DLV%'" | % { if($_ -is [string]){ $_ }else{ "CAIXA venda de delivery cancelada $($_[0].ToString('dd/MM HH:mm')): pedido $($_[1]) de $($_[3].ToString('dd/MM HH:mm')), $(& $rs $_[2])" } }
+ler "SELECT r.DTHRABERMESA, c.NRCOMANDA, $val FROM $lig WHERE r.DTHRABERMESA>=@antes AND r.DTHRABERMESA<DATEADD(hour,-3,GETDATE()) AND r.DTHRABERMESA<@ate AND c.IDORGCMDVENDA LIKE 'DLV%' AND c.IDSTCOMANDA NOT IN ('P') AND NOT EXISTS (SELECT 1 FROM TEKNISA.VENDA v WHERE v.CDFILIAL=c.CDFILIAL AND v.NRVENDAREST=c.NRVENDAREST)" | % { if($_ -is [string]){ $_ }else{ "CAIXA pedido $($_[1]) de $($_[0].ToString('dd/MM HH:mm')), $(& $rs $_[2]): sem venda ate agora" } }
+ler "SELECT ra.DTHRABERMESA, a.NRCOMANDA, b.NRCOMANDA, DATEDIFF(minute,ra.DTHRABERMESA,rb.DTHRABERMESA) FROM TEKNISA.VENDAREST ra JOIN TEKNISA.COMANDAVEN a ON a.CDFILIAL=ra.CDFILIAL AND a.NRVENDAREST=ra.NRVENDAREST JOIN TEKNISA.VENDAREST rb ON rb.DTHRABERMESA>ra.DTHRABERMESA AND rb.DTHRABERMESA<DATEADD(minute,90,ra.DTHRABERMESA) JOIN TEKNISA.COMANDAVEN b ON b.CDFILIAL=rb.CDFILIAL AND b.NRVENDAREST=rb.NRVENDAREST AND b.DSENDECONSCOMAN=a.DSENDECONSCOMAN AND ISNULL(b.NRENDECONSCOMAN,'')=ISNULL(a.NRENDECONSCOMAN,'') AND ISNULL(b.DSCOMPLENDCOCOM,'')=ISNULL(a.DSCOMPLENDCOCOM,'') WHERE ra.DTHRABERMESA>=@de AND ra.DTHRABERMESA<@ate AND LEN(ISNULL(a.DSENDECONSCOMAN,''))>5" | % { if($_ -is [string]){ $_ }else{ "REPETIDO pedido $($_[1]) das $($_[0].ToString('HH:mm')) e $($_[2]), $($_[3]) min depois" } }
+$c.Close(); $n=@($ped | ? { $_ -is [array] }).Count; $fz=@($a.canc | ? { $_.fase -in 'pronto','saiu' }).Count
+"# $Dia`: $($a.pedidos) pedidos no diario, $n no caixa; ate $($a.pico) em preparo ao mesmo tempo; preparo $($a.preparo[0]) min (1 em 10 passa de $($a.preparo[1])); espera depois de pronto $($a.espera[0]) min (1 em 10 passa de $($a.espera[1])); $(@($a.canc | ? { $_ }).Count) cancelados, $fz com comida feita; $(@($a.parados | ? { $_ }).Count) parados $Espera+ min; diario com $($a.buraco) min sem leitura"

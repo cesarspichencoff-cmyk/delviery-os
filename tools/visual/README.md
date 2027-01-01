@@ -9,7 +9,7 @@ Dossiê: `docs/visual/Inteligencia_Visual_TATA_Itaim.md`.
 Regras: nenhum script guarda senha nem manda imagem para fora da máquina. Acesso aos DVRs só pelo usuário comum `visualiza`, lido do cofre cifrado do
 Windows; administrador, só na sessão em que César autoriza e nunca em arquivo. A única coisa que sai da loja é o **texto** do aviso "pessoa com a loja vazia".
 Os que **alteram** algo são `set_decode.ps1`, `resync_relogio.ps1`, `ntp_config.ps1`, `set_compat.ps1`, `set_pin.ps1`, `ajustar_dvr.js`, `pacote_madrugada.ps1` e
-`fixar_endereco_dvr.js` (todos com registro e rollback). No caixa, só **leitura**: `ler_descontos_caixa.ps1`, `ler_cancelados_caixa.ps1` e `conferir_salao.js` rodam lá sem deixar arquivo.
+`fixar_endereco_dvr.js` (todos com registro e rollback). No caixa, só **leitura**: `ler_descontos_caixa.ps1`, `ler_cancelados_caixa.ps1`, `ler_delivery_caixa.ps1` e `conferir_salao.js` rodam lá sem deixar arquivo.
 `fechar_simnext.ps1` e `login_simnext.ps1` digitam a senha do SIM Next, que vem **só** da variável de ambiente `SIMNEXT_SAIDA` do processo,
 e só depois de confirmar que o foco está no campo de senha do próprio SIM Next. Ela nunca é escrita em arquivo ou log.
 
@@ -188,13 +188,15 @@ Nada aqui usa tela, SIM Next ou monitor ligado. Tudo é leitura, com o usuário 
 | `mesas_cameras.json` | mesa → câmera e recorte (36 mesas). Conferido em 23/12 com a hora de abertura e pagamento de 435 contas; 60, 62 e 64 seguem só pela planta. A câmera 6 grava espelhada | — |
 | `prova_mesa.ps1` | de um registro (hora + mesa) monta a mesa em 4 momentos + o caixa na hora, no formato do celular, em 9 a 28 s. Aceita lista; cada linha é `pagamento;mesa;motivo e valor;abertura;fechamento` e então os 4 momentos saem da vida da conta | `provas\*.jpg` (somem em 30 dias; subpastas não) |
 | `ler_descontos_caixa.ps1` | descontos e cortesias em mesa entre duas datas, direto do banco do caixa, na forma que o `prova_mesa.ps1` lê. Só consulta, 81 ms; motivo por categoria, sem nome | console |
+| `ler_delivery_caixa.ps1` | erros do delivery de um dia: cancelado com a comida pronta, parado depois de pronto, diferença entre o pedido e a venda no caixa, mesmo endereço pedindo de novo. Junta o diário por minuto do DeliveryOS com o banco do caixa. Só consulta, sem cliente nem funcionário | console |
 | `ler_cancelados_caixa.ps1` | itens cancelados e tirados da conta entre duas datas, e contas de mesa com pedido que nunca foram cobradas; mostra só os que vale olhar e o porquê. Colado na janela do caixa, só consulta, 282 ms | console |
 | `conferir_salao.js` | compara o que o leitor do salão viu com o que foi vendido: item que sumiu, desistência, cancelado. Entra pelo teclado (`node -`), não deixa arquivo no caixa | console |
 | `fixar_endereco_dvr.js` | **altera**: tira o DVR do endereço automático e fixa o número; guarda o estado de antes, para se o endereço já tiver dono, relê no fim | `backup_inicial\rede_*.json` |
 | `porta_dav.ps1` | mede a porta da peixaria em cada quadro-chave (só números) e decide a letra: `E` fresta escura (empurrou para dentro) · `F` folha toda aberta no corredor · `S` folha um pouco para fora · `M` mexeu · `L` luz trocando, não decide | console |
 | `peixaria_porta.ps1` | vigia da porta: lê a gravação da câmera 16 em blocos de 2 min e guarda o vídeo só de quem usa a porta; monta a página do dia, 5 momentos por passagem. `-Medidas x.txt -Dia d -SoLista` testa a regra em medidas já feitas, sem baixar nada | `clipes\peixaria\` (7 dias), `evidencias\peixaria_aberturas.csv` |
 | `regra_vazia.js` | a regra "loja vazia" sem rede nem arquivo; à noite só avisa com sinal de 15 s ou confirmação em 3 min; só conta a loja como aberta com pessoa em duas câmeras internas (uma câmera sozinha pode errar), e dia fechado continua protegido; `regra_vazia_teste.js` prova com noites **sintéticas** | — |
-| `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com a regra acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
+| `regra_camera.js` | a regra "câmera parada": sem imagem ou escura por 10 min, disco com problema, gravador mudo por 15 min; escura só vale com a loja funcionando; 1 aviso por câmera por dia. `regra_camera_teste.js` prova com casos **sintéticos** e, com uma pasta, repassa os registros reais | — |
+| `guarda_dvr.js` / `.ps1` | vigia geral por eventos do DVR, com as duas regras acima e o aviso de texto no celular (ntfy). Liga também o da porta | `evidencias\guarda_*` |
 | `teste_regra_porta.js` | cópia da regra da porta para testar em segundos: compara com a lista de referência e simula os blocos de 2 min ao vivo. Amostras (só números) em `provas\amostras_porta`: manhã, almoço e noite de 22/12, dia 23/12 | console |
 | `registro_dvr.js` | lê o registro interno do DVR (reinícios, energia, disco, perda de sinal por câmera: `Event Perda`) entre duas horas, só leitura, por `DVR_U`/`DVR_P`; precisa de administrador e não imprime usuário, endereço nem senha | console |
 | `limpa_testes.ps1` | apaga só os arquivos de teste de `tmp\` e separa os clipes antigos da porta errada | — |

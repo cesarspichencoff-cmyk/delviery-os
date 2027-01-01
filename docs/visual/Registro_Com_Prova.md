@@ -120,9 +120,9 @@ afirmar que o acerto real passa de ~90%; para afirmar 95% são **59 em 59**. E e
    mesa: equipe, consumo da casa e acertos, a confirmar com César. A 61 não apareceu em 6 dias.
 3. Mesas da varanda: 65 e 66 conferidas por pagamento, à noite inclusive. 60, 62 e 64 seguem só pela posição na planta.
 4. O corte de reclamação, de ponta a ponta, em um caso real.
-5. **A hora de saída do pedido some.** Medido em 23/12: nos 200 pedidos já fechados de 22/12, o DeliveryOS não guarda mais a hora em que saíram; ela só existe
-   enquanto o pedido está aberto. Consequência dupla: reclamação do dia seguinte não tem o minuto para buscar, e o teste grande de saídas só dá para fazer
-   lendo durante o jantar. É a melhor razão para o registro cortar o vídeo **na hora**.
+5. ~~A hora de saída do pedido some~~ **corrigido:** ela some da tela quando o pedido fecha, mas o DeliveryOS guarda um diário por minuto (preparo, pronto, saiu,
+   cancelado), com a chave do pedido embaralhada. `ler_delivery_caixa.ps1` lê esse diário. Limites: o diário para antes do fechamento e na pausa da tarde, e a ligação
+   com o pedido do caixa é pela hora de chegada (certa só quando o caixa também marca o cancelamento).
 
 ## 7. Risco
 
