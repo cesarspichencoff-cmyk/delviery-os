@@ -18,7 +18,10 @@ function aviso(texto,titulo='Pessoa com a loja vazia',n=0,fim=()=>{}){if(!X.G_AV
   const res=(ok,m)=>{if(ja)return;ja=true;if(ok){al(`aviso enviado ao celular${n?` (tentativa ${n+1})`:''}`);return fim(true)}if(n<5){setTimeout(()=>aviso(texto,titulo,n+1,fim),[5,15,30,60,120][n]*1e3)}else{al(`aviso NAO enviado depois de 6 tentativas (${m})`);fim(false)}};
   const r=(u.protocol==='http:'?http:https).request(u,{method:'POST',headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(corpo)}},s=>{s.resume();s.on('end',()=>res(s.statusCode===200,'resposta '+s.statusCode))});r.setTimeout(15e3,()=>r.destroy(new Error('demorou')));r.on('error',e=>res(false,e.code||e.message));r.end(corpo)}
 if(process.argv[2]==='--aviso')return aviso(process.argv[3]||'Teste. Se você leu isto, o aviso funciona.','Teste do aviso',0,ok=>process.exit(ok?0:1));
-const vistos={},R=require('./regra_vazia.js')({nome:(d,c)=>N[d][c],fora:FORA,log:al,aviso,agora:T0});
+// Religado em menos de 30 min: continua sabendo se a loja estava fechada (ultima linha "abriu" ou "fechou").
+let jaFechada=false;try{const m=Math.max(...fs.readdirSync(E).filter(f=>/^guarda_\d{8}\.csv$/.test(f)).map(f=>fs.statSync(E+f).mtimeMs));
+  if(T0-m<18e5){const l=fs.readFileSync(E+'guarda_alertas.txt','utf8').split(/\r?\n/).filter(x=>/^\S+ (abriu|fechou):/.test(x)).pop();jaFechada=!!l&&/^\S+ fechou:/.test(l)}}catch{}
+const vistos={},R=require('./regra_vazia.js')({nome:(d,c)=>N[d][c],fora:FORA,log:al,aviso,agora:T0,jaFechada});
 function ev(d,cod,ac,c,dados){const t=new Date(),nome=N[d][c],pos=[...(dados||'').matchAll(/"Rect"\s*:\s*\[([^\]]*)\]/g)].map(m=>m[1].replace(/[\s,]+/g,' ').trim()).join('|');
   grava(`${E}guarda_${iso(t).slice(0,10).replace(/-/g,'')}.csv`,`${iso(t)},${d},${c},${cod},${ac},${pos}\r\n`);
   if(/VideoBlind|StorageFailure|StorageNotExist/.test(cod)&&ac==='Start')return al(`${cod==='VideoBlind'?'camera tampada ou escura':'problema no HD'}: DVR-${d} canal ${c} ${nome||''}`);
@@ -37,4 +40,4 @@ function liga(d){const D=DV[d];if(!D.u)return al(`DVR-${d}: sem usuario comum gu
       vistos[d]=true;al(`DVR-${d} conectado`);let b='';r.setEncoding('latin1');r.on('data',x=>{b=ler(b+x,d)});r.on('end',()=>volta(10,'fim'));r.on('close',()=>volta(10,'caiu'))})})}
 // Uma copia so: a porta local serve de trava. A lista de processos nao serve, porque a tarefa do Windows nao enxerga a linha de comando de programa elevado.
 const trava=require('net').createServer();trava.on('error',()=>{console.log('ja ha um vigia ligado');process.exit(3)});
-trava.listen({port:+X.G_TRAVA||47811,host:'127.0.0.1',exclusive:true},()=>{fs.writeFileSync(E+'guarda.pid',String(process.pid));liga('A');liga('B')});
+trava.listen({port:+X.G_TRAVA||47811,host:'127.0.0.1',exclusive:true},()=>{fs.writeFileSync(E+'guarda.pid',String(process.pid));if(jaFechada)al('vigia religado com a loja fechada');liga('A');liga('B')});

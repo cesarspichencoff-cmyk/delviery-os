@@ -13,7 +13,11 @@ ok('pessoa as 03:12: aviso em 15 a 30 s',r.P[0]==='03:12 estoque, 03:12',r.P);ok
 r=noite([...gente('22:10','00:23','B',10),...gente('02:00','02:01','A',4),...gente('02:05','02:06','A',4),...gente('02:10','02:11','A',4)]);ok('mesma camera repetindo nao repete aviso',r.P.length===1,r.P);
 r=noite([...gente('22:10','00:23','B',10),...gente('02:00','02:01','A',4),...gente('04:00','04:01','A',4)]);ok('outro episodio, 2 h depois, avisa de novo',r.P.length===2,r.P);
 r=noite([...gente('22:10','00:23','B',10),...gente('03:00','03:01','B',11),...gente('03:02','03:03','B',8)]);ok('camera de rua ou vidro nao avisa, so registra',!r.P.length&&r.L.filter(x=>/sem aviso/.test(x)).length===2,r);
-r=noite([...gente('22:10','00:23','B',10),...gente('06:05','06:06','A',4)]);ok('06:05 e abertura, sem aviso',!r.P.length&&/^06:05 abriu/.test(r.L[1]),r);
+r=noite([...gente('22:10','00:23','B',10),...gente('06:05','06:06','A',4),...gente('06:09','06:10','A',7)]);ok('06:05 e 06:09 em duas cameras e abertura, sem aviso',!r.P.length&&/^06:09 abriu/.test(r.L[2]),r);
+r=noite([...gente('22:10','00:23','B',10),...gente('06:20','06:21','A',4),...gente('06:23','06:24','A',4),...gente('07:12','07:13','A',4)],'10:59');ok('mesma camera repetindo de manha nao abre a loja',!r.P.length&&!r.L.some(x=>/abriu:/.test(x)),r);
+r=noite([...gente('22:10','00:23','B',10),...gente('06:20','06:21','A',4)],'11:59');ok('passou das 11:00 sem ninguem: segue fechada',!r.P.length&&!r.L.some(x=>/abriu:/.test(x)),r);
+{const L=[],P=[],t0=T('11:30'),c=criar({nome:(d,c)=>N[d]&&N[d][c],fora:new Set(['B11']),log:m=>L.push(m),aviso:m=>P.push(m),agora:t0,jaFechada:true});c.tique(t0+3e4,true);
+c.ev(t0+6e4,'A',4,H,'Start');c.ev(t0+7e4,'A',4,H,'Stop');const antes=P.length;c.ev(t0+9e4,'A',7,H,'Start');c.ev(t0+12e4,'B',10,H,'Start');ok('dia fechado, 11:31: duas cameras dao 1 aviso e so 1',antes===0&&P.length===1&&!c.fechada,{L,P})}
 r=noite([...gente('22:10','00:40','B',10),...gente('00:50','00:51','A',4)]);ok('ainda tem gente trabalhando 00:50: sem aviso',!r.P.length,r);
 r=noite([...gente('22:10','00:23','B',10),['00:30','A',7,M,'Start'],...gente('03:12','03:13','A',4)]);ok('movimento preso (luz, maquina) nao desliga a protecao',/ultima PESSOA interna as 00:23/.test(r.L[0])&&r.P.length===1,r);
 r=noite([...gente('22:10','23:00','B',10)],'06:30','22:00',h=>h>'01:00'&&h<'12:00');ok('DVR sem ligacao nao "fecha" ate voltar',/^01:0/.test(r.L[0]),r.L);
