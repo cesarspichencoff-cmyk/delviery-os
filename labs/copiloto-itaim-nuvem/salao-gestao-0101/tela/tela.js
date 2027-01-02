@@ -133,8 +133,10 @@ const ORDEM = {conta: 0, primeiro: 1, silencio: 2};
 const paraOlhar = (c, agora) => c.mesas.map(x => ({x, s: sinaisDe(x, agora)})).filter(y => y.s).sort((a, b) => ORDEM[a.s.tipo] - ORDEM[b.s.tipo] || b.s.min - a.s.min);
 
 // ── peças ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-const ABAS = [['agora', 'Agora', 'agora', {}], ['pracas', 'Praças', 'resultados', {ver: 'pracas'}], ['equipe', 'Garçons', 'equipe', {}], ['dia', 'Dia', 'resultados', {}], ['movimento', 'Movimento', 'resultados', {ver: 'movimento'}], ['descontos', 'Descontos', 'resultados', {ver: 'descontos'}], ['comandas', 'Pedidos', 'comandas', {}], ['tv', 'TV', 'tv', {}]];
-const nav = qual => '<nav class="sg-abas" aria-label="Partes do Salão">' + ABAS.filter(a => a[0] !== 'descontos' || E.veValores !== false).map(([id, nome, v, x]) => '<a href="' + e(irPara(v, x)) + '"' + (id === qual ? ' aria-current="page"' : '') + '>' + nome + '</a>').join('') + '</nav>';
+const ABAS = [['agora', 'Agora', 'agora', {}], ['pracas', 'Praças', 'resultados', {ver: 'pracas'}], ['equipe', 'Garçons', 'equipe', {}], ['dia', 'Dia', 'resultados', {}], ['movimento', 'Movimento', 'resultados', {ver: 'movimento'}], ['comandas', 'Pedidos', 'comandas', {}], ['tv', 'TV', 'tv', {}]];
+const nav = qual => '<nav class="sg-abas" aria-label="Partes do Salão">' + ABAS.map(([id, nome, v, x]) => '<a href="' + e(irPara(v, x)) + '"' + (id === qual ? ' aria-current="page"' : '') + '>' + nome + '</a>').join('') + '</nav>';
+// Descontos e cortesias moram na Gestão (decisão do César, 02/01): nada deles aparece no Salão, nem para dono e gerência.
+const GESTAO = '#/copiloto?unidade=ITAIM&menu=gestao', naGestao = () => '<nav class="sg-volta" aria-label="Você está na Gestão"><a href="' + e(GESTAO) + '">Gestão</a></nav><h2 class="sg-pagina">Descontos e cortesias</h2>';
 const aviso = (t, tipo = '') => '<p class="sg-aviso"' + (tipo ? ' data-tipo="' + tipo + '"' : '') + '>' + t + '</p>';
 const bloco = (titulo, corpo, {id = '', sub = ''} = {}) => '<section class="sg-bloco"' + (id ? ' data-sg-' + id : '') + '><h3>' + e(titulo) + '</h3>' + (sub ? '<p class="sg-sub">' + sub + '</p>' : '') + corpo + '</section>';
 const seletor = (id, nome, opcoes, atual) => '<div class="sg-seg" role="group" aria-label="' + e(nome) + '">' + opcoes.map(([v, r]) => '<button type="button" data-sg-escolha="' + e(id + ':' + v) + '" aria-pressed="' + (String(v) === String(atual)) + '">' + e(r) + '</button>').join('') + '</div>';
@@ -208,7 +210,7 @@ function telaAgora(v, agora) {
   }
   if (!c.mesas.length) {
     const houve = cx?.operacao?.contas?.some(x => x[1] < MESA_SEM_LUGAR);
-    return '<div class="sg-topo"><h2>' + (houve ? 'Nenhuma mesa com gente agora' : 'Nenhuma mesa aberta hoje') + '</h2><p class="sg-sub">Atualizado às ' + e(relogio(c.lidoEm)) + '.</p>' + (houve ? '' : ultimoDia) + '</div>' + (houve ? resumoHoje(cx, agora) : '') + alinhamento(agora) + pendencias(cx);
+    return '<div class="sg-topo"><h2>' + (houve ? 'Nenhuma mesa com gente agora' : 'Nenhuma mesa aberta hoje') + '</h2><p class="sg-sub">Atualizado às ' + e(relogio(c.lidoEm)) + '.</p>' + (houve ? '' : ultimoDia) + '</div>' + (houve ? resumoHoje(cx, agora) : '') + alinhamento(agora);
   }
   const conta = c.mesas.filter(x => x.conta !== null), n = normalDe(hoje, E.serie), k = Math.floor((minutoDe(agora, hoje) - INICIO) / MEIA), usual = n && k >= 0 && k < FAIXAS ? Math.round(n.o[k]) : null;
   const frase = plural(c.pessoas, 'pessoa', 'pessoas') + (c.semPessoas ? ' (falta informar em ' + plural(c.semPessoas, 'mesa', 'mesas') + ')' : '') + (conta.length ? ', ' + plural(conta.length, 'mesa esperando a conta', 'mesas esperando a conta') : '') + '.' + (usual ? ' O normal de ' + DIAS[diaSem(hoje)] + ' a esta hora é ' + plural(usual, 'mesa', 'mesas') + '.' : '');
@@ -218,7 +220,7 @@ function telaAgora(v, agora) {
     + planta(c, agora) + gaveta('numero', 'Escolher a mesa pelo número', porPraca(c, agora))
     + mesasLivres(c, sai, agora)
     + fluxo + (c.sem.length ? '<p class="sg-sub">' + e(plural(c.sem.length, 'conta sem mesa aberta', 'contas sem mesa abertas')) + ' (' + c.sem.map(x => x.n).join(', ') + '): equipe, casa ou encomenda. Não entram em mesas nem em pessoas.</p>' : '')
-    + resumoHoje(cx, agora) + pendencias(cx);
+    + resumoHoje(cx, agora);
 }
 const livresAgora = c => {const com = new Set(c.mesas.map(x => x.n)), l = MAPA.mesas.filter(m => !com.has(m.n)), mesas = l.filter(m => m.tipo === 'mesa').length; return {mesas, balcao: l.length - mesas};};
 /** Reservas que a lista do Get In ainda tinha na última leitura deste turno. Lista velha não vale. */
@@ -256,11 +258,6 @@ function resumoHoje(cx, agora) {
   if (!cx?.operacao || !cx.operacao.contas.length && !cx.operacao.abertas.length) return '';
   const r = cx.resumo, p = r.a.p + r.j.p, n = normalDe(cx.dia, E.serie), k = Math.floor((minutoDe(Math.min(agora, cx.capturado), cx.dia) - INICIO) / MEIA), abertas = cx.operacao.abertas.filter(a => a[1] < MESA_SEM_LUGAR), gente = p + abertas.reduce((s, a) => s + a[2], 0), m = r.a.m + r.j.m + abertas.length, ref = n && k > 0 ? n.chegou[Math.min(FAIXAS - 1, k - 1)] : null, chegou = k > 0 ? r.n.slice(0, k).reduce((s, v) => s + v, 0) : null;
   return bloco('Hoje até agora', '<p class="sg-frase">' + plural(gente, 'pessoa', 'pessoas') + ' em ' + plural(m, 'mesa', 'mesas') + (ref && ref >= 10 && chegou !== null ? '. Até ' + hm(INICIO + k * MEIA) + ', ' + diferenca(chegou, ref) + ' de ' + DIAS[diaSem(cx.dia)] : '') + '.</p><p><a class="sg-botao" href="' + e(irPara('resultados')) + '">Ver o dia</a></p>', {id: 'hoje'});
-}
-function pendencias(cx) {
-  if (!cx?.ve_valores || !cx.gestao) return '';
-  const cs = abertos(casosDoDia(cx), cx.conferencias), d = contasComDesconto(cx.gestao), v = d.reduce((s, x) => s + x.valor, 0); if (!cs.length && !d.length) return '';
-  return bloco('Descontos e contas de hoje', '<p class="sg-frase">' + (d.length ? dinheiro(v) + ' em ' + plural(d.length, 'conta', 'contas') : 'Nenhum desconto') + (cs.length ? '. ' + plural(cs.length, 'caso falta conferir', 'casos faltam conferir') : '') + '.</p><p><a class="sg-botao" href="' + e(irPara('resultados', {ver: 'descontos', de: cx.dia, ate: cx.dia})) + '">Conferir</a></p>', {id: 'pend'});
 }
 
 function telaMesa(v, n, agora) {
@@ -336,8 +333,8 @@ function valoresDoDia(x, n, pessoas) {
   if (!x.ve_valores) return '';
   const cx = x.caixa, ge = x.gestao; if (!cx) return '';
   if (!cx.mesas) return bloco('Vendas', '<p class="sg-frase">' + dinheiro(cx.total) + '</p><p class="sg-sub">Total das contas de mesa, com serviço. Deste dia o caixa já não guarda o detalhe.</p>', {id: 'vendas'});
-  const serv = servicoAbaixo(x.operacao, ge), falta = serv.reduce((s, y) => s + y.falta, 0), linha = (r, v, y = '') => '<li><span>' + r + '</span><b>' + v + '</b>' + (y ? '<small>' + y + '</small>' : '') + '</li>', bruto = cx.total - cx.servico + cx.desconto;
-  return bloco('Vendas', '<ul class="sg-conta">' + linha('Mesas', dinheiro(cx.mesas.total), x.completo === 1 && n?.total ? e(diferenca(cx.total, n.total)) + ' de ' + e(DIAS[diaSem(x.dia)]) : '') + linha('Por pessoa', dinheiro(pessoas ? cx.mesas.total / pessoas : NaN)) + linha('Serviço, já dentro', dinheiro(cx.mesas.servico), serv.length ? plural(serv.length, 'mesa pagou', 'mesas pagaram') + ' menos serviço: ' + dinheiro(falta) : '') + linha('Descontos e cortesias', dinheiro(cx.desconto), bruto > 0 ? e(decimal(cx.desconto / bruto * 100)) + '% do que foi pedido' : '') + '</ul><p><a class="sg-botao" href="' + e(irPara('resultados', {ver: 'descontos', de: x.dia, ate: x.dia})) + '">Ver descontos do dia</a></p>', {id: 'vendas'});
+  const serv = servicoAbaixo(x.operacao, ge), falta = serv.reduce((s, y) => s + y.falta, 0), linha = (r, v, y = '') => '<li><span>' + r + '</span><b>' + v + '</b>' + (y ? '<small>' + y + '</small>' : '') + '</li>';
+  return bloco('Vendas', '<ul class="sg-conta">' + linha('Mesas', dinheiro(cx.mesas.total), x.completo === 1 && n?.total ? e(diferenca(cx.total, n.total)) + ' de ' + e(DIAS[diaSem(x.dia)]) : '') + linha('Por pessoa', dinheiro(pessoas ? cx.mesas.total / pessoas : NaN)) + linha('Serviço, já dentro', dinheiro(cx.mesas.servico), serv.length ? plural(serv.length, 'mesa pagou', 'mesas pagaram') + ' menos serviço: ' + dinheiro(falta) : '') + '</ul>', {id: 'vendas'});
 }
 function ritmoDoDia(op) {
   const ps = ['B', '1', '2', 'C'].filter(p => op.fluxo[p]?.some(v => v > 0)); if (!ps.length) return '';
@@ -399,18 +396,37 @@ function cartao(c) {
     : '<div class="sg-acoes"><button type="button" data-sg-conferir="conferido" data-id="' + e(id) + '"' + (indo ? ' disabled' : '') + '>' + (indo ? 'Salvando…' : 'Conferido') + '</button><button type="button" class="sg-leve" data-sg-abrir="' + e(id) + '">Anotar quem autorizou</button></div>';
   return '<li class="sg-caso" data-tipo="' + c.tipo + '"><div class="sg-caso-topo"><b>' + e(onde(c)) + '</b><span>' + e(c.tipo === 'aberta' ? plural(c.n, 'item', 'itens') : semana(c.dia).slice(0, 3) + ' ' + ddmm(c.dia) + ', ' + hm(c.min)) + '</span><strong>' + dinheiro(c.valor) + '</strong></div><p>' + e(PORQUE[c.tipo](c)) + (rot && c.tipo !== 'fora' && c.tipo !== 'sem' ? ' Motivo no caixa: ' + e(rot) + '.' : '') + (c.fechou ? ' Conta fechada no login de ' + e(quem(c.fechou)) + '.' : '') + '</p>' + (c.itens.length ? '<p class="sg-sub">' + e(resumoItens(c)) + '</p>' : '') + (c.conf ? '<p class="sg-anotado">' + (c.conf.situacao === 'perguntar' ? 'Para perguntar' : c.conf.situacao === 'reabrir' ? 'Reaberto' : 'O valor mudou depois de conferido') + (c.conf.nota ? ': ' + e(c.conf.nota) : '') + '</p>' : '') + (E.erroEnvio === id ? '<p class="sg-aviso" data-tipo="olhar">Não salvou. Confira a conexão e toque de novo.</p>' : '') + acoes + '</li>';
 }
+/** O que o período tem de desconto e o que falta conferir. A página e o quadro da Gestão usam a mesma conta. */
+function controleDe(v) {
+  // "Sem cobrar" é uma foto: só vale a do último dia lido, senão a mesma conta apareceria uma vez por dia.
+  const ult = v.dias.at(-1), casos = v.dias.flatMap(d => casosDoDia(d === ult ? d : {...d, gestao: {...d.gestao, semCobrar: []}})), falta = abertos(casos, v.conferencias);
+  const novos = falta.filter(c => c.conf?.situacao !== 'perguntar').sort((a, b) => (a.tipo === 'aberta' ? 0 : 1) - (b.tipo === 'aberta' ? 0 : 1) || b.dia.localeCompare(a.dia) || b.valor - a.valor);
+  const contas = v.dias.flatMap(d => contasComDesconto(d.gestao).map(c => ({...c, dia: d.dia})));
+  return {ult, casos, falta, novos, perguntar: falta.filter(c => c.conf?.situacao === 'perguntar'), contas, total: reais(contas.reduce((s, c) => s + c.valor, 0))};
+}
+/** Quadro da Gestão: hoje, a semana e o que falta conferir. Quem não é dono nem gerência não recebe nada da nuvem e não vê o quadro. */
+function quadroDaGestao() {
+  const hoje = diaDe(__agoraLeitura()), de = pula(hoje, -6), k = de + ':' + hoje; pedirControle(de, hoje);
+  const v = E.controle.get(k), falha = E.falha.get('controle:' + k); if (falha === 401 || falha === 403) return '';
+  let diz = falha !== undefined && !v ? 'Não consegui ler agora. Tento de novo em instantes.' : 'Lendo…', falta = 0;
+  if (v?.dias.length) {
+    const c = controleDe(v), xs = c.contas.filter(x => x.dia === hoje), em = n => ' em ' + plural(n, 'conta', 'contas'); falta = c.novos.length;
+    diz = (v.dias.some(d => d.dia === hoje) ? xs.length ? 'Hoje, ' + dinheiro(reais(xs.reduce((s, x) => s + x.valor, 0))) + em(xs.length) : 'Hoje, nenhum desconto' : 'Hoje ainda sem leitura') + '. Nos últimos 7 dias, ' + (c.contas.length ? dinheiro(c.total) + em(c.contas.length) : 'nenhum') + '.';
+  } else if (v) diz = 'O caixa ainda não entregou nenhum dia.';
+  return '<section class="management-group" data-sg-na-gestao=""><h3>Descontos e cortesias</h3><p>' + e(diz).replaceAll('\u00a0', '&nbsp;') + '</p><div class="management-links"><a href="' + e(irPara('resultados', {ver: 'descontos', de, ate: hoje})) + '"><strong>' + (falta ? 'Conferir ' + plural(falta, 'caso', 'casos') : 'Ver descontos e cortesias') + '</strong></a></div></section>';
+}
+globalThis.tataDescontosNaGestao = quadroDaGestao;
 const PERIODOS = [['Hoje', h => [h, h]], ['7 dias', h => [pula(h, -6), h]], ['30 dias', h => [pula(h, -29), h]], ['Mês', h => [h.slice(0, 8) + '01', h]]];
 function telaDescontos(agora) {
   const hoje = diaDe(agora), q = params(), de = diaValido(q.get('de')) ? q.get('de') : pula(hoje, -6), ate = diaValido(q.get('ate')) && q.get('ate') >= de ? q.get('ate') : hoje; pedirControle(de, ate);
   const v = E.controle.get(de + ':' + ate), falha = E.falha.get('controle:' + de + ':' + ate), um = de === ate;
-  const pilulas = '<nav class="sg-periodo" aria-label="Período">' + PERIODOS.map(([nome, f]) => {const [a, b] = f(hoje); return '<a href="' + e(irPara('resultados', {ver: 'descontos', de: a, ate: b})) + '"' + (a === de && b === ate ? ' aria-current="true"' : '') + '>' + nome + '</a>';}).join('') + '</nav>';
-  const topo = (h, s = '') => pilulas + '<div class="sg-topo"><p class="sg-quando">Descontos e cortesias, ' + e(um ? (de === hoje ? 'hoje, ' : '') + semana(de) + ', ' + porExtenso(de) : 'de ' + ddmm(de) + ' a ' + ddmm(ate)) + '</p><h2>' + h + '</h2>' + s + '</div>';
+  const sao = PERIODOS.map(([nome, f]) => [nome, ...f(hoje)]), qualDeles = sao.findIndex(x => x[1] === de && x[2] === ate);
+  const pilulas = '<nav class="sg-periodo" aria-label="Período">' + sao.map(([nome, a, b], i) => '<a href="' + e(irPara('resultados', {ver: 'descontos', de: a, ate: b})) + '"' + (i === qualDeles ? ' aria-current="true"' : '') + '>' + nome + '</a>').join('') + '</nav>';
+  const topo = (h, s = '') => naGestao() + pilulas + '<div class="sg-topo"><p class="sg-quando">' + e(um ? (de === hoje ? 'Hoje, ' : '') + semana(de) + ', ' + porExtenso(de) : 'De ' + ddmm(de) + ' a ' + ddmm(ate)) + '</p><p class="sg-grande">' + h + '</p>' + s + '</div>';
   if (falha === 403) return topo('Só dono e gerência veem esta parte', '<p class="sg-sub">Ela mostra valores. Quem libera é o César, em Usuários e acessos.</p>');
   if (!v) return topo(falha !== undefined ? 'Não consegui ler agora' : 'Lendo…', falha !== undefined ? '<p class="sg-sub">Tento de novo em instantes.</p>' : '');
   if (!v.dias.length) return topo('Sem leitura neste período', '<p class="sg-sub">' + (v.desde ? 'O controle começa em ' + ddmm(v.desde) + '.' : 'O caixa ainda não entregou nenhum dia.') + '</p>');
-  // "Sem cobrar" é uma foto: só vale a do último dia lido, senão a mesma conta apareceria uma vez por dia.
-  const ult = v.dias.at(-1), casos = v.dias.flatMap(d => casosDoDia(d === ult ? d : {...d, gestao: {...d.gestao, semCobrar: []}})), falta = abertos(casos, v.conferencias), perguntar = falta.filter(c => c.conf?.situacao === 'perguntar'), novos = falta.filter(c => c.conf?.situacao !== 'perguntar').sort((a, b) => (a.tipo === 'aberta' ? 0 : 1) - (b.tipo === 'aberta' ? 0 : 1) || b.dia.localeCompare(a.dia) || b.valor - a.valor);
-  const contas = v.dias.flatMap(d => contasComDesconto(d.gestao).map(c => ({...c, dia: d.dia}))), total = reais(contas.reduce((s, c) => s + c.valor, 0)), bruto = v.dias.reduce((s, d) => s + (d.caixa ? d.caixa.total - d.caixa.servico + d.caixa.desconto : 0), 0);
+  const {ult, casos, falta, novos, perguntar, contas, total} = controleDe(v), bruto = v.dias.reduce((s, d) => s + (d.caixa ? d.caixa.total - d.caixa.servico + d.caixa.desconto : 0), 0);
   const cat = new Map(); for (const c of contas) {const x = cat.get(c.cat) ?? {v: 0, n: 0}; x.v = reais(x.v + c.valor); x.n++; cat.set(c.cat, x);}
   const cats = [...cat].sort((a, b) => b[1].v - a[1].v), mx = Math.max(1, ...cats.map(c => c[1].v)), feitos = casos.length - falta.length;
   const servicos = v.dias.flatMap(d => servicoAbaixo(d.operacao, d.gestao).map(x => ({...x, dia: d.dia}))), canc = v.dias.flatMap(d => d.gestao.cancelados), vc = reais(canc.reduce((s, c) => s + c[5] * c[6], 0)), tir = v.dias.reduce((s, d) => ({n: s.n + d.gestao.retirados.n, v: s.v + d.gestao.retirados.valor}), {n: 0, v: 0});
@@ -435,7 +451,7 @@ function montar(v, {view = 'agora', mesa = null, agora}) {
   const ver = params().get('ver'), qual = view === 'resultados' ? (['movimento', 'descontos', 'pracas'].includes(ver) ? ver : 'dia') : view;
   const corpo = qual === 'dia' ? telaDia(agora) : qual === 'movimento' ? telaMovimento(agora) : qual === 'descontos' ? telaDescontos(agora) : qual === 'pracas' ? telaPracas(v, agora) : qual === 'mesa' ? telaMesa(v, Number(mesa), agora) : qual === 'comandas' ? telaPedidos(v, agora) : qual === 'equipe' ? telaGarcons(v, agora) : qual === 'tv' ? telaTV(v, agora) : telaAgora(v, agora);
   const viva = ['agora', 'mesa', 'comandas'].includes(qual) && leituraViva(v, agora);
-  return '<section class="sv-root sg" data-reader-v120="' + (viva ? 'shadow' : 'unknown') + '" data-salao-view="' + e(qual) + '">' + nav(qual) + corpo + '</section>';
+  return '<section class="sv-root sg" data-reader-v120="' + (viva ? 'shadow' : 'unknown') + '" data-salao-view="' + e(qual) + '">' + (qual === 'descontos' ? '' : nav(qual)) + corpo + '</section>';
 }
 export function telaReaderV120(v, {view = 'agora', mesa = null, agora = __agoraLeitura(), delivery = null, demonstracao = false} = {}) {
   estilo(); centrarAba(); E.ultimo = {v, o: {view, mesa, agora}, em: noNavegador ? performance.now() : 0};
@@ -458,7 +474,9 @@ function reconciliar(pai, fonte) {
   while (at) {const p = at.nextSibling; at.remove(); at = p;}
 }
 function redesenhar() {
-  const raiz = noNavegador && document.querySelector('section.sg'), u = E.ultimo; if (!raiz || !u || params().get('menu') !== 'salao') return;
+  if (!noNavegador) return; const menu = params().get('menu');
+  if (menu === 'gestao') {const x = document.querySelector('[data-sg-na-gestao]'), t = document.createElement('template'); if (!x) return; t.innerHTML = quadroDaGestao(); if (t.content.firstElementChild) reconciliar(x, t.content.firstElementChild); else x.remove(); return;}
+  const raiz = document.querySelector('section.sg'), u = E.ultimo; if (!raiz || !u || menu !== 'salao') return;
   try {const t = document.createElement('template'); t.innerHTML = montar(u.v, {...u.o, agora: u.o.agora + (performance.now() - u.em)}); const novo = t.content.firstElementChild; for (const a of novo.attributes) raiz.setAttribute(a.name, a.value); reconciliar(raiz, novo);} catch (x) {console.warn('salao', x);}
 }
 function acharCaso(id) {for (const v of E.controle.values()) for (const d of v.dias) for (const c of casosDoDia(d)) if (c.dia + '#' + c.chave === id) return c; return null;}

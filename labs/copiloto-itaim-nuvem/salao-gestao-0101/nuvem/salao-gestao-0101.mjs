@@ -7,15 +7,16 @@
 //   GET  /api/salao-gestao/turno      quem está na escala do salão e quantas reservas há no dia (lê o que o app já guarda)
 //   GET  /api/salao-gestao/ofertas    os drinques e as sobremesas mais pedidos nas últimas 4 semanas, por turno (sem R$)
 //   GET  /api/salao-gestao/escala     a escala do salão de vários dias, para comparar com o movimento (só dono e gerência)
-//   GET  /api/salao-gestao/descontos  descontos, cortesias e contas de um período (só dono e gerência)
+//   GET  /api/salao-gestao/descontos  descontos, cortesias e contas de um período (só dono e gerência, com o módulo Gestão)
 //   GET  /api/salao-gestao/premiacao  bebidas vendidas por login num período (só dono e gerência)
-//   POST /api/salao-gestao/conferir   marca um caso como conferido ou a perguntar (só dono e gerência; só acrescenta linha)
+//   POST /api/salao-gestao/conferir   marca um caso como conferido ou a perguntar (igual: dono e gerência, com o módulo Gestão; só acrescenta linha)
 //   POST /api/salao-gestao/tela       guarda no banco o texto da tela nova, só se for exatamente o publicado (confere o SHA-256)
 //   /surfaces/salao-reader-v120.js    entrega a tela nova; a antiga continua no mesmo endereço com ?antigo=1, e assume sozinha se faltar a nova
+//   /surfaces/management-hub-r19.js  a Gestão de sempre, com o quadro de descontos e cortesias logo abaixo do título (02/01)
 // Desligar: variável SALAO_GESTAO=0 (volta tudo ao que era) ou publicar de novo a versão anterior a 100%.
 // O banco guarda um dia por linha. As partes viajam e são guardadas como texto pronto: a nuvem confere, não recalcula.
 
-export const ESQUEMA = 'tata.salao.gestao.v1', TELA = '/surfaces/salao-reader-v120.js', RAIZ = '/api/salao-gestao/';
+export const ESQUEMA = 'tata.salao.gestao.v1', TELA = '/surfaces/salao-reader-v120.js', HUB = '/surfaces/management-hub-r19.js', RAIZ = '/api/salao-gestao/';
 const DDL = [
   "CREATE TABLE IF NOT EXISTS salao_gestao_dia_r1 (dia TEXT PRIMARY KEY CHECK(length(dia)=10), capturado INTEGER NOT NULL, recebido INTEGER NOT NULL, completo INTEGER NOT NULL CHECK(completo IN (0,1)), origem TEXT NOT NULL CHECK(origem IN ('caixa','historia')), operacao TEXT NOT NULL, resumo TEXT NOT NULL, ritmo TEXT, gestao TEXT, caixa TEXT)",
   "CREATE TABLE IF NOT EXISTS salao_gestao_conf_r1 (id INTEGER PRIMARY KEY AUTOINCREMENT, dia TEXT NOT NULL CHECK(length(dia)=10), chave TEXT NOT NULL CHECK(length(chave)<=80), situacao TEXT NOT NULL CHECK(situacao IN ('conferido','perguntar','reabrir')), valor REAL NOT NULL, autorizou TEXT, nota TEXT, por TEXT NOT NULL, em INTEGER NOT NULL)",
@@ -90,11 +91,11 @@ export async function receber(req, env, agora) {
 }
 
 // ── quem pode ler ──────────────────────────────────────────────────────────────────────────────────────────────────
-const GESTAO = new Set(['dono', 'gerencia']);
-async function acesso(quem, req, env, ctx) {
+const GESTAO = new Set(['dono', 'gerencia']), NA_GESTAO = new Set(['descontos', 'conferir']);   // descontos e cortesias são da Gestão, não do Salão
+async function acesso(quem, req, env, ctx, modulo) {
   let q = null; try {q = await quem(req, env, ctx);} catch {return {erro: json(503, {error: 'ACESSO_INDISPONIVEL'})};}
   if (!q?.perfil) return {erro: json(401, {error: 'SESSAO'})};
-  if (!q.mods?.has('salao')) return {erro: json(403, {error: 'MODULO'})};
+  if (!q.mods?.has(modulo)) return {erro: json(403, {error: 'MODULO'})};
   return {gestao: GESTAO.has(q.perfil), por: texto(q.username, 40) || q.perfil};
 }
 const cruzado = (req, u) => req.headers.get('Sec-Fetch-Site') === 'cross-site' || (req.headers.get('Origin') !== null && req.headers.get('Origin') !== u.origin);
@@ -206,19 +207,32 @@ async function receberTela(req, db, sha, agora) {
   return json(200, {ok: true, estado: await lerTela(db, sha) ? 'GUARDADA' : 'NAO_GUARDOU'});
 }
 
+// A página da Gestão continua a mesma; só ganha o quadro de descontos logo abaixo do título. Vai tudo no mesmo arquivo: se ele não for
+// como se espera, sai sem mudança nenhuma. No pior caso falta o quadro; o aplicativo abre igual.
+const HUB_FUNCAO = 'export function managementHub(', HUB_QUADRO = `
+// Quadro de descontos e cortesias (02/01): a tela do Salão diz o que mostrar; sem ela, ou com defeito nela, a Gestão sai como sempre.
+export function managementHub(v = null, area = 'gestao') {
+  const h = __gestaoDeSempre(v, area); if (area !== 'gestao') return h;
+  let q = ''; try {q = globalThis.tataDescontosNaGestao?.() ?? '';} catch {}
+  const i = h.indexOf('</h2>'); return q && i >= 0 ? h.slice(0, i + 5) + q + h.slice(i + 5) : h;
+}
+`;
+export const comQuadro = t => t.split(HUB_FUNCAO).length !== 2 || t.includes('__gestaoDeSempre') ? t : t.replace(HUB_FUNCAO, 'function __gestaoDeSempre(') + HUB_QUADRO;
 const TIRAR = ['content-length', 'content-encoding', 'etag', 'digest', 'content-digest', 'content-md5', 'last-modified', 'accept-ranges'];
 /** quem = quem está logado · tela = texto da tela (laboratório) ou telaSha = qual texto do banco vale (no ar) · casa = maître, logins e premiação */
 export function comSalaoGestao(base, {quem, tela = null, telaSha = '', casa = null, relogio = Date.now} = {}) {
   return {...base, async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname;
     if (env?.SALAO_GESTAO === '0') return p.startsWith(RAIZ) ? json(404, {error: 'DESLIGADO'}) : base.fetch(req, env, ctx);
-    if (p === TELA && req.method === 'GET' && !req.headers.has('range') && !u.searchParams.has('antigo')) {
-      // A porta de acesso continua sendo a da entrada vigente: só troca um arquivo que ela já liberou.
-      const r = await base.fetch(req, env, ctx);
+    if (req.method === 'GET' && !req.headers.has('range') && (p === TELA && !u.searchParams.has('antigo') || p === HUB)) {
+      // A porta de acesso continua sendo a da entrada vigente: só troca um arquivo que ela já liberou. Sem as perguntas de "mudou?":
+      // elas falam do arquivo antigo, e um "não mudou" deixaria o aparelho com a tela velha.
+      const q = new Headers(req.headers); for (const k of ['if-none-match', 'if-modified-since']) q.delete(k);
+      const r = await base.fetch(new Request(req, {headers: q}), env, ctx);
       if (r.status !== 200 || !/(java|ecma)script/i.test(r.headers.get('content-type') ?? '')) return r;
-      const nova = tela ?? await lerTela(env?.ACCESS_DB, telaSha).catch(() => null); if (!nova) return r;
+      const nova = p === HUB ? comQuadro(await r.text()) : tela ?? await lerTela(env?.ACCESS_DB, telaSha).catch(() => null); if (!nova) return r;
       const h = new Headers(r.headers); for (const k of TIRAR) h.delete(k);
-      h.set('Cache-Control', 'private, no-store'); h.set('X-Tata-Salao', 'gestao-0101'); void r.body?.cancel().catch(() => {});
+      h.set('Cache-Control', 'private, no-store'); h.set('X-Tata-Salao', 'gestao-0101'); if (p === TELA) void r.body?.cancel().catch(() => {});
       return new Response(nova, {status: 200, headers: h});
     }
     if (!p.startsWith(RAIZ)) return base.fetch(req, env, ctx);
@@ -231,7 +245,7 @@ export function comSalaoGestao(base, {quem, tela = null, telaSha = '', casa = nu
       if (!leitura && rota !== 'conferir') return json(404, {error: 'ROTA'});
       if (req.method !== (rota === 'conferir' ? 'POST' : 'GET')) return json(405, {error: 'METODO'});
       if (cruzado(req, u) || rota === 'conferir' && req.headers.get('Origin') !== u.origin) return json(403, {error: 'ORIGEM'});
-      const a = await acesso(quem, req, env, ctx); if (a.erro) return a.erro;
+      const a = await acesso(quem, req, env, ctx, NA_GESTAO.has(rota) ? 'gestao' : 'salao'); if (a.erro) return a.erro;
       await garantir(db);
       return rota === 'conferir' ? await conferir(req, db, a, agora) : await leitura(u, db, a, agora, casa);
     } catch {return json(503, {error: 'INDISPONIVEL'});}

@@ -1,8 +1,9 @@
 // Salão · gestão (01/01/2027). node testes/salao-gestao-0101.test.mjs   (dados inventados; nenhum dado real da loja)
+import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {montarDia, resumir, caixaDoDia, minuto, turnoDe, categoria, pracaDe} from '../caixa/salao-gestao-regras-r1.mjs';
 import {plano, envelope, diaDeTrabalho, emServico, canon} from '../caixa/salao-gestao-r1.mjs';
-import {comSalaoGestao, operacaoOk, gestaoOk, _reiniciar} from '../nuvem/salao-gestao-0101.mjs';
+import {comSalaoGestao, comQuadro, operacaoOk, gestaoOk, _reiniciar} from '../nuvem/salao-gestao-0101.mjs';
 let ok = 0, n = 0; const t = (nome, c, x) => {n++; if (c) ok++; else console.log('FALHA ' + nome + (x !== undefined ? ' · ' + JSON.stringify(x).slice(0, 400) : ''));};
 const D = '2027-01-09', SP = (h, d = D) => Date.parse(d + 'T' + h + ':00-03:00'), T = (h, d = D) => d + 'T' + h + ':00';
 // conta: venda, comanda, dia, mesa, pessoas, origem, abre, pede, paga, total, serviço, mexido, situação
@@ -69,7 +70,7 @@ t('de madrugada, com tudo fechado, não faz nada', (() => {const p = plano(SP('0
 function d1() {const s = new DatabaseSync(':memory:'), faz = (sql, a) => ({async run() {return {meta: {changes: Number(s.prepare(sql).run(...a).changes)}};}, async first() {return s.prepare(sql).get(...a) ?? null;}, async all() {return {results: s.prepare(sql).all(...a)};}}); return {raw: s, prepare: sql => ({...faz(sql, []), bind: (...a) => faz(sql, a)})};}
 const par = await crypto.subtle.generateKey({name: 'Ed25519'}, true, ['sign', 'verify']), pub = Buffer.from(await crypto.subtle.exportKey('raw', par.publicKey)).toString('hex'), hex = b => Buffer.from(b).toString('hex');
 const assina = async e => canon({envelope: e, signature: hex(await crypto.subtle.sign('Ed25519', par.privateKey, new TextEncoder().encode(canon(e))))});
-const perfis = {dono: ['salao'], gerencia: ['salao'], salao: ['salao'], bar: []};
+const perfis = {dono: ['salao', 'gestao'], gerencia: ['salao', 'gestao'], salao: ['salao'], bar: [], lideranca: ['salao', 'gestao']};
 const nova = ({agora = SP('15:00'), perfil = 'dono', db = d1(), baseR} = {}) => {_reiniciar(); const s = {agora, perfil, db, tocouBase: 0}; s.app = comSalaoGestao({async fetch(req) {s.tocouBase++; return baseR ? baseR(req) : new Response('export const antiga=1;', {headers: {'Content-Type': 'text/javascript', ETag: 'x'}});}}, {quem: async () => {if (s.perfil === 'quebra') throw Error('x'); return s.perfil ? {perfil: s.perfil, username: s.perfil + '1', mods: new Set(perfis[s.perfil])} : null;}, tela: 'export const nova=1;', relogio: () => s.agora}); s.env = {ACCESS_DB: db, READER_BRIDGE_PUBLIC_KEY: pub}; s.f = (p, o = {}) => s.app.fetch(new Request('https://x.test' + p, o), s.env, {}); s.envia = async (e, o = {}) => s.f('/api/salao-gestao/ingest', {method: 'POST', body: await assina(e), ...o}); return s;};
 const pacote = (o = {}) => {const l = base(); l.capturado = o.cap ?? SP('14:59'); l.contas = Array.from({length: o.n ?? 2}, (_, i) => conta(i + 1, i + 1, 2, '12:00', '13:00', '13:04')); l.itens = l.contas.map(c => [c[0], 'P1', 1, 30, 30, '90']); return {...envelope(l, o.dia ?? D, {agora: o.agora ?? SP('15:00'), completo: o.completo ?? false}).e, ...o.e};};
 { const s = nova(); let r = await s.envia(pacote()); const z = await r.json();
@@ -107,11 +108,30 @@ const pacote = (o = {}) => {const l = base(); l.capturado = o.cap ?? SP('14:59')
   t('conferir sem dizer a origem é recusado', (await s.f('/api/salao-gestao/conferir', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(caso)})).status === 403);
   t('chave inventada é recusada', (await pos({...caso, chave: "d|1|90' OR 1=1"})).status === 400 && (await pos({...caso, situacao: 'apagar'})).status === 400 && (await pos({...caso, valor: -1})).status === 400);
   t('conferir dia sem leitura: 404', (await pos({...caso, dia: '2027-01-02'})).status === 404);
-  s.perfil = 'salao'; t('estação não confere', (await pos(caso)).status === 403); }
+  s.perfil = 'salao'; t('estação não confere', (await pos(caso)).status === 403);
+  // Descontos e cortesias são da Gestão: valem o perfil e o módulo Gestão, não o módulo Salão.
+  const so = async (perfil, mods, p = 'descontos') => {const era = perfis[perfil]; perfis[perfil] = mods; s.perfil = perfil; const r = p === 'conferir' ? await pos(caso) : await s.f('/api/salao-gestao/' + p), e = r.status === 200 ? '' : (await r.json()).error; perfis[perfil] = era; return r.status + e;};
+  t('gerência sem o módulo Gestão não vê nem confere descontos', await so('gerencia', ['salao']) === '403MODULO' && await so('gerencia', ['salao'], 'conferir') === '403MODULO');
+  t('gerência com Gestão e sem Salão vê e confere descontos', await so('gerencia', ['gestao']) === '200' && await so('gerencia', ['gestao'], 'conferir') === '200' && await so('gerencia', ['gestao'], 'dia') === '403MODULO');
+  t('módulo Gestão sozinho não basta: precisa ser dono ou gerência', await so('lideranca', ['salao', 'gestao']) === '403GERENCIA' && await so('lideranca', ['salao', 'gestao'], 'conferir') === '403GERENCIA'); }
 { const s = nova(); let r = await s.f('/surfaces/salao-reader-v120.js'); t('tela nova entra no lugar', (await r.text()) === 'export const nova=1;' && r.headers.get('etag') === null && r.headers.get('x-tata-salao') === 'gestao-0101');
   t('a antiga segue em ?antigo=1', (await (await s.f('/surfaces/salao-reader-v120.js?antigo=1')).text()) === 'export const antiga=1;');
   s.env.SALAO_GESTAO = '0'; t('desligar devolve a tela antiga e fecha as rotas novas', (await (await s.f('/surfaces/salao-reader-v120.js')).text()) === 'export const antiga=1;' && (await s.f('/api/salao-gestao/dia')).status === 404);
   const fechada = nova({baseR: () => new Response('entre', {status: 401})}); r = await fechada.f('/surfaces/salao-reader-v120.js'); t('sem sessão a tela nova não sai', r.status === 401 && (await r.text()) === 'entre');
   const s2 = nova(); r = await s2.f('/api/operacao-real'); t('o resto passa direto', s2.tocouBase === 1 && r.status === 200);
   const s3 = nova({db: {prepare() {throw Error('fora');}}}); t('banco fora: 503 só nas rotas novas', (await s3.f('/api/salao-gestao/dia')).status === 503 && (await s3.f('/operacao-real')).status === 200); }
+// ── o quadro de descontos dentro da Gestão ─────────────────────────────────────────────────────────────────────────
+{ const H = '/surfaces/management-hub-r19.js', orig = fs.readFileSync(new URL('../../assets/surfaces/management-hub-r19.js', import.meta.url), 'utf8'), js = x => new Response(x, {headers: {'Content-Type': 'text/javascript', ETag: 'x', 'Content-Length': String(x.length)}}), doHub = q => js(new URL(q.url).pathname === H ? orig : 'export const antiga=1;');
+  const s = nova({baseR: doHub}), r = await s.f(H), txt = await r.text(); t('a Gestão sai com o quadro, sem etiqueta nem tamanho do arquivo velho', r.status === 200 && /tataDescontosNaGestao/.test(txt) && r.headers.get('etag') === null && r.headers.get('content-length') === null && /no-store/.test(r.headers.get('cache-control')), txt.slice(0, 80));
+  s.env.SALAO_GESTAO = '0'; t('desligar devolve a Gestão original', (await (await s.f(H)).text()) === orig); const fechada = nova({baseR: () => new Response('entre', {status: 401})}), rf = await fechada.f(H); t('sem sessão a Gestão não sai', rf.status === 401 && (await rf.text()) === 'entre');
+  for (const [nome, x] of [['sem a função', 'export const antiga=1;'], ['com a função duas vezes', orig + orig], ['já com o quadro', comQuadro(orig)]]) t('arquivo da Gestão ' + nome + ': sai sem mudança, o aplicativo abre igual', (await (await nova({baseR: () => js(x)}).f(H)).text()) === x);
+  // Aparelho que guardou o arquivo antigo pergunta "mudou?": a resposta não pode ser "não mudou".
+  const velho = nova({baseR: q => q.headers.has('if-none-match') || q.headers.has('if-modified-since') ? new Response(null, {status: 304}) : doHub(q)}), pergunta = {headers: {'If-None-Match': '"x"', 'If-Modified-Since': 'Thu, 01 Jan 2026 00:00:00 GMT'}};
+  t('aparelho com a versão antiga guardada recebe a nova', (await (await velho.f('/surfaces/salao-reader-v120.js', pergunta)).text()) === 'export const nova=1;' && /tataDescontosNaGestao/.test(await (await velho.f(H, pergunta)).text()) && (await velho.f('/outro.js', pergunta)).status === 304);
+  // O módulo servido, carregado de verdade, ao lado do original.
+  const data = x => 'data:text/javascript;base64,' + Buffer.from(x).toString('base64'), A = await import(data(orig)), B = await import(data(txt));
+  delete globalThis.tataDescontosNaGestao; t('sem a tela nova, a Gestão sai idêntica', ['gestao', 'operacao', 'tvs', 'etiquetas'].every(a => A.managementHub(null, a) === B.managementHub(null, a)) && A.managementHub() === B.managementHub());
+  globalThis.tataDescontosNaGestao = () => '<i>Q</i>'; t('com ela, o quadro vem logo abaixo do título', B.managementHub(null, 'gestao') === A.managementHub(null, 'gestao').replace('</h2>', '</h2><i>Q</i>') && B.managementHub() !== A.managementHub()); t('só a Gestão ganha o quadro', ['operacao', 'tvs', 'etiquetas'].every(a => A.managementHub(null, a) === B.managementHub(null, a)));
+  globalThis.tataDescontosNaGestao = () => {throw Error('x');}; t('quadro com defeito não derruba a Gestão', B.managementHub(null, 'gestao') === A.managementHub(null, 'gestao')); delete globalThis.tataDescontosNaGestao;
+  t('o resto que a Gestão entrega continua lá', Object.keys(A).sort().join() === Object.keys(B).sort().join() && A.TATA_OS === B.TATA_OS, [Object.keys(A), Object.keys(B)]); }
 console.log(ok + '/' + n); process.exitCode = ok === n ? 0 : 1;

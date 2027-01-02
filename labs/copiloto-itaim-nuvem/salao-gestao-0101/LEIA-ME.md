@@ -26,6 +26,9 @@ regra da premiação, vendas, prints e dias reais ficam fora (ver `.gitignore`).
 3. O texto da tela também fica no D1, pelo SHA-256. O módulo publicado só aceita o texto exato que ele espera; enquanto ele
    não chega, continua a tela anterior, que segue guardada em `/surfaces/salao-reader-v120.js?antigo=1`.
 4. Valores em dinheiro, descontos e premiação só vão para dono e gerência. A estação do salão vê mesas, pessoas e praças.
+5. Descontos e cortesias aparecem só na Gestão: um quadro em `menu=gestao`, que abre a página. Quem não tem o módulo Gestão não
+   recebe nada da nuvem. O quadro entra no próprio arquivo da Gestão (`/surfaces/management-hub-r19.js`); se esse arquivo não for
+   como se espera, ele sai sem mudança e só falta o quadro.
 
 O texto livre do motivo de desconto nunca sai do caixa: a consulta troca pelo código da lista oficial. Nome, CPF e telefone
 de cliente não são lidos.
@@ -38,14 +41,16 @@ node testes/mutantes.mjs                      # estraga o código de propósito 
 ESBUILD=caminho/do/esbuild node montar.mjs --min
 ```
 
-Em 01/01/2027: 76/76, 12/12, 87/87, 129/129, 6/6 e 122/122 estragos percebidos. O `--min` desta pasta gera os mesmos bytes que
-estão no ar: tela `8c1731a8bdf77c0e4ec5a5408a571dc0b665d352a7f0dd252f450a9853946f30` e módulo
-`425362a9af361c96be1f110458130763889385df1160d42c278e24e8dec325b3`.
+Em 02/01/2027: 91/91, 12/12, 87/87, 145/145, 6/6 e 140/140 estragos percebidos. O `--min` desta pasta gera os mesmos bytes que
+estão no ar: tela `4085b35a9c8de090235baa6e40e79557bb3c784ba952e95881b2225d805fe797` e módulo
+`01266943352fa4ba092c304d255a8cfdaea66d46aed3984f55e67c996401be3e`.
 
 ## No ar
 
 - Publicado em 01/01/2027, às 22h15, com a casa fechada e autorização do César: versão 151,
   `4602aa0d-8852-4129-8652-2905b33513e5`. Antes de virar, foi comparada com a 150 com 0% do público.
+- Em 02/01/2027, às 2h57, também com autorização: versão 152, `e3462a04-0a6a-4c72-baf3-1057f626b073`. Descontos e cortesias saíram
+  do Salão e ficaram só na Gestão.
 - Módulo principal: `salao-entrada-0101.js`. Os seis módulos que já existiam seguem iguais; o único acréscimo é uma linha no fim de
   `worker-revisao-1212-ba.js`, que torna visível a função que diz quem está logado:
   `export { worker_revisao_0812_w_default as __acessos0101 };`
@@ -57,6 +62,7 @@ estão no ar: tela `8c1731a8bdf77c0e4ec5a5408a571dc0b665d352a7f0dd252f450a985394
 
 | O que | Como |
 |---|---|
+| Descontos só na Gestão | Publicar a versão 151 (`4602aa0d-8852-4129-8652-2905b33513e5`) a 100%. |
 | Tudo do Salão | Publicar a versão 150 (`75c358ac-f6a4-42d4-91cb-e0a46a12b6df`) a 100%. |
 | Só a camada nova | Variável `SALAO_GESTAO=0`. |
 | Parar a leitura | `caixa/desfazer-salao-gestao-r1.ps1`. Os dias entregues continuam. |

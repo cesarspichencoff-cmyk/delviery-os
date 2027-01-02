@@ -228,6 +228,11 @@ body.ds>main.org .sg .sg-semana li span{display:grid;grid-template-columns:1fr 3
 body.ds>main.org .sg .sg-semana strong{font-weight:600;font-variant-numeric:tabular-nums}
 .sg .sg-semana i{display:block;height:14px;width:max(2px,var(--v));background:#6aa63a;border-radius:0 4px 4px 0;justify-self:stretch}
 /* descontos */
+body.ds>main.org .sg .sg-volta{margin:0 0 6px}
+body.ds>main.org .sg .sg-volta a{min-height:44px;display:inline-flex;align-items:center;gap:9px;color:var(--t2);font-weight:600;text-decoration:none}
+body.ds>main.org .sg .sg-volta a::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+body.ds>main.org .sg .sg-pagina{font:600 clamp(27px,7vw,34px)/1.14 var(--serifa);letter-spacing:-.012em;margin:0 0 18px;text-wrap:balance}
+body.ds>main.org .sg .sg-grande{font:600 clamp(29px,7.6vw,38px)/1.12 var(--serifa);letter-spacing:-.012em;color:var(--c);margin:0 0 8px;text-wrap:balance}
 body.ds>main.org .sg .sg-periodo{display:flex;gap:8px;margin:0 0 18px}
 body.ds>main.org .sg .sg-periodo a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--l);border-radius:11px;text-decoration:none;color:var(--t);font-weight:500;background:none}
 body.ds>main.org .sg .sg-periodo a[aria-current]{background:#13291d;border-color:var(--lf);color:var(--c);font-weight:650}
