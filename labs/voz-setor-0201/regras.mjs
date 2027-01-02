@@ -1,6 +1,6 @@
 // Voz por setor, a voz oficial desde 02/01/2027. Regras puras: recebem a leitura e a memória do aparelho e
 // devolvem no máximo UMA frase. Cada setor ouve só o que é trabalho dele:
-//   caixa    → pausar / ainda não / reabrir a loja, praça que encheu ou que pode voltar, pedido pronto com motoboy na loja
+//   caixa    → pausar só a praça ou a loja / ainda não / reabrir, praça que encheu ou que pode voltar, pedido pronto com motoboy na loja
 //   delivery → pedido que ficou para trás com motoboy esperando, pedido cancelado, alergia
 // Princípios: fala quando muda, não enquanto dura; só fala o que dá para conferir olhando; nunca diz de quem é a culpa.
 export const SETORES = Object.freeze(['caixa', 'delivery']);
@@ -32,7 +32,7 @@ export const ifoodFalado = c => /^\d{4}$/.test(String(c)) ? 'iFood ' + par(Strin
 const pedido = o => o.seq != null ? 'Comanda ' + Number(o.seq) : ifoodFalado(o.code);
 const lista = v => v.length < 2 ? v.join('') : v.slice(0, -1).join(', ') + ' e ' + v.at(-1);
 const curto = key => key.slice(0, 16), minutos = ms => ms * 60000;
-const vazia = () => ({ vistos: {}, entrou: {}, dito: {}, ultimo: 0, travadoEm: 0, juntos: {}, loja: null, ainda: null, praca: null, volta: null });
+const vazia = () => ({ vistos: {}, entrou: {}, dito: {}, ultimo: 0, travadoEm: 0, juntos: {}, loja: null, ainda: null, encheu: {}, volta: {} });
 
 /** Acompanha a cozinha de uma leitura para outra: quem entrou, quem já saiu, quando cada praça recebeu o último pedido. */
 export function lembrar(mem0, prod, now) {
@@ -44,7 +44,7 @@ export function lembrar(mem0, prod, now) {
     for (const i of o.items ?? []) entrou[i.station] = Math.max(entrou[i.station] ?? 0, t0);
   }
   for (const [id, v] of Object.entries(m.vistos)) if (!aqui.has(id) && now - v.t0 < REGRAS.ESQUECE_MS) vistos[id] = { ...v, saiu: v.saiu ?? now };
-  return { ...m, vistos, entrou };
+  return { ...m, vistos, entrou, encheu: { ...m.encheu }, volta: { ...m.volta } };
 }
 /** Quantos pedidos que entraram depois deste já saíram da cozinha. */
 export function passadoPor(mem, id) {
@@ -58,24 +58,31 @@ export function parecePausada(mem, praca, now) {
 }
 
 function doCaixa(e, mem, diz) {
-  const { now, loja: r, praca: a } = e;
+  const { now, loja: r, praca: a } = e, al = e.alvo ?? { pracas: [], cheias: [], vazias: [], itens: {} }, nomes = v => lista(v.map(p => PRACAS[p]));
   if (r && r.minutos != null && r.turno === 'jantar') {
     const antes = mem.loja, cheia = ['pausar', 'acima'].includes(r.estado); mem.loja = r.estado;
     // a entrada voltou com a cozinha ainda cheia
     if (antes === 'segurar' && cheia && r.fila > 32) mem.ainda = now;
     else if (!cheia || now - mem.ainda > minutos(3)) mem.ainda = null;
-    if (r.estado === 'pausar') diz('pausar:' + r.desde, 'Hora de pausar a loja. Pedido novo leva uns ' + Math.round(r.minutos) + ' minutos.' + (a ? ' Praça no limite: ' + PRACAS[a.praca] + '.' : ''), a ? { junto: ['praca:' + a.praca + ':' + a.desde] } : {});
+    if (r.estado === 'pausar') {
+      // só uma ou duas praças estão cheias: pausar elas, não a loja inteira
+      const so = al.pracas, junto = a ? { junto: ['praca:' + a.praca + ':' + a.desde] } : {};
+      if (so.length) { diz('pausar:' + r.desde, 'Hora de pausar só ' + lista(so.map(p => PRACAS[p] + ', ' + al.itens[p] + ' itens')) + '. As outras praças estão abaixo do limite.', junto); for (const p of so) mem.encheu[p] = true; }
+      else diz('pausar:' + r.desde, 'Hora de pausar a loja. Pedido novo leva uns ' + Math.round(r.minutos) + ' minutos.' + (al.cheias.length ? ' Praças cheias: ' + nomes(al.cheias) + '.' : ''), junto);
+    }
     if (mem.ainda) diz('ainda:' + mem.ainda, 'Ainda não é hora de reabrir. São ' + r.fila + ' pedidos na cozinha.');
     // o termômetro passa de "pausar" para "acima" depois de 15 min: um lembrete, se continua entrando e não está descendo
     else if (r.estado === 'acima' && mem.dito['pausar:' + r.desde] && r.sem_entrada < 8 && r.tendencia !== 'descendo') diz('lembrete:' + r.desde, 'A cozinha continua cheia, com ' + r.fila + ' pedidos. Hora de pausar a loja.');
     if (r.estado === 'voltar' && r.foco) diz('reabrir:' + r.desde, 'Pode reabrir a loja.');
     if (a) {
-      mem.praca = a.praca; mem.volta = null;
-      if (a.foco && !['pausar', 'segurar', 'voltar'].includes(r.estado)) diz('praca:' + a.praca + ':' + a.desde, 'Praça ' + PRACAS[a.praca] + ' encheu: ' + a.itens + ' itens. Conferir se precisa pausar.');
-    } else if (mem.praca) { mem.volta = { praca: mem.praca, em: now }; mem.praca = null; }
-    const v = mem.volta;
-    if (v && ((mem.entrou[v.praca] ?? 0) > v.em || now - v.em > minutos(REGRAS.PRACA_VOLTA.ESQUECE_MIN))) mem.volta = null;
-    else if (v && !LOJA_CHEIA.includes(r.estado) && parecePausada(mem, v.praca, now)) diz('volta:' + v.praca + ':' + v.em, 'Praça ' + PRACAS[v.praca] + ' esvaziou. Se está pausada, pode voltar.');
+      mem.encheu[a.praca] = true;
+      if (a.foco && !['pausar', 'segurar', 'voltar'].includes(r.estado)) diz('praca:' + a.praca + ':' + a.desde, 'Praça ' + PRACAS[a.praca] + ' encheu: ' + a.itens + ' itens. Conferir se precisa pausar só ela.');
+    }
+    for (const p of Object.keys(mem.encheu)) { if (a?.praca === p) delete mem.volta[p]; else if (!e.alvo || al.vazias.includes(p)) { mem.volta[p] = now; delete mem.encheu[p]; } }
+    for (const [p, em] of Object.entries(mem.volta)) {
+      if ((mem.entrou[p] ?? 0) > em || now - em > minutos(REGRAS.PRACA_VOLTA.ESQUECE_MIN)) delete mem.volta[p];
+      else if (!LOJA_CHEIA.includes(r.estado) && parecePausada(mem, p, now)) diz('volta:' + p + ':' + em, 'Praça ' + PRACAS[p] + ' esvaziou. Se está pausada, pode voltar.');
+    }
   }
   // desde quando pedido pronto e motoboy estão os dois na loja (se o aparelho ligou agora, conta a partir de agora)
   const antes = mem.juntos; mem.juntos = {};

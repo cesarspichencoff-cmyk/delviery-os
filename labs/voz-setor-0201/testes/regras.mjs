@@ -1,5 +1,5 @@
 // Prova cada regra da voz por setor, uma condição de cada vez.   node testes/regras.mjs
-import { situacoes, decidir, REGRAS, SETORES, ifoodFalado, parecePausada, volta } from '../regras.mjs';
+import { createRequire } from 'node:module'; import { situacoes, decidir, REGRAS, SETORES, ifoodFalado, parecePausada, volta } from '../regras.mjs';
 let ok = 0, n = 0; const t = (nome, certo, x) => { n++; if (certo) ok++; else { console.log('FALHA', nome, x === undefined ? '' : JSON.stringify(x).slice(0, 500)); process.exitCode = 1; } };
 const T0 = Date.parse('2026-12-30T19:00:00-03:00'), MIN = 60000, k = i => String(i).padStart(4, '0').repeat(16);
 const ped = (i, minutes, o = {}) => ({ key: k(i), code: String(1000 + i), sequence: String(i).padStart(3, '0'), minutes, passed: 12, remaining: null, courier: true, items: [{ station: 'enrolados', quantity: 2, note: false, sku: null }], ...o });
@@ -14,7 +14,21 @@ let f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('pausar') })));
 t('pausar fala uma vez, não enquanto dura', f.length === 1 && f[0][1] === 'Hora de pausar a loja. Pedido novo leva uns 42 minutos.', f);
 const A = { praca: 'enrolados', itens: 45, limite: 42, desde: 1138, foco: true };
 f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('pausar'), praca: A })));
-t('com praça no limite sai uma frase só, com o nome dela', f.length === 1 && f[0][1] === 'Hora de pausar a loja. Pedido novo leva uns 42 minutos. Praça no limite: Enrolados.', f);
+t('sem saber quais praças estão cheias, a frase é a da loja', f.length === 1 && f[0][1] === 'Hora de pausar a loja. Pedido novo leva uns 42 minutos.', f);
+// ── pausar só a praça, não a loja toda
+const P = createRequire(import.meta.url)('../termometro/pracas.js'), ITENS = { combinados: 10, duplas: 12, enrolados: 45, cozinha_quentes: 9, enrolados_quentes: 4 }, alvo = (mais, ultima) => P.alvo({ itens: { ...ITENS, ...mais }, ultima });
+f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('pausar'), praca: A, alvo: alvo() })));
+t('uma praça cheia: manda pausar só ela, uma vez', f.length === 1 && f[0][1] === 'Hora de pausar só Enrolados, 45 itens. As outras praças estão abaixo do limite.', f);
+f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('pausar'), praca: A, alvo: alvo({ duplas: 40 }) })));
+t('duas praças cheias: as duas, a mais apertada primeiro', f.length === 1 && f[0][1] === 'Hora de pausar só Duplas, 40 itens e Enrolados, 45 itens. As outras praças estão abaixo do limite.', f);
+f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('pausar'), praca: A, alvo: alvo({ duplas: 40, combinados: 30 }) })));
+t('três cheias: aí é a loja', f.length === 1 && f[0][1] === 'Hora de pausar a loja. Pedido novo leva uns 42 minutos. Praças cheias: Duplas, Combinados e Enrolados.', f);
+f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('pausar'), alvo: alvo({ enrolados: 37 }) })));
+t('nenhuma cheia: a loja', f.length === 1 && f[0][1] === 'Hora de pausar a loja. Pedido novo leva uns 42 minutos.', f);
+t('praça que já parou de receber pedido não é mandada pausar de novo', alvo({}, { enrolados: 12 }).pracas.length === 0 && alvo({}, { enrolados: 11 }).pracas[0] === 'enrolados');
+t('praça a 90% do limite já conta como cheia; menos que isso, não', alvo({ enrolados: 38 }).cheias.length === 1 && alvo({ enrolados: 37 }).cheias.length === 0);
+f = toca('caixa', [...de(0, 14, 1, () => ({ loja: loja('pausar'), alvo: alvo() })), ...de(15, 40, 1, () => ({ loja: loja('acima', { foco: false, fila: 51 }), alvo: alvo() }))]);
+t('pausou a praça e a cozinha não baixou: 15 min depois pede a loja', f.length === 2 && f[1][0] === 15 && f[1][1] === 'A cozinha continua cheia, com 51 pedidos. Hora de pausar a loja.', f);
 f = toca('caixa', [...de(0, 14, 1, () => ({ loja: loja('pausar'), praca: A })), ...de(15, 20, 1, () => ({ loja: loja('acima', { foco: false, tendencia: 'descendo' }), praca: A }))]);
 t('a praça já dita na frase da loja não volta sozinha', f.length === 1, f);
 f = toca('caixa', [...de(0, 14, 1, () => ({ loja: loja('pausar') })), ...de(15, 40, 1, () => ({ loja: loja('acima', { foco: false, fila: 51 }) }))]);
@@ -36,7 +50,7 @@ t('almoço não tem prova: silêncio', f.length === 0, f);
 
 // ── caixa: a praça
 f = toca('caixa', de(0, 14, 1, () => ({ loja: loja('enchendo', { minutos: 37, foco: false }), praca: A })));
-t('praça cheia fala uma vez e pede para conferir', f.length === 1 && f[0][1] === 'Praça Enrolados encheu: 45 itens. Conferir se precisa pausar.', f);
+t('praça cheia fala uma vez e pede para conferir', f.length === 1 && f[0][1] === 'Praça Enrolados encheu: 45 itens. Conferir se precisa pausar só ela.', f);
 const gargalos = ['combinados', 'duplas', 'enrolados', 'cozinha_quentes', 'enrolados_quentes'].map(praca => ({ tipo: 'gargalo', praca, pedidos: 9 }));
 f = [...toca('caixa', de(0, 30, 1, () => ({ loja: loja('enchendo', { foco: false }), x: { agir: [], naLoja: [], gargalos } }))), ...toca('delivery', de(0, 30, 1, () => ({ x: { agir: [], naLoja: [], gargalos } })))];
 t('a regra antiga acusando as cinco praças não vira frase em setor nenhum', f.length === 0, f);
@@ -46,6 +60,8 @@ const roteiro = (quantos, lojaDepois = 'enchendo') => [...de(0, 2, 1, m => ({ lo
   ...de(3, 40, 1, m => ({ loja: loja(lojaDepois, { foco: false, sem_entrada: 1 }), praca: m < 8 ? A : null, prod: Array.from({ length: quantos }, (_, i) => i).filter(i => m >= 3 + i).map(i => sem(10 + i, m, 3 + i)) }))];
 f = toca('caixa', roteiro(9)).filter(x => x[2] === 'volta');
 t('praça que parece pausada e esvaziou: lembra de voltar, uma vez', f.length === 1 && f[0][1] === 'Praça Enrolados esvaziou. Se está pausada, pode voltar.', f);
+const meia = roteiro(9).map(([m, e]) => [m, { ...e, alvo: alvo({ enrolados: m < 12 ? 36 : 20 }) }]); f = toca('caixa', meia).filter(x => x[2] === 'volta');
+t('com a contagem da praça, só manda voltar depois que ela esvaziou de verdade', f.length === 1 && f[0][0] >= 12 && toca('caixa', meia.map(([m, e]) => [m, { ...e, alvo: alvo({ enrolados: 36 }) }])).every(x => x[2] !== 'volta'), f);
 t('com só 6 pedidos sem ela ainda pode ser acaso: silêncio', toca('caixa', roteiro(6)).every(x => x[2] !== 'volta'));
 t('com a loja cheia não manda voltar praça', toca('caixa', roteiro(9, 'acima')).every(x => x[2] !== 'volta'));
 f = toca('caixa', [...roteiro(9).slice(0, 10), ...de(10, 50, 1, m => ({ loja: loja('enchendo', { foco: false }), prod: [ped(50, m - 9.5), ...Array.from({ length: 9 }, (_, i) => i).filter(i => m >= 11 + i).map(i => sem(70 + i, m, 11 + i))] }))]);

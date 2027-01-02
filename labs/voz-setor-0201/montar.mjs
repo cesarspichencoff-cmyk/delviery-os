@@ -3,8 +3,8 @@
 //   node montar.mjs <principal.js> → também voz-setor-0201.js, a camada do Worker (importa o principal do ar sem alterar)
 import { readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 const aqui = dirname(fileURLToPath(import.meta.url)), le = f => readFileSync(join(aqui, f), 'utf8'), sha = x => createHash('sha256').update(x).digest('hex');
-// O motor é cópia fiel do que está no ar desde 23/12. Se alguém mexer na cópia, a montagem para aqui.
-const ORIGEM = { 'motor.js': '559380fe96c1fa43aeadbf7df8bd7f20af36b9e0ddf728091cdf3bf105d5de50', 'pracas.js': 'cfed7ad4bbd37c7e5da355401ec68b6418c72e008dbf78c4d7ac732a568f50ab' };
+// motor.js é a cópia fiel do que está no ar desde 23/12; pracas.js ganhou a função alvo em 02/01. Se alguém mexer, a montagem para aqui.
+const ORIGEM = { 'motor.js': '559380fe96c1fa43aeadbf7df8bd7f20af36b9e0ddf728091cdf3bf105d5de50', 'pracas.js': 'e0c3d86f9d8926dbdb73fb946449882e3c98a27c2694cfe67f0730493a041d76' };
 const motor = f => { const x = le('termometro/' + f); if (sha(x) !== ORIGEM[f]) throw new Error(f + ' não é mais a cópia do termômetro'); return '((module,window)=>{' + x + '\nreturn module.exports})({exports:{}})'; };
 export function bloco() {
   const fonte = '(()=>{if(globalThis.__tataVozSetor)return;globalThis.__tataVozSetor=true;try{const T=' + motor('motor.js') + ',P=' + motor('pracas.js') + ';\n' + le('regras.mjs').replace(/^export /gm, '') + '\n' + le('cola.js') + '\n}catch(e){console.warn("voz-setor",e)}})();';

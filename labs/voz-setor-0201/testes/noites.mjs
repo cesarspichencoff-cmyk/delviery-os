@@ -14,7 +14,7 @@ export const dist = F => Object.entries(F.reduce((c, f) => (c[f.tipo] = (c[f.tip
 export function rodar(N, { modelo, hoje }, { de = 1080, ate = 1380, cancelados = () => [] } = {}) {
   const F = { hoje: { delivery: [], caixa: [] }, nova: { delivery: [], caixa: [], tudo: [] } }, M = { delivery: {}, caixa: {}, tudo: {} }, H = { delivery: {}, caixa: {} }, loja = T.novaSessao(), pracas = P.novaSessao(), serie = [];
   for (let n = 0; n < (ate - de) * 3; n++) {
-    const t = de + n / 3, v = N.quadro(t), prod = v.production_tv.orders, l = T.doDeliveryOS(v, v.production_tv.source_at), r = T.observar(loja, l), a = P.observar(pracas, { dia: l.dia, t: l.t, ...P.doDeliveryOS(v) }, r);
+    const t = de + n / 3, v = N.quadro(t), prod = v.production_tv.orders, l = T.doDeliveryOS(v, v.production_tv.source_at), r = T.observar(loja, l), q = P.doDeliveryOS(v), a = P.observar(pracas, { dia: l.dia, t: l.t, ...q }, r), alvo = P.alvo(q);
     if (n % 3 === 0) serie.push({ t, fila: r.fila, min: r.minutos, estado: r.estado });
     for (let k = 0; k < 4; k++) {
       const now = N.ms(t) + k * 5000, x = modelo(v, now); if (!x) throw new Error('leitura recusada pelo contrato às ' + hora(t));
@@ -22,7 +22,7 @@ export function rodar(N, { modelo, hoje }, { de = 1080, ate = 1380, cancelados =
         const h = hoje.decidir(hoje.situacoes(x, prod, setor === 'delivery' ? 'touch' : 'caixa'), H[setor], now); H[setor] = h.mem;
         if (h.frase) F.hoje[setor].push({ t: t + k / 12, frase: h.frase, tipo: TIPO.find(([re]) => re.test(h.frase))[1] });
       }
-      const e = { now, prod, x, loja: r, praca: a, cancelados: cancelados(t) };
+      const e = { now, prod, x, loja: r, praca: a, alvo, cancelados: cancelados(t) };
       for (const [quem, ouve] of [['delivery', ['delivery']], ['caixa', ['caixa']], ['tudo', SETORES]]) volta(ouve, e, M[quem], (setor, f) => {
         const c = / (\d+) ficou/.exec(f.frase), o = c && N.pedidos.find(p => +p.seq === +c[1] && p.r <= t && p.p > t);
         F.nova[quem].push({ t: t + k / 12, ...f, ...(quem === 'tudo' && { setor }), ...(o && { resta: o.p - t, levou: o.p - o.r, espera: o.p - o.moto }) }); return true;

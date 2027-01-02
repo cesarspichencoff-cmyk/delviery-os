@@ -23,6 +23,7 @@
     foco_min: 15,         // ocupa o foco por este tempo; depois fica só na praça
     folga: 0.75,          // termina quando a praça cai a três quartos do limite
     descanso_min: 30,     // a mesma praça não volta ao foco antes disso
+    perto: 0.9,           // com a loja no limite, a praça a 90% do dela já conta como cheia (função alvo)
     parada_min: 12        // praça sem pedido novo por tanto tempo parece já pausada: não há o que sugerir
   };
 
@@ -70,7 +71,16 @@
     return { itens, ultima };
   }
 
-  const API = { LIMITES, REGRAS, novaSessao, observar, doDeliveryOS };
+  /* Loja no limite: dá para pausar só uma ou duas praças? Só se elas estão cheias (90% do limite delas ou mais) e as outras não.
+     Com nenhuma ou com três ou mais, o peso está na cozinha inteira, e a resposta é a loja. Que a pausa de uma praça
+     resolve ainda não foi medido: quem diz isso é o registro de pausas (labs/pausa-praca-0201). */
+  function alvo(l, limites) {
+    const L = limites || LIMITES, n = p => (l && l.itens && l.itens[p]) || 0;
+    const cheias = Object.keys(L).filter(p => n(p) >= L[p] * REGRAS.perto && !(l.ultima && l.ultima[p] >= REGRAS.parada_min)).sort((a, b) => n(b) / L[b] - n(a) / L[a]);
+    return { pracas: cheias.length <= 2 ? cheias : [], cheias, vazias: Object.keys(L).filter(p => n(p) <= L[p] * REGRAS.folga), itens: Object.fromEntries(Object.keys(L).map(p => [p, n(p)])) };
+  }
+
+  const API = { LIMITES, REGRAS, novaSessao, observar, doDeliveryOS, alvo };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   if (root) root.TERMOMETRO_PRACAS = API;
 })(typeof window !== "undefined" ? window : null);

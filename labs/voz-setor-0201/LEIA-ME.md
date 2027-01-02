@@ -1,5 +1,8 @@
 # Voz por setor (02/01/2027)
 
+> **02/01, depois:** a 154 (salão) entrou no ar com esta voz dentro. O código desta pasta já é o da próxima: manda pausar **só a praça** quando
+> uma ou duas estão cheias. Ainda fora do ar; ver `../pausa-praca-0201/LEIA-ME.md`.
+
 **Estado: no ar no Itaim desde 02/01/2027, 04h19, versão 153, por decisão do César, sem ensaio.** Ainda não foi ouvida num
 turno de verdade. Volta: versão 152 a 100%.
 
@@ -52,7 +55,7 @@ aparece mais, mesmo sem estar cheia.
 |---|---|
 | `regras.mjs` | As regras, puras. Recebem a leitura e devolvem no máximo uma frase. |
 | `cola.js` | A parte do navegador: setor do aparelho, som, diário e menu. Usa a leitura que a tela já recebe, sem pedido novo ao servidor. |
-| `termometro/` | Cópia exata do Termômetro que está no ar desde 23/12. A montagem para se a cópia mudar. |
+| `termometro/` | `motor.js`: cópia exata do que está no ar desde 23/12. `pracas.js`: ganhou a função `alvo` (só a praça ou a loja). A montagem para se alguém mexer. |
 | `montar.mjs` | Junta tudo em `bloco.min.js` e, com o nome do módulo principal, gera a camada do Worker. |
 | `testes/` | As quatro provas abaixo. |
 

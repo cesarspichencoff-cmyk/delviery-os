@@ -5,10 +5,10 @@
 const W = globalThis, D = W.document, CH = { perfil: 'tata-voz-perfil-v1', touch: 'tata.itaim.estacao-touch', mem: 'tata-voz-setor-mem-v1', diario: 'tata-voz-diario-v1', voz: 'tata-voz-v1', termo: 'tata-termometro-v1' };
 const texto = k => { try { return W.localStorage.getItem(k); } catch { return null; } }, ler = k => { try { return JSON.parse(texto(k)); } catch { return null; } }, gravar = (k, x) => { try { W.localStorage.setItem(k, JSON.stringify(x)); } catch {} };
 const OUVE = { touch: ['delivery'], caixa: ['caixa'], tudo: SETORES }, NOME = { caixa: 'Caixa', delivery: 'Delivery', desfecho: 'depois do aviso', antiga: 'voz antiga' };
-const AJUDA = { touch: 'Pedido travado com motoboy na loja e pedido cancelado', caixa: 'Pausar e reabrir a loja, praça cheia, pedido pronto com motoboy na loja e tela sem leitura', tudo: 'As duas listas: a do caixa e a do delivery' };
+const AJUDA = { touch: 'Pedido travado com motoboy na loja e pedido cancelado', caixa: 'Pausar e reabrir, só a praça ou a loja toda, praça cheia, pedido pronto com motoboy na loja e tela sem leitura', tudo: 'As duas listas: a do caixa e a do delivery' };
 const perfil = () => { const p = texto(CH.perfil); return Object.hasOwn(OUVE, p ?? '') ? p : texto(CH.touch) === 'touch-delivery' ? 'touch' : 'caixa'; };   // a mesma conta da voz de 19/12
 const FMT = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }), quando = t => FMT.format(t).split(' ');
-let relogio = Date.now, modelo = null, escolher = null, v = null, visto = 0, loja = null, praca = null, vivo = Date.now(), enxergou = 0, avisouCega = 0;   // já nasce viva: ao abrir a página, a voz antiga não fala primeiro
+let relogio = Date.now, modelo = null, escolher = null, v = null, visto = 0, loja = null, praca = null, alvo = null, vivo = Date.now(), enxergou = 0, avisouCega = 0;   // já nasce viva: ao abrir a página, a voz antiga não fala primeiro
 import('/surfaces/relogio-leitura.js').then(m => { relogio = m.real ?? relogio; }).catch(() => {});
 import('/surfaces/expedicao-agora.js').then(m => { modelo = m.modeloExpedicao; }).catch(() => {});
 import('/surfaces/assistente-turno.js').then(m => { escolher = m.escolherVoz; }).catch(() => {});
@@ -64,10 +64,10 @@ function passo() {
   enxergou = now;
   if (p.source_at > visto) {
     visto = p.source_at; const l = T.doDeliveryOS(v, visto); for (const o of l.em_preparo ?? []) o.id = o.id.slice(0, 16);
-    loja = T.observar(sL, l); praca = P.observar(sP, { dia: l.dia, t: l.t, ...P.doDeliveryOS(v) }, loja);
+    const q = P.doDeliveryOS(v); loja = T.observar(sL, l); praca = P.observar(sP, { dia: l.dia, t: l.t, ...q }, loja); alvo = P.alvo(q);
   }
   const cancelados = (v.delivery?.orders ?? []).filter(o => o.gestor?.estado === 'TERMINAL_RECORDED' && o.gestor.evento === 'CANCELLED' && o.gestor.classe === 'correspondencia_comprovada' && now - o.gestor.em <= REGRAS.CANCELADO_MS).map(o => o.codigo_curto);
-  volta(ouve, { now, prod: p.orders, x, loja, praca, cancelados }, M, (setor, f) => { const disse = dizer(setor, f.tipo, f.frase); if (disse && f.tipo === 'travado') (M.avisados ??= []).push({ id: f.id, t: now }); return disse; });
+  volta(ouve, { now, prod: p.orders, x, loja, praca, alvo, cancelados }, M, (setor, f) => { const disse = dizer(setor, f.tipo, f.frase); if (disse && f.tipo === 'travado') (M.avisados ??= []).push({ id: f.id, t: now }); return disse; });
   // desfecho, para a voz poder ser julgada: quanto tempo o pedido avisado ainda ficou na cozinha
   M.avisados = (M.avisados ?? []).filter(a => { const o = M.delivery?.vistos?.[a.id]; if (o && !o.saiu) return true; if (o) anotar(now, 'desfecho', 'saiu', 'Comanda ' + Number(o.seq) + ' saiu da cozinha ' + Math.round((o.saiu - a.t) / 60000) + ' min depois do aviso.'); return false; });
   gravar(CH.mem, M); vivo = Date.now();
