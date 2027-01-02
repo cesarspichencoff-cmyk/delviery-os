@@ -1,0 +1,17 @@
+{
+ "maitre": "1002",
+ "extra": {
+  "1059": "Davi"
+ },
+ "nomes": {
+  "enio": "Ênio"
+ },
+ "premio": {
+  "meta": 40000,
+  "premios": [
+   90,
+   60
+  ],
+  "demais": 10
+ }
+}

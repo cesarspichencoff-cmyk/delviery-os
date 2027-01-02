@@ -1,0 +1,10 @@
+# Nunca entram: nomes, logins, premiação, vendas, prints e o que o montar.mjs gera.
+pronto/
+dados/
+prints/
+local/casa.json
+salao-casa-0101.js
+pacote-*.txt
+pacotes.json
+estado.json
+entregues.json
