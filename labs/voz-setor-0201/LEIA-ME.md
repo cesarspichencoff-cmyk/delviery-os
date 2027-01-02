@@ -1,11 +1,14 @@
-# Voz por setor (candidata de 02/01/2027)
+# Voz por setor (02/01/2027)
 
-**Estado: candidata testada. Não está na loja.** Nada foi publicado, e publicar depende de um sim do César.
+**Estado: no ar no Itaim desde 02/01/2027, 04h19, versão 153, por decisão do César, sem ensaio.** Ainda não foi ouvida num
+turno de verdade. Volta: versão 152 a 100%.
 
 Troca a voz de 19/12 por duas listas curtas, uma para o caixa e uma para o delivery. Cada setor ouve só o que é trabalho
 dele. A voz fala quando algo muda, não enquanto dura, e só diz o que dá para conferir olhando.
 
-Entra **calada**. No modo ensaio, que é o padrão, a voz de hoje segue igual e a nova só anota no aparelho o que diria.
+Ninguém configura nada: cada aparelho ouve o setor que já tinha no botão "Voz fala para" (Touch do delivery → delivery,
+Caixa → caixa, Tudo (gerência) → as duas listas, uma frase de cada vez). Tela aberta antes da publicação só troca de voz
+depois de recarregar a página.
 
 ## O que cada setor ouve
 
@@ -48,13 +51,13 @@ aparece mais, mesmo sem estar cheia.
 | Arquivo | O que é |
 |---|---|
 | `regras.mjs` | As regras, puras. Recebem a leitura e devolvem no máximo uma frase. |
-| `cola.js` | A parte do navegador: modos, som, diário e menu. Usa a leitura que a tela já recebe, sem pedido novo ao servidor. |
+| `cola.js` | A parte do navegador: setor do aparelho, som, diário e menu. Usa a leitura que a tela já recebe, sem pedido novo ao servidor. |
 | `termometro/` | Cópia exata do Termômetro que está no ar desde 23/12. A montagem para se a cópia mudar. |
 | `montar.mjs` | Junta tudo em `bloco.min.js` e, com o nome do módulo principal, gera a camada do Worker. |
 | `testes/` | As quatro provas abaixo. |
 
-Modos, trocados no menu de cada aparelho: **ensaio, calada** (padrão) · **Caixa** · **Delivery**. Com um setor escolhido, a
-voz de hoje cala naquele aparelho. Se a camada nova falhar, a voz de hoje volta sozinha em 30 s.
+Com a camada viva, a voz de 19/12 cala. Se a camada falhar, ela volta sozinha em 30 s. Ligar, desligar e silenciar continuam
+no botão de sempre; aviso que não saiu por estar desligada não é gasto.
 
 "O que a voz disse hoje", no mesmo menu, mostra o diário: as frases com a hora, e quanto tempo cada pedido avisado ainda
 ficou na cozinha. O diário fica no aparelho por 14 dias. Guarda comanda e minutos, nunca pessoa.
@@ -64,16 +67,20 @@ ficou na cozinha. O diário fica no aparelho por 14 dias. Guarda comanda e minut
 Resultado de 02/01/2027, com os comandos para repetir:
 
 ```bash
-node testes/regras.mjs                                  # 45 de 45
-node montar.mjs && node testes/navegador.mjs --copiloto <labs/copiloto-itaim-nuvem do que está no ar>   # 23 de 23
+node testes/regras.mjs                                  # 48 de 48
+node montar.mjs && node testes/navegador.mjs --copiloto <labs/copiloto-itaim-nuvem do que está no ar>   # 34 de 34
 node testes/camada.mjs                                  # 7 de 7
 node testes/noites.mjs --copiloto <idem> [--csv 2026-12-30=<arquivo fora do Git>] [--suposicoes]
 ```
 
-- **Regras:** 20 erros foram postos de propósito no código, um por vez. Os testes pegaram os 20, um deles só depois de
-  reforçado.
-- **Navegador:** a noite de 12/06 inteira tocada no Chromium, com a página recarregada no meio, leitura cega, falha da
-  camada e pedido cancelado. As frases saem iguais às do cálculo, minuto a minuto.
+- **Regras:** na versão candidata, 20 erros foram postos de propósito no código, um por vez, e os testes pegaram os 20. Não
+  foi repetido depois da mudança para oficial.
+- **Navegador:** a noite de 12/06 inteira tocada no Chromium nos três tipos de aparelho, recarregando a página três vezes, mais
+  leitura cega, falha da camada, página escondida e pedido cancelado. As frases saem iguais às do cálculo, com até 25 s de
+  diferença, que vem de recarregar a página.
+- **26 jantares de dezembro (03 a 30/12), com a chegada e a saída reais de cada motoboy**, do relatório de Logística do iFood
+  (fica fora do Git): a voz de 19/12 falaria em média 175 vezes por noite, somando os dois setores; a nova, 15 (caixa 10,
+  delivery 5). O prazo de preparo é real só em 30/12; nos outros dias é suposto igual à leitura do Termômetro.
 - **Noites reais, das 18h às 23h.** A hora em que o motoboy chega é suposta, então a conta foi feita com seis suposições:
 
 | Noite | O que foi suposto | Voz de hoje | Voz nova |
@@ -87,18 +94,15 @@ node testes/noites.mjs --copiloto <idem> [--csv 2026-12-30=<arquivo fora do Git>
 
 A voz de hoje muda muito com a suposição. A nova quase não muda.
 
-`bloco.min.js`, sem a quebra de linha do fim: sha256 `3d69defcee17e2c7fae2b22c9695310246bfea4d0cebf2dda4406213e2233221`.
+`bloco.min.js`, sem a quebra de linha do fim: sha256 `8929b162eb76ac7f46eeac35ef34bfb0f87614105e779aa7cdc3867b494f53bf`.
+Camada publicada (`voz-setor-0201.js`): sha256 `dce8bc3c0a26540942ff20eac69f9b0a69f0dbd5c161c1ce520bf4bb1fb54cc1`.
 
 ## O que ainda não está provado
 
-1. **A hora em que o motoboy chega.** As duas noites do teste não gravaram. Por isso "entregar" e "ficou para trás" são
-   simulação. A única medida real do projeto é de 06/12, com 257 pedidos: em média, 7 min antes do pronto
-   (`docs/execution/DECISIONS.md`, na árvore do que está no ar). O relatório de Logística do iFood traz a espera de cada
-   motoboy na loja: com ele, a suposição vira dado, sem mexer na loja. Na loja, a regra já usa a chegada real da leitura.
-2. **Os 15 minutos do motoboy.** É um ponto de partida, e o aviso sai tarde: nas seis contas, de 0 a 12 min antes de o pedido
-   ficar pronto sozinho, quase sempre menos de 7. Baixar para 10 min muda pouco (5 frases em vez de 4 em 30/12). Ganhar tempo
-   de verdade é olhar quem está **a caminho**. A leitura já traz esse evento com a hora (`delivery.orders[].prazo.claim` =
-   `GOING_TO_ORIGIN`); falta medir quanto tempo passa dele até a chegada. Ficou fora desta versão.
+1. **Um turno de verdade.** Tudo acima é simulação. O primeiro almoço e o primeiro jantar é que dizem se as frases ajudam.
+2. **Os 15 minutos do motoboy.** O aviso sai tarde: nos 26 jantares, metade dos pedidos avisados ficou pronta em até 5 min
+   depois. Baixar o limite para 12, 10 ou 8 min aumenta as frases e não adianta o aviso. Ganhar tempo de verdade é olhar quem
+   está **a caminho** (`delivery.orders[].prazo.claim` = `GOING_TO_ORIGIN`) ou acertar o prazo que o iFood recebe.
 3. **A regra da praça.** Ela não disparou em nenhuma das duas noites: 30/12 não encheu praça, e 12/06 não tem praça gravada.
 4. **Pausar só a praça resolve?** Nunca foi medido. Por isso a frase é "conferir se precisa pausar", e não "pausar".
 5. **O som na loja**, com coifa, rádio e iFood apitando.
@@ -107,9 +111,9 @@ A voz de hoje muda muito com a suposição. A nova quase não muda.
 
 Só com autorização do César para aquela publicação.
 
-1. Ver qual módulo principal está no ar e rodar `node montar.mjs <principal.js>`. Sai `voz-setor-0201.js`, que importa o
-   principal sem alterar.
-2. Publicar os módulos que já estão no ar mais esse. Nunca subir o site a partir do Git.
-3. Conferir o cabeçalho `x-tata-voz-setor: 1` em `/operacao-real.js`.
+1. Ver qual módulo principal está no ar e rodar `node montar.mjs <principal.js>` (em 02/01 era `salao-entrada-0101.js`). Sai
+   `voz-setor-0201.js`, que importa o principal sem alterar.
+2. Publicar os módulos que já estão no ar mais esse, com 0% do público primeiro. Nunca subir o site a partir do Git.
+3. Com login, conferir o cabeçalho `x-tata-voz-setor: 1` em `/operacao-real.js`.
 
 Desligar: variável `VOZ_SETOR=0`, ou voltar a versão anterior a 100%.

@@ -11,8 +11,8 @@ export function bloco() {
   return execFileSync('npx', ['--yes', 'esbuild@0.25.12', '--minify', '--charset=ascii', '--target=es2022'], { input: fonte, encoding: 'utf8' }).trim();
 }
 export const camada = (principal, B) => `import base from "./${principal}";
-// Voz por setor (02/01/2027). Só acrescenta um bloco ao /operacao-real.js servido; nada mais muda. Entra CALADA (ensaio).
-// Desligar: variável VOZ_SETOR=0, ou publicar de novo a versão anterior a 100%.
+// Voz por setor (02/01/2027, Cesar): a voz oficial. So acrescenta um bloco ao /operacao-real.js servido; nada mais muda.
+// Desligar: variavel VOZ_SETOR=0 (volta a voz de 19/12), ou publicar de novo a versao anterior a 100%.
 const BLOCO = ${JSON.stringify(B)};
 export default { ...base, async fetch(req, env, ctx) {
   const r = await base.fetch(req, env, ctx);

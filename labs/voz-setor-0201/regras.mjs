@@ -1,4 +1,4 @@
-// Voz por setor (02/01/2027, CANDIDATA: não está na loja). Regras puras: recebem a leitura e a memória do aparelho e
+// Voz por setor, a voz oficial desde 02/01/2027. Regras puras: recebem a leitura e a memória do aparelho e
 // devolvem no máximo UMA frase. Cada setor ouve só o que é trabalho dele:
 //   caixa    → pausar / ainda não / reabrir a loja, praça que encheu ou que pode voltar, pedido pronto com motoboy na loja
 //   delivery → pedido que ficou para trás com motoboy esperando, pedido cancelado, alergia
@@ -119,4 +119,13 @@ export function decidir(sits, mem, now) {
   const dito = { ...mem.dito }; for (const k of [s.key, ...(s.junto ?? [])]) dito[k] = now;
   const [tipo, id] = s.key.split(':');
   return { fala: { tipo, id, frase: s.frase }, mem: { ...mem, dito, ultimo: now, travadoEm: s.travado ? now : mem.travadoEm } };
+}
+
+/** Uma volta do aparelho: passa pelos setores que ele ouve, com no máximo uma frase a cada 20 s somando todos.
+ *  `dizer(setor, fala)` devolve se a frase saiu mesmo; se não saiu (voz desligada), o aviso não é gasto. Atualiza M. */
+export function volta(ouve, e, M, dizer) {
+  for (const setor of ouve) {
+    const s = situacoes({ ...e, setor }, M[setor]), d = decidir(s.sits, { ...s.mem, ultimo: Math.max(s.mem.ultimo ?? 0, M.ultimo ?? 0) }, e.now), disse = d.fala && dizer(setor, d.fala);
+    M[setor] = d.fala && !disse ? s.mem : d.mem; if (disse) M.ultimo = e.now;
+  }
 }

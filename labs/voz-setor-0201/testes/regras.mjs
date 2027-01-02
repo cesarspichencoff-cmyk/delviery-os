@@ -1,5 +1,5 @@
 // Prova cada regra da voz por setor, uma condição de cada vez.   node testes/regras.mjs
-import { situacoes, decidir, REGRAS, SETORES, ifoodFalado, parecePausada } from '../regras.mjs';
+import { situacoes, decidir, REGRAS, SETORES, ifoodFalado, parecePausada, volta } from '../regras.mjs';
 let ok = 0, n = 0; const t = (nome, certo, x) => { n++; if (certo) ok++; else { console.log('FALHA', nome, x === undefined ? '' : JSON.stringify(x).slice(0, 500)); process.exitCode = 1; } };
 const T0 = Date.parse('2026-12-30T19:00:00-03:00'), MIN = 60000, k = i => String(i).padStart(4, '0').repeat(16);
 const ped = (i, minutes, o = {}) => ({ key: k(i), code: String(1000 + i), sequence: String(i).padStart(3, '0'), minutes, passed: 12, remaining: null, courier: true, items: [{ station: 'enrolados', quantity: 2, note: false, sku: null }], ...o });
@@ -105,4 +105,10 @@ t('duas coisas juntas: a pausa primeiro, a outra 20 s depois', f.length === 2 &&
 t('sem leitura, sem frase', SETORES.every(s => toca(s, de(0, 5, 1, () => ({ x: null }))).length === 0));
 t('número falado em pares', ifoodFalado('0407') === 'iFood zero 4, zero 7' && ifoodFalado('8312') === 'iFood 83, 12');
 t('setor desconhecido não fala', toca('gerencia', de(0, 5, 1, () => ({ loja: loja('pausar') }))).length === 0);
+
+// ── a volta do aparelho: quem ouve os dois setores ouve uma frase de cada vez
+{ const roda = (ouve, min, dizer = () => true) => { const M = {}, F = []; for (let s = 0; s < min * 12; s++) { const now = T0 + s * 5000, m = s / 12; volta(ouve, { now, prod: [ped(62, 10 + m), ped(5, 3 + m)].slice(m < 1 ? 0 : 1), x: { agir: [pronto(1, 9)], naLoja: [] }, loja: loja('pausar'), praca: null, cancelados: m < 1 ? [] : ['1062'] }, M, (setor, f) => { const d = dizer(setor, f); if (d) F.push([s * 5, setor, f.tipo]); return d; }); } return { M, F }; };
+  const { F } = roda(SETORES, 12); t('Tudo: as frases dos dois setores, nunca duas em menos de 20 s', F.some(x => x[1] === 'caixa') && F.some(x => x[1] === 'delivery') && F.every((x, i) => !i || x[0] - F[i - 1][0] >= 20), F);
+  const so = s => roda([s], 12).F.map(x => x[2]).join(); t('Tudo: nenhuma frase se perde nem se repete', F.filter(x => x[1] === 'caixa').map(x => x[2]).join() === so('caixa') && F.filter(x => x[1] === 'delivery').map(x => x[2]).join() === so('delivery'), F);
+  let liga = false; const r = roda(['caixa'], 3, () => liga); t('voz desligada: o aviso não é gasto', r.F.length === 0 && Object.keys(r.M.caixa.dito).length === 0 && !r.M.ultimo, r.M.caixa.dito); }
 console.log(ok + '/' + n + ' regras');

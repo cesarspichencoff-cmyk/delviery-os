@@ -3,7 +3,7 @@
 // Duas coisas são supostas: quando o motoboy chega e, em 12/06, o prazo prometido. Sem --suposicoes, vale a mais favorável à voz
 // de hoje. Com ela, roda todas, para ver se a conclusão depende do que foi suposto.
 import { createRequire } from 'node:module'; import { readFileSync, writeFileSync } from 'node:fs'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url';
-import { situacoes, decidir } from '../regras.mjs'; import { noite, noite1206, noiteCsv, hora } from './quadro.mjs';
+import { volta, SETORES } from '../regras.mjs'; import { noite, noite1206, noiteCsv, hora } from './quadro.mjs';
 const require = createRequire(import.meta.url), T = require('../termometro/motor.js'), P = require('../termometro/pracas.js');
 export const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 /** O que está no ar: o modelo da expedição (a tela) e as regras da voz de 19/12. */
@@ -12,7 +12,7 @@ const TIPO = [[/^Praça/, 'praça sobrecarregada'], [/^Atraso crítico/, 'atraso
 export const dist = F => Object.entries(F.reduce((c, f) => (c[f.tipo] = (c[f.tipo] ?? 0) + 1, c), {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', ') || 'nenhuma';
 
 export function rodar(N, { modelo, hoje }, { de = 1080, ate = 1380, cancelados = () => [] } = {}) {
-  const F = { hoje: { delivery: [], caixa: [] }, nova: { delivery: [], caixa: [] } }, M = { delivery: {}, caixa: {} }, H = { delivery: {}, caixa: {} }, loja = T.novaSessao(), pracas = P.novaSessao(), serie = [];
+  const F = { hoje: { delivery: [], caixa: [] }, nova: { delivery: [], caixa: [], tudo: [] } }, M = { delivery: {}, caixa: {}, tudo: {} }, H = { delivery: {}, caixa: {} }, loja = T.novaSessao(), pracas = P.novaSessao(), serie = [];
   for (let n = 0; n < (ate - de) * 3; n++) {
     const t = de + n / 3, v = N.quadro(t), prod = v.production_tv.orders, l = T.doDeliveryOS(v, v.production_tv.source_at), r = T.observar(loja, l), a = P.observar(pracas, { dia: l.dia, t: l.t, ...P.doDeliveryOS(v) }, r);
     if (n % 3 === 0) serie.push({ t, fila: r.fila, min: r.minutos, estado: r.estado });
@@ -21,9 +21,12 @@ export function rodar(N, { modelo, hoje }, { de = 1080, ate = 1380, cancelados =
       for (const setor of ['delivery', 'caixa']) {
         const h = hoje.decidir(hoje.situacoes(x, prod, setor === 'delivery' ? 'touch' : 'caixa'), H[setor], now); H[setor] = h.mem;
         if (h.frase) F.hoje[setor].push({ t: t + k / 12, frase: h.frase, tipo: TIPO.find(([re]) => re.test(h.frase))[1] });
-        const s = situacoes({ setor, now, prod, x, loja: r, praca: a, cancelados: cancelados(t) }, M[setor]), d = decidir(s.sits, s.mem, now); M[setor] = d.mem;
-        if (d.fala) { const c = / (\d+) ficou/.exec(d.fala.frase), o = c && N.pedidos.find(p => +p.seq === +c[1] && p.r <= t && p.p > t); F.nova[setor].push({ t: t + k / 12, ...d.fala, ...(o && { resta: o.p - t, levou: o.p - o.r, espera: o.p - o.moto }) }); }
       }
+      const e = { now, prod, x, loja: r, praca: a, cancelados: cancelados(t) };
+      for (const [quem, ouve] of [['delivery', ['delivery']], ['caixa', ['caixa']], ['tudo', SETORES]]) volta(ouve, e, M[quem], (setor, f) => {
+        const c = / (\d+) ficou/.exec(f.frase), o = c && N.pedidos.find(p => +p.seq === +c[1] && p.r <= t && p.p > t);
+        F.nova[quem].push({ t: t + k / 12, ...f, ...(quem === 'tudo' && { setor }), ...(o && { resta: o.p - t, levou: o.p - o.r, espera: o.p - o.moto }) }); return true;
+      });
     }
   }
   return { ...F, serie };
