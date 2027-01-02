@@ -8,6 +8,7 @@ import {esc} from '../components/ui.js';
 import {MAPA_SALAO} from './salao-mapa-v117.js';
 import {salaoSourceMessage} from './saude-salao-v124.js';
 /*CASOS*/
+/*CALENDARIO*/
 /*PREVISAO*/
 let antiga = null; import('./salao-reader-v120.js?antigo=1').then(m => {antiga = m.telaReaderV120;}).catch(() => {});
 
@@ -67,7 +68,7 @@ const irPara = (v, x = {}) => '#/copiloto?' + new URLSearchParams({unidade: 'ITA
 const diaValido = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d + 'T12:00:00Z'));
 
 // ── o que vem do caixa ─────────────────────────────────────────────────────────────────────────────────────────────
-const E = {casa: null, dias: new Map(), serie: null, ritmo: null, memoria: null, turnos: new Map(), premio: new Map(), escalas: new Map(), ofertas: null, filme: null, conta: new Map(), escolha: {}, copiado: 0, controle: new Map(), pedindo: new Set(), proxima: new Map(), falha: new Map(), veValores: null, ultimo: null, dica: {}, aberto: null, enviando: null, erroEnvio: null};
+const E = {casa: null, dias: new Map(), serie: null, ritmo: null, memoria: null, turnos: new Map(), premio: new Map(), escalas: new Map(), ofertas: null, filme: null, conta: new Map(), escolha: {}, copiado: 0, ano: null, combinados: null, combinando: false, erroComb: null, controle: new Map(), pedindo: new Set(), proxima: new Map(), falha: new Map(), veValores: null, ultimo: null, dica: {}, aberto: null, enviando: null, erroEnvio: null};
 const noNavegador = typeof document !== 'undefined' && typeof fetch === 'function';
 function buscar(chave, url, cada, guarda) {
   if (!noNavegador || E.pedindo.has(chave) || (E.proxima.get(chave) ?? 0) > performance.now()) return;
@@ -79,12 +80,13 @@ function buscar(chave, url, cada, guarda) {
 }
 const pedirDia = (d, hoje) => {const t = E.dias.get(d); if (t?.completo === 1 && d !== hoje) return; buscar('dia:' + d, '/api/salao-gestao/dia?dia=' + d, d === hoje ? 60_000 : 300_000, v => {if (v.schema === 'salao-gestao-dia@1') {aprenderNomes(v.operacao?.garcons); E.dias.set(d, v);}});};
 const pedirSerie = () => buscar('serie', '/api/salao-gestao/dias?n=49', 20 * 60_000, v => {if (v.schema === 'salao-gestao-dias@1') E.serie = v.dias;});
-const pedirControle = (de, ate) => buscar('controle:' + de + ':' + ate, '/api/salao-gestao/descontos?de=' + de + '&ate=' + ate, 60_000, v => {if (v.schema === 'salao-gestao-descontos@1') {for (const d of v.dias) aprenderNomes(d.operacao.garcons); E.controle.set(de + ':' + ate, v);}});
+const pedirControle = (de, ate) => buscar('controle:' + de + ':' + ate, '/api/salao-gestao/descontos?de=' + de + '&ate=' + ate, pula(de, 7) >= ate ? 60_000 : 5 * 60_000, v => {if (v.schema === 'salao-gestao-descontos@1') {for (const d of v.dias) aprenderNomes(d.operacao.garcons); E.controle.set(de + ':' + ate, v);}});
 const pedirRitmo = () => buscar('ritmo', '/api/salao-gestao/ritmo?n=42', 3 * 3600_000, v => {if (v.schema === 'salao-gestao-ritmo@1') {E.ritmo = v.dias; E.memoria = null; E.conta.clear();}});
 const pedirTurno = d => buscar('turno:' + d, '/api/salao-gestao/turno?dia=' + d, 15 * 60_000, v => {if (v.schema === 'salao-gestao-turno@1') E.turnos.set(d, v);});
 const pedirPremio = (de, ate) => buscar('premio:' + de + ':' + ate, '/api/salao-gestao/premiacao?de=' + de + '&ate=' + ate, 120_000, v => {if (v.schema === 'salao-gestao-premiacao@1') {for (const d of v.dias) aprenderNomes(d.garcons); E.premio.set(de + ':' + ate, v);}});
 const pedirEscala = (de, ate) => buscar('escala:' + de + ':' + ate, '/api/salao-gestao/escala?de=' + de + '&ate=' + ate, 3600_000, v => {if (v.schema === 'salao-gestao-escala@1') E.escalas.set(de + ':' + ate, v);});
 const pedirOfertas = () => buscar('ofertas', '/api/salao-gestao/ofertas', 3 * 3600_000, v => {if (v.schema === 'salao-gestao-ofertas@1') E.ofertas = v;});
+const pedirAno = () => buscar('ano', '/api/salao-gestao/ano', 6 * 3600_000, v => {if (v.schema === 'salao-gestao-ano@1') {E.ano = v; E.conta.clear();}});
 /** Guarda uma conta pesada enquanto a pergunta for a mesma (a tela se redesenha a cada 20 s). */
 const umaVez = (chave, faz) => {if (!E.conta.has(chave)) {if (E.conta.size > 60) E.conta.clear(); E.conta.set(chave, faz());} return E.conta.get(chave);};
 
@@ -189,9 +191,9 @@ function curva({id, valores, normal = null, de = 2, ate = 28, nome, normalNome, 
 }
 
 // ── o normal da casa ───────────────────────────────────────────────────────────────────────────────────────────────
-/** Mediana dos últimos cinco dias iguais na semana, antes do dia pedido, com movimento. Menos de três não vira referência. */
+/** Mediana dos últimos cinco dias iguais na semana, antes do dia pedido, com movimento e sem feriado. Menos de três não vira referência. */
 export function normalDe(d, serie) {
-  const iguais = (serie ?? []).filter(x => x.c === 1 && x.d < d && diaSem(x.d) === diaSem(d) && x.r.a.m + x.r.j.m > 0).slice(-5); if (iguais.length < 3) return null;
+  const todos = (serie ?? []).filter(x => x.c === 1 && x.d < d && diaSem(x.d) === diaSem(d) && x.r.a.m + x.r.j.m > 0), comuns = todos.filter(x => !dataEspecial(x.d)), iguais = (comuns.length >= 3 ? comuns : todos).slice(-5); if (iguais.length < 3) return null;
   const faixa = k => Array.from({length: FAIXAS}, (_, i) => mediana(iguais.map(x => x.r[k][i]))), b = (t, k) => mediana(iguais.map(x => x.r[t][k]));
   const chegada = iguais.map(x => {let s = 0; return x.r.n.map(v => s += v);});
   return {n: iguais.length, nome: (diaSem(d) % 6 === 0 ? 'um ' : 'uma ') + DIAS[diaSem(d)] + ' normal', o: faixa('o'), g: faixa('g'), chegou: Array.from({length: FAIXAS}, (_, i) => mediana(chegada.map(c => c[i]))), pessoas: mediana(iguais.map(x => x.r.a.p + x.r.j.p)), mesas: mediana(iguais.map(x => x.r.a.m + x.r.j.m)), itens: mediana(iguais.map(x => x.r.a.i + x.r.j.i)), a: {p: b('a', 'p'), m: b('a', 'm'), t: b('a', 't')}, j: {p: b('j', 'p'), m: b('j', 'm'), t: b('j', 't')}, total: mediana(iguais.map(x => x.x?.total).filter(Number.isFinite))};
@@ -215,7 +217,7 @@ function telaAgora(v, agora) {
   const conta = c.mesas.filter(x => x.conta !== null), n = normalDe(hoje, E.serie), k = Math.floor((minutoDe(agora, hoje) - INICIO) / MEIA), usual = n && k >= 0 && k < FAIXAS ? Math.round(n.o[k]) : null;
   const frase = plural(c.pessoas, 'pessoa', 'pessoas') + (c.semPessoas ? ' (falta informar em ' + plural(c.semPessoas, 'mesa', 'mesas') + ')' : '') + (conta.length ? ', ' + plural(conta.length, 'mesa esperando a conta', 'mesas esperando a conta') : '') + '.' + (usual ? ' O normal de ' + DIAS[diaSem(hoje)] + ' a esta hora é ' + plural(usual, 'mesa', 'mesas') + '.' : '');
   const fluxo = c.cx ? ritmoAgora(c.cx, agora) : '', fecha = fechaPerto(c, cx, agora), sai = perto(c, agora), venda = fecha?.turno === 'j' ? vendaPerto(c, cx, agora) : null;
-  return '<div class="sg-topo"><h2>' + plural(c.mesas.length, 'mesa com gente', 'mesas com gente') + '</h2><p class="sg-frase">' + e(frase) + '</p>' + (fecha ? '<p class="sg-frase">O ' + TURNO[fecha.turno] + ' deve fechar perto de <b>' + inteiro(fecha.total) + ' pessoas</b>' + (venda ? ' e o dia perto de <b>' + dinheiro(Math.round(venda.total / 100) * 100, 0) + '</b>' : '') + '. A esta hora a conta erra ' + plural(fecha.erro, 'pessoa', 'pessoas') + (venda ? ' e ' + dinheiro(Math.round(venda.erro / 100) * 100, 0) : '') + ', em média.</p>' : '') + '<p class="sg-sub">Atualizado às ' + e(relogio(c.lidoEm)) + (c.cx ? '' : '. Sem a leitura do caixa agora: não dá para saber quem pediu a conta') + '.</p></div>'
+  return avisoDeImpressora(cx, c.mesas.map(x => x.n), agora) + '<div class="sg-topo"><h2>' + plural(c.mesas.length, 'mesa com gente', 'mesas com gente') + '</h2><p class="sg-frase">' + e(frase) + '</p>' + (fecha ? '<p class="sg-frase">O ' + TURNO[fecha.turno] + ' deve fechar perto de <b>' + inteiro(fecha.total) + ' pessoas</b>' + (venda ? ' e o dia perto de <b>' + dinheiro(Math.round(venda.total / 100) * 100, 0) + '</b>' : '') + '. A esta hora a conta erra ' + plural(fecha.erro, 'pessoa', 'pessoas') + (venda ? ' e ' + dinheiro(Math.round(venda.erro / 100) * 100, 0) : '') + ', em média.</p>' : '') + '<p class="sg-sub">Atualizado às ' + e(relogio(c.lidoEm)) + (c.cx ? '' : '. Sem a leitura do caixa agora: não dá para saber quem pediu a conta') + '.</p></div>'
     + chegouGente(c, agora) + fazerAgora(c, agora)
     + planta(c, agora) + gaveta('numero', 'Escolher a mesa pelo número', porPraca(c, agora))
     + mesasLivres(c, sai, agora)
@@ -271,7 +273,7 @@ function telaMesa(v, n, agora) {
   const aoVivo = c.viva ? c.viva.linhas.filter(i => i.mesa === n) : [], linhas = aoVivo.length ? aoVivo : pedidosDoCaixa(c.cx).filter(i => i.mesa === n);
   const dado = (r, val) => '<div><dt>' + r + '</dt><dd>' + e(val) + '</dd></div>', mins = (agora - x.abriu) / 60000;
   return voltar + '<div class="sg-topo"><h2>Mesa ' + n + '</h2><p class="sg-frase">' + e((x.pessoas === null ? 'Pessoas não informadas' : plural(x.pessoas, 'pessoa', 'pessoas')) + ', há ' + dura(mins) + '.' + (x.conta !== null ? ' Pediu a conta às ' + relogio(x.conta) + '.' : '')) + '</p></div>'
-    + (s ? aviso('<b>' + e(s.diz[0].toUpperCase() + s.diz.slice(1)) + '.</b> ' + ({conta: 'Veja se a maquininha já chegou.', silencio: 'Vale passar e oferecer uma bebida, a sobremesa ou a conta.', primeiro: 'Veja se o primeiro pedido já foi anotado.'})[s.tipo], 'olhar') : '')
+    + mesaSemSair(cx, n, agora) + (s ? aviso('<b>' + e(s.diz[0].toUpperCase() + s.diz.slice(1)) + '.</b> ' + ({conta: 'Veja se a maquininha já chegou.', silencio: 'Vale passar e oferecer uma bebida, a sobremesa ou a conta.', primeiro: 'Veja se o primeiro pedido já foi anotado.'})[s.tipo], 'olhar') : '')
     + '<dl class="sg-dados">' + dado('Aberta às', relogio(x.abriu)) + dado('Último pedido', x.ultimo ? relogio(x.ultimo) : '—') + dado('Itens', inteiro(x.itens)) + dado(praca ? 'Praça' : 'Conta', praca ? praca.replace('Praça ', '') : 'sem mesa') + (x.quem ? dado('Quem atende', quem(x.quem)) : '') + (x.marcos && x.marcos.bebida !== null ? dado('Última bebida', faz(x.marcos.bebida)) : '') + '</dl>' + bloco('Pedidos desta mesa', linhas.length ? pedidosEmOrdem(linhas, cx, agora, false) : '<p class="sg-sub">Nenhum pedido lido ainda.</p>') + hist;
 }
 function pedidosDoCaixa(cx) {
@@ -295,12 +297,15 @@ function telaPedidos(v, agora) {
   return '<div class="sg-topo"><h2>Pedidos das mesas abertas</h2><p class="sg-sub">Atualizado às ' + e(relogio(c.lidoEm)) + '. Do mais novo para o mais antigo.</p></div>' + (corte.length ? pedidosEmOrdem(corte, E.dias.get(hoje), agora, true) : '<p class="sg-sub">Nenhum pedido aberto agora.</p>');
 }
 
+/** Antes de abrir (e de madrugada, depois de fechar) o dia novo ainda não tem nada: quem entra quer ver o que acabou. */
+const semMovimentoAinda = (agora, hoje) => {const op = E.dias.get(hoje)?.operacao; return minutoDe(agora, hoje) < 690 && !(op?.contas.length || op?.abertas.length);};
 function telaDia(agora) {
-  const hoje = diaDe(agora), pedido = params().get('dia'), d = diaValido(pedido) && pedido <= hoje ? pedido : hoje; pedirDia(d, hoje); pedirSerie(); pedirRitmo();
+  const hoje = diaDe(agora), pedido = params().get('dia'), antesDeAbrir = semMovimentoAinda(agora, hoje), d = diaValido(pedido) && pedido <= hoje ? pedido : antesDeAbrir ? ultimoDiaCom(hoje) ?? hoje : hoje; pedirDia(hoje, hoje); pedirDia(d, hoje); pedirSerie(); pedirRitmo();
   const x = E.dias.get(d), antes = pula(d, -1), depois = pula(d, 1), lim = x?.de ?? E.serie?.[0]?.d ?? null, rotulo = k => e(semana(k).slice(0, 3) + ' ' + ddmm(k));
-  const passos = '<nav class="sg-passos" aria-label="Trocar de dia">' + (!lim || antes >= lim ? '<a href="' + e(irPara('resultados', {dia: antes})) + '" rel="prev">' + rotulo(antes) + '</a>' : '<span></span>') + (d < hoje ? '<a href="' + e(irPara('resultados', depois === hoje ? {} : {dia: depois})) + '" rel="next">' + (depois === hoje ? 'hoje' : rotulo(depois)) + '</a>' : '<span></span>') + '</nav>';
-  const titulo = t => passos + '<div class="sg-topo"><p class="sg-quando">' + e((d === hoje ? 'Hoje, ' : '') + semana(d) + ', ' + porExtenso(d)) + '</p><h2>' + t + '</h2>';
+  const passos = '<nav class="sg-passos" aria-label="Trocar de dia">' + (!lim || antes >= lim ? '<a href="' + e(irPara('resultados', {dia: antes})) + '" rel="prev">' + rotulo(antes) + '</a>' : '<span></span>') + (d < hoje ? '<a href="' + e(irPara('resultados', depois === hoje && !antesDeAbrir ? {} : {dia: depois})) + '" rel="next">' + (depois === hoje ? 'hoje' : rotulo(depois)) + '</a>' : '<span></span>') + '</nav>';
+  const titulo = t => passos + '<div class="sg-topo"><p class="sg-quando">' + e((d === hoje ? 'Hoje, ' : !diaValido(pedido) ? 'Último dia com movimento: ' : '') + semana(d) + ', ' + porExtenso(d)) + '</p><h2>' + t + '</h2>';
   if (!x) return titulo(E.falha.has('dia:' + d) ? 'Não consegui ler este dia' : 'Lendo o dia…') + '<p class="sg-sub">' + (E.falha.has('dia:' + d) ? 'Tento de novo em instantes.' : '') + '</p></div>';
+  if (!x.tem && d === hoje && antesDeAbrir) return titulo('A casa ainda não abriu') + '<p class="sg-sub">O caixa começa a ser lido às 10h30.</p></div>';
   if (!x.tem) return titulo('Sem leitura guardada') + '<p class="sg-sub">O caixa não entregou este dia. Falta de leitura não é zero.</p></div>';
   const r = x.resumo, op = x.operacao, ab = op.abertas.filter(a => a[1] < MESA_SEM_LUGAR), m = r.a.m + r.j.m + ab.length, p = r.a.p + r.j.p + ab.reduce((s, a) => s + a[2], 0);
   if (!m) return titulo(d === hoje ? 'Nenhuma mesa até agora' : 'Casa sem movimento de mesa') + '<p class="sg-sub">Leitura do caixa às ' + e(relogio(x.capturado)) + '. ' + (r.s.m ? plural(r.s.m, 'conta sem mesa', 'contas sem mesa') + ' (equipe, casa ou encomenda).' : 'Nenhuma conta.') + '</p></div>';
@@ -309,7 +314,7 @@ function telaDia(agora) {
   const turnos = '<table class="sg-tabela sg-turnos"><thead><tr><th></th><th>Almoço</th><th>Jantar</th></tr></thead><tbody>' + [['Pessoas', b => inteiro(b.p)], ['Mesas', b => inteiro(b.m)], ['Itens por pessoa', porP], ['Tempo na mesa', b => dura(b.t)], ['Da conta ao pagamento', b => dura(b.e)]].map(([rot, f]) => '<tr><th>' + rot + '</th>' + cel(r.a, r.j, f) + '</tr>').join('') + '</tbody></table>' + (n ? '<p class="sg-sub">' + e(n.nome[0].toUpperCase() + n.nome.slice(1)) + ' tem ' + inteiro(Math.round(n.a.p)) + ' pessoas no almoço e ' + inteiro(Math.round(n.j.p)) + ' no jantar.</p>' : '');
   return titulo(plural(p, 'pessoa', 'pessoas') + ' em ' + plural(m, 'mesa', 'mesas')) + '<p class="sg-frase">' + (comp ? e(comp[0].toUpperCase() + comp.slice(1)) + ' de ' + e(DIAS[diaSem(d)]) + (fechado ? '' : ' até esta hora') + '. ' : '') + (r.pico?.[0] ? 'Mais cheia às ' + hm(r.pico[1]) + ', com ' + plural(r.pico[0], 'mesa', 'mesas') + '.' : '') + '</p>' + (fechado ? '' : '<p class="sg-sub">Parcial, lido às ' + e(relogio(x.capturado)) + '.</p>') + '</div>'
     + bloco('Mesas com gente ao longo do dia', curva({id: 'dia', valores: r.o, normal: n?.o ?? null, normalNome: n?.nome ?? '', nome: ['mesa', 'mesas'], extra: i => plural(r.g[i] ?? 0, 'pessoa', 'pessoas')}), {id: 'ocupacao'}) + filme(x)
-    + bloco('Almoço e jantar', turnos, {id: 'turnos'}) + valoresDoDia(x, n, p) + porQueFoi(x, n, p) + pracasDoDia(op) + garconsNoDia(x, d) + ofertaDoDia(x, d) + ritmoDoDia(op) + maisPedidos(op)
+    + bloco('Almoço e jantar', turnos, {id: 'turnos'}) + comandasNoDia(op) + valoresDoDia(x, n, p) + porQueFoi(x, n, p) + pracasDoDia(op) + garconsNoDia(x, d) + ofertaDoDia(x, d) + ritmoDoDia(op) + maisPedidos(op)
     + '<p class="sg-nota">' + (r.s.m ? plural(r.s.m, 'conta sem mesa ficou', 'contas sem mesa ficaram') + ' fora (equipe, casa e encomenda). ' : '') + (x.origem === 'historia' ? 'Dia remontado da leitura minuto a minuto: pode diferir do caixa em cerca de 1 em cada 70 contas. ' : '') + 'Não é fechamento financeiro.</p>';
 }
 /** Reparte a diferença para o normal em duas partes que somam a diferença: gente a mais ou a menos, e gasto de cada pessoa. */
@@ -357,6 +362,9 @@ function porPracaDoDia(op) {
 }
 
 function telaMovimento(agora) {
+  const meses = (E.escolha.mov ?? (params().has('meses') ? 'meses' : 'semana')) === 'meses'; return seletor('mov', 'O que mostrar', [['semana', 'Semana comum'], ['meses', 'Desde 2025']], meses ? 'meses' : 'semana') + (meses ? telaMeses(diaDe(agora)) : telaSemana(agora));
+}
+function telaSemana(agora) {
   pedirSerie(); pedirRitmo(); const s = (E.serie ?? []).filter(x => x.c === 1 && x.r.a.m + x.r.j.m > 0), topo = (t, sub) => '<div class="sg-topo"><h2>' + t + '</h2><p class="sg-sub">' + sub + '</p></div>';
   if (!E.serie) return topo(E.falha.has('serie') ? 'Não consegui ler os dias' : 'Lendo os dias…', '');
   if (s.length < 7) return topo('Quando a casa enche', 'Ainda faltam dias lidos para mostrar um padrão.');
@@ -404,47 +412,53 @@ function controleDe(v) {
   const contas = v.dias.flatMap(d => contasComDesconto(d.gestao).map(c => ({...c, dia: d.dia})));
   return {ult, casos, falta, novos, perguntar: falta.filter(c => c.conf?.situacao === 'perguntar'), contas, total: reais(contas.reduce((s, c) => s + c.valor, 0))};
 }
-/** Quadro da Gestão: hoje, a semana e o que falta conferir. Quem não é dono nem gerência não recebe nada da nuvem e não vê o quadro. */
+/** Quadro da Gestão: o último dia, os 30 dias, o mês que fechou e o que falta conferir. Quem não é dono nem gerência não recebe nada da nuvem e não vê o quadro. */
 function quadroDaGestao() {
-  const hoje = diaDe(__agoraLeitura()), de = pula(hoje, -6), k = de + ':' + hoje; pedirControle(de, hoje);
+  const hoje = diaDe(__agoraLeitura()), de = pula(hoje, -29), k = de + ':' + hoje; pedirControle(de, hoje); pedirAno();
   const v = E.controle.get(k), falha = E.falha.get('controle:' + k); if (falha === 401 || falha === 403) return '';
   let diz = falha !== undefined && !v ? 'Não consegui ler agora. Tento de novo em instantes.' : 'Lendo…', falta = 0;
   if (v?.dias.length) {
-    const c = controleDe(v), xs = c.contas.filter(x => x.dia === hoje), em = n => ' em ' + plural(n, 'conta', 'contas'); falta = c.novos.length;
-    diz = (v.dias.some(d => d.dia === hoje) ? xs.length ? 'Hoje, ' + dinheiro(reais(xs.reduce((s, x) => s + x.valor, 0))) + em(xs.length) : 'Hoje, nenhum desconto' : 'Hoje ainda sem leitura') + '. Nos últimos 7 dias, ' + (c.contas.length ? dinheiro(c.total) + em(c.contas.length) : 'nenhum') + '.';
+    // De madrugada o dia novo está vazio: vale o último que teve conta.
+    const c = controleDe(v), u = v.dias.filter(d => d.operacao.contas.length).at(-1)?.dia ?? hoje, xs = c.contas.filter(x => x.dia === u), em = n => ' em ' + plural(n, 'conta', 'contas'), antes = soMaquininhas(v, de, hoje), total = reais(c.total + antes.reduce((s, x) => s + x.valor, 0)), quantas = c.contas.length + antes.reduce((s, x) => s + x.n, 0), nome = u === hoje ? 'Hoje' : semana(u)[0].toUpperCase() + semana(u).slice(1) + ', ' + ddmm(u), m = E.ano?.tem && E.ano.valores ? descontoDosMeses(E.ano.operacao, E.ano.valores, hoje) : null; falta = c.novos.length;
+    diz = nome + ': ' + (xs.length ? dinheiro(reais(xs.reduce((s, x) => s + x.valor, 0))) + em(xs.length) : 'nenhum desconto') + '. ' + (v.desde && v.desde > de && !antes.length ? 'Desde ' + ddmm(v.desde) : 'Nos últimos 30 dias') + ', ' + (quantas ? dinheiro(total, antes.length ? 0 : 2) + em(quantas) : 'nenhum') + '.' + (m ? ' ' + nomeMes(m.u.m)[0].toUpperCase() + nomeMes(m.u.m).slice(1) + ' inteiro teve ' + dinheiro(m.u.total, 0) + ' nas maquininhas' + (m.maior ? ', o maior mês desde ' + mesAno(m.ls[0].m) : m.a ? '; um ano antes, ' + dinheiro(m.a.total, 0) : '') + '.' : '');
   } else if (v) diz = 'O caixa ainda não entregou nenhum dia.';
   return '<section class="management-group" data-sg-na-gestao=""><h3>Descontos e cortesias</h3><p>' + e(diz).replaceAll('\u00a0', '&nbsp;') + '</p><div class="management-links"><a href="' + e(irPara('resultados', {ver: 'descontos', de, ate: hoje})) + '"><strong>' + (falta ? 'Conferir ' + plural(falta, 'caso', 'casos') : 'Ver descontos e cortesias') + '</strong></a></div></section>';
 }
 globalThis.tataDescontosNaGestao = quadroDaGestao;
 const PERIODOS = [['Hoje', h => [h, h]], ['7 dias', h => [pula(h, -6), h]], ['30 dias', h => [pula(h, -29), h]], ['Mês', h => [h.slice(0, 8) + '01', h]]];
 function telaDescontos(agora) {
-  const hoje = diaDe(agora), q = params(), de = diaValido(q.get('de')) ? q.get('de') : pula(hoje, -6), ate = diaValido(q.get('ate')) && q.get('ate') >= de ? q.get('ate') : hoje; pedirControle(de, ate);
+  const hoje = diaDe(agora), q = params(), de = diaValido(q.get('de')) ? q.get('de') : pula(hoje, -29), ate = diaValido(q.get('ate')) && q.get('ate') >= de ? q.get('ate') : hoje, mes = de.endsWith('-01') && ate === fimDoMes(de.slice(0, 7)) ? de.slice(0, 7) : null; pedirControle(de, ate); pedirAno();
   const v = E.controle.get(de + ':' + ate), falha = E.falha.get('controle:' + de + ':' + ate), um = de === ate;
   const sao = PERIODOS.map(([nome, f]) => [nome, ...f(hoje)]), qualDeles = sao.findIndex(x => x[1] === de && x[2] === ate);
   const pilulas = '<nav class="sg-periodo" aria-label="Período">' + sao.map(([nome, a, b], i) => '<a href="' + e(irPara('resultados', {ver: 'descontos', de: a, ate: b})) + '"' + (i === qualDeles ? ' aria-current="true"' : '') + '>' + nome + '</a>').join('') + '</nav>';
-  const topo = (h, s = '') => naGestao() + pilulas + '<div class="sg-topo"><p class="sg-quando">' + e(um ? (de === hoje ? 'Hoje, ' : '') + semana(de) + ', ' + porExtenso(de) : 'De ' + ddmm(de) + ' a ' + ddmm(ate)) + '</p><p class="sg-grande">' + h + '</p>' + s + '</div>';
+  const topo = (h, s = '') => naGestao() + pilulas + '<div class="sg-topo"><p class="sg-quando">' + e(um ? (de === hoje ? 'Hoje, ' : '') + semana(de) + ', ' + porExtenso(de) : mes ? mesAno(mes)[0].toUpperCase() + mesAno(mes).slice(1) : 'De ' + ddmm(de) + ' a ' + ddmm(ate)) + '</p><p class="sg-grande">' + h + '</p>' + s + '</div>';
   if (falha === 403) return topo('Só dono e gerência veem esta parte', '<p class="sg-sub">Ela mostra valores. Quem libera é o César, em Usuários e acessos.</p>');
   if (!v) return topo(falha !== undefined ? 'Não consegui ler agora' : 'Lendo…', falha !== undefined ? '<p class="sg-sub">Tento de novo em instantes.</p>' : '');
-  if (!v.dias.length) return topo('Sem leitura neste período', '<p class="sg-sub">' + (v.desde ? 'O controle começa em ' + ddmm(v.desde) + '.' : 'O caixa ainda não entregou nenhum dia.') + '</p>');
-  const {ult, casos, falta, novos, perguntar, contas, total} = controleDe(v), bruto = v.dias.reduce((s, d) => s + (d.caixa ? d.caixa.total - d.caixa.servico + d.caixa.desconto : 0), 0);
+  // Antes do controle, a memória das maquininhas ainda sabe quanto saiu. O total só aparece quando as duas leituras chegaram, para não pular.
+  if ((!v.desde || de < v.desde) && !E.ano && !E.falha.has('ano')) return topo('Lendo…'); const antes = soMaquininhas(v, de, ate), somaA = k => antes.reduce((s, x) => s + x[k], 0);
+  if (!v.dias.length && !antes.length) return topo('Sem leitura neste período', '<p class="sg-sub">' + (v.desde ? 'O controle começa em ' + ddmm(v.desde) + '.' : 'O caixa ainda não entregou nenhum dia.') + '</p>');
+  const {ult, casos, falta, novos, perguntar, contas, total: comMotivo} = controleDe(v), total = reais(comMotivo + somaA('valor')), quantas = contas.length + somaA('n'), bruto = v.dias.reduce((s, d) => s + (d.caixa ? d.caixa.total - d.caixa.servico + d.caixa.desconto : 0), 0) + somaA('pedido');
   const cat = new Map(); for (const c of contas) {const x = cat.get(c.cat) ?? {v: 0, n: 0}; x.v = reais(x.v + c.valor); x.n++; cat.set(c.cat, x);}
   const cats = [...cat].sort((a, b) => b[1].v - a[1].v), mx = Math.max(1, ...cats.map(c => c[1].v)), feitos = casos.length - falta.length;
   const servicos = v.dias.flatMap(d => servicoAbaixo(d.operacao, d.gestao).map(x => ({...x, dia: d.dia}))), canc = v.dias.flatMap(d => d.gestao.cancelados), vc = reais(canc.reduce((s, c) => s + c[5] * c[6], 0)), tir = v.dias.reduce((s, d) => ({n: s.n + d.gestao.retirados.n, v: s.v + d.gestao.retirados.valor}), {n: 0, v: 0});
-  const frase = contas.length ? '<p class="sg-frase">' + (bruto > 0 ? decimal(total / bruto * 100) + '% do que foi pedido, em ' : 'Em ') + plural(contas.length, 'conta', 'contas') + '.</p>' : '<p class="sg-frase">Nenhum desconto lançado.</p>';
-  const lido = '<p class="sg-sub">' + (v.desde && v.desde > de ? 'O controle começa em ' + ddmm(v.desde) + '. ' : '') + (ult.completo === 1 ? '' : 'Hoje parcial, lido às ' + e(relogio(ult.capturado)) + '.') + '</p>';
+  const frase = quantas ? '<p class="sg-frase">' + (bruto > 0 ? decimal(total / bruto * 100) + '% do que foi pedido, em ' : 'Em ') + plural(quantas, 'conta', 'contas') + '.</p>' : '<p class="sg-frase">Nenhum desconto lançado.</p>';
+  const lido = '<p class="sg-sub">' + (antes.length ? (ult ? 'Até ' + ddmm(antes.at(-1).dia) + ', só' : 'Só') + ' as contas das maquininhas, sem o motivo. ' : '') + (v.desde && v.desde > de ? 'O controle completo começa em ' + ddmm(v.desde) + '. ' : '') + (!ult || ult.completo === 1 ? '' : 'Hoje parcial, lido às ' + e(relogio(ult.capturado)) + '.') + '</p>';
   const pend = novos.length ? '<ul class="sg-casos">' + novos.slice(0, 5).map(cartao).join('') + '</ul>' + (novos.length > 5 ? gaveta('mais-casos', novos.length === 6 ? 'Ver o outro caso' : 'Ver os outros ' + (novos.length - 5) + ' casos', '<ul class="sg-casos">' + novos.slice(5).map(cartao).join('') + '</ul>') : '') : '<p class="sg-sub">' + (casos.length ? 'Tudo conferido neste período.' : 'Nada pedindo conferência neste período.') + '</p>';
-  const porMotivo = cats.length ? bloco('Por motivo', '<ul class="sg-barras sg-barras-valor">' + cats.map(([c, x]) => '<li' + (c === 'sem' || c === 'fora' ? ' data-olhar' : '') + '><span>' + e(CATEGORIAS[c] ?? c) + '</span><i style="--v:' + (x.v / mx * 100).toFixed(0) + '%"></i><b>' + dinheiro(x.v) + '</b><small>' + plural(x.n, 'conta', 'contas') + '</small></li>').join('') + '</ul>', {id: 'motivos'}) : '';
-  const livro = contas.length ? bloco(um ? 'Tudo que foi lançado' : 'Dia a dia', [...v.dias].reverse().map(d => {const xs = contas.filter(c => c.dia === d.dia), s = xs.reduce((a, c) => a + c.valor, 0), corpo = '<ul class="sg-livro">' + [...xs].sort((a, b) => (b.min ?? 0) - (a.min ?? 0)).map(c => '<li><span><b>' + e(onde(c)) + '</b> ' + hm(c.min) + '</span><strong>' + dinheiro(c.valor) + '</strong><small>' + e(CATEGORIAS[c.cat] ?? c.cat) + (c.rotulo && !['cortesia', 'aniversario', 'sem', 'fora'].includes(c.cat) ? ' (' + e(nomeProduto(c.rotulo)) + ')' : '') + ': ' + e(resumoItens(c)) + '</small></li>').join('') + '</ul>'; return !xs.length ? '' : um ? corpo : gaveta('livro-' + d.dia, e(semana(d.dia) + ', ' + ddmm(d.dia)) + ' <b>' + dinheiro(s) + '</b>', corpo);}).join(''), {id: 'livro'}) : '';
+  const porMotivo = cats.length ? bloco('Por motivo', '<ul class="sg-barras sg-barras-valor">' + cats.map(([c, x]) => '<li' + (c === 'sem' || c === 'fora' ? ' data-olhar' : '') + '><span>' + e(CATEGORIAS[c] ?? c) + '</span><i style="--v:' + (x.v / mx * 100).toFixed(0) + '%"></i><b>' + dinheiro(x.v) + '</b><small>' + plural(x.n, 'conta', 'contas') + '</small></li>').join('') + '</ul>', {id: 'motivos', ...(antes.length ? {sub: 'De ' + ddmm(v.dias[0].dia) + ' em diante, quando o motivo passou a ser lido.'} : {})}) : '';
+  const folhas = [...v.dias].reverse().map(d => {const xs = contas.filter(c => c.dia === d.dia), s = xs.reduce((a, c) => a + c.valor, 0), corpo = '<ul class="sg-livro">' + [...xs].sort((a, b) => (b.min ?? 0) - (a.min ?? 0)).map(c => '<li><span><b>' + e(onde(c)) + '</b> ' + hm(c.min) + '</span><strong>' + dinheiro(c.valor) + '</strong><small>' + e(CATEGORIAS[c.cat] ?? c.cat) + (c.rotulo && !['cortesia', 'aniversario', 'sem', 'fora'].includes(c.cat) ? ' (' + e(nomeProduto(c.rotulo)) + ')' : '') + ': ' + e(resumoItens(c)) + '</small></li>').join('') + '</ul>'; return !xs.length ? '' : um ? corpo : gaveta('livro-' + d.dia, e(semana(d.dia) + ', ' + ddmm(d.dia)) + ' <b>' + dinheiro(s) + '</b>', corpo);}).filter(Boolean), livro = quantas && (!um || contas.length) ? bloco(um ? 'Tudo que foi lançado' : 'Dia a dia', (um ? '' : diasDeDesconto(v, de, menorDia(ate, hoje), contas, antes)) + folhas.slice(0, 7).join('') + (folhas.length > 7 ? gaveta('mais-folhas', 'Ver ' + plural(folhas.length - 7, 'outro dia', 'outros dias'), folhas.slice(7).join('')) : ''), {id: 'livro'}) : '';
   const acomp = '<ul class="sg-conta"><li><span>Serviço abaixo do normal</span><b>' + dinheiro(reais(servicos.reduce((s, x) => s + x.falta, 0))) + '</b><small>' + (servicos.length ? plural(servicos.length, 'mesa', 'mesas') + ': ' + servicos.slice(0, 6).map(x => x.mesa + (um ? '' : ' em ' + ddmm(x.dia)) + ' (' + dinheiro(x.falta) + ')').join(', ') + (servicos.length > 6 ? ' e mais ' + (servicos.length - 6) : '') + '. O cliente pode recusar o serviço.' : 'Nenhuma mesa.') + '</small></li><li><span>Itens cancelados</span><b>' + dinheiro(vc) + '</b><small>' + (canc.length ? plural(canc.length, 'item', 'itens') + ', ' + inteiro(canc.filter(c => c[8] === 0).length) + ' sem supervisor.' : 'Nenhum.') + '</small></li><li><span>Itens tirados antes de fechar</span><b>' + dinheiro(reais(tir.v)) + '</b><small>' + (tir.n ? plural(tir.n, 'item', 'itens') + '. Quase sempre é troca de prato ou de combinado; o caixa não guarda o motivo.' : 'Nenhum.') + '</small></li></ul>';
-  return topo(dinheiro(total), frase + lido) + porMotivo + bloco(novos.length ? plural(novos.length, 'caso para conferir', 'casos para conferir') : 'Para conferir', pend + (feitos ? '<p class="sg-sub">' + plural(feitos, 'caso já conferido', 'casos já conferidos') + ' neste período.</p>' : ''), {id: 'casos'}) + (perguntar.length ? bloco('Para perguntar', '<ul class="sg-casos">' + perguntar.map(cartao).join('') + '</ul>', {id: 'perguntar'}) : '') + livro + bloco('Também vale acompanhar', acomp, {id: 'acompanhar'}) + '<p class="sg-nota">Lido do caixa, só leitura. O caixa não registra quem autorizou: por isso o campo para anotar. Caso para conferir é pergunta, não acusação.</p>';
+  return topo(dinheiro(total), frase + lido) + (mes ? livro : blocoDescontoMeses(hoje, v, mes)) + porMotivo + (v.dias.length ? bloco(novos.length ? plural(novos.length, 'caso para conferir', 'casos para conferir') : 'Para conferir', pend + (feitos ? '<p class="sg-sub">' + plural(feitos, 'caso já conferido', 'casos já conferidos') + ' neste período.</p>' : ''), {id: 'casos'}) : '') + (perguntar.length ? bloco('Para perguntar', '<ul class="sg-casos">' + perguntar.map(cartao).join('') + '</ul>', {id: 'perguntar'}) : '') + (mes ? '' : livro) + (v.dias.length ? bloco('Também vale acompanhar', acomp, {id: 'acompanhar'}) : '') + (mes ? blocoDescontoMeses(hoje, v, mes) : '') + '<p class="sg-nota">Lido do caixa, só leitura. O caixa não registra quem autorizou um desconto: por isso o campo para anotar. Caso para conferir é pergunta, não acusação.</p>';
 }
 
 function telaTV(v, agora) {
   const hoje = diaDe(agora); pedirDia(hoje, hoje); const c = casaAgora(v, E.dias.get(hoje), agora), ts = tarefas(c, agora);
-  return '<div class="sg-tv"><div class="sg-topo"><h2>' + (c.tem ? plural(c.mesas.length, 'mesa com gente', 'mesas com gente') : 'Sem leitura agora') + '</h2><p class="sg-frase">' + (c.tem ? plural(c.pessoas, 'pessoa', 'pessoas') + '. ' + plural(livresAgora(c).mesas, 'mesa livre', 'mesas livres') + '. Atualizado às ' + e(relogio(c.lidoEm)) + '.' : 'Nenhum número foi estimado.') + '</p>' + (ts.length ? '<h3 class="sg-tv-passar">Fazer agora</h3><ul class="sg-tv-olhar">' + ts.slice(0, 6).map(t => '<li' + (['conta', 'primeiro', 'silencio'].includes(t.tipo) ? '' : ' data-calmo') + '><b>Mesa ' + t.x.n + '</b> ' + e(t.diz) + (t.x.quem ? ' <small>' + e(quem(t.x.quem)) + '</small>' : '') + '</li>').join('') + '</ul>' : '') + '</div>' + porPraca(c, agora, {grande: true}) + '</div>';
+  return '<div class="sg-tv"><div class="sg-topo">' + avisoDeImpressora(E.dias.get(hoje), c.mesas.map(x => x.n), agora, {grande: true}) + '<h2>' + (c.tem ? plural(c.mesas.length, 'mesa com gente', 'mesas com gente') : 'Sem leitura agora') + '</h2><p class="sg-frase">' + (c.tem ? plural(c.pessoas, 'pessoa', 'pessoas') + '. ' + plural(livresAgora(c).mesas, 'mesa livre', 'mesas livres') + '. Atualizado às ' + e(relogio(c.lidoEm)) + '.' : 'Nenhum número foi estimado.') + '</p>' + (ts.length ? '<h3 class="sg-tv-passar">Fazer agora</h3><ul class="sg-tv-olhar">' + ts.slice(0, 6).map(t => '<li' + (['conta', 'primeiro', 'silencio'].includes(t.tipo) ? '' : ' data-calmo') + '><b>Mesa ' + t.x.n + '</b> ' + e(t.diz) + (t.x.quem ? ' <small>' + e(quem(t.x.quem)) + '</small>' : '') + '</li>').join('') + '</ul>' : '') + '</div>' + porPraca(c, agora, {grande: true}) + '</div>';
 }
 /*EQUIPE*/
 /*DECIDIR*/
+/*COMANDAS*/
+/*MESES*/
+/*COMBINADO*/
 
 // ── montar, redesenhar e responder ao toque ────────────────────────────────────────────────────────────────────────
 function montar(v, {view = 'agora', mesa = null, agora}) {
@@ -496,7 +510,7 @@ async function copiar(t) {
 }
 if (noNavegador && !globalThis.__tataSalao0101) {
   globalThis.__tataSalao0101 = true;
-  const mira = ev => ev.target instanceof Element ? ev.target.closest('[data-sg-tocar],[data-sg-curva],[data-sg-calor],[data-sg-escolha],[data-sg-copiar],[data-sg-conferir],[data-sg-abrir],[data-sg-fechar]') : null;
+  const mira = ev => ev.target instanceof Element ? ev.target.closest('[data-sg-tocar],[data-sg-curva],[data-sg-calor],[data-sg-escolha],[data-sg-copiar],[data-sg-conferir],[data-sg-abrir],[data-sg-fechar],[data-sg-encerrar]') : null;
   document.addEventListener('click', ev => {
     const b = mira(ev); if (!b) return;
     if ('sgTocar' in b.dataset) return void tocarFilme();
@@ -504,15 +518,16 @@ if (noNavegador && !globalThis.__tataSalao0101) {
     else if (b.dataset.sgCalor) E.dica.calor = b.dataset.sgCalor.split(',').map(Number);
     else if (b.dataset.sgEscolha) {const [id, val] = b.dataset.sgEscolha.split(':'); E.escolha[id] = val;}
     else if ('sgCopiar' in b.dataset) return void copiar(E.texto ?? '');
+    else if (b.dataset.sgEncerrar) return void gravarCombinado({encerrar: Number(b.dataset.sgEncerrar)});
     else if (b.dataset.sgConferir) return void enviar(b.dataset.id, b.dataset.sgConferir);
     else if (b.dataset.sgAbrir) {E.aberto = b.dataset.sgAbrir; redesenhar(); document.querySelector('[data-sg-form] input')?.focus(); return;}
     else E.aberto = null;
     redesenhar();
   });
   document.addEventListener('pointerover', ev => {const b = mira(ev); if (ev.pointerType === 'mouse' && b?.dataset.sgCurva) {E.dica[b.dataset.sgCurva] = Number(b.dataset.k); redesenhar();}});
-  document.addEventListener('submit', ev => {const f = ev.target; if (!(f instanceof HTMLFormElement) || !f.dataset.sgForm) return; ev.preventDefault(); const d = new FormData(f); void enviar(f.dataset.sgForm, ev.submitter?.value === 'perguntar' ? 'perguntar' : 'conferido', {autorizou: String(d.get('autorizou') ?? ''), nota: String(d.get('nota') ?? '')});});
+  document.addEventListener('submit', ev => {const f = ev.target; if (!(f instanceof HTMLFormElement)) return; if (f.dataset.sgCombinar) {ev.preventDefault(); const d = new FormData(f); return void gravarCombinado({o_que: String(d.get('o_que')), resp: String(d.get('resp') ?? ''), turno: String(d.get('turno') ?? ''), semanas: Number(d.get('semanas'))});} if (!f.dataset.sgForm) return; ev.preventDefault(); const d = new FormData(f); void enviar(f.dataset.sgForm, ev.submitter?.value === 'perguntar' ? 'perguntar' : 'conferido', {autorizou: String(d.get('autorizou') ?? ''), nota: String(d.get('nota') ?? '')});});
   document.addEventListener('input', ev => {if (ev.target instanceof HTMLInputElement && 'sgMinuto' in ev.target.dataset && E.filme) {E.filme.toca = false; E.filme.m = Number(ev.target.value); mostrarQuadro();}});
-  addEventListener('hashchange', () => {E.dica = {}; E.aberto = null; E.erroEnvio = null;});
+  addEventListener('hashchange', () => {E.dica = {}; E.aberto = null; E.erroEnvio = null; E.erroComb = null;});
   setInterval(() => {if (document.visibilityState === 'visible' && document.querySelector('section.sg')) redesenhar();}, 20_000);
 }
 function estilo() {

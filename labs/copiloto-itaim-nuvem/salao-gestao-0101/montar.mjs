@@ -2,8 +2,8 @@
 import fs from 'node:fs'; import {createHash} from 'node:crypto'; import {execFileSync} from 'node:child_process';
 const D = f => new URL('./' + f, import.meta.url), ler = f => fs.readFileSync(D(f), 'utf8');
 const css = ler('tela/estilo.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').trim();
-let tela = ler('tela/tela.js'); for (const m of ['/*CASOS*/', '/*PREVISAO*/', '/*EQUIPE*/', '/*DECIDIR*/', '`/*ESTILO*/`']) if (tela.split(m).length !== 2) throw Error('marca ' + m);
-tela = tela.replace('/*CASOS*/', () => ler('tela/casos.js').trim()).replace('/*PREVISAO*/', () => ler('tela/previsao.js').trim()).replace('/*EQUIPE*/', () => ler('tela/equipe.js').trim()).replace('/*DECIDIR*/', () => ler('tela/decidir.js').trim()).replace('`/*ESTILO*/`', () => JSON.stringify(css));
+let tela = ler('tela/tela.js'); for (const m of ['/*CASOS*/', '/*CALENDARIO*/', '/*PREVISAO*/', '/*EQUIPE*/', '/*DECIDIR*/', '/*COMANDAS*/', '/*MESES*/', '/*COMBINADO*/', '`/*ESTILO*/`']) if (tela.split(m).length !== 2) throw Error('marca ' + m);
+tela = tela.replace('/*CASOS*/', () => ler('tela/casos.js').trim()).replace('/*CALENDARIO*/', () => ler('tela/calendario.js').trim()).replace('/*PREVISAO*/', () => ler('tela/previsao.js').trim()).replace('/*EQUIPE*/', () => ler('tela/equipe.js').trim()).replace('/*DECIDIR*/', () => ler('tela/decidir.js').trim()).replace('/*COMANDAS*/', () => ler('tela/comandas.js').trim()).replace('/*MESES*/', () => ler('tela/meses.js').trim()).replace('/*COMBINADO*/', () => ler('tela/combinado.js').trim()).replace('`/*ESTILO*/`', () => JSON.stringify(css));
 fs.mkdirSync(D('pronto'), {recursive: true});
 fs.writeFileSync(D('pronto/salao-reader-0101.js'), tela);
 const nuvem = ler('nuvem/salao-gestao-0101.mjs');

@@ -103,7 +103,7 @@ function telaGarcons(v, agora) {
       + '<section class="sg-bloco" data-sg-lancando><ul class="sg-lista-garcons">' + carga.map(y => '<li><b>' + e(quem(y.cod)) + '</b><strong>' + plural(y.pessoas, 'pessoa', 'pessoas') + '</strong><span>' + (y.mesas.length ? (y.mesas.length === 1 ? 'Mesa ' : 'Mesas ') + juntar(y.mesas.sort((a, b) => a - b)) : 'Sem mesa agora') + (y.ultimo !== null ? '. Último pedido ' + faz(min - y.ultimo) : '') + '.</span></li>').join('') + '</ul></section>'
     : '<div class="sg-topo"><h2>Garçons</h2><p class="sg-frase">' + (ls.length ? 'Quem lançou em ' + e(semana(d)) + ', ' + ddmm(d) + '.' : x ? 'Ninguém lançou pedido neste dia.' : 'Lendo…') + '</p></div>';
   const dia = ls.length ? bloco(d === hoje ? 'Hoje até agora' : 'No dia', tabelaGarcons(ls, val) + '<p class="sg-sub">Mesa conta para quem mais lançou nela' + (val ? '; o valor é tudo que saiu no login de cada um' : '') + '.' + ls.filter(y => daCasa().extra[y.cod]).map(y => ' ' + e(quem(y.cod)) + ' lança no login Extra.').join('') + '</p>', {id: 'garcons'}) : x?.origem === 'historia' ? '<p class="sg-sub">Antes de 27/12 a leitura não guardava quem lançou.</p>' : '';
-  return topo + dia + (val ? escalaELogins(d, x.operacao, hoje, agora) : '') + (E.veValores ? dinheiroNaMesa(hoje) + premiacao(hoje) + forteDeCada() : '');
+  return topo + combinadosDaCasa(hoje) + dia + (val ? escalaELogins(d, x.operacao, hoje, agora) : '') + (E.veValores ? dinheiroNaMesa(hoje) + premiacao(hoje) + forteDeCada() : '');
 }
 
 /** Confere a escala com os logins: quem estava escalado e não lançou, e quem lançou sem estar na escala. É conferência de dado
@@ -163,8 +163,10 @@ function alinhamento(agora) {
   const {d, turno, k, t} = px, n = normalDe(d, E.serie), la = t.escala.filter(p => noTurno(p[2], turno)), f = re => la.filter(p => re.test(p[1])).map(p => p[0]), garcons = f(/gar[cç]/i), resp = f(/respons|ma[iî]tre/i), cumins = f(/cumi/i), r = t.reservas?.[turno === 'a' ? 'almoco' : 'jantar'];
   const quando = (k === 0 ? 'de hoje' : k === 1 ? 'de amanhã' : 'de ' + semana(d)) + ', ' + ddmm(d), de = turno === 'a' ? 3 : 17, ate = turno === 'a' ? 14 : 28, pico = n ? n.o.slice(de, ate).reduce((m, v, i) => v > m[0] ? [v, i + de] : m, [0, 0]) : null, pes = n ? Math.round(n[turno].p) : null;
   const ls = []; if (n) ls.push(['Movimento', 'Num' + (diaSem(d) % 6 === 0 ? ' ' : 'a ') + DIAS[diaSem(d)] + ' normal vêm ' + inteiro(pes) + ' pessoas no ' + TURNO[turno] + '. Mais cheio das ' + hm(INICIO + pico[1] * MEIA) + ' às ' + hm(INICIO + (pico[1] + 1) * MEIA) + ', com ' + plural(Math.round(pico[0]), 'mesa', 'mesas') + '.']);
+  const dt = dizDaData(d, turno); if (dt) ls.push(['Data', dt]);
   if (r) ls.push(['Reservas', r[0] ? plural(r[0], 'reserva', 'reservas') + ', ' + plural(r[1], 'pessoa', 'pessoas') + '.' : 'Nenhuma até agora.']);
   const gente = [garcons.length ? 'garçons ' + juntar(garcons) : '', resp.length ? 'responsáveis ' + juntar(resp) : '', cumins.length ? 'cumins ' + juntar(cumins) : ''].filter(Boolean).join('; '); if (gente) ls.push(['Na escala', gente[0].toUpperCase() + gente.slice(1) + '.']);
+  const cb = combinadoDoTurno(turno, diaDe(agora)); if (cb) ls.push(['Combinado', cb]);
   const f0 = foco(turno, d); if (f0) ls.push(['Foco', f0]); const o = oferta(turno); if (o) ls.push(['Onde insistir', o]);
   const texto = 'Alinhamento do ' + TURNO[turno] + ' ' + quando + '\n\n' + ls.map(([a, b]) => '*' + a + ':* ' + b).join('\n');
   E.texto = texto;

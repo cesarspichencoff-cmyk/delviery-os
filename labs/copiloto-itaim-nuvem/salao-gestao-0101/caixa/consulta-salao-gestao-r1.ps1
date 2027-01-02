@@ -44,6 +44,10 @@ try{
  # Cadastro: nome, impressora de producao (a praca de verdade) e grupo de cada produto; e o nome de cada login de venda.
  $s.logins=Ler "SELECT d.CDVENDEDOR, d.NMFANVEN FROM TEKNISA.VENDEDOR d"
  $s.produtos=Ler "SELECT p.CDPRODUTO, p.NMPRODUTO, ISNULL(a.NMIMPRLOJA,''), ISNULL(b.NMIMPRLOJA,''), ISNULL(p.CDARVPROD,'') FROM TEKNISA.PRODUTO p LEFT JOIN TEKNISA.PRODLOJA l ON l.CDPRODUTO=p.CDPRODUTO AND l.CDFILIAL='0001' AND l.CDLOJA='01' LEFT JOIN TEKNISA.IMPRLOJA a ON a.CDFILIAL=l.CDFILIAL AND a.CDLOJA=l.CDLOJA AND a.NRSEQIMPRLOJA=l.NRSEQIMPRPROD LEFT JOIN TEKNISA.IMPRLOJA b ON b.CDFILIAL=l.CDFILIAL AND b.CDLOJA=l.CDLOJA AND b.NRSEQIMPRLOJA=l.NRSEQIMPRPROD2"
+ # Pedido lancado no computador ou no terminal do salao: imprime por outro caminho, sem registro. A maquininha nao informa a conta aqui.
+ $s.terminal=Ler "SELECT DISTINCT o.NRVENDAREST, o.DTHROPERFOS FROM TEKNISA.LOGOPERFOS o WHERE o.CDFILIAL='0001' AND o.IDOPERFOS='PED_MES' AND o.DTHROPERFOS>=@de AND o.DTHROPERFOS<DATEADD(day,1,CONVERT(datetime,@ate)) AND LEN(ISNULL(o.NRVENDAREST,''))>0"
+ # Impressoras de producao: nome e endereco, para achar no registro de impressao a comanda que nao saiu.
+ $s.impressoras=Ler "SELECT i.NMIMPRLOJA, ISNULL(i.DSIPIMPR,'') FROM TEKNISA.IMPRLOJA i WHERE i.CDFILIAL='0001' AND i.CDLOJA='01' AND ISNULL(i.IDATIVO,'S')='S'"
  $s.motivos=Ler "SELECT o.CDGRPOCOR, o.CDOCORR, o.DSOCORR FROM TEKNISA.OCORRENCIA o WHERE o.CDGRPOCOR IN ('02','03')"
 }finally{ $c.Dispose() }
 $s.ms=$w.ElapsedMilliseconds; $s.capturado=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
